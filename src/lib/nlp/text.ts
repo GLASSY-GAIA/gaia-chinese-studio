@@ -1,0 +1,100 @@
+/**
+ * Offset-preserving normalization and sentence splitting.
+ *
+ * `normalizeForLookup` maps UTF-16 code units 1:1 so that every offset into the
+ * normalized string is also a valid offset into the raw string. That lets us
+ * segment / look up on clean text while always rendering the user's raw text.
+ */
+
+export const HAN_RE = /\p{Script=Han}/u;
+export const isHan = (s: string) => HAN_RE.test(s);
+
+export function normalizeForLookup(raw: string): string {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    if (c >= 0xff10 && c <= 0xff19) out += String.fromCharCode(c - 0xfee0); // full-width digits
+    else if ((c >= 0xff21 && c <= 0xff3a) || (c >= 0xff41 && c <= 0xff5a)) out += String.fromCharCode(c - 0xfee0); // letters
+    else if (c === 0x3000) out += " "; // ideographic space
+    else out += raw[i];
+  }
+  return out;
+}
+
+export interface SentenceSpan {
+  text: string;
+  start: number;
+  end: number;
+  paragraphIndex: number;
+}
+
+const TERMINATORS = new Set(["。", "！", "？", "!", "?", "；", ";", "…"]);
+const CLOSERS = new Set(["”", "’", "」", "』", "）", ")", "】", "》", '"', "'", "…", "。", "！", "？", "!", "?"]);
+
+/**
+ * Split raw text into sentences with offsets. Paragraphs are separated by
+ * newlines; closing quotes/brackets stay with their sentence.
+ */
+export function splitSentences(raw: string): SentenceSpan[] {
+  const out: SentenceSpan[] = [];
+  let paragraph = 0;
+  let i = 0;
+  const n = raw.length;
+  let sawContentInParagraph = false;
+
+  const push = (s: number, e: number) => {
+    // Trim whitespace while keeping offsets exact.
+    while (s < e && /\s/.test(raw[s])) s++;
+    while (e > s && /\s/.test(raw[e - 1])) e--;
+    if (e > s) {
+      out.push({ text: raw.slice(s, e), start: s, end: e, paragraphIndex: paragraph });
+      sawContentInParagraph = true;
+    }
+  };
+
+  let start = 0;
+  while (i < n) {
+    const ch = raw[i];
+    if (ch === "\n") {
+      push(start, i);
+      if (sawContentInParagraph) paragraph++;
+      sawContentInParagraph = false;
+      i++;
+      // collapse blank lines
+      while (i < n && /\s/.test(raw[i])) i++;
+      start = i;
+      continue;
+    }
+    if (TERMINATORS.has(ch)) {
+      let j = i + 1;
+      while (j < n && CLOSERS.has(raw[j])) j++;
+      push(start, j);
+      start = j;
+      i = j;
+      continue;
+    }
+    i++;
+  }
+  push(start, n);
+  return out;
+}
+
+/**
+ * Convert a list of segmented words back into offset tokens. Jieba returns
+ * words whose concatenation equals the input; if a segmenter ever drops or
+ * alters characters we re-align with indexOf so offsets stay truthful.
+ */
+export function wordsToSpans(text: string, words: readonly string[]): Array<{ text: string; start: number; end: number }> {
+  const spans: Array<{ text: string; start: number; end: number }> = [];
+  let pos = 0;
+  for (const w of words) {
+    if (!w) continue;
+    const at = text.startsWith(w, pos) ? pos : text.indexOf(w, pos);
+    if (at < 0) continue;
+    if (at > pos) spans.push({ text: text.slice(pos, at), start: pos, end: at });
+    spans.push({ text: w, start: at, end: at + w.length });
+    pos = at + w.length;
+  }
+  if (pos < text.length) spans.push({ text: text.slice(pos), start: pos, end: text.length });
+  return spans;
+}

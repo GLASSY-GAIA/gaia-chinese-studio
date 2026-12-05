@@ -1,26 +1,94 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * GLASSY-GAIA design tokens — "cute retro + minimalist".
+ * Pixel styling is reserved for Gaia World, mascots, badges, window headers
+ * and XP counters. Reading / video / study surfaces stay clean and editorial.
+ */
+@theme {
+  --color-cream: #fff9f1;
+  --color-blush: #f5d5dd;
+  --color-rose: #d77992;
+  --color-sage: #c9dcc5;
+  --color-charcoal: #37343a;
+  --color-lavender: #ddd5f1;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* derived tints for states */
+  --color-cream-deep: #f7efe3;
+  --color-blush-soft: #fbeaee;
+  --color-rose-deep: #b95c76;
+  --color-sage-deep: #8fb289;
+  --color-lavender-deep: #a99ad6;
+  --color-amber: #e9b949; /* needs_improvement */
+  --color-coolgrey: #a7a9b3; /* undetected */
+  --color-ink-soft: #6b6670;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-zh: var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
+  --font-pixel: var(--font-pixel-face), ui-monospace, monospace;
+
+  --radius-window: 1.25rem;
+  --shadow-window: 0 1px 0 rgba(55, 52, 58, 0.06), 0 8px 24px -12px rgba(55, 52, 58, 0.25);
+  --shadow-pop: 0 12px 36px -12px rgba(55, 52, 58, 0.35);
+
+  --animate-pulse-rec: pulse-rec 1.2s ease-in-out infinite;
+  @keyframes pulse-rec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(215, 121, 146, 0.55); }
+    50% { box-shadow: 0 0 0 10px rgba(215, 121, 146, 0); }
   }
 }
 
+:root {
+  color-scheme: light;
+  --reading-size: 22px;
+  --reading-line: 1.9;
+  --reading-tracking: 0.02em;
+}
+
+html, body {
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft dotted canvas texture, very subtle */
+.canvas-dots {
+  background-image: radial-gradient(rgba(215, 121, 146, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Pixel-art rendering for sprites only */
+.pixelated {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+/* Ruby-style token stack used by InteractiveChineseSentence */
+.zh-token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: bottom;
+}
+
+/* Thin custom scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--color-blush) transparent; }
+
+/* Range inputs in brand colors */
+input[type="range"].gaia-range {
+  accent-color: var(--color-rose);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-rose);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

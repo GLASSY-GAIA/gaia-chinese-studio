@@ -1,0 +1,243 @@
+"use client";
+import { create } from "zustand";
+import { getAudioEngine } from "../audio/engine";
+import { getSentenceAudio } from "../services/tts-client";
+import { getRepository } from "../storage/repository";
+import type { ContentItem, ContentSentence } from "../types/domain";
+import { useSettings } from "./settings";
+
+/**
+ * Book-podcast player: sentence-level playback with an article queue,
+ * repeat sentence / paragraph, inter-sentence pauses, karaoke character
+ * highlighting from TTS marks, and auto-resume from the saved cursor.
+ */
+
+export type PlayMode = "sentence" | "paragraph" | "article";
+
+interface PlayerState {
+  content: ContentItem | null;
+  sentences: ContentSentence[];
+  active: number;
+  playing: boolean;
+  loading: boolean;
+  mode: PlayMode;
+  loopSentence: boolean;
+  /** Char offset (within the active sentence) currently being spoken, or -1. */
+  speakingChar: number;
+  open(content: ContentItem, sentences: ContentSentence[]): void;
+  appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
+  setActive(i: number): void;
+  play(index?: number, mode?: PlayMode): Promise<void>;
+  pause(): void;
+  toggle(): Promise<void>;
+  next(): void;
+  prev(): void;
+  repeatSentence(): Promise<void>;
+  repeatParagraph(): Promise<void>;
+  setLoop(v: boolean): void;
+  close(): void;
+}
+
+let current: { stop(): void } | null = null;
+let token = 0; // invalidates stale async playback chains
+let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+let cursorTimer: ReturnType<typeof setTimeout> | null = null;
+
+function saveCursor(contentId: string, i: number) {
+  if (cursorTimer) clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => void getRepository().updateProgress(contentId, i), 600);
+}
+
+function stopCurrent() {
+  if (pauseTimer) clearTimeout(pauseTimer);
+  pauseTimer = null;
+  current?.stop();
+  current = null;
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+/** Play one sentence; resolves when it ends (or rejects if superseded). */
+async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void): Promise<void> {
+  const { settings } = useSettings.getState();
+  if (settings.ttsEngine === "device" && "speechSynthesis" in window) {
+    return new Promise((resolve) => {
+      const u = new SpeechSynthesisUtterance(s.rawText);
+      u.lang = "zh-CN";
+      u.rate = settings.voice.speed;
+      const zh = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("zh"));
+      if (zh) u.voice = zh;
+      u.onboundary = (ev) => onChar(ev.charIndex);
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      current = { stop: () => window.speechSynthesis.cancel() };
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  const syllables = s.tokens.flatMap((t) => (t.isHan ? t.pinyin : []));
+  const audio = await getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice });
+  if (myToken !== token) throw new Error("superseded");
+  const e = getAudioEngine();
+  await e.resume();
+  const buffer = await e.ctx.decodeAudioData(await audio.blob.arrayBuffer());
+  if (myToken !== token) throw new Error("superseded");
+  return new Promise((resolve) => {
+    const src = e.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(e.voice);
+    const startAt = e.ctx.currentTime + 0.02;
+    let raf = 0;
+    const tick = () => {
+      const ms = (e.ctx.currentTime - startAt) * 1000;
+      let c = -1;
+      for (const m of audio.marks) if (m.timeMs <= ms) c = m.charIndex;
+      onChar(c);
+      raf = requestAnimationFrame(tick);
+    };
+    src.onended = () => {
+      cancelAnimationFrame(raf);
+      resolve();
+    };
+    current = {
+      stop() {
+        cancelAnimationFrame(raf);
+        src.onended = null;
+        try {
+          src.stop();
+        } catch {
+          /* already stopped */
+        }
+        resolve();
+      },
+    };
+    src.start(startAt);
+    raf = requestAnimationFrame(tick);
+  });
+}
+
+function prefetch(sentences: ContentSentence[], from: number) {
+  const { settings } = useSettings.getState();
+  if (settings.ttsEngine === "device") return;
+  for (const s of sentences.slice(from, from + 2)) {
+    const syllables = s.tokens.flatMap((t) => (t.isHan ? t.pinyin : []));
+    void getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice }).catch(() => undefined);
+  }
+}
+
+export const usePlayer = create<PlayerState>((set, get) => ({
+  content: null,
+  sentences: [],
+  active: 0,
+  playing: false,
+  loading: false,
+  mode: "article",
+  loopSentence: false,
+  speakingChar: -1,
+
+  open(content, sentences) {
+    stopCurrent();
+    token++;
+    const active = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
+    set({ content, sentences, active, playing: false, speakingChar: -1 });
+  },
+  appendSentences(content, more) {
+    if (get().content?.id !== content.id) return;
+    const map = new Map(get().sentences.map((s) => [s.seqIndex, s]));
+    for (const s of more) map.set(s.seqIndex, s);
+    set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
+  },
+  setActive(i) {
+    const { sentences, content } = get();
+    if (i < 0 || i >= sentences.length) return;
+    set({ active: i, speakingChar: -1 });
+    if (content) saveCursor(content.id, i);
+  },
+
+  async play(index, mode) {
+    const st = get();
+    if (!st.sentences.length) return;
+    stopCurrent();
+    const myToken = ++token;
+    const start = index ?? st.active;
+    const playMode = mode ?? st.mode;
+    set({ playing: true, mode: playMode });
+    const startParagraph = st.sentences[start]?.paragraphIndex;
+
+    let i = start;
+    while (myToken === token) {
+      const { sentences, content, loopSentence } = get();
+      const s = sentences[i];
+      if (!s) break;
+      get().setActive(i);
+      prefetch(sentences, i + 1);
+      set({ loading: true });
+      try {
+        await playOne(s, myToken, (c) => {
+          if (myToken === token && get().speakingChar !== c) set({ speakingChar: c, loading: false });
+        });
+      } catch {
+        return; // superseded
+      }
+      if (myToken !== token) return;
+      set({ speakingChar: -1, loading: false });
+      if (loopSentence) {
+        /* replay same index */
+      } else if (playMode === "sentence") break;
+      else {
+        const nextS = sentences[i + 1];
+        if (!nextS) {
+          if (content?.status === "processing") {
+            // Wait for the next chunk to arrive.
+            await new Promise((r) => setTimeout(r, 800));
+            continue;
+          }
+          break;
+        }
+        if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) break;
+        i++;
+      }
+      const pause = useSettings.getState().settings.sentencePauseMs;
+      await new Promise<void>((r) => {
+        pauseTimer = setTimeout(r, pause);
+      });
+    }
+    if (myToken === token) set({ playing: false, loading: false, speakingChar: -1 });
+  },
+  pause() {
+    token++;
+    stopCurrent();
+    set({ playing: false, loading: false, speakingChar: -1 });
+  },
+  async toggle() {
+    if (get().playing) get().pause();
+    else await get().play();
+  },
+  next() {
+    const { active, sentences, playing } = get();
+    const i = Math.min(active + 1, sentences.length - 1);
+    if (playing) void get().play(i);
+    else get().setActive(i);
+  },
+  prev() {
+    const { active, playing } = get();
+    const i = Math.max(active - 1, 0);
+    if (playing) void get().play(i);
+    else get().setActive(i);
+  },
+  async repeatSentence() {
+    await get().play(get().active, "sentence");
+  },
+  async repeatParagraph() {
+    const { sentences, active } = get();
+    const p = sentences[active]?.paragraphIndex;
+    const first = sentences.findIndex((s) => s.paragraphIndex === p);
+    await get().play(first >= 0 ? first : active, "paragraph");
+  },
+  setLoop(v) {
+    set({ loopSentence: v });
+  },
+  close() {
+    get().pause();
+    set({ content: null, sentences: [], active: 0 });
+  },
+}));

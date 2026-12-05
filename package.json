@@ -6,21 +6,44 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:verify": "bash scripts/verify-migrations.sh",
+    "e2e:smoke": "node scripts/e2e-smoke.mjs",
+    "postinstall": "node scripts/copy-wasm.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@node-rs/jieba": "^2.0.4",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "framer-motion": "^15.0.1",
+    "idb": "^8.0.4",
+    "jieba-wasm": "^2.4.0",
+    "jszip": "^3.10.2",
     "next": "16.5.0",
+    "pinyin-pro": "^3.29.5",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.0.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

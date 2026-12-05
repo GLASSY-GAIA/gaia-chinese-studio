@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.shots/
+
+# copied from node_modules/jieba-wasm by postinstall
+/public/jieba/

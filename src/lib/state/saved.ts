@@ -1,0 +1,120 @@
+"use client";
+import { create } from "zustand";
+import { getRepository, newId } from "../storage/repository";
+import type { ContentSentence, SavedItem, Token } from "../types/domain";
+
+/**
+ * Saved items with optimistic toggling: UI flips instantly, persistence
+ * happens in the background and is rolled back on failure.
+ */
+
+interface SavedState {
+  items: SavedItem[];
+  bySentence: Record<string, string>; // sentenceId -> savedItemId
+  byHeadword: Record<string, string>;
+  loaded: boolean;
+  load(): Promise<void>;
+  toggleSentence(s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
+  toggleVocab(t: Token, s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
+  remove(id: string): Promise<void>;
+}
+
+const index = (items: SavedItem[]) => ({
+  bySentence: Object.fromEntries(items.filter((i) => i.itemType === "sentence" && i.sentenceId).map((i) => [i.sentenceId!, i.id])),
+  byHeadword: Object.fromEntries(items.filter((i) => i.itemType === "vocab" && i.headword).map((i) => [i.headword!, i.id])),
+});
+
+export const useSaved = create<SavedState>((set, get) => ({
+  items: [],
+  bySentence: {},
+  byHeadword: {},
+  loaded: false,
+  async load() {
+    if (get().loaded) return;
+    const items = await getRepository().listSaved();
+    set({ items, ...index(items), loaded: true });
+  },
+  async toggleSentence(s, sourceTitle) {
+    const existing = get().bySentence[s.id];
+    if (existing) {
+      await get().remove(existing);
+      return false;
+    }
+    const item: SavedItem = {
+      id: newId(),
+      userId: null,
+      itemType: "sentence",
+      contentId: s.contentId,
+      sentenceId: s.id,
+      headword: null,
+      rawText: s.rawText,
+      pinyin: s.pinyinText,
+      viTranslation: s.viTranslation,
+      clipStartMs: null,
+      clipEndMs: null,
+      thumbnailUrl: null,
+      tags: [],
+      notes: "",
+      masteryStatus: "new",
+      sourceTitle,
+      createdAt: new Date().toISOString(),
+    };
+    const prev = get().items;
+    const items = [item, ...prev];
+    set({ items, ...index(items) });
+    try {
+      await getRepository().putSaved(item);
+    } catch (err) {
+      console.error("[saved] rollback", err);
+      set({ items: prev, ...index(prev) });
+      return false;
+    }
+    return true;
+  },
+  async toggleVocab(t, s, sourceTitle) {
+    const existing = get().byHeadword[t.text];
+    if (existing) {
+      await get().remove(existing);
+      return false;
+    }
+    const item: SavedItem = {
+      id: newId(),
+      userId: null,
+      itemType: "vocab",
+      contentId: s.contentId,
+      sentenceId: s.id,
+      headword: t.text,
+      rawText: s.rawText,
+      pinyin: t.pinyin.join(" "),
+      viTranslation: t.viGloss ?? null,
+      clipStartMs: null,
+      clipEndMs: null,
+      thumbnailUrl: null,
+      tags: t.hsk ? [`hsk${t.hsk}`] : [],
+      notes: "",
+      masteryStatus: "new",
+      sourceTitle,
+      createdAt: new Date().toISOString(),
+    };
+    const prev = get().items;
+    const items = [item, ...prev];
+    set({ items, ...index(items) });
+    try {
+      await getRepository().putSaved(item);
+    } catch {
+      set({ items: prev, ...index(prev) });
+      return false;
+    }
+    return true;
+  },
+  async remove(id) {
+    const prev = get().items;
+    const items = prev.filter((i) => i.id !== id);
+    set({ items, ...index(items) });
+    try {
+      await getRepository().deleteSaved(id);
+    } catch {
+      set({ items: prev, ...index(prev) });
+    }
+  },
+}));

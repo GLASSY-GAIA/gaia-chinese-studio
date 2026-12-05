@@ -1,0 +1,295 @@
+"use client";
+import Link from "next/link";
+import { memo, useCallback, useRef } from "react";
+import { hskPill } from "@/lib/design/tokens";
+import { usePopover } from "@/lib/state/popover";
+import { useRecorder } from "@/lib/state/recorder";
+import { useSaved } from "@/lib/state/saved";
+import { useSettings } from "@/lib/state/settings";
+import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
+import { cx, Pill } from "../ui/primitives";
+
+/**
+ * THE unified learning component. Used identically by TEXT (book mode),
+ * VIDEO (subtitle mode) and SAVE (card mode). Every surface gets:
+ *  - offset-preserving segmentation (tokens reference raw text offsets)
+ *  - hover/click Yomitan dictionary popover
+ *  - pinyin Always / Hover / Hidden
+ *  - Vietnamese Full / Sentence / Word / Hidden
+ *  - sentence TTS, optimistic save/unsave, inline speaking, source back-link
+ */
+
+export type SentenceVariant = "book" | "subtitle" | "card";
+
+export interface InteractiveChineseSentenceProps {
+  sentence: ContentSentence;
+  variant?: SentenceVariant;
+  sourceTitle?: string | null;
+  sourceHref?: string;
+  active?: boolean;
+  /** Char offset (relative to the sentence) currently being spoken. */
+  speakingChar?: number;
+  pinyinMode?: PinyinMode;
+  translationMode?: TranslationMode;
+  showHanViet?: boolean;
+  showActions?: boolean;
+  onActivate?: () => void;
+  onPlay?: () => void;
+  playing?: boolean;
+}
+
+const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
+  book: {
+    zh: "font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
+    py: "text-[0.5em] leading-none",
+    gloss: "text-[0.42em] leading-tight",
+    tr: "text-[15px] leading-relaxed",
+  },
+  subtitle: {
+    zh: "font-zh text-2xl leading-snug",
+    py: "text-[0.5em] leading-none",
+    gloss: "text-[0.45em] leading-tight",
+    tr: "text-base",
+  },
+  card: {
+    zh: "font-zh text-xl leading-relaxed",
+    py: "text-[0.55em] leading-none",
+    gloss: "text-[0.5em] leading-tight",
+    tr: "text-sm",
+  },
+};
+
+function TokenView({
+  token,
+  index,
+  pinyinMode,
+  showGloss,
+  showHanViet,
+  speaking,
+  styles,
+  onEnter,
+  onLeave,
+  onClick,
+}: {
+  token: Token;
+  index: number;
+  pinyinMode: PinyinMode;
+  showGloss: boolean;
+  showHanViet: boolean;
+  speaking: boolean;
+  styles: (typeof VARIANT_STYLE)[SentenceVariant];
+  onEnter: (i: number, el: HTMLElement) => void;
+  onLeave: () => void;
+  onClick: (i: number, el: HTMLElement) => void;
+}) {
+  if (!token.isHan) {
+    return <span className="whitespace-pre-wrap">{token.text}</span>;
+  }
+  const py = token.pinyin.join("");
+  return (
+    <span
+      role="button"
+      tabIndex={-1}
+      data-token={index}
+      className={cx(
+        "zh-token group/token relative cursor-pointer rounded-md px-[1px] transition-colors",
+        "hover:bg-blush/60",
+        speaking && "bg-lavender",
+      )}
+      onMouseEnter={(e) => onEnter(index, e.currentTarget)}
+      onMouseLeave={onLeave}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(index, e.currentTarget);
+      }}
+    >
+      {pinyinMode !== "hidden" && (
+        <span
+          className={cx(
+            "font-sans text-rose-deep/90 select-none",
+            styles.py,
+            // Hover mode overlays pinyin so it never widens the line (no ragged spacing).
+            pinyinMode === "hover" &&
+              "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap pb-0.5 opacity-0 group-hover/token:opacity-100 group-data-[active=true]/sentence:opacity-60",
+          )}
+        >
+          {py || " "}
+        </span>
+      )}
+      <span>{token.text}</span>
+      {showHanViet && token.hanViet && (
+        <span className={cx("font-sans text-lavender-deep select-none", styles.gloss)}>{token.hanViet.join(" ")}</span>
+      )}
+      {showGloss && (
+        <span className={cx("max-w-[7em] truncate font-sans text-sage-deep select-none", styles.gloss)}>{token.viGloss ?? " "}</span>
+      )}
+    </span>
+  );
+}
+
+function InteractiveChineseSentenceImpl({
+  sentence,
+  variant = "book",
+  sourceTitle = null,
+  sourceHref,
+  active = false,
+  speakingChar = -1,
+  pinyinMode,
+  translationMode,
+  showHanViet,
+  showActions = true,
+  onActivate,
+  onPlay,
+  playing,
+}: InteractiveChineseSentenceProps) {
+  const settings = useSettings((s) => s.settings);
+  const pm = pinyinMode ?? settings.pinyinMode;
+  const tm = translationMode ?? settings.translationMode;
+  const hv = showHanViet ?? settings.showHanViet;
+  const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
+  const toggleSentence = useSaved((s) => s.toggleSentence);
+  const recording = useRecorder((s) => s.recording && s.sentenceId === sentence.id);
+  const toggleRec = useRecorder((s) => s.toggle);
+  const openPopover = usePopover((s) => s.open);
+  const closePopover = usePopover((s) => s.close);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const styles = VARIANT_STYLE[variant];
+
+  const rectOf = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, left: r.left, bottom: r.bottom, width: r.width };
+  };
+
+  const onEnter = useCallback(
+    (i: number, el: HTMLElement) => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+      hoverTimer.current = setTimeout(() => {
+        openPopover({ sentence, token: sentence.tokens[i], tokenIndex: i, rect: rectOf(el), pinned: false, sourceTitle });
+      }, 140);
+    },
+    [openPopover, sentence, sourceTitle],
+  );
+  const onLeave = useCallback(() => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => closePopover(), 220);
+  }, [closePopover]);
+  const onClick = useCallback(
+    (i: number, el: HTMLElement) => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+      onActivate?.();
+      openPopover({ sentence, token: sentence.tokens[i], tokenIndex: i, rect: rectOf(el), pinned: true, sourceTitle });
+    },
+    [openPopover, onActivate, sentence, sourceTitle],
+  );
+
+  const showWordGloss = tm === "word" || tm === "full";
+  const showSentenceTr = tm === "sentence" || tm === "full";
+  const hasRuby = pm === "always" || showWordGloss || hv;
+
+  return (
+    <div
+      data-active={active}
+      data-sentence-id={sentence.id}
+      onClick={onActivate}
+      className={cx(
+        "group/sentence relative rounded-2xl transition-colors",
+        variant === "book" && cx("-mx-3 px-3 py-1.5", pm === "hover" && "pt-4"),
+        variant === "card" && "p-1",
+        variant === "subtitle" && "text-center",
+        active && variant === "book" && "bg-blush-soft/80",
+      )}
+    >
+      <p className={cx(styles.zh, "text-charcoal", hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}>
+        {sentence.tokens.map((t, i) => (
+          <TokenView
+            key={`${t.start}-${t.end}`}
+            token={t}
+            index={i}
+            pinyinMode={pm}
+            showGloss={showWordGloss}
+            showHanViet={hv}
+            speaking={speakingChar >= t.start && speakingChar < t.end}
+            styles={styles}
+            onEnter={onEnter}
+            onLeave={onLeave}
+            onClick={onClick}
+          />
+        ))}
+      </p>
+
+      {showSentenceTr && (
+        <p className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
+          {sentence.viTranslation ?? <span className="italic text-charcoal/35">Đang dịch…</span>}
+        </p>
+      )}
+
+      {showActions && (
+        <div
+          className={cx(
+            "flex items-center gap-1 text-xs transition-opacity",
+            // Inactive book sentences float their actions so they don't add vertical gaps.
+            variant === "book" && !active
+              ? "pointer-events-none absolute -bottom-3 right-2 z-10 rounded-full bg-white/95 px-1 opacity-0 shadow-sm group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+              : "pt-1",
+            variant === "subtitle" && "justify-center",
+          )}
+        >
+          {onPlay && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlay();
+              }}
+              className="rounded-full px-2 py-1 text-charcoal/60 hover:bg-white hover:text-rose"
+              aria-label={playing ? "Đang phát" : "Phát câu"}
+            >
+              {playing ? "◼︎ Dừng" : "▶ Nghe"}
+            </button>
+          )}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleSentence(sentence, sourceTitle);
+            }}
+            aria-pressed={saved}
+            className={cx("rounded-full px-2 py-1 hover:bg-white", saved ? "text-rose" : "text-charcoal/60 hover:text-rose")}
+          >
+            {saved ? "♥ Đã lưu" : "♡ Lưu"}
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleRec(sentence.id);
+            }}
+            aria-pressed={recording}
+            className={cx(
+              "rounded-full px-2 py-1",
+              recording ? "animate-pulse-rec bg-rose text-white" : "text-charcoal/60 hover:bg-white hover:text-rose",
+            )}
+          >
+            {recording ? "● Đang ghi" : "🎙 Luyện nói"}
+          </button>
+          {sourceHref && (
+            <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="rounded-full px-2 py-1 text-charcoal/50 hover:bg-white hover:text-charcoal">
+              ↗ {sourceTitle ?? "Nguồn"}
+            </Link>
+          )}
+          {variant !== "subtitle" && (active || variant === "card") && (
+            <span className="ml-auto hidden gap-1 sm:flex">
+              {[...new Set(sentence.tokens.map((t) => t.hsk).filter(Boolean))]
+                .sort()
+                .slice(-2)
+                .map((h) => (
+                  <Pill key={h} className={cx(hskPill[h!] ?? "bg-lavender", "text-charcoal/70")}>
+                    {h === 7 ? "HSK 7-9" : `HSK ${h}`}
+                  </Pill>
+                ))}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const InteractiveChineseSentence = memo(InteractiveChineseSentenceImpl);

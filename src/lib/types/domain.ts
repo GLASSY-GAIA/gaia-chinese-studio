@@ -1,0 +1,190 @@
+/**
+ * Core domain types for GLASSY-GAIA.
+ *
+ * Invariant: raw user text is never mutated. Every derived layer
+ * (tokens, pinyin, translations, dictionary matches) references the
+ * original text through UTF-16 character offsets [start, end).
+ */
+
+export type ContentType = "text" | "video";
+
+export type HskLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = HSK 3.0 bands 7–9
+export type HskTarget = `hsk${HskLevel}` | "hsk3.0";
+
+export type PinyinMode = "always" | "hover" | "hidden";
+export type TranslationMode = "full" | "sentence" | "word" | "hidden";
+
+export type VoicePersonality =
+  | "warm_female"
+  | "calm_male"
+  | "cheerful_narrator"
+  | "storyteller";
+export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soothing";
+export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
+
+export type MusicTrackId = "rainy_lofi" | "sunny_morning" | "coffee_shop" | "forest_dreams";
+export type SfxTrackId =
+  | "rain"
+  | "cafe"
+  | "forest"
+  | "ocean"
+  | "fireplace"
+  | "wind";
+
+/** A deterministic segmentation token with offsets into the sentence's raw text. */
+export interface Token {
+  /** Surface form, always equal to raw.slice(start, end) of the owning sentence. */
+  text: string;
+  /** Offset relative to the sentence start (UTF-16 code units). */
+  start: number;
+  end: number;
+  /** True when the token contains at least one Han character. */
+  isHan: boolean;
+  /** Tone-marked pinyin per syllable, e.g. ["nǐ", "hǎo"]. Empty for non-Han tokens. */
+  pinyin: string[];
+  /** Sino-Vietnamese (Hán-Việt) reading per character, e.g. ["nhĩ", "hảo"]. */
+  hanViet?: string[];
+  /** Short Vietnamese gloss chosen for this token in context (word-level layer). */
+  viGloss?: string;
+  /** Dictionary id that supplied the chosen reading/gloss. */
+  dictSource?: string;
+  /** HSK level if known. */
+  hsk?: HskLevel;
+  /** How the reading was chosen; useful for debugging the pipeline. */
+  readingSource?: "dictionary" | "contextual" | "llm" | "none";
+}
+
+export interface ContentItem {
+  id: string;
+  userId: string | null;
+  type: ContentType;
+  title: string;
+  rawText: string;
+  mediaUrl: string | null;
+  durationMs: number | null;
+  hskEstimate: number | null;
+  /** Index of the sentence the learner last listened/read. */
+  progressCursor: number;
+  sentenceCount: number;
+  /** Ingestion status for chunked async processing. */
+  status: "processing" | "ready" | "error";
+  processedSentences: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentSentence {
+  id: string;
+  contentId: string;
+  seqIndex: number;
+  paragraphIndex: number;
+  rawText: string;
+  /** Offsets in the ContentItem.rawText. */
+  startChar: number;
+  endChar: number;
+  startMs: number | null;
+  endMs: number | null;
+  tokens: Token[];
+  pinyinText: string;
+  viTranslation: string | null;
+  /** Which provider produced the translation (mock, anthropic, …). */
+  viTranslationSource?: string;
+}
+
+export type SavedItemType = "vocab" | "sentence" | "video_snippet";
+export type MasteryStatus = "new" | "needs_practice" | "strong";
+
+export interface SavedItem {
+  id: string;
+  userId: string | null;
+  itemType: SavedItemType;
+  contentId: string | null;
+  sentenceId: string | null;
+  headword: string | null;
+  rawText: string;
+  pinyin: string;
+  viTranslation: string | null;
+  clipStartMs: number | null;
+  clipEndMs: number | null;
+  thumbnailUrl: string | null;
+  tags: string[];
+  notes: string;
+  masteryStatus: MasteryStatus;
+  /** Source back-link (title for display). */
+  sourceTitle: string | null;
+  createdAt: string;
+}
+
+export interface AmbientPreset {
+  id: string;
+  name: string;
+  music: MusicTrackId | null;
+  musicVolume: number; // 0–100
+  sfx: SfxTrackId | null;
+  sfxVolume: number; // 0–100
+}
+
+export interface VoiceConfig {
+  personality: VoicePersonality;
+  speed: number; // 0.6–1.5
+  emotion: Emotion;
+  style: ReadingStyle;
+}
+
+export interface UserSettings {
+  uiLanguage: "vi" | "en";
+  hskTarget: HskTarget;
+  voice: VoiceConfig;
+  /** "provider" uses ITTSProvider audio; "device" uses the browser's Web Speech voices. */
+  ttsEngine: "provider" | "device";
+  sentencePauseMs: number;
+  pinyinMode: PinyinMode;
+  translationMode: TranslationMode;
+  showHanViet: boolean;
+  readingFontSize: number; // px
+  readingLineHeight: number;
+  readingLetterSpacing: number; // em
+  ambientPresets: AmbientPreset[];
+  /** Duck level for ambient channels while recording (0 = full fade-out). */
+  ambientDuckLevel: number;
+  sfxMute: { ui: boolean; chimes: boolean; garden: boolean };
+  dailySpeakingGoalMin: number;
+}
+
+export interface UserStats {
+  lifetimeXp: number;
+  dailyXp: number;
+  dailySpeakingSeconds: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastActiveDate: string | null;
+  currentHsk: HskLevel;
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  uiLanguage: "vi",
+  hskTarget: "hsk3",
+  voice: { personality: "warm_female", speed: 1, emotion: "neutral", style: "audiobook" },
+  ttsEngine: "provider",
+  sentencePauseMs: 600,
+  pinyinMode: "hover",
+  translationMode: "sentence",
+  showHanViet: false,
+  readingFontSize: 22,
+  readingLineHeight: 1.9,
+  readingLetterSpacing: 0.02,
+  ambientPresets: [],
+  ambientDuckLevel: 0,
+  sfxMute: { ui: false, chimes: false, garden: false },
+  dailySpeakingGoalMin: 20,
+};
+
+export const DEFAULT_STATS: UserStats = {
+  lifetimeXp: 0,
+  dailyXp: 0,
+  dailySpeakingSeconds: 0,
+  currentStreak: 0,
+  longestStreak: 0,
+  lastActiveDate: null,
+  currentHsk: 3,
+};

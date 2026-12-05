@@ -1,0 +1,161 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
+import type { DataRepository } from "./repository";
+
+/**
+ * Supabase implementation of DataRepository. Row-Level Security guarantees a
+ * user only ever reads/writes their own rows; we still set user_id explicitly.
+ */
+
+type Row = Record<string, unknown>;
+
+const toContentRow = (c: ContentItem, userId: string): Row => ({
+  id: c.id,
+  user_id: userId,
+  type: c.type,
+  title: c.title,
+  raw_text: c.rawText,
+  media_url: c.mediaUrl,
+  duration_ms: c.durationMs,
+  hsk_estimate: c.hskEstimate,
+  progress_cursor: c.progressCursor,
+  sentence_count: c.sentenceCount,
+  processed_sentences: c.processedSentences,
+  status: c.status,
+});
+
+const fromContentRow = (r: Row): ContentItem => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  type: r.type as ContentItem["type"],
+  title: r.title as string,
+  rawText: (r.raw_text as string) ?? "",
+  mediaUrl: (r.media_url as string) ?? null,
+  durationMs: (r.duration_ms as number) ?? null,
+  hskEstimate: (r.hsk_estimate as number) ?? null,
+  progressCursor: (r.progress_cursor as number) ?? 0,
+  sentenceCount: (r.sentence_count as number) ?? 0,
+  processedSentences: (r.processed_sentences as number) ?? 0,
+  status: r.status as ContentItem["status"],
+  createdAt: r.created_at as string,
+  updatedAt: r.updated_at as string,
+});
+
+const toSentenceRow = (s: ContentSentence): Row => ({
+  id: s.id,
+  content_id: s.contentId,
+  seq_index: s.seqIndex,
+  paragraph_index: s.paragraphIndex,
+  raw_text: s.rawText,
+  start_char: s.startChar,
+  end_char: s.endChar,
+  start_ms: s.startMs,
+  end_ms: s.endMs,
+  tokens_json: s.tokens,
+  pinyin_text: s.pinyinText,
+  vi_translation: s.viTranslation,
+  vi_translation_source: s.viTranslationSource ?? null,
+});
+
+const fromSentenceRow = (r: Row): ContentSentence => ({
+  id: r.id as string,
+  contentId: r.content_id as string,
+  seqIndex: r.seq_index as number,
+  paragraphIndex: (r.paragraph_index as number) ?? 0,
+  rawText: r.raw_text as string,
+  startChar: r.start_char as number,
+  endChar: r.end_char as number,
+  startMs: (r.start_ms as number) ?? null,
+  endMs: (r.end_ms as number) ?? null,
+  tokens: (r.tokens_json as ContentSentence["tokens"]) ?? [],
+  pinyinText: (r.pinyin_text as string) ?? "",
+  viTranslation: (r.vi_translation as string) ?? null,
+  viTranslationSource: (r.vi_translation_source as string) ?? undefined,
+});
+
+const toSavedRow = (s: SavedItem, userId: string): Row => ({
+  id: s.id,
+  user_id: userId,
+  item_type: s.itemType,
+  content_id: s.contentId,
+  sentence_id: s.sentenceId,
+  headword: s.headword,
+  raw_text: s.rawText,
+  pinyin: s.pinyin,
+  vi_translation: s.viTranslation,
+  clip_start_ms: s.clipStartMs,
+  clip_end_ms: s.clipEndMs,
+  thumbnail_url: s.thumbnailUrl,
+  tags: s.tags,
+  notes: s.notes,
+  mastery_status: s.masteryStatus,
+  context_json: { sourceTitle: s.sourceTitle },
+});
+
+const fromSavedRow = (r: Row): SavedItem => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  itemType: r.item_type as SavedItem["itemType"],
+  contentId: (r.content_id as string) ?? null,
+  sentenceId: (r.sentence_id as string) ?? null,
+  headword: (r.headword as string) ?? null,
+  rawText: r.raw_text as string,
+  pinyin: (r.pinyin as string) ?? "",
+  viTranslation: (r.vi_translation as string) ?? null,
+  clipStartMs: (r.clip_start_ms as number) ?? null,
+  clipEndMs: (r.clip_end_ms as number) ?? null,
+  thumbnailUrl: (r.thumbnail_url as string) ?? null,
+  tags: (r.tags as string[]) ?? [],
+  notes: (r.notes as string) ?? "",
+  masteryStatus: r.mastery_status as SavedItem["masteryStatus"],
+  sourceTitle: ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
+  createdAt: r.created_at as string,
+});
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+export class SupabaseRepository implements DataRepository {
+  readonly kind = "supabase" as const;
+  constructor(
+    private readonly sb: SupabaseClient,
+    private readonly userId: string,
+  ) {}
+
+  async listContent() {
+    const rows = check(await this.sb.from("content_items").select("*").is("archived_at", null).order("updated_at", { ascending: false }));
+    return (rows as Row[]).map(fromContentRow);
+  }
+  async getContent(id: string) {
+    const row = check(await this.sb.from("content_items").select("*").eq("id", id).maybeSingle());
+    return row ? fromContentRow(row as Row) : undefined;
+  }
+  async putContent(item: ContentItem) {
+    check(await this.sb.from("content_items").upsert(toContentRow(item, this.userId)));
+  }
+  async deleteContent(id: string) {
+    check(await this.sb.from("content_items").delete().eq("id", id));
+  }
+  async putSentences(sentences: ContentSentence[]) {
+    if (sentences.length) check(await this.sb.from("content_sentences").upsert(sentences.map(toSentenceRow)));
+  }
+  async getSentences(contentId: string) {
+    const rows = check(await this.sb.from("content_sentences").select("*").eq("content_id", contentId).order("seq_index"));
+    return (rows as Row[]).map(fromSentenceRow);
+  }
+  async updateProgress(contentId: string, cursor: number) {
+    check(await this.sb.from("content_items").update({ progress_cursor: cursor }).eq("id", contentId));
+  }
+  async listSaved() {
+    const rows = check(await this.sb.from("saved_items").select("*").order("created_at", { ascending: false }));
+    return (rows as Row[]).map(fromSavedRow);
+  }
+  async putSaved(item: SavedItem) {
+    check(await this.sb.from("saved_items").upsert(toSavedRow(item, this.userId)));
+  }
+  async deleteSaved(id: string) {
+    check(await this.sb.from("saved_items").delete().eq("id", id));
+  }
+}
