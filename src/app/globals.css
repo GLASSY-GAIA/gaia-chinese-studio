@@ -73,6 +73,11 @@
     50% { outline: 2px solid rgba(215, 121, 146, 0); outline-offset: 5px; }
   }
 
+  --animate-hop: hop 0.5s steps(4, jump-none) 1;
+  @keyframes hop {
+    0%, 100% { transform: none; }
+    50% { transform: translateY(-4px); }
+  }
   --animate-blink: blink 1s steps(2, jump-none) infinite;
   @keyframes blink {
     50% { opacity: 0; }

@@ -54,16 +54,8 @@ export function CompanionWidget() {
   const minutes = useProgress((s) => Math.floor(s.stats.dailySpeakingSeconds / 60));
   const goal = useSettings((s) => s.settings.dailySpeakingGoalMin);
   const growth = plantGrowth(minutes, goal);
-  const [hop, setHop] = useState(false);
 
   useEffect(() => void hydrate(), [hydrate]);
-  // The pet hops whenever XP comes in.
-  useEffect(() => {
-    if (!dailyXp) return;
-    setHop(true);
-    const t = setTimeout(() => setHop(false), 600);
-    return () => clearTimeout(t);
-  }, [dailyXp]);
 
   const petName = PETS.find((p) => p.id === pet)?.nameVi ?? "";
   const plantName = PLANTS.find((p) => p.id === plant)?.nameVi ?? "";
@@ -83,7 +75,8 @@ export function CompanionWidget() {
           aria-label="Chọn thú cưng và cây"
           className={triggerBtn}
         >
-          <span className={cx("transition-transform duration-300", hop && "-translate-y-1")}>
+          {/* Re-keyed on every XP gain, so the pet hops once each time. */}
+          <span key={dailyXp} className={cx(dailyXp > 0 && "animate-hop")}>
             <PixelArt grid={petSprite(pet)} scale={1.5} palette={COMPANION_PALETTE} />
           </span>
           <PixelArt grid={plantSprite(plant, growth)} scale={1} palette={COMPANION_PALETTE} />
