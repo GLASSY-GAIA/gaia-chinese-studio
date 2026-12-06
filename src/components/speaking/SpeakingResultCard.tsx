@@ -57,8 +57,11 @@ export function SpeakingResultCard({
   onRetry,
   onDismiss,
   onNext,
+  layout = "stack",
 }: {
   practice: SentencePractice;
+  /** "wide": one short two-column panel (Luyện nói stage); retry / next live in the stage's own action row. */
+  layout?: "stack" | "wide";
   onRetry: () => void;
   /** Omit for a card that cannot be closed (the Luyện nói stage). */
   onDismiss?: () => void;
@@ -88,6 +91,85 @@ export function SpeakingResultCard({
   const gained = awards.reduce((s, a) => s + a.xp, 0);
   const isBest = practice.previousBest !== undefined && r.overallScore > practice.previousBest;
   const tip = r.tips[0];
+
+  if (layout === "wide")
+    return (
+      <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Kết quả luyện nói">
+        <TitleBar title="KẾT QUẢ LUYỆN NÓI" tone="blush" onClose={onDismiss} />
+        <div className="flex gap-4 px-3.5 py-2.5">
+          <div className="flex w-[170px] shrink-0 flex-col items-start gap-1.5">
+            <ScoreStamp score={r.overallScore} />
+            <p className="text-[14px] font-bold leading-tight text-charcoal">
+              {verdict(r.overallScore)}
+              {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục</span>}
+            </p>
+            <p className="flex flex-wrap gap-1">
+              {gained > 0 ? (
+                awards.map((a) => (
+                  <Tag key={a.source} className="bg-lavender" title={XP_SOURCE_LABEL_VI[a.source]}>
+                    [+{a.xp} XP]
+                  </Tag>
+                ))
+              ) : (
+                <span className="text-[11px] leading-tight text-charcoal/55">
+                  {r.completenessScore < XP_LIMITS.minCompleteness ? "Đọc trọn cả câu để nhận XP." : "Đã nhận đủ XP cho câu này hôm nay."}
+                </span>
+              )}
+            </p>
+            {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              {SUBSCORES.map((s) => (
+                <div key={s.key}>
+                  <dt className="flex justify-between font-mono text-[10.5px] text-charcoal/70">
+                    <span>
+                      {s.label} {Math.round(w[s.w] * 100)}%
+                    </span>
+                    <span className="font-semibold tabular-nums text-charcoal">{r[s.key]}</span>
+                  </dt>
+                  <dd className="mt-0.5 h-2 border border-charcoal bg-cream">
+                    <span className="block h-full" style={{ width: `${r[s.key]}%`, background: statusColors[statusForScore(r[s.key] as number)] }} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="line-clamp-2 text-[12.5px] leading-snug text-charcoal/85" title={tip}>
+              <span className="mr-1.5 font-mono text-[10.5px] font-bold text-rose-deep">CHẨN ĐOÁN ▸</span>
+              {tip ?? "Không có lỗi nổi bật. Giữ nhịp này nhé!"}
+              {r.provider !== "azure" && (
+                <span
+                  className="ml-1.5 text-[11px] text-charcoal/55"
+                  title="Điểm này là ước lượng offline (chỉ nghe độ to và nhịp). Cấu hình Azure Speech để chấm phát âm và thanh điệu thật."
+                >
+                  (điểm ước lượng)
+                </span>
+              )}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusLegend />
+              {practice.takeUrl && (
+                <>
+                  <audio ref={audioRef} src={practice.takeUrl} preload="none" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const a = audioRef.current;
+                      if (!a) return;
+                      a.currentTime = 0;
+                      void a.play();
+                    }}
+                    className="press ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-xs font-semibold hover:bg-lavender"
+                  >
+                    ▸ Nghe lại giọng bạn
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
 
   return (
     <section

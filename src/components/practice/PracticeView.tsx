@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
 import { speakWord, stopSpeaking } from "@/lib/services/speak-word";
 import { formatClock } from "@/lib/video/subtitles";
-import { buildQueue, isPracticeable, practiceSentenceFor, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
+import { buildQueue, isPracticeable, practiceSentenceFor, type QueueFilter, requeue } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
@@ -16,15 +16,16 @@ import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSenten
 import { type ClipHandle, ClipPlayer } from "../save/ClipPlayer";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
-import { cx, Kbd, Meter, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
+import { cx, Kbd, Meter, Select, Tag, TitleBar, WindowCard } from "../ui/primitives";
 
 /*
- * 🎙 LUYỆN NÓI — the Speaking SRS stage. One saved snippet on screen at a time:
- *   1. Nghe mẫu              plays by itself on every new card (the clip for a video snippet, TTS
- *                            otherwise); ▸ Nghe / Space replays. Pinyin / Dịch are deck-wide toggles.
- *   2. Luyện nói             🎙 Bắt đầu nói / M — records ONLY this card
- *   3. Kết quả & lặp lại     Thử lại (M) or Câu tiếp theo (→); the score is already on the SRS schedule
- * Cards scoring < 50 come back 2–3 cards later in the same session.
+ * 🎙 LUYỆN NÓI — the Speaking SRS stage, one saved snippet at a time, laid out to fit one desktop
+ * screen (1280×800) with the result open and no scrolling:
+ *   toolbar      title · queue · source · Câu n/N + bar · Pinyin / Dịch (deck-wide, remembered)
+ *   card         THẺ LUYỆN NÓI title bar · clip beside the sentence (or the sentence alone)
+ *   action row   ← Trước · ▸ Nghe · 🎙 Bắt đầu nói / Dừng & Chấm · Bỏ qua · Tiếp →
+ *   result       two-column KẾT QUẢ LUYỆN NÓI right under the actions
+ * Every new card plays by itself (its clip, or TTS). Cards scoring < 50 come back 2–3 cards later.
  */
 
 const primaryBtn =
@@ -40,20 +41,6 @@ function formatDue(iso: string) {
   if (days <= 0) return "hôm nay";
   if (days === 1) return "ngày mai";
   return `${days} ngày nữa`;
-}
-
-function StepPill({ n, label, state }: { n: number; label: string; state: "todo" | "now" | "done" }) {
-  return (
-    <span
-      className={cx(
-        "flex items-center gap-1.5 border-[1.5px] px-2 py-0.5 text-[11.5px] font-semibold",
-        state === "now" ? "border-charcoal bg-rose text-cream" : state === "done" ? "border-charcoal bg-sage text-charcoal" : "border-hairline text-charcoal/55",
-      )}
-    >
-      <span className="font-mono">{state === "done" ? "✓" : n}</span>
-      {label}
-    </span>
-  );
 }
 
 function EmptyState() {
@@ -116,7 +103,6 @@ export function PracticeView() {
   const [showPinyin, setShowPinyin] = useStoredFlag("gg.practice.pinyin");
   const [showVi, setShowVi] = useStoredFlag("gg.practice.vi");
   const clipRef = useRef<ClipHandle | null>(null);
-  const [listened, setListened] = useState(false);
 
   const pool = useMemo(() => items.filter(isPracticeable), [items]);
   const contentKey = useMemo(() => [...new Set(pool.map((i) => i.contentId).filter(Boolean))].sort().join(","), [pool]);
@@ -165,7 +151,6 @@ export function PracticeView() {
       if (!col && typeof window !== "undefined" && window.location.search.includes("collection="))
         window.history.replaceState(null, "", "/practice");
       setSession(makeSession(f, src, col));
-      setListened(false);
     },
     [makeSession, source],
   );
@@ -186,7 +171,6 @@ export function PracticeView() {
   const isClip = Boolean(item && item.itemType === "video_snippet" && item.contentId && item.clipStartMs != null && item.clipEndMs != null);
   const listen = useCallback(() => {
     if (!sentence) return;
-    setListened(true);
     if (isClip && clipRef.current) {
       stopSpeaking();
       clipRef.current.replay();
@@ -219,7 +203,6 @@ export function PracticeView() {
     // Leaving the card ends its SRS visit: a later take is a new review.
     useSpeaking.getState().dismiss(currentId);
     setSession({ ...session, queue, scores, index: session.index + 1 });
-    setListened(false);
   }, [session, currentId]);
 
   /** Leave the card without grading it: any take in progress is cancelled, the SRS schedule is untouched. */
@@ -232,7 +215,6 @@ export function PracticeView() {
       if (rec.recording) rec.cancel();
       useSpeaking.getState().dismiss(currentId);
       setSession({ ...session, index: target });
-      setListened(false);
     },
     [session, currentId],
   );
@@ -246,7 +228,6 @@ export function PracticeView() {
     const rest = session.queue.filter((_, i) => i !== session.index);
     const last = session.index >= session.queue.length - 1;
     setSession({ ...session, queue: last ? session.queue : [...rest, currentId], index: last ? session.index + 1 : session.index });
-    setListened(false);
   }, [session, currentId]);
 
   const record = useCallback(() => {
@@ -284,39 +265,66 @@ export function PracticeView() {
   const position = session ? Math.min(session.index + 1, total) : 0;
   const finished = session && session.index >= total;
   const done = practice?.status === "done";
-  const step: 1 | 2 | 3 = done ? 3 : recording || practice?.status === "assessing" ? 2 : listened ? 2 : 1;
   // Shown only when nothing is due, i.e. every scheduled card is in the future.
   const nextDue = pool
     .map((i) => i.srs?.nextReviewAt)
     .filter((d): d is string => Boolean(d))
     .sort()[0];
 
+  const kindTag =
+    item?.itemType === "video_snippet" ? (
+      <Tag className="bg-sage">🎬 Video</Tag>
+    ) : item?.itemType === "vocab" ? (
+      <Tag className="bg-lavender">Từ vựng</Tag>
+    ) : (
+      <Tag className="bg-cream">Văn bản</Tag>
+    );
+
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      {/* Queue header */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-pixel text-xl tracking-wide">🎙 LUYỆN NÓI</h1>
-        {collection && (
-          <span className="flex items-center gap-1.5 border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-xs font-semibold">
+    <div className="mx-auto flex max-w-4xl flex-col gap-2.5 md:h-[calc(100dvh-49px-16px-40px)]">
+      {/* One slim toolbar: title · queue · source · progress · deck-wide toggles */}
+      <div className="flex h-10 shrink-0 items-center gap-2">
+        <h1 className="shrink-0 font-pixel text-lg tracking-wide">🎙 LUYỆN NÓI</h1>
+        {collection ? (
+          <span className="flex h-8 shrink-0 items-center gap-1.5 border-[1.5px] border-charcoal bg-lavender px-2 text-xs font-semibold">
             Bộ sưu tập: {collectionTitle}
             <button type="button" aria-label="Bỏ bộ sưu tập" onClick={() => start("due", source, null)} className="press rounded-md px-1 hover:bg-paper">
               ×
             </button>
           </span>
+        ) : (
+          <Select<QueueFilter>
+            label="Hàng ôn tập"
+            value={filter}
+            onChange={(f) => start(f)}
+            className="w-[120px] shrink-0"
+            options={[
+              { value: "due", label: "Đến hạn ôn" },
+              { value: "weakest", label: "Câu yếu nhất" },
+              { value: "mixed", label: "Trộn" },
+              { value: "random", label: "Ngẫu nhiên" },
+              { value: "all", label: "Tất cả đã lưu" },
+            ]}
+          />
         )}
-        <Segmented<QueueFilter>
-          label="Hàng ôn tập"
-          value={collection ? ("" as QueueFilter) : filter}
-          onChange={(f) => start(f)}
-          options={[
-            { value: "due", label: "Đến hạn ôn" },
-            { value: "weakest", label: "Câu yếu nhất" },
-            { value: "mixed", label: "Trộn" },
-            { value: "random", label: "Ngẫu nhiên" },
-            { value: "all", label: "Tất cả đã lưu" },
-          ]}
-        />
-        <span className="ml-auto flex gap-1" aria-label="Hiển thị trên mọi thẻ">
+        {sources.length > 1 && (
+          <Select<string>
+            label="Nguồn"
+            value={source}
+            onChange={(v) => start(filter, v)}
+            className="w-[150px] min-w-0"
+            options={[{ value: "", label: "Mọi nguồn" }, ...sources.map(([id, title]) => ({ value: id, label: title }))]}
+          />
+        )}
+        {total > 0 && !finished && (
+          <span className="flex min-w-0 flex-1 items-center gap-2" aria-label={`Câu ${position} trên ${total}`}>
+            <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-charcoal">
+              Câu {position}/{total}
+            </span>
+            <Meter value={((position - 1) / total) * 100} segments={Math.min(total, 12)} className="h-2.5 min-w-[60px] flex-1" color="bg-rose" />
+          </span>
+        )}
+        <span className="ml-auto flex shrink-0 gap-1" aria-label="Hiển thị trên mọi thẻ">
           <button type="button" aria-pressed={showPinyin} onClick={() => setShowPinyin(!showPinyin)} className={cx(toggleBtn, showPinyin ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
             Pinyin
           </button>
@@ -324,24 +332,7 @@ export function PracticeView() {
             Dịch
           </button>
         </span>
-        {sources.length > 1 && (
-          <Select<string>
-            label="Nguồn"
-            value={source}
-            onChange={(v) => start(filter, v)}
-            className="max-w-[220px]"
-            options={[{ value: "", label: "Mọi nguồn" }, ...sources.map(([id, title]) => ({ value: id, label: `Nguồn: ${title}` }))]}
-          />
-        )}
       </div>
-      {total > 0 && !finished && (
-        <div className="flex items-center gap-3">
-          <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-charcoal">
-            Câu {position} / {total} · {collection ? collectionTitle : QUEUE_FILTER_LABEL[filter]}
-          </span>
-          <Meter value={((position - 1) / total) * 100} segments={Math.min(total, 20)} className="h-3 flex-1" color="bg-rose" />
-        </div>
-      )}
 
       {total === 0 && (
         <WindowCard title={collection ? "Bộ sưu tập trống" : filter === "due" ? "Không có câu đến hạn" : "Hàng ôn trống"} tone="sage">
@@ -378,84 +369,101 @@ export function PracticeView() {
       )}
 
       {!finished && item && sentence && target && (
-        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Thẻ luyện nói">
-          <header className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-charcoal bg-blush px-3 py-1.5">
-            <StepPill n={1} label="Nghe mẫu" state={step === 1 ? "now" : "done"} />
-            <StepPill n={2} label="Luyện nói" state={step === 2 ? "now" : step === 3 ? "done" : "todo"} />
-            <StepPill n={3} label="Kết quả & lặp lại" state={step === 3 ? "now" : "todo"} />
-            <span className="ml-auto flex gap-1.5 text-[11px] text-charcoal/70">
-              {item.srs?.lastScore != null && <Tag className="bg-cream">Lần trước: {item.srs.lastScore}</Tag>}
-              {item.itemType === "video_snippet" && <Tag className="bg-sage">🎬 Video</Tag>}
-              {item.itemType === "vocab" && <Tag className="bg-lavender">Từ vựng</Tag>}
-            </span>
-          </header>
-
-          <div className="space-y-4 px-4 py-6 md:px-8">
-            {isClip && (
-              <div className="mx-auto w-full max-w-[374px]">
-                <ClipPlayer
-                  key={item.id}
-                  handle={clipRef}
-                  autoPlay
-                  contentId={item.contentId!}
-                  startMs={item.clipStartMs!}
-                  endMs={item.clipEndMs!}
-                  thumbnail={item.thumbnailUrl ?? null}
-                  title={item.sourceTitle ?? "Video"}
-                  className="max-h-[210px]"
-                />
-                <div className="mt-1.5 flex justify-center">
-                  <Tag className="bg-sage">
+        // min-h-0 + overflow-y-auto only guards very short windows; at 1280×800 everything fits.
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-1 pr-1">
+          <section className="shrink-0 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Thẻ luyện nói">
+            <TitleBar
+              title={`THẺ LUYỆN NÓI · Câu ${position}/${total}`}
+              tone="blush"
+              actions={
+                <>
+                  {item.srs?.lastScore != null && <Tag className="bg-cream">Lần trước: {item.srs.lastScore}</Tag>}
+                  {kindTag}
+                </>
+              }
+            />
+            {isClip ? (
+              <div className="flex min-h-[136px] items-center gap-4 px-4 py-2">
+                <div className="relative w-[240px] shrink-0">
+                  <ClipPlayer
+                    key={item.id}
+                    handle={clipRef}
+                    autoPlay
+                    contentId={item.contentId!}
+                    startMs={item.clipStartMs!}
+                    endMs={item.clipEndMs!}
+                    thumbnail={item.thumbnailUrl ?? null}
+                    title={item.sourceTitle ?? "Video"}
+                  />
+                  <Tag className="pointer-events-none absolute bottom-1 left-1 bg-sage">
                     ✂ {formatClock(item.clipStartMs!)}–{formatClock(item.clipEndMs!)}
                   </Tag>
                 </div>
+                <div className="flex min-w-0 flex-1 flex-col justify-center [&_.font-zh]:!text-[22px] [&_p[lang=vi]]:!text-[14px] [&_p[lang=vi]]:!leading-snug">
+                  <InteractiveChineseSentence
+                    sentence={sentence}
+                    variant="subtitle"
+                    sourceTitle={item.sourceTitle}
+                    pinyinMode={showPinyin ? "always" : "hidden"}
+                    translationMode={showVi ? "sentence" : "hidden"}
+                    showHanViet={false}
+                    showActions={false}
+                    showPractice={false}
+                    practiceTarget={target}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="px-6 py-4">
+                <InteractiveChineseSentence
+                  sentence={sentence}
+                  variant="subtitle"
+                  sourceTitle={item.sourceTitle}
+                  pinyinMode={showPinyin ? "always" : "hidden"}
+                  translationMode={showVi ? "sentence" : "hidden"}
+                  showHanViet={false}
+                  showActions={false}
+                  showPractice={false}
+                  practiceTarget={target}
+                />
               </div>
             )}
-            <InteractiveChineseSentence
-              sentence={sentence}
-              variant="subtitle"
-              sourceTitle={item.sourceTitle}
-              pinyinMode={showPinyin ? "always" : "hidden"}
-              translationMode={showVi ? "sentence" : "hidden"}
-              showHanViet={false}
-              showActions={false}
-              showPractice={false}
-              practiceTarget={target}
-            />
+          </section>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button type="button" onClick={listen} className={softBtn}>
-                ▸ Nghe <Kbd>Space</Kbd>
-              </button>
-              <button
-                type="button"
-                onClick={record}
-                aria-pressed={recording}
-        data-rec-stop={recording || undefined}
-                className={cx(primaryBtn, recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
-              >
-                {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
-                {recording && <PixelMeter />}
-                {recording ? "⏹ Dừng & Chấm điểm" : done ? "Nói lại" : "Bắt đầu nói"}
-                <Kbd className="border-cream text-cream">M</Kbd>
-              </button>
+          {/* One action row: playback, speaking and navigation */}
+          <nav className="flex h-11 shrink-0 items-center justify-center gap-2" aria-label="Điều khiển thẻ">
+            <button type="button" onClick={prev} disabled={!session || session.index === 0} title="Câu trước (A / ←)" className={cx(softBtn, "disabled:cursor-not-allowed disabled:opacity-40")}>
+              ← Trước <Kbd>A</Kbd>
+            </button>
+            <button type="button" onClick={listen} title="Nghe mẫu (Space)" className={softBtn}>
+              ▸ Nghe <Kbd>Space</Kbd>
+            </button>
+            <button
+              type="button"
+              onClick={record}
+              aria-pressed={recording}
+              data-rec-stop={recording || undefined}
+              className={cx(primaryBtn, "mx-1", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+            >
+              {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
+              {recording && <PixelMeter />}
+              {recording ? "⏹ Dừng & Chấm" : done ? "Nói lại" : "Bắt đầu nói"}
+              <Kbd className="border-cream text-cream">M</Kbd>
+            </button>
+            <button type="button" onClick={skip} title="Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)" className={softBtn}>
+              Bỏ qua <Kbd>S</Kbd>
+            </button>
+            <button type="button" onClick={next} title="Câu tiếp (D / →)" className={cx(softBtn, "bg-lavender hover:bg-blush")}>
+              Tiếp → <Kbd>D</Kbd>
+            </button>
+          </nav>
+
+          {practice && (
+            <div className="shrink-0">
+              <SpeakingResultCard practice={practice} onRetry={record} layout="wide" />
             </div>
-
-            {practice && <SpeakingResultCard practice={practice} onRetry={record} onNext={next} />}
-
-            <nav className="flex items-center justify-center gap-2 border-t border-hairline pt-3" aria-label="Chuyển thẻ">
-              <button type="button" onClick={prev} disabled={!session || session.index === 0} title="Câu trước (A / ←)" className={cx(softBtn, "disabled:opacity-40")}>
-                ← Câu trước <Kbd>A</Kbd>
-              </button>
-              <button type="button" onClick={skip} title="Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)" className={softBtn}>
-                Bỏ qua <Kbd>S</Kbd>
-              </button>
-              <button type="button" onClick={next} title="Câu tiếp (D / →)" className={cx(softBtn, "bg-lavender hover:bg-blush")}>
-                Câu tiếp → <Kbd>D</Kbd>
-              </button>
-            </nav>
-          </div>
-        </section>
+          )}
+        </div>
       )}
     </div>
   );

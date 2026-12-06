@@ -396,6 +396,22 @@ const ICONS = {
     ],
     3,
   ),
+  plus: pad(
+    [
+      "......oooo......",
+      "......orro......",
+      "......orro......",
+      "..ooooorrooooo..",
+      "..orrrrrrrrrro..",
+      "..orrrrrrrrrro..",
+      "..ooooorrooooo..",
+      "......orro......",
+      "......orro......",
+      "......oooo......",
+    ],
+    3,
+  ),
+  minus: pad(["..oooooooooooo..", "..orrrrrrrrrro..", "..orrrrrrrrrro..", "..oooooooooooo.."], 6),
 } satisfies Record<string, Grid>;
 
 export type PixelIconName = keyof typeof ICONS;

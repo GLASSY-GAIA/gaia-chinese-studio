@@ -52,7 +52,16 @@ function Screen() {
     return () => attach(null);
   }, [attach, src]);
 
-  const line = sentences[active];
+  const range = useVideo((s) => s.range);
+  const extendRange = useVideo((s) => s.extendRange);
+  const shrinkRange = useVideo((s) => s.shrinkRange);
+  const extendStart = useVideo((s) => s.extendStart);
+  const shrinkStart = useVideo((s) => s.shrinkStart);
+  const clearRange = useVideo((s) => s.clearRange);
+  // The strip shows the whole merged chunk when lines are merged, otherwise the playing line.
+  const line = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
+  const first = range?.start ?? active;
+  const last = range?.end ?? active;
   const anyLayer = layers.zh || layers.pinyin || layers.vi;
 
   return (
@@ -86,30 +95,46 @@ function Screen() {
         )}
       </div>
       {line && anyLayer && (
-        <div className="border-t-[1.5px] border-charcoal bg-paper px-3 py-2" aria-live="polite">
-          {layers.zh ? (
-            <InteractiveChineseSentence
-              key={line.id}
-              sentence={line}
-              variant="subtitle"
-              showActions={false}
-              showPractice={false}
-              pinyinMode={layers.pinyin ? "always" : "hidden"}
-              translationMode={layers.vi ? "sentence" : "hidden"}
-              showHanViet={false}
-              sourceTitle={content?.title}
-            />
-          ) : (
-            // Chinese hidden (listening drill): only the helper layers that are switched on.
-            <div className="text-center">
-              {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
-              {layers.vi && (
-                <p lang="vi" className="text-base text-ink-soft">
-                  {sentenceTranslation(line)}
-                </p>
-              )}
+        <div className="border-t-[1.5px] border-charcoal bg-paper px-2 py-2">
+          {range && line.startMs != null && (
+            <div className="mb-1 flex items-center justify-center gap-2" role="status">
+              <span className="stamp bg-lavender">
+                Đang gộp {last - first + 1} câu · {formatClock(line.startMs)}–{formatClock(line.endMs ?? line.startMs)}
+              </span>
+              <button type="button" className={cx(rangeBtn, "h-6 bg-blush")} onClick={clearRange} title="Trở về một câu">
+                Đặt lại
+              </button>
             </div>
           )}
+          <div className="flex items-center gap-2">
+            <EdgeControls side="left" onAdd={extendStart} addDisabled={first <= 0} onRemove={shrinkStart} removeDisabled={first >= last} />
+            <div className="min-w-0 flex-1" aria-live="polite">
+              {layers.zh ? (
+                <InteractiveChineseSentence
+                  key={line.id}
+                  sentence={line}
+                  variant="subtitle"
+                  showActions={false}
+                  showPractice={false}
+                  pinyinMode={layers.pinyin ? "always" : "hidden"}
+                  translationMode={layers.vi ? "sentence" : "hidden"}
+                  showHanViet={false}
+                  sourceTitle={content?.title}
+                />
+              ) : (
+                // Chinese hidden (listening drill): only the helper layers that are switched on.
+                <div className="text-center">
+                  {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
+                  {layers.vi && (
+                    <p lang="vi" className="text-base text-ink-soft">
+                      {sentenceTranslation(line)}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            <EdgeControls side="right" onAdd={extendRange} addDisabled={last >= sentences.length - 1} onRemove={shrinkRange} removeDisabled={first >= last} />
+          </div>
         </div>
       )}
     </div>
@@ -247,23 +272,25 @@ function Transport() {
 const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
 
 /** Previous / current / next lines with the full sentence toolset on the current line or merged range. */
-/** "+" / "−" pair on one edge of the subtitle box: grow or trim the merged chunk on that side. */
+/** "+" / "−" pair on one edge of the subtitle strip: grow or trim the merged chunk on that side. */
 function EdgeControls({ side, onAdd, addDisabled, onRemove, removeDisabled }: { side: "left" | "right"; onAdd: () => void; addDisabled: boolean; onRemove: () => void; removeDisabled: boolean }) {
   const left = side === "left";
+  const addLabel = left ? "Thêm 1 câu trước" : "Thêm 1 câu sau";
+  const removeLabel = left ? "Bớt 1 câu đầu" : "Bớt 1 câu cuối";
   return (
-    <div className="flex shrink-0 flex-col items-center justify-center gap-1.5" aria-label={left ? "Thêm / bớt câu bên trái" : "Thêm / bớt câu bên phải"}>
-      <button type="button" className={edgeBtn} onClick={onAdd} disabled={addDisabled} title={left ? "Thêm câu trước" : "Thêm câu sau (hoặc Shift+Click một dòng)"} aria-label={left ? "Thêm câu trước" : "Thêm câu sau"}>
-        +
+    <div className="flex shrink-0 flex-col items-center justify-center gap-1" role="group" aria-label={left ? "Đầu đoạn" : "Cuối đoạn"}>
+      <button type="button" className={edgeBtn} onClick={onAdd} disabled={addDisabled} title={addLabel} aria-label={addLabel}>
+        <PixelIcon name="plus" />
       </button>
-      <button type="button" className={edgeBtn} onClick={onRemove} disabled={removeDisabled} title={left ? "Bớt câu đầu" : "Bớt câu cuối"} aria-label={left ? "Bớt câu đầu" : "Bớt câu cuối"}>
-        −
+      <button type="button" className={edgeBtn} onClick={onRemove} disabled={removeDisabled} title={removeLabel} aria-label={removeLabel}>
+        <PixelIcon name="minus" />
       </button>
     </div>
   );
 }
 
 const edgeBtn =
-  "press flex h-8 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper font-mono text-base font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender disabled:pointer-events-none disabled:opacity-30";
+  "press flex h-6 w-7 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#37343A] hover:bg-lavender active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none disabled:hover:bg-paper";
 
 function FocusPanel() {
   const content = useVideo((s) => s.content);
@@ -275,11 +302,6 @@ function FocusPanel() {
   const pause = useVideo((s) => s.pause);
   const next = useVideo((s) => s.next);
   const seekToLine = useVideo((s) => s.seekToLine);
-  const extendRange = useVideo((s) => s.extendRange);
-  const shrinkRange = useVideo((s) => s.shrinkRange);
-  const clearRange = useVideo((s) => s.clearRange);
-  const extendStart = useVideo((s) => s.extendStart);
-  const shrinkStart = useVideo((s) => s.shrinkStart);
   const unit = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
   const savedItem = useSaved((s) => (unit ? savedFor(s, unit) : undefined));
   const durationMs = useVideo((s) => s.durationMs);
@@ -312,24 +334,7 @@ function FocusPanel() {
             ↑ {prev.rawText}
           </button>
         )}
-        {merged && (
-          <div className="flex items-center justify-center gap-2" role="status">
-            <span className="stamp bg-lavender">
-              Đang gộp {last - first + 1} câu · {formatClock(unit.startMs ?? 0)}–{formatClock(unit.endMs ?? 0)}
-            </span>
-            <button type="button" className={cx(rangeBtn, "bg-blush")} onClick={clearRange} title="Trở về một câu">
-              Đặt lại
-            </button>
-          </div>
-        )}
-        <div className="flex items-stretch gap-2">
-          <EdgeControls
-            side="left"
-            onAdd={extendStart}
-            addDisabled={first <= 0}
-            onRemove={shrinkStart}
-            removeDisabled={!merged}
-          />
+        <div>
           <div className="min-w-0 flex-1">
             <InteractiveChineseSentence
               key={unit.id}
@@ -343,13 +348,6 @@ function FocusPanel() {
               onNext={next}
             />
           </div>
-          <EdgeControls
-            side="right"
-            onAdd={extendRange}
-            addDisabled={last >= sentences.length - 1}
-            onRemove={shrinkRange}
-            removeDisabled={!merged}
-          />
         </div>
         {nxt && (
           <button type="button" onClick={() => seekToLine(last + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
