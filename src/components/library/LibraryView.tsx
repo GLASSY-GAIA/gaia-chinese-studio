@@ -219,7 +219,7 @@ export function LibraryView() {
           options={[
             { value: "content", label: "Nội dung" },
             { value: "stats", label: "Thống kê" },
-            { value: "world", label: "Gaia World" },
+            { value: "world", label: "Khu vườn Gaia" },
             { value: "dictionaries", label: "Từ điển" },
           ]}
         />

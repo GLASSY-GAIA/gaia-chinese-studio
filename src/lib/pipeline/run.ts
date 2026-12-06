@@ -1,4 +1,6 @@
 import { estimateHsk } from "../nlp/hsk";
+import { sentenceTranslation } from "../nlp/text";
+import { putCachedTranslation } from "../translation/cache";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
@@ -81,23 +83,32 @@ export async function runIngestion(initial: ContentItem, spans: SentenceSpan[], 
   }
 }
 
+const missing = (s: ContentSentence) => !sentenceTranslation(s);
+/** Sentence ids already sent for translation in this tab (no retry storms on a broken server). */
+const attempted = new Set<string>();
+
 /**
- * After a reload mid-ingestion nothing is driving the item any more. If every sentence was
- * already analyzed, finish the translations that are still missing and mark it ready.
+ * Fills every sentence that still has no real translation: after a reload mid-ingestion, and for
+ * content ingested while the server had no translator (old items stayed untranslated forever before).
+ * Cache hits (built-in lessons, earlier visits, learner edits) cost no request. When ingestion is
+ * finished it also marks a "processing" item ready.
  */
 export async function resumeTranslations(item: ContentItem, sentences: ContentSentence[], llm: PipelineDeps["llm"]): Promise<void> {
-  if (item.status !== "processing" || active.has(item.id)) return;
-  if (item.processedSentences < item.sentenceCount || sentences.length < item.sentenceCount) return;
+  if (active.has(item.id)) return;
+  // Still being analyzed in another tab / an interrupted run: only finish once every sentence exists.
+  if (item.status === "processing" && (item.processedSentences < item.sentenceCount || sentences.length < item.sentenceCount)) return;
+  const todo = sentences.filter((s) => missing(s) && !attempted.has(s.id));
+  if (!todo.length && item.status !== "processing") return;
   active.add(item.id);
   const repo = getRepository();
   try {
-    const todo = sentences.filter((s) => !s.viTranslation);
+    for (const s of todo) attempted.add(s.id);
     const limit = createLimiter(6);
     await Promise.all(
       Array.from({ length: Math.ceil(todo.length / 8) }, (_, g) =>
         limit(async () => {
           const group = todo.slice(g * 8, g * 8 + 8).map((sentence) => ({ sentence, ambiguous: [] }));
-          const updated = (await enrichSentences(group, llm, { translate: true, context: item.title })).filter((s) => s.viTranslation);
+          const updated = (await enrichSentences(group, llm, { translate: true, context: item.title })).filter((s) => !missing(s));
           if (updated.length) {
             await repo.putSentences(updated);
             emit(item.id);
@@ -105,13 +116,25 @@ export async function resumeTranslations(item: ContentItem, sentences: ContentSe
         }),
       ),
     );
-    await repo.putContent({ ...item, status: "ready", updatedAt: new Date().toISOString() });
-    emit(item.id);
+    if (item.status === "processing") {
+      await repo.putContent({ ...item, status: "ready", updatedAt: new Date().toISOString() });
+      emit(item.id);
+    }
   } catch (err) {
     console.warn("[ingest] resume failed", err);
   } finally {
     active.delete(item.id);
   }
+}
+
+/** Saves a learner's own Vietnamese for one sentence (and remembers it for identical sentences). */
+export async function saveUserTranslation(sentence: ContentSentence, vi: string): Promise<ContentSentence> {
+  const text = vi.trim();
+  const next: ContentSentence = { ...sentence, viTranslation: text || null, viTranslationSource: text ? "user" : undefined };
+  await getRepository().putSentences([next]);
+  if (text) await putCachedTranslation(sentence.rawText, text, "user");
+  emit(sentence.contentId);
+  return next;
 }
 
 async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], opts: RunOptions): Promise<ContentItem> {

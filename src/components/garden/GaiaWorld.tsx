@@ -289,7 +289,7 @@ export function GaiaWorld() {
 
   return (
     <div className="space-y-5">
-      <WindowCard title="Gaia World" tone="sage" actions={<SoundToggles />}>
+      <WindowCard title="Khu vườn Gaia" tone="sage" actions={<SoundToggles />}>
         <Scene view={view} active={active} />
         {active && band && (
           <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-start">

@@ -26,6 +26,23 @@ let llm: ILLMProvider | null = null;
 let tts: ITTSProvider | null = null;
 let assessment: ISpeechAssessmentProvider | null = null;
 
+/** Which translator the server is configured for (safe to expose: no secret values). */
+export function llmConfig() {
+  const hasKey = Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  const provider = process.env.LLM_PROVIDER ?? (hasKey ? "anthropic" : "mock");
+  return {
+    provider,
+    anthropicKeyPresent: hasKey,
+    model: process.env.ANTHROPIC_FAST_MODEL ?? "claude-sonnet-5-5",
+    hint:
+      provider === "anthropic"
+        ? hasKey
+          ? null
+          : "LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty"
+        : "Add ANTHROPIC_API_KEY in Vercel → Project → Settings → Environment Variables (Production + Preview), then redeploy.",
+  };
+}
+
 export function getLLMProvider(): ILLMProvider {
   if (!llm) {
     const wantsAnthropic = (process.env.LLM_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? "anthropic" : "mock")) === "anthropic";

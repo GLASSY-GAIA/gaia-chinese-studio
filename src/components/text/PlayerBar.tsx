@@ -42,14 +42,14 @@ export function PlayerBar() {
     <div className="sticky bottom-16 z-20 mt-6 md:bottom-4">
       <div className="mx-auto border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
         <div className="titlebar bg-lavender">
-          <span className="flex-1">PLAYER.EXE · Câu {p.active + 1}/{total}</span>
-          <span className="font-mono text-[10px] tracking-normal">{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Đoạn" : "Một câu"}</span>
+          <span className="flex-1 tabular-nums">Câu {p.active + 1}/{total}</span>
+          <span className="font-mono text-[10px] tracking-normal">{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Cả đoạn" : "Một câu"}</span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">
           <IconButton label="Lưu câu (S)" active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
             {saved ? "♥" : "♡"}
           </IconButton>
-          <IconButton label="Câu trước (←)" onClick={p.prev}>
+          <IconButton label="Câu trước (A / ←)" onClick={p.prev}>
             ⏮
           </IconButton>
           <button
@@ -77,7 +77,7 @@ export function PlayerBar() {
             <Kbd className="border-cream text-cream">M</Kbd>
           </button>
 
-          <IconButton label="Câu sau (→)" onClick={p.next}>
+          <IconButton label="Câu tiếp (D / →)" onClick={p.next}>
             ⏭
           </IconButton>
           <IconButton label="Lặp lại câu (R)" onClick={() => void p.repeatSentence()}>

@@ -5,6 +5,8 @@ import { isHan, normalizeForLookup, wordsToSpans, type SentenceSpan } from "../n
 import type { ILLMProvider } from "../providers/llm/types";
 import { newId } from "../storage/repository";
 import type { ContentSentence, Token } from "../types/domain";
+import { getCachedTranslations, putCachedTranslation } from "../translation/cache";
+import { reportTranslation } from "../translation/status";
 
 /**
  * The multi-stage, deterministic-first sentence pipeline:
@@ -116,7 +118,15 @@ export async function enrichSentences(
     })),
   );
   const wants = (s: ContentSentence) => (typeof opts.translate === "function" ? opts.translate(s) : opts.translate);
-  const toTranslate = items.map((a, i) => ({ a, i })).filter(({ a }) => wants(a.sentence));
+  const wanted = items.map((a, i) => ({ a, i })).filter(({ a }) => wants(a.sentence));
+  // Cached / built-in / learner-edited translations first: only the misses go to the LLM.
+  const cached = await getCachedTranslations(wanted.map(({ a }) => a.sentence.rawText)).catch(() => wanted.map(() => null));
+  const fromCache = new Map<number, { vi: string; source: string }>();
+  wanted.forEach(({ i }, k) => {
+    const c = cached[k];
+    if (c) fromCache.set(i, { vi: c.vi, source: c.source });
+  });
+  const toTranslate = wanted.filter(({ i }) => !fromCache.has(i));
 
   const [choices, translations] = await Promise.all([
     ambiguousItems.length
@@ -140,18 +150,26 @@ export async function enrichSentences(
           })
           .then(
             (res) => {
-              const m = new Map<number, { vi: string; source: string }>();
+              const m = new Map(fromCache);
+              reportTranslation(res);
               // The offline mock only strings word glosses together: keep the sentence untranslated instead
-              // (the UI shows "Chưa có bản dịch câu" and per-word lookups still work).
-              if (res.provider !== "mock") for (const t of res.translations) m.set(Number(t.id), { vi: t.vi, source: res.provider });
+              // (the UI says why, and per-word lookups still work).
+              if (res.provider !== "mock")
+                for (const t of res.translations) {
+                  const idx = Number(t.id);
+                  if (!t.vi?.trim() || !items[idx]) continue;
+                  m.set(idx, { vi: t.vi, source: res.provider });
+                  void putCachedTranslation(items[idx].sentence.rawText, t.vi, res.provider);
+                }
               return m;
             },
             (err) => {
               console.warn("[pipeline] translation failed", err);
-              return new Map<number, { vi: string; source: string }>();
+              reportTranslation({ provider: "mock", reason: "network" });
+              return fromCache;
             },
           )
-      : Promise.resolve(new Map<number, { vi: string; source: string }>()),
+      : Promise.resolve(fromCache),
   ]);
 
   const tokens = items.map((a) => a.sentence.tokens.slice());

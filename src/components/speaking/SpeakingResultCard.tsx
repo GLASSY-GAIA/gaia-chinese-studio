@@ -95,7 +95,7 @@ export function SpeakingResultCard({
       className="mt-2 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]"
       aria-label="Kết quả luyện nói"
     >
-      <TitleBar title="SPEAKING_EVAL.EXE — Kết quả luyện nói" tone="blush" onClose={onDismiss} />
+      <TitleBar title="Kết quả luyện nói" tone="blush" onClose={onDismiss} />
       <div className="divide-y divide-hairline">
         {/* Row 1: score, verdict, XP, SRS, actions */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">

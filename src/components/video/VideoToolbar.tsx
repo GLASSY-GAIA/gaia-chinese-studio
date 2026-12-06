@@ -99,13 +99,13 @@ export function VideoToolbar({ title }: { title?: string }) {
           <span className="vi-safe min-w-0 truncate font-mixed text-[13px] font-semibold text-charcoal">{title}</span>
         </>
       ) : (
-        <span className="font-pixel text-[11px] tracking-wide text-charcoal">VIDEO_STUDIO.EXE</span>
+        <span className="font-pixel text-[11px] tracking-wide text-charcoal">VIDEO</span>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <RetroPopup
           open={open === "subs"}
           onOpenChange={onOpen("subs")}
-          title="SUBTITLE_SETTINGS.CFG"
+          title="Phụ đề & phát"
           tone="lavender"
           width={360}
           trigger={(p) => (
@@ -119,7 +119,7 @@ export function VideoToolbar({ title }: { title?: string }) {
         <RetroPopup
           open={open === "speak"}
           onOpenChange={onOpen("speak")}
-          title="SPEAKING_WEIGHTS.CFG"
+          title="Cài đặt luyện nói"
           tone="blush"
           width={340}
           trigger={(p) => (

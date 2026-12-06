@@ -177,16 +177,33 @@ export function PracticeView() {
     setListened(false);
   }, [session, currentId]);
 
+  /** Leave the card without grading it: any take in progress is cancelled, the SRS schedule is untouched. */
+  const leave = useCallback(
+    (delta: 1 | -1) => {
+      if (!session || !currentId) return;
+      const target = session.index + delta;
+      if (target < 0) return;
+      const rec = useRecorder.getState();
+      if (rec.recording) rec.cancel();
+      useSpeaking.getState().dismiss(currentId);
+      setSession({ ...session, index: target });
+      setListened(false);
+    },
+    [session, currentId],
+  );
+  const prev = useCallback(() => leave(-1), [leave]);
+  const skip = useCallback(() => leave(1), [leave]);
+
   const record = useCallback(() => {
     if (target) void toggleRec(target);
   }, [target, toggleRec]);
 
-  // Keyboard: M / Space / → act on this single card only.
+  // Keyboard: M / Space / A·← / S / D·→ act on this single card only.
   const focus = usePracticeFocus((s) => s.focus);
   const clearFocus = usePracticeFocus((s) => s.clear);
   useEffect(() => {
-    focus(target, { onPlay: listen, onNext: next });
-  }, [target, listen, next, focus]);
+    focus(target, { onPlay: listen, onNext: next, onPrev: prev, onSkip: skip });
+  }, [target, listen, next, prev, skip, focus]);
   useEffect(
     () => () => {
       clearFocus();
@@ -342,16 +359,19 @@ export function PracticeView() {
               </span>
             </div>
 
-            {practice ? (
-              <SpeakingResultCard practice={practice} onRetry={record} onNext={next} />
-            ) : (
-              <p className="text-center text-xs text-charcoal/55">
-                Nghe mẫu nếu cần, rồi bấm <b>🎙 Bắt đầu nói</b> và đọc to cả câu.{" "}
-                <button type="button" onClick={next} className="underline decoration-dotted hover:text-charcoal">
-                  Bỏ qua câu này →
-                </button>
-              </p>
-            )}
+            {practice && <SpeakingResultCard practice={practice} onRetry={record} onNext={next} />}
+
+            <nav className="flex items-center justify-center gap-2 border-t border-hairline pt-3" aria-label="Chuyển thẻ">
+              <button type="button" onClick={prev} disabled={!session || session.index === 0} title="Câu trước (A / ←)" className={cx(softBtn, "disabled:opacity-40")}>
+                ← Câu trước <Kbd>A</Kbd>
+              </button>
+              <button type="button" onClick={skip} title="Bỏ qua, không tính vào lịch ôn (S)" className={softBtn}>
+                Bỏ qua <Kbd>S</Kbd>
+              </button>
+              <button type="button" onClick={next} title="Câu tiếp (D / →)" className={cx(softBtn, "bg-lavender hover:bg-blush")}>
+                Câu tiếp → <Kbd>D</Kbd>
+              </button>
+            </nav>
           </div>
         </section>
       )}

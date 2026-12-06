@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sentenceTranslation, UNTRANSLATED_VI } from "@/lib/nlp/text";
+import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
@@ -115,7 +115,7 @@ function Screen() {
               {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
               {layers.vi && (
                 <p lang="vi" className="text-base text-ink-soft">
-                  {sentenceTranslation(line) ?? <span className="italic opacity-60">{UNTRANSLATED_VI}</span>}
+                  {sentenceTranslation(line)}
                 </p>
               )}
             </div>
@@ -370,7 +370,7 @@ function Transcript() {
 
   return (
     <WindowCard
-      title={`TRANSCRIPT.TXT · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} câu`}
+      title={`Phụ đề · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} câu`}
       tone="lavender"
       actions={<FollowToggle on={follow} onChange={setFollow} />}
       className="lg:sticky lg:top-[100px]"
@@ -425,7 +425,7 @@ export function VideoPlayerView() {
       <div className="space-y-4">
         <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
           <header className="titlebar bg-lavender">
-            <h2 className="min-w-0 flex-1 truncate">VIDEO_PLAYER.EXE</h2>
+            <h2 className="min-w-0 flex-1 truncate">Trình phát video</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
               {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
               {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}

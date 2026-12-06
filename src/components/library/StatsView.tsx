@@ -250,7 +250,7 @@ export function StatsView() {
       </Section>
 
       <Section title="Phân tích thanh điệu" hint={`${tones.syllables} âm tiết từ ${tones.attempts} lượt nói`}>
-        <WindowCard title="Tone Weakness Analyzer" tone="blush" actions={<Link href="/practice?collection=low_score" className="font-semibold hover:underline">Luyện câu yếu →</Link>}>
+        <WindowCard title="Thanh điệu còn yếu" tone="blush" actions={<Link href="/practice?collection=low_score" className="font-semibold hover:underline">Luyện câu yếu →</Link>}>
           <ToneAnalyzer report={tones} />
         </WindowCard>
       </Section>

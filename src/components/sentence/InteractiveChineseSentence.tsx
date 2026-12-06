@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { memo, useCallback, useMemo, useRef } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
+import { saveUserTranslation } from "@/lib/pipeline/run";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
-import { groupForLineBreak, sentenceTranslation, UNTRANSLATED_VI } from "@/lib/nlp/text";
+import { groupForLineBreak, sentenceTranslation } from "@/lib/nlp/text";
 import type { WordStatus } from "@/lib/providers/assessment/types";
 import { usePlayer } from "@/lib/state/player";
 import { usePopover } from "@/lib/state/popover";
@@ -60,11 +61,12 @@ export interface InteractiveChineseSentenceProps {
 }
 
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
+  // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
-    zh: "font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
-    py: "text-[0.5em] leading-none",
-    gloss: "text-[0.42em] leading-[1.4]",
-    tr: "text-[15px] leading-[1.7]",
+    zh: "font-zh text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
+    py: "mb-[2px] text-[12.5px] leading-[1.1] !text-[#9E5A6B]",
+    gloss: "text-[0.5em] leading-[1.3]",
+    tr: "mt-[3px] font-vi text-[14px] leading-[1.3] !text-[#5A534E]",
   },
   subtitle: {
     zh: "font-zh text-2xl leading-snug",
@@ -87,6 +89,7 @@ function TokenView({
   showGloss,
   showHanViet,
   speaking,
+  selected,
   status,
   styles,
   onEnter,
@@ -99,6 +102,7 @@ function TokenView({
   showGloss: boolean;
   showHanViet: boolean;
   speaking: boolean;
+  selected?: boolean;
   /** Speaking-practice status for this word (colours the underline). */
   status?: WordStatus;
   styles: (typeof VARIANT_STYLE)[SentenceVariant];
@@ -130,6 +134,7 @@ function TokenView({
         "zh-token group/token relative cursor-pointer px-[1px]",
         "hover:bg-blush hover:shadow-[inset_0_-1.5px_0_#37343A]",
         speaking && "bg-lavender shadow-[inset_0_-2px_0_#37343A]",
+        selected && "bg-blush shadow-[inset_0_-2px_0_#D66885]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
       onMouseLeave={onLeave}
@@ -202,33 +207,17 @@ function InteractiveChineseSentenceImpl({
   const practice = useSpeaking((s) => s.byKey[practiceKey]);
   const dismissPractice = useSpeaking((s) => s.dismiss);
   const openPopover = usePopover((s) => s.open);
-  const closePopover = usePopover((s) => s.close);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selected = usePopover((s) => (s.target?.sentence.id === sentence.id ? s.target.tokenIndex : -1));
   const styles = VARIANT_STYLE[variant];
+  const [editing, setEditing] = useState(false);
 
-  const rectOf = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top, left: r.left, bottom: r.bottom, width: r.width };
-  };
-
-  const onEnter = useCallback(
-    (i: number, el: HTMLElement) => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
-      hoverTimer.current = setTimeout(() => {
-        openPopover({ sentence, token: sentence.tokens[i], tokenIndex: i, rect: rectOf(el), pinned: false, sourceTitle });
-      }, 140);
-    },
-    [openPopover, sentence, sourceTitle],
-  );
-  const onLeave = useCallback(() => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => closePopover(), 220);
-  }, [closePopover]);
+  const onEnter = useCallback(() => {}, []);
+  const onLeave = useCallback(() => {}, []);
+  // One click shows the word in the docked dictionary (right sidebar); nothing covers the text.
   const onClick = useCallback(
-    (i: number, el: HTMLElement) => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    (i: number) => {
       onActivate?.();
-      openPopover({ sentence, token: sentence.tokens[i], tokenIndex: i, rect: rectOf(el), pinned: true, sourceTitle });
+      openPopover({ sentence, token: sentence.tokens[i], tokenIndex: i, pinned: true, sourceTitle });
     },
     [openPopover, onActivate, sentence, sourceTitle],
   );
@@ -254,7 +243,7 @@ function InteractiveChineseSentenceImpl({
       onClick={onActivate}
       className={cx(
         "group/sentence relative border-2",
-        variant === "book" && cx("-mx-3 px-3 py-1.5", pm === "hover" && "pt-4"),
+        variant === "book" && cx("-mx-4 px-4 py-2.5", pm === "hover" && "pt-4"),
         variant === "card" && "p-1.5",
         variant === "subtitle" && "text-center",
         practicing
@@ -266,7 +255,7 @@ function InteractiveChineseSentenceImpl({
     >
       <p
         lang="zh-Hans"
-        className={cx(styles.zh, "text-charcoal", hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}
+        className={cx(styles.zh, "text-charcoal", variant !== "book" && (hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]"), variant === "subtitle" && "inline")}
       >
         {groups.map((g) => (
           // Closing punctuation stays on the same line as the word before it.
@@ -282,6 +271,7 @@ function InteractiveChineseSentenceImpl({
                   showGloss={showWordGloss}
                   showHanViet={hv}
                   speaking={speakingChar >= t.start && speakingChar < t.end}
+                  selected={i === selected}
                   status={t.isHan ? wordStatus.get(t.start) : undefined}
                   styles={styles}
                   onEnter={onEnter}
@@ -294,93 +284,87 @@ function InteractiveChineseSentenceImpl({
         ))}
       </p>
 
-      {showSentenceTr && (
-        <p lang="vi" className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
-          {sentenceTranslation(sentence) ??
-            (translating ? (
-              <span className="animate-pulse italic text-charcoal/45">Đang dịch…</span>
-            ) : (
-              <span className="italic text-charcoal/45">{UNTRANSLATED_VI}</span>
-            ))}
-        </p>
-      )}
-
-      {showActions && (
-        <div
-          className={cx(
-            "flex flex-wrap items-center gap-1.5 text-xs",
-            // Inactive book sentences float their actions so they do not add vertical gaps.
-            variant === "book" && !active
-              ? "pointer-events-none absolute -bottom-4 right-2 z-10 border-[1.5px] border-charcoal bg-paper p-1 opacity-0 shadow-[2px_2px_0_#37343A] group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
-              : "pt-1.5",
-            variant === "subtitle" && "justify-center",
-          )}
-        >
-          {/* PRIMARY: speaking practice */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+      {(() => {
+        const tr = sentenceTranslation(sentence);
+        const book = variant === "book";
+        const translation = showSentenceTr ? (
+          editing ? (
+            <TranslationEditor
+              initial={tr ?? ""}
+              onCancel={() => setEditing(false)}
+              onSave={async (vi) => {
+                await saveUserTranslation(sentence, vi);
+                setEditing(false);
+              }}
+            />
+          ) : (
+            <p lang="vi" className={cx("min-w-0 flex-1 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
+              {tr ?? (translating ? <span className="animate-pulse italic text-charcoal/40">Đang dịch…</span> : null)}
+              {showActions && variant !== "subtitle" && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditing(true);
+                  }}
+                  title={tr ? "Sửa bản dịch" : "Tự thêm bản dịch"}
+                  aria-label={tr ? "Sửa bản dịch" : "Thêm bản dịch"}
+                  className={cx(
+                    "press ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md align-[-2px] text-[12px] text-charcoal/50 hover:bg-lavender hover:text-charcoal",
+                    !active && "opacity-0 group-hover/sentence:opacity-100 focus-visible:opacity-100",
+                  )}
+                >
+                  ✎
+                </button>
+              )}
+            </p>
+          )
+        ) : null;
+        const actions = showActions ? (
+          <SentenceActions
+            compact={book}
+            visible={!book || active}
+            subtitle={variant === "subtitle"}
+            recording={recording}
+            saved={saved}
+            playing={playing}
+            playLabel={playLabel}
+            sourceHref={sourceHref}
+            sourceTitle={sourceTitle}
+            onPractice={() => {
               onPracticeFocus?.();
               void toggleRec(target);
             }}
-            aria-pressed={recording}
-            aria-label={recording ? "Dừng ghi âm (M)" : "Luyện nói câu này (M)"}
-            className={cx(
-              "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-bold text-cream shadow-[2px_2px_0_#37343A]",
-              recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+            onPlay={onPlay}
+            onSave={() => void toggleSentence(sentence, sourceTitle)}
+          />
+        ) : null;
+        if (book)
+          return (
+            <div className="flex min-h-[18px] items-start gap-2">
+              {translation ?? <span className="flex-1" />}
+              {actions}
+            </div>
+          );
+        return (
+          <>
+            {translation}
+            {actions && <div className="pt-1.5">{actions}</div>}
+            {variant === "card" && (
+              <span className="mt-1 hidden gap-1 sm:flex">
+                {[...new Set(sentence.tokens.map((t) => t.hsk).filter(Boolean))]
+                  .sort()
+                  .slice(-2)
+                  .map((h) => (
+                    <Tag key={h} className={cx(hskPill[h!] ?? "bg-lavender")}>
+                      [{h === 7 ? "HSK 7-9" : `HSK ${h}`}]
+                    </Tag>
+                  ))}
+              </span>
             )}
-          >
-            {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
-            {recording ? "Đang ghi… bấm để dừng" : "Luyện nói"}
-            <Kbd className="border-cream/80 text-cream">M</Kbd>
-          </button>
-          {onPlay && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPlay();
-              }}
-              className="press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2.5 font-semibold text-charcoal hover:bg-lavender"
-              aria-label={playing ? "Dừng phát" : "Nghe câu"}
-            >
-              {playing ? "◼ Dừng" : playLabel}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void toggleSentence(sentence, sourceTitle);
-            }}
-            aria-pressed={saved}
-            className={cx(
-              "press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 font-semibold",
-              saved ? "bg-blush text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft",
-            )}
-          >
-            {saved ? "♥ Đã lưu" : "♡ Lưu"}
-          </button>
-          {sourceHref && (
-            <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="px-1 font-mono text-[11px] text-charcoal/60 underline decoration-dotted hover:text-charcoal">
-              ↗ {sourceTitle ?? "Nguồn"}
-            </Link>
-          )}
-          {variant !== "subtitle" && (active || variant === "card") && (
-            <span className="ml-auto hidden gap-1 sm:flex">
-              {[...new Set(sentence.tokens.map((t) => t.hsk).filter(Boolean))]
-                .sort()
-                .slice(-2)
-                .map((h) => (
-                  <Tag key={h} className={cx(hskPill[h!] ?? "bg-lavender")}>
-                    [{h === 7 ? "HSK 7-9" : `HSK ${h}`}]
-                  </Tag>
-                ))}
-            </span>
-          )}
-        </div>
-      )}
+          </>
+        );
+      })()}
 
       {showResult && practice && (
         <SpeakingResultCard
@@ -398,3 +382,128 @@ function InteractiveChineseSentenceImpl({
 }
 
 export const InteractiveChineseSentence = memo(InteractiveChineseSentenceImpl);
+
+const actBtn = "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal font-semibold";
+
+/** Luyện nói · Nghe · Lưu — compact and inline on the active/hovered book sentence. */
+function SentenceActions({
+  compact,
+  visible,
+  subtitle,
+  recording,
+  saved,
+  playing,
+  playLabel,
+  sourceHref,
+  sourceTitle,
+  onPractice,
+  onPlay,
+  onSave,
+}: {
+  compact: boolean;
+  visible: boolean;
+  subtitle: boolean;
+  recording: boolean;
+  saved: boolean;
+  playing?: boolean;
+  playLabel: string;
+  sourceHref?: string;
+  sourceTitle: string | null;
+  onPractice: () => void;
+  onPlay?: () => void;
+  onSave: () => void;
+}) {
+  const h = compact ? "h-7 px-2 text-[12px]" : "h-8 px-3 text-[13px]";
+  return (
+    <div
+      className={cx(
+        "flex shrink-0 flex-wrap items-center gap-1.5",
+        subtitle && "justify-center",
+        !visible && "pointer-events-none opacity-0 group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
+      )}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onPractice();
+        }}
+        aria-pressed={recording}
+        title="Luyện nói câu này (M)"
+        className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+      >
+        {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
+        {recording ? "Dừng" : "Luyện nói"}
+        {!compact && <Kbd className="border-cream/80 text-cream">M</Kbd>}
+      </button>
+      {onPlay && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlay();
+          }}
+          title={playing ? "Dừng phát" : "Nghe câu (Space)"}
+          className={cx(actBtn, h, "bg-paper text-charcoal hover:bg-lavender")}
+        >
+          {playing ? "◼ Dừng" : playLabel}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSave();
+        }}
+        aria-pressed={saved}
+        title="Lưu câu (S)"
+        className={cx(actBtn, h, saved ? "bg-blush text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
+      >
+        {saved ? "♥ Đã lưu" : "♡ Lưu"}
+      </button>
+      {sourceHref && (
+        <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="px-1 font-mono text-[11px] text-charcoal/60 underline decoration-dotted hover:text-charcoal">
+          ↗ {sourceTitle ?? "Nguồn"}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Inline ✎ editor for one sentence's Vietnamese. Enter saves, Esc cancels. */
+function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onSave: (vi: string) => Promise<void>; onCancel: () => void }) {
+  const [value, setValue] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    await onSave(value);
+    setBusy(false);
+  };
+  return (
+    <div className="mt-[3px] flex min-w-0 flex-1 items-start gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <textarea
+        autoFocus
+        rows={1}
+        value={value}
+        lang="vi"
+        aria-label="Bản dịch tiếng Việt"
+        placeholder="Nhập bản dịch tiếng Việt…"
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            void save();
+          }
+          if (e.key === "Escape") onCancel();
+        }}
+        className="min-h-[28px] flex-1 resize-y border-[1.5px] border-charcoal bg-paper px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
+      />
+      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-rose px-2 text-[12px] text-cream shadow-[2px_2px_0_#37343A]")}>
+        Lưu
+      </button>
+      <button type="button" onClick={onCancel} className={cx(actBtn, "h-7 bg-paper px-2 text-[12px]")}>
+        Hủy
+      </button>
+    </div>
+  );
+}

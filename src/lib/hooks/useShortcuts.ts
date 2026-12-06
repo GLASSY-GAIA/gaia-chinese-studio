@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { usePlayer } from "../state/player";
+import { useLayout } from "../state/layout";
 import { usePopover } from "../state/popover";
 import { usePracticeFocus } from "../state/practice-focus";
 import { targetFor, useRecorder } from "../state/recorder";
@@ -8,20 +9,39 @@ import { useSaved } from "../state/saved";
 import { useVideo, videoHasFocus } from "../state/video";
 
 /**
- * Global shortcuts: Space play/pause · S save · R repeat · M mic · ←/→ prev/next · Esc close.
+ * Global shortcuts: Space play/pause · S save · R repeat · M mic · A/← D/→ prev/next · [ ] sidebars · Esc close.
+ * On the Luyện nói stage: A/← previous card · S skip · D/→ next card.
  * Ignored while typing in inputs/textareas/contenteditable.
  *
  * `M` is always scoped to exactly one target: the focused practice card (SAVE / Luyện nói), the
  * current subtitle line (VIDEO) or the active sentence (TEXT). On any other pane it does nothing,
  * so a sentence left open in the reader can never be recorded "behind" another screen.
  */
+/** Single-key shortcuts never fire while the learner is typing. */
+export function isTypingTarget(el: Element | null): boolean {
+  if (!el || !(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable || el.closest("[contenteditable=''],[contenteditable='true']")) return true;
+  return ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+}
+
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) {
-        if (e.key === "Escape") el.blur();
+      if (isTypingTarget(el)) {
+        if (e.key === "Escape") el?.blur();
+        return;
+      }
+      // Layout: [ / ] collapse the left navigation / the docked dictionary, on every pane.
+      if (e.key === "[") {
+        e.preventDefault();
+        useLayout.getState().toggleLeft();
+        return;
+      }
+      if (e.key === "]") {
+        e.preventDefault();
+        useLayout.getState().toggleRight();
         return;
       }
       const path = window.location.pathname;
@@ -40,9 +60,24 @@ export function useGlobalShortcuts() {
             f.onPlay();
             return;
           case "ArrowRight":
+          case "d":
+          case "D":
             if (!f.onNext) return;
             e.preventDefault();
             f.onNext();
+            return;
+          case "ArrowLeft":
+          case "a":
+          case "A":
+            if (!f.onPrev) return;
+            e.preventDefault();
+            f.onPrev();
+            return;
+          case "s":
+          case "S":
+            if (!f.onSkip) return;
+            e.preventDefault();
+            f.onSkip();
             return;
           case "Escape":
             usePopover.getState().close(true);
@@ -112,11 +147,15 @@ export function useGlobalShortcuts() {
           void useRecorder.getState().toggle(sentence ? targetFor(sentence) : null);
           break;
         case "ArrowLeft":
+        case "a":
+        case "A":
           if (!player.sentences.length) return;
           e.preventDefault();
           player.prev();
           break;
         case "ArrowRight":
+        case "d":
+        case "D":
           if (!player.sentences.length) return;
           e.preventDefault();
           player.next();

@@ -10,7 +10,9 @@ import { getLLMClient } from "@/lib/services/llm-client";
 import { SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
-import type { ContentItem } from "@/lib/types/domain";
+import { sentenceTranslation } from "@/lib/nlp/text";
+import { ISSUE_TEXT, useTranslationStatus } from "@/lib/translation/status";
+import type { ContentItem, ContentSentence } from "@/lib/types/domain";
 import { Sprite } from "../pixel/Sprite";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { Button, inputClass, Meter, Tag, WindowCard } from "../ui/primitives";
@@ -38,7 +40,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   return (
-    <WindowCard title="NEW_TEXT.TXT — Bước 1: Dán văn bản" tone="blush">
+    <WindowCard title="Bài mới" tone="blush">
       <div className="space-y-3 p-4">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
         <textarea
@@ -53,15 +55,25 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
             {busy ? "Đang xử lý…" : "Tạo bài đọc & luyện nói"}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
-            hoặc dùng bài mẫu
+            Dùng bài mẫu
           </Button>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} ký tự</span>
         </div>
-        <p className="border-t border-hairline pt-2 text-[12px] text-charcoal/65">
-          <b>Bước 2:</b> đọc bài, nhấn vào từ bất kỳ để tra nghĩa, ▸ Nghe từng câu, ♡ Lưu câu hay và bấm 🎙 Luyện nói để được chấm điểm.
-        </p>
       </div>
     </WindowCard>
+  );
+}
+
+/** One quiet line explaining missing sentence translations (instead of a note under every sentence). */
+function TranslationNotice({ sentences }: { sentences: ContentSentence[] }) {
+  const issue = useTranslationStatus((s) => s.issue);
+  const detail = useTranslationStatus((s) => s.detail);
+  const untranslated = sentences.filter((s) => !sentenceTranslation(s)).length;
+  if (!issue || !untranslated) return null;
+  return (
+    <span className="stamp h-auto max-w-full whitespace-normal bg-tile-warn py-0.5 leading-snug" role="status" title={detail ?? undefined}>
+      ⚠ {ISSUE_TEXT[issue]}
+    </span>
   );
 }
 
@@ -137,13 +149,13 @@ function ReadingCanvas() {
               </Tag>
             )}
             {content.status === "error" && <Tag className="bg-tile-bad">Lỗi xử lý</Tag>}
-            <span className="ml-auto hidden text-[11px] text-charcoal/55 sm:inline">Bấm 🎙 Luyện nói hoặc phím M trên câu đang chọn</span>
+            {processing && content.processedSentences >= content.sentenceCount ? null : <TranslationNotice sentences={sentences} />}
           </div>
         </header>
-      <div className="space-y-6 px-5 py-6 md:px-10 md:py-8">
+      <div className="space-y-4 px-5 py-4 md:px-8 md:py-5">
         {paragraphs.map((para, pi) =>
           para ? (
-            <div key={pi} className="space-y-1">
+            <div key={pi} className="flex flex-col gap-1.5">
               {para.map((s) => {
                 const i = sentences.indexOf(s);
                 const isActive = i === active;
@@ -224,7 +236,7 @@ export function TextStudio() {
   const openId = (id: string) => router.push(`/text?c=${id}`);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <UtilityStrip />
       {contentId && current?.id === contentId ? (
         <ReadingCanvas />
@@ -233,8 +245,8 @@ export function TextStudio() {
           <div className="flex items-end gap-4">
             <Sprite name="mochi" size={5} title="Mochi" className="shrink-0" />
             <div>
-              <h1 className="font-pixel text-xl tracking-wide text-charcoal">PHÒNG ĐỌC · NGHE · NÓI</h1>
-              <p className="text-sm text-charcoal/65">Dán văn bản tiếng Trung — GAIA biến nó thành bài đọc có tra từ, giọng đọc và luyện nói từng câu.</p>
+              <h1 className="font-pixel text-xl tracking-wide text-charcoal">ĐỌC &amp; NGHE</h1>
+              <p className="text-sm text-charcoal/65">Dán văn bản tiếng Trung để đọc, nghe và luyện nói từng câu.</p>
             </div>
           </div>
           <NewTextPanel onCreated={openId} />

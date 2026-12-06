@@ -298,7 +298,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   translationMode: "sentence",
   showHanViet: false,
   readingFontSize: 22,
-  readingLineHeight: 1.9,
+  readingLineHeight: 1.3,
   readingLetterSpacing: 0.02,
   ambientPresets: [],
   ambient: DEFAULT_AMBIENT,

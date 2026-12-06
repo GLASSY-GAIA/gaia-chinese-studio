@@ -43,6 +43,7 @@
    *   font-mixed    user text that may be Chinese OR Vietnamese (titles, the paste box)
    */
   --font-sans: var(--font-ui), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-vi: var(--font-vi-face), var(--font-ui), "Noto Sans", system-ui, sans-serif;
   --font-zh: var(--font-zh-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui), sans-serif;
   --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "Noto Serif CJK SC", "SimSun", var(--font-ui), serif;
   --font-mixed: var(--font-ui), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -81,7 +82,7 @@
 :root {
   color-scheme: light;
   --reading-size: 22px;
-  --reading-line: 1.9;
+  --reading-line: 1.3;
   --reading-tracking: 0.02em;
 }
 

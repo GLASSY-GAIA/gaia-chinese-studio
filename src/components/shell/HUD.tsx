@@ -17,7 +17,7 @@ export function HUD({ className }: { className?: string }) {
       <span className={cx(box, "bg-blush")} title="Phút luyện nói hôm nay / mục tiêu">
         <span aria-hidden>🎙</span>
         <span className="font-mono text-[12px] font-bold tabular-nums">
-          {minutes} / {goal} min
+          {minutes} / {goal} phút
         </span>
         <Meter value={pct} segments={5} className="hidden h-3 w-16 bg-cream sm:block" color="bg-rose" />
       </span>

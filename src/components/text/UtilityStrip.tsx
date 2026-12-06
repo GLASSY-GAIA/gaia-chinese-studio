@@ -112,7 +112,7 @@ export function UtilityStrip() {
       <RetroPopup
         open={open === "sfx"}
         onOpenChange={onOpen("sfx")}
-        title="AMBIENT_MIXER.SYS"
+        title="Hiệu ứng âm thanh"
         tone="sage"
         align="left"
         width={410}
@@ -140,7 +140,7 @@ export function UtilityStrip() {
         <RetroPopup
           open={open === "read"}
           onOpenChange={onOpen("read")}
-          title="AUDIO_SETTINGS.CFG"
+          title="Đọc & Giọng đọc"
           tone="lavender"
           width={360}
           trigger={(p) => (
@@ -154,7 +154,7 @@ export function UtilityStrip() {
         <RetroPopup
           open={open === "speak"}
           onOpenChange={onOpen("speak")}
-          title="SPEAKING_WEIGHTS.CFG"
+          title="Cài đặt luyện nói"
           tone="blush"
           width={340}
           trigger={(p) => (

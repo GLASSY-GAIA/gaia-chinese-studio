@@ -10,7 +10,9 @@ interface PracticeFocusState {
   target: PracticeTarget | null;
   onPlay: (() => void) | null;
   onNext: (() => void) | null;
-  focus(target: PracticeTarget | null, handlers?: { onPlay?: () => void; onNext?: () => void }): void;
+  onPrev: (() => void) | null;
+  onSkip: (() => void) | null;
+  focus(target: PracticeTarget | null, handlers?: { onPlay?: () => void; onNext?: () => void; onPrev?: () => void; onSkip?: () => void }): void;
   clear(key?: string): void;
 }
 
@@ -18,11 +20,13 @@ export const usePracticeFocus = create<PracticeFocusState>((set, get) => ({
   target: null,
   onPlay: null,
   onNext: null,
+  onPrev: null,
+  onSkip: null,
   focus(target, handlers) {
-    set({ target, onPlay: handlers?.onPlay ?? null, onNext: handlers?.onNext ?? null });
+    set({ target, onPlay: handlers?.onPlay ?? null, onNext: handlers?.onNext ?? null, onPrev: handlers?.onPrev ?? null, onSkip: handlers?.onSkip ?? null });
   },
   clear(key) {
     if (key && get().target?.key !== key) return;
-    set({ target: null, onPlay: null, onNext: null });
+    set({ target: null, onPlay: null, onNext: null, onPrev: null, onSkip: null });
   },
 }));

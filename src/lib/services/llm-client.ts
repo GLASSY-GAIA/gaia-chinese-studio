@@ -30,8 +30,8 @@ export class LLMClient implements ILLMProvider {
   async translate(req: TranslateRequest): Promise<TranslateResponse> {
     try {
       return await this.post<TranslateResponse>({ op: "translate", ...req });
-    } catch {
-      return this.mock.translate(req);
+    } catch (err) {
+      return { ...(await this.mock.translate(req)), reason: "network", detail: err instanceof Error ? err.message : String(err) };
     }
   }
   async disambiguate(req: { items: DisambiguateItem[] }): Promise<DisambiguateResponse> {

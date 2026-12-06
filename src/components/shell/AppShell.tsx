@@ -8,8 +8,10 @@ import { useProgress } from "@/lib/state/progress";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
+import { useLayout } from "@/lib/state/layout";
+import { usePopover } from "@/lib/state/popover";
 import { Sprite } from "../pixel/Sprite";
-import { DictionaryPopover } from "../sentence/DictionaryPopover";
+import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { XpToasts } from "../speaking/XpToasts";
 import { GardenSync } from "../garden/GardenSync";
 import { cx, Kbd, RetroPopup } from "../ui/primitives";
@@ -17,28 +19,31 @@ import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
 
 const NAV = [
-  { href: "/text", label: "TEXT", vi: "Đọc & nghe", icon: "📖" },
-  { href: "/video", label: "VIDEO", vi: "Video", icon: "🎬" },
-  { href: "/save", label: "SAVE", vi: "Đã lưu", icon: "♡" },
-  { href: "/library", label: "LIBRARY", vi: "Thư viện", icon: "🌱" },
+  { href: "/text", label: "Đọc & nghe", icon: "📖" },
+  { href: "/video", label: "Video", icon: "🎬" },
+  { href: "/save", label: "Đã lưu", icon: "♡" },
+  { href: "/library", label: "Thư viện", icon: "🌱" },
 ] as const;
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
-const PRACTICE = { href: "/practice", label: "Luyện nói", vi: "Ôn câu đã lưu", icon: "🎙" } as const;
+const PRACTICE = { href: "/practice", label: "Luyện nói", icon: "🎙" } as const;
 
 const SHORTCUTS: Array<[string, string]> = [
-  ["M", "Bắt đầu / dừng nói"],
+  ["A / ←", "Câu trước"],
+  ["D / →", "Câu tiếp"],
   ["Space", "Nghe câu"],
-  ["→ / ←", "Câu tiếp / trước"],
+  ["M", "Bắt đầu / dừng nói"],
   ["R", "Nghe lại câu"],
-  ["S", "Lưu câu"],
-  ["Esc", "Đóng cửa sổ"],
+  ["S", "Lưu câu · Bỏ qua (Luyện nói)"],
+  ["[", "Ẩn / hiện thanh trái"],
+  ["]", "Ẩn / hiện từ điển"],
+  ["Esc", "Đóng / bỏ chọn từ"],
 ];
 
 const shortcutBtn =
   "press inline-flex h-7 items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-charcoal/60 hover:border-charcoal hover:bg-blush-soft hover:text-charcoal";
 
-function ShortcutsButton() {
+function ShortcutsButton({ compact }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <RetroPopup
@@ -48,10 +53,11 @@ function ShortcutsButton() {
       tone="sage"
       align="left"
       side="top"
-      width={232}
+      width={250}
       trigger={(p) => (
-        <button type="button" className={shortcutBtn} {...p}>
-          <span className="font-mono font-bold">?</span> Phím tắt
+        <button type="button" className={shortcutBtn} title="Phím tắt" {...p}>
+          <span className="font-mono font-bold">?</span>
+          {!compact && " Phím tắt"}
         </button>
       )}
     >
@@ -66,6 +72,126 @@ function ShortcutsButton() {
         ))}
       </dl>
     </RetroPopup>
+  );
+}
+
+/** «/» edge toggle for a sidebar. */
+function EdgeToggle({ label, glyph, onClick, shortcut }: { label: string; glyph: string; onClick: () => void; shortcut: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label} (${shortcut})`}
+      title={`${label} · phím ${shortcut}`}
+      className="press flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+    >
+      {glyph}
+    </button>
+  );
+}
+
+function LeftSidebar({ pathname }: { pathname: string }) {
+  const collapsed = useLayout((s) => s.leftCollapsed);
+  const toggle = useLayout((s) => s.toggleLeft);
+  const items = [...NAV, PRACTICE];
+  return (
+    <aside
+      className={cx(
+        "sticky top-0 hidden h-dvh shrink-0 flex-col gap-1.5 overflow-hidden border-r-[1.5px] border-charcoal bg-cream py-3 transition-[width] duration-200 md:flex",
+        collapsed ? "w-[52px] px-1.5" : "w-56 px-3",
+      )}
+      aria-label="Điều hướng chính"
+    >
+      <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-end")}>
+        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} glyph={collapsed ? "»" : "«"} onClick={toggle} shortcut="[" />
+      </div>
+      <Link
+        href="/text"
+        title="GLASSY-GAIA"
+        className={cx("mb-3 flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
+      >
+        <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
+        {!collapsed && (
+          <span className="leading-tight">
+            <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GLASSY-GAIA</span>
+            <span className="block text-[10.5px] text-charcoal/60">Học tiếng Trung qua ngữ cảnh</span>
+          </span>
+        )}
+      </Link>
+      {items.map((n) => {
+        const active = pathname.startsWith(n.href);
+        const practice = n === PRACTICE;
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={active ? "page" : undefined}
+            aria-label={n.label}
+            title={collapsed ? n.label : undefined}
+            className={cx(
+              "flex items-center border-[1.5px] text-sm",
+              collapsed ? "justify-center px-0 py-2" : "gap-3 px-3 py-2",
+              practice
+                ? cx("mt-3 border-charcoal font-bold text-cream shadow-[3px_3px_0_#37343A]", active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep")
+                : active
+                  ? "border-charcoal bg-rose font-bold text-cream shadow-[2px_2px_0_#37343A]"
+                  : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
+            )}
+          >
+            <span className="w-5 text-center">{n.icon}</span>
+            {!collapsed && <span className="tracking-wide">{n.label}</span>}
+          </Link>
+        );
+      })}
+      <div className={cx("mt-auto", collapsed && "flex justify-center")}>
+        <ShortcutsButton compact={collapsed} />
+      </div>
+    </aside>
+  );
+}
+
+function RightSidebar() {
+  const collapsed = useLayout((s) => s.rightCollapsed);
+  const toggle = useLayout((s) => s.toggleRight);
+  return (
+    <aside
+      className={cx(
+        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-l-[1.5px] border-charcoal bg-paper transition-[width] duration-200 lg:flex",
+        collapsed ? "w-[40px]" : "w-[320px]",
+      )}
+      aria-label="Từ điển"
+    >
+      <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
+        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} glyph={collapsed ? "«" : "»"} onClick={toggle} shortcut="]" />
+        {!collapsed && <span className="font-pixel text-[12px] tracking-wide">TỪ ĐIỂN</span>}
+      </div>
+      {collapsed ? (
+        <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label="Mở từ điển">
+          <span lang="zh-Hans" className="font-zh-serif text-lg">字</span>
+          <span className="font-mono text-[10px] [writing-mode:vertical-rl]">Từ điển</span>
+        </button>
+      ) : (
+        <DictionaryPanel />
+      )}
+    </aside>
+  );
+}
+
+/** Below lg there is no room for a docked column: a picked word slides up as a bottom sheet. */
+function MobileDictionarySheet() {
+  const target = usePopover((s) => s.target);
+  const close = usePopover((s) => s.close);
+  if (!target) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label="Từ điển">
+      <div className="titlebar bg-blush">
+        <span className="flex-1">TỪ ĐIỂN</span>
+        <button type="button" onClick={() => close(true)} aria-label="Đóng" className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
+          ×
+        </button>
+      </div>
+      <DictionaryPanel />
+    </div>
   );
 }
 
@@ -105,8 +231,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const loadSaved = useSaved((s) => s.load);
   const hydrateProgress = useProgress((s) => s.hydrate);
   const settings = useSettings((s) => s.settings);
+  const hydrateLayout = useLayout((s) => s.hydrate);
+  const pickNonce = usePopover((s) => s.nonce);
   useGlobalShortcuts();
   useCloudRepository();
+  useEffect(hydrateLayout, [hydrateLayout]);
+  // Picking a word opens the docked dictionary if it was collapsed.
+  useEffect(() => {
+    if (pickNonce > 0) useLayout.getState().setRight(false);
+  }, [pickNonce]);
 
   useEffect(() => {
     void hydrate();
@@ -127,58 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         } as React.CSSProperties
       }
     >
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1.5 border-r-[1.5px] border-charcoal bg-cream px-3 py-4 md:flex">
-        <Link href="/text" className="mb-4 flex items-center gap-2 border-[1.5px] border-charcoal bg-paper px-2 py-2 shadow-[2px_2px_0_#DDD0D6]">
-          <Sprite name="mochi" size={3} title="Mochi" />
-          <span className="leading-tight">
-            <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GLASSY-GAIA</span>
-            <span className="block text-[9.5px] text-charcoal/60">Your Content. Your Language. Your Little World.</span>
-          </span>
-        </Link>
-        {NAV.map((n) => {
-          const active = pathname.startsWith(n.href);
-          return (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "flex items-center gap-3 border-[1.5px] px-3 py-2 text-sm",
-                active ? "border-charcoal bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
-              )}
-            >
-              <span className="w-5 text-center">{n.icon}</span>
-              <span className="flex flex-col leading-tight">
-                <span className="font-bold tracking-wide">{n.label}</span>
-                <span className={cx("text-[11px]", active ? "text-cream/85" : "text-charcoal/55")}>{n.vi}</span>
-              </span>
-            </Link>
-          );
-        })}
-        {(() => {
-          const active = pathname.startsWith(PRACTICE.href);
-          return (
-            <Link
-              href={PRACTICE.href}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "mt-3 flex items-center gap-3 border-[1.5px] border-charcoal px-3 py-2.5 text-sm text-cream shadow-[3px_3px_0_#37343A]",
-                active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep",
-              )}
-            >
-              <span className="w-5 text-center">{PRACTICE.icon}</span>
-              <span className="flex flex-col leading-tight">
-                <span className="font-bold tracking-wide">{PRACTICE.label}</span>
-                <span className="text-[11px] text-cream/85">{PRACTICE.vi}</span>
-              </span>
-            </Link>
-          );
-        })()}
-        <div className="mt-auto">
-          <ShortcutsButton />
-        </div>
-      </aside>
+      <LeftSidebar pathname={pathname} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-[49px] items-center gap-3 border-b-[1.5px] border-charcoal bg-cream px-4 md:px-8">
@@ -188,7 +270,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <HUD className="ml-auto" />
         </header>
-        <main className="flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10">{children}</main>
+        <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-10">{children}</main>
       </div>
 
       {/* Mobile bottom bar */}
@@ -204,7 +286,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <DictionaryPopover />
+      <RightSidebar />
+      <MobileDictionarySheet />
       <RecordingBadge />
       <XpToasts />
       <Suspense fallback={null}>

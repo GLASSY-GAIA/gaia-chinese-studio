@@ -28,6 +28,10 @@ export interface TranslateRequest {
 export interface TranslateResponse {
   translations: Array<{ id: string; vi: string }>;
   provider: string;
+  /** When provider is "mock": why no real translator ran ("no_api_key" | "llm_error"). */
+  reason?: string;
+  /** Short, non-secret error text for the diagnostics notice. */
+  detail?: string;
 }
 
 export interface DisambiguateItem {
