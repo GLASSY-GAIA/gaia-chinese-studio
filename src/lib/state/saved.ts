@@ -2,7 +2,8 @@
 import { create } from "zustand";
 import { getRepository, newId } from "../storage/repository";
 import { DEFAULT_POST_ROLL_MS, DEFAULT_PRE_ROLL_MS } from "../video/clip";
-import type { ContentSentence, SavedItem, Token } from "../types/domain";
+import { scheduleAfterScore, type SrsOutcome } from "../srs/speaking";
+import type { ContentSentence, SavedItem, SrsSchedule, Token } from "../types/domain";
 import { useSettings } from "./settings";
 import { useVideo } from "./video";
 
@@ -21,6 +22,11 @@ interface SavedState {
   toggleVocab(t: Token, s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
   remove(id: string): Promise<void>;
   update(id: string, patch: Partial<SavedItem>): Promise<void>;
+  /**
+   * Commit a speaking score to the item's SRS schedule. `base` is the schedule before this
+   * study visit, so "Thử lại" replaces the visit's score instead of stacking attempts.
+   */
+  recordPractice(id: string, score: number, base?: SrsSchedule | null): Promise<SrsOutcome | null>;
 }
 
 const index = (items: SavedItem[]) => ({
@@ -140,6 +146,13 @@ export const useSaved = create<SavedState>((set, get) => ({
     } catch {
       set({ items: prev, ...index(prev) });
     }
+  },
+  async recordPractice(id, score, base) {
+    const cur = get().items.find((i) => i.id === id);
+    if (!cur) return null;
+    const { schedule, outcome } = scheduleAfterScore(base === undefined ? cur.srs : base, score);
+    await get().update(id, { srs: schedule });
+    return outcome;
   },
   async remove(id) {
     const prev = get().items;

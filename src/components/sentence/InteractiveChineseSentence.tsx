@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
-import { groupForLineBreak } from "@/lib/nlp/text";
+import { groupForLineBreak, sentenceTranslation, UNTRANSLATED_VI } from "@/lib/nlp/text";
 import type { WordStatus } from "@/lib/providers/assessment/types";
 import { usePlayer } from "@/lib/state/player";
 import { usePopover } from "@/lib/state/popover";
-import { useRecorder } from "@/lib/state/recorder";
+import { type PracticeTarget, targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useSpeaking } from "@/lib/state/speaking";
@@ -48,6 +48,13 @@ export interface InteractiveChineseSentenceProps {
   showPractice?: boolean;
   /** Label for the play button ("▸ Nghe" by default; VIDEO uses "▸ Xem câu"). */
   playLabel?: string;
+  /**
+   * Practice scope. Recording state and the result card are keyed by `practiceTarget.key`
+   * (defaults to the sentence id), so two cards showing the same sentence never share a result.
+   */
+  practiceTarget?: PracticeTarget;
+  /** Called when this card's 🎙 is pressed (lets a list make it the single active target). */
+  onPracticeFocus?: () => void;
 }
 
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
@@ -176,16 +183,20 @@ function InteractiveChineseSentenceImpl({
   onNext,
   showPractice = true,
   playLabel = "▸ Nghe",
+  practiceTarget,
+  onPracticeFocus,
 }: InteractiveChineseSentenceProps) {
+  const target = useMemo(() => practiceTarget ?? targetFor(sentence), [practiceTarget, sentence]);
+  const practiceKey = target.key;
   const settings = useSettings((s) => s.settings);
   const pm = pinyinMode ?? settings.pinyinMode;
   const tm = translationMode ?? settings.translationMode;
   const hv = showHanViet ?? settings.showHanViet;
   const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
   const toggleSentence = useSaved((s) => s.toggleSentence);
-  const recording = useRecorder((s) => s.recording && s.sentenceId === sentence.id);
+  const recording = useRecorder((s) => s.recording && s.targetKey === practiceKey);
   const toggleRec = useRecorder((s) => s.toggle);
-  const practice = useSpeaking((s) => s.bySentence[sentence.id]);
+  const practice = useSpeaking((s) => s.byKey[practiceKey]);
   const dismissPractice = useSpeaking((s) => s.dismiss);
   const openPopover = usePopover((s) => s.open);
   const closePopover = usePopover((s) => s.close);
@@ -282,7 +293,7 @@ function InteractiveChineseSentenceImpl({
 
       {showSentenceTr && (
         <p lang="vi" className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
-          {sentence.viTranslation ?? <span className="italic text-charcoal/35">Đang dịch…</span>}
+          {sentenceTranslation(sentence) ?? <span className="italic text-charcoal/45">{UNTRANSLATED_VI}</span>}
         </p>
       )}
 
@@ -302,7 +313,8 @@ function InteractiveChineseSentenceImpl({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              void toggleRec(sentence);
+              onPracticeFocus?.();
+              void toggleRec(target);
             }}
             aria-pressed={recording}
             aria-label={recording ? "Dừng ghi âm (M)" : "Luyện nói câu này (M)"}
@@ -365,8 +377,11 @@ function InteractiveChineseSentenceImpl({
       {showResult && practice && (
         <SpeakingResultCard
           practice={practice}
-          onRetry={() => void toggleRec(sentence)}
-          onDismiss={() => dismissPractice(sentence.id)}
+          onRetry={() => {
+            onPracticeFocus?.();
+            void toggleRec(target);
+          }}
+          onDismiss={() => dismissPractice(practiceKey)}
           onNext={onNext ?? (variant === "book" ? () => usePlayer.getState().next() : undefined)}
         />
       )}

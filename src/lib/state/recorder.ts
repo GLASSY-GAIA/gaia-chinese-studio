@@ -9,33 +9,51 @@ import { useSpeaking } from "./speaking";
 import { useVideo } from "./video";
 
 /**
- * Microphone state for speaking practice. Opening the mic ducks the ambient studio first; a take
- * that belongs to a sentence is sent straight to assessment (see ./speaking).
+ * Microphone state for speaking practice. There is exactly ONE MicCapture at a time, bound to one
+ * PracticeTarget. A target is keyed by `key` (a saved item id on SAVE / Luyện nói, the sentence id
+ * elsewhere), so two cards that show the same sentence never share a recording or a result.
  */
+
+export interface PracticeTarget {
+  /** Unique practice key: results, recording state and UI are scoped to it. */
+  key: string;
+  sentence: ContentSentence;
+  /** Set when the take belongs to a saved snippet: the score is committed to its SRS schedule. */
+  savedItemId?: string;
+}
+
+export const targetFor = (sentence: ContentSentence, savedItemId?: string): PracticeTarget => ({
+  key: savedItemId ?? sentence.id,
+  sentence,
+  savedItemId,
+});
 
 export interface Take {
   blob: Blob; // 16 kHz mono WAV
   url: string;
   durationMs: number;
-  sentenceId: string | null;
+  targetKey: string | null;
   createdAt: number;
 }
 
 interface RecorderState {
   recording: boolean;
-  sentenceId: string | null;
+  /** Practice key of the active target (null = free take). */
+  targetKey: string | null;
   startedAt: number;
   level: number; // 0–1 input meter
   lastTake: Take | null;
   error: string | null;
-  start(target: ContentSentence | null): Promise<void>;
+  start(target: PracticeTarget | null): Promise<void>;
   stop(): Promise<void>;
-  toggle(target: ContentSentence | null): Promise<void>;
+  /** Stop and throw the take away (e.g. the card it belonged to left the screen). */
+  cancel(): void;
+  toggle(target: PracticeTarget | null): Promise<void>;
 }
 
 const MAX_TAKE_MS = 30_000;
 let mic: MicCapture | null = null;
-let target: ContentSentence | null = null;
+let target: PracticeTarget | null = null;
 let levelRaf = 0;
 let pendingLevel = 0;
 
@@ -48,7 +66,7 @@ function micError(err: unknown): string {
 
 export const useRecorder = create<RecorderState>((set, get) => ({
   recording: false,
-  sentenceId: null,
+  targetKey: null,
   startedAt: 0,
   level: 0,
   lastTake: null,
@@ -82,15 +100,17 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     });
     mic = capture;
     target = t;
-    set({ recording: true, sentenceId: t?.id ?? null, startedAt: Date.now(), error: null });
+    set({ recording: true, targetKey: t?.key ?? null, startedAt: Date.now(), error: null });
     try {
       await capture.start();
     } catch (err) {
       capture.cancel();
-      mic = null;
-      target = null;
+      if (mic === capture) {
+        mic = null;
+        target = null;
+      }
       useAmbient.getState().unduck();
-      set({ recording: false, sentenceId: null, error: micError(err) });
+      set({ recording: false, targetKey: null, error: micError(err) });
     }
   },
   async stop() {
@@ -99,18 +119,32 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     mic = null;
     const t = target;
     target = null;
-    set({ recording: false, level: 0 });
+    set({ recording: false, targetKey: null, level: 0 });
     useAmbient.getState().unduck();
     const take = await capture.stop();
     const prev = get().lastTake;
-    // Takes attached to a sentence are owned (and revoked) by the speaking store.
-    if (prev && !prev.sentenceId) URL.revokeObjectURL(prev.url);
-    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, sentenceId: t?.id ?? null, createdAt: Date.now() };
+    // Takes attached to a target are owned (and revoked) by the speaking store.
+    if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
+    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
     if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs });
   },
+  cancel() {
+    const capture = mic;
+    if (!capture) return;
+    mic = null;
+    target = null;
+    capture.cancel();
+    useAmbient.getState().unduck();
+    set({ recording: false, targetKey: null, level: 0 });
+  },
   async toggle(t) {
-    if (get().recording) await get().stop();
-    else await get().start(t);
+    if (get().recording) {
+      // Pressing a DIFFERENT card's button while recording stops the current take only;
+      // it never starts a second recognizer.
+      await get().stop();
+      return;
+    }
+    await get().start(t);
   },
 }));

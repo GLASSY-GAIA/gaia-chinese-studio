@@ -198,9 +198,10 @@ describe("video ingestion", () => {
     expect(sentences[0].tokens.some((t) => t.text === "咖啡馆" || t.text === "咖啡")).toBe(true);
     expect(sentences[0].viTranslation).toBe(vi[0].text);
     expect(sentences[0].viTranslationSource).toBe("subtitle");
-    // Line 2 had no Vietnamese cue → machine translation fills it.
-    expect(sentences[1].viTranslation).toBeTruthy();
-    expect(sentences[1].viTranslationSource).not.toBe("subtitle");
+    // Line 2 had no Vietnamese cue. Without an LLM key the offline mock would only string word
+    // glosses together, so the line stays untranslated (UI: "Chưa có bản dịch câu").
+    expect(sentences[1].viTranslation).toBeNull();
+    expect(sentences[1].viTranslationSource).toBeUndefined();
     const stored = await getRepository().mediaBlob(item);
     expect(stored?.size).toBe(8);
     await getRepository().deleteContent(item.id);

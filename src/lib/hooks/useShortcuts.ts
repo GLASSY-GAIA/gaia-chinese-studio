@@ -2,13 +2,18 @@
 import { useEffect } from "react";
 import { usePlayer } from "../state/player";
 import { usePopover } from "../state/popover";
-import { useRecorder } from "../state/recorder";
+import { usePracticeFocus } from "../state/practice-focus";
+import { targetFor, useRecorder } from "../state/recorder";
 import { useSaved } from "../state/saved";
 import { useVideo, videoHasFocus } from "../state/video";
 
 /**
  * Global shortcuts: Space play/pause · S save · R repeat · M mic · ←/→ prev/next · Esc close.
  * Ignored while typing in inputs/textareas/contenteditable.
+ *
+ * `M` is always scoped to exactly one target: the focused practice card (SAVE / Luyện nói), the
+ * current subtitle line (VIDEO) or the active sentence (TEXT). On any other pane it does nothing,
+ * so a sentence left open in the reader can never be recorded "behind" another screen.
  */
 export function useGlobalShortcuts() {
   useEffect(() => {
@@ -17,6 +22,32 @@ export function useGlobalShortcuts() {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) {
         if (e.key === "Escape") el.blur();
+        return;
+      }
+      const path = window.location.pathname;
+      // SAVE list / Luyện nói stage: keys act on the single focused card only.
+      if (path.startsWith("/practice") || path.startsWith("/save")) {
+        const f = usePracticeFocus.getState();
+        switch (e.key) {
+          case "m":
+          case "M":
+            if (f.target) void useRecorder.getState().toggle(f.target);
+            else if (useRecorder.getState().recording) void useRecorder.getState().stop();
+            return;
+          case " ":
+            if (!f.onPlay) return;
+            e.preventDefault();
+            f.onPlay();
+            return;
+          case "ArrowRight":
+            if (!f.onNext) return;
+            e.preventDefault();
+            f.onNext();
+            return;
+          case "Escape":
+            usePopover.getState().close(true);
+            return;
+        }
         return;
       }
       // On the VIDEO pane the same keys drive the video player and the current subtitle line.
@@ -38,7 +69,7 @@ export function useGlobalShortcuts() {
             return;
           case "m":
           case "M":
-            void useRecorder.getState().toggle(line ?? null);
+            void useRecorder.getState().toggle(line ? targetFor(line) : null);
             return;
           case "ArrowLeft":
             e.preventDefault();
@@ -59,6 +90,7 @@ export function useGlobalShortcuts() {
         }
         return;
       }
+      if (!path.startsWith("/text") && e.key !== "Escape") return;
       const player = usePlayer.getState();
       const sentence = player.sentences[player.active];
       switch (e.key) {
@@ -77,7 +109,7 @@ export function useGlobalShortcuts() {
           break;
         case "m":
         case "M":
-          void useRecorder.getState().toggle(sentence ?? null);
+          void useRecorder.getState().toggle(sentence ? targetFor(sentence) : null);
           break;
         case "ArrowLeft":
           if (!player.sentences.length) return;

@@ -10,7 +10,6 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
 import { Sprite } from "../pixel/Sprite";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
 import { Button, inputClass, Meter, Tag, WindowCard } from "../ui/primitives";
 import { PlayerBar } from "./PlayerBar";
 import { UtilityStrip } from "./UtilityStrip";
@@ -36,7 +35,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   return (
-    <WindowCard title="NEW_TEXT.TXT — Bài đọc mới" tone="blush">
+    <WindowCard title="NEW_TEXT.TXT — Bước 1: Dán văn bản" tone="blush">
       <div className="space-y-3 p-4">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
         <textarea
@@ -48,15 +47,15 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
-            {busy ? "Đang xử lý…" : "Tạo bài đọc ✦"}
+            {busy ? "Đang xử lý…" : "Tạo bài đọc & luyện nói"}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
-            Thử bài mẫu
+          <Button variant="ghost" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
+            hoặc dùng bài mẫu
           </Button>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} ký tự</span>
         </div>
-        <p className="border-t border-hairline pt-2 text-[11px] text-charcoal/60">
-          Từ điển <b>zh-vi-core</b> (Lạc Việt, Thiều Chửu, VietPhrase, CC-CEDICT) đã có sẵn — rê chuột lên bất kỳ từ nào để tra.
+        <p className="border-t border-hairline pt-2 text-[12px] text-charcoal/65">
+          <b>Bước 2:</b> đọc bài, nhấn vào từ bất kỳ để tra nghĩa, ▸ Nghe từng câu, ♡ Lưu câu hay và bấm 🎙 Luyện nói để được chấm điểm.
         </p>
       </div>
     </WindowCard>
@@ -216,10 +215,9 @@ export function TextStudio() {
             <Sprite name="mochi" size={5} title="Mochi" className="shrink-0" />
             <div>
               <h1 className="font-pixel text-xl tracking-wide text-charcoal">PHÒNG ĐỌC · NGHE · NÓI</h1>
-              <p className="text-sm text-charcoal/65">Dán bất kỳ văn bản tiếng Trung nào — GAIA biến nó thành sách nói tương tác để bạn luyện nói từng câu.</p>
+              <p className="text-sm text-charcoal/65">Dán văn bản tiếng Trung — GAIA biến nó thành bài đọc có tra từ, giọng đọc và luyện nói từng câu.</p>
             </div>
           </div>
-          <SpeakCtaBanner href={recent[0] ? `/text?c=${recent[0].id}` : undefined} />
           <NewTextPanel onCreated={openId} />
           <RecentList items={recent} onOpen={openId} />
         </div>

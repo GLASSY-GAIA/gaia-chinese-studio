@@ -148,3 +148,16 @@ export function sanitizeForTts(input: string): string {
     .replace(/^[，。！？、；：,.!?;:]+/, "")
     .trim();
 }
+
+/** Shown instead of a sentence translation when only the offline word-gloss fallback exists. */
+export const UNTRANSLATED_VI = "Chưa có bản dịch câu — nhấn vào từng từ để tra nghĩa";
+
+/**
+ * A natural Vietnamese sentence translation, or null. The offline mock "translation" is a
+ * word-by-word gloss dump ("lượng mưa 10mm tron…"), so it is never shown as a sentence.
+ */
+export function sentenceTranslation(s: { viTranslation: string | null; viTranslationSource?: string }): string | null {
+  const vi = s.viTranslation?.trim();
+  if (!vi || s.viTranslationSource === "mock") return null;
+  return vi;
+}
