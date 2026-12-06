@@ -24,8 +24,9 @@ speech assessment, and data lives in the browser (IndexedDB). Copy `.env.example
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Email sign-in + cloud storage via Supabase (RLS-protected) |
 | `ANTHROPIC_API_KEY` | Claude for natural Vietnamese translation, reading tie-breaks, grammar notes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side XP ledger for signed-in learners (`/api/assess` records attempts + XP; clients can't write XP). Without it, XP is kept in the browser. |
-
-| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Azure neural zh-CN voices with real emotional styles. Without them "Máy chủ TTS" uses the free Edge neural zh-CN voices (no key). |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | One Azure AI Speech resource turns on two things: **real pronunciation scoring** (zh-CN pronunciation assessment + our pitch-based tone detector) and Azure neural zh-CN voices with emotional styles. Without them, scores come from the offline estimator (marked "ước lượng" on the result card) and TTS uses the free Edge voices. |
+| `AZURE_SPEECH_STT_ENDPOINT` | Optional: full speech-to-text URL for a custom-domain Azure resource. |
+| `ASSESSMENT_PROVIDER=mock` | Optional: keep the offline estimator even when Azure is configured. |
 
 The **zh-vi-core** dictionary ships in the repo (`public/dictionaries/zh-vi-core/`), so lookups work on every
 clone and deploy with zero imports. Extra Yomitan `.zip` dictionaries can still be added in **Library → Từ điển**
@@ -115,7 +116,15 @@ Long texts are ingested in chunks (first chunk = 4 sentences) so reading/listeni
 - **Word colours:** correct (≥80) sage green · needs improvement (60–79) amber · mispronounced rose · not heard cool grey.
 - **Tone sandhi** (`src/lib/speech/tones.ts`): 3-3 → 2-3 (runs too), 不 → bú before 4th, 一 → yí/yì, half-third.
   Expected tones are the *spoken* ones, so learners aren't marked wrong for doing sandhi correctly.
-- **Mock assessor** really listens: it decodes the WAV and runs an energy VAD, so silence → every word "not
+- **Real scorer (Azure, `src/lib/providers/assessment/azure.ts`):** the take (16 kHz mono WAV, ≤30 s) goes to Azure's
+  zh-CN pronunciation assessment (REST, `HundredMark`, phoneme granularity, miscue on). Azure's words are re-aligned
+  to our own jieba tokens character by character, so underlines stay on the learner's words; omitted words turn grey.
+  Azure gives one accuracy per syllable but never says *which* tone was produced, so `src/lib/speech/pitch.ts` tracks
+  F0 (YIN), normalises it to the speaker's own range and classifies each syllable's contour (level / rising / dipping /
+  falling). A pitch verdict only overrides when Azure also scored the syllable below 85, so a good take is never
+  marked down on a pitch guess. That is what lets the coach say "bạn đọc thanh 4 thay vì thanh 2". If Azure fails for
+  a take, that take is scored offline and labelled `mock-fallback`.
+- **Offline estimator (mock)** really listens: it decodes the WAV and runs an energy VAD, so silence → every word "not
   heard", stopping halfway → the tail is grey, hesitations lower fluency. Errors follow what is hard for
   Vietnamese speakers (zh/ch/sh/r, ü, 3rd tone, sandhi) and are deterministic per take.
 - **XP rules** (`src/lib/xp/rules.ts`, shared by client and server): practiced +5 · 60–79 +2 · 80–89 +5 ·
