@@ -3,9 +3,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { playChime } from "@/lib/audio/chimes";
-import { catalogEntry, STAGE_NAME_VI } from "@/lib/garden/catalog";
-import { useGarden, usePendingMilestone } from "@/lib/state/garden";
+import { SoundEffectsEngine } from "@/lib/audio/chiptune";
+import { celebrateOnce } from "@/lib/celebrations";
+import { snapshotGarden } from "@/lib/garden/weekly";
+import { catalogEntry, type GardenStage, STAGE_NAME_VI } from "@/lib/garden/catalog";
+import { useGarden, useGardenView, usePendingMilestone } from "@/lib/state/garden";
 import { useProgress } from "@/lib/state/progress";
 import { GardenSprite } from "./PixelArt";
 
@@ -20,6 +22,8 @@ export function GardenSync() {
   const loaded = useGarden((s) => s.loaded);
   const sync = useGarden((s) => s.sync);
   const milestone = usePendingMilestone();
+  const view = useGardenView();
+  const snapKey = view.map((p) => `${p.catalogId}:${p.stage}:${p.liveXp}:${p.isActive}:${Boolean(p.completedAt)}`).join("|");
   const pathname = usePathname();
   const params = useSearchParams();
   const onWorld = pathname.startsWith("/library") && params.get("tab") === "world";
@@ -31,11 +35,20 @@ export function GardenSync() {
     void sync();
   }, [lifetime, sync]);
 
+  // Keep this week's archive snapshot of the garden current.
+  useEffect(() => {
+    if (!loaded) return;
+    snapshotGarden(view.map((p) => ({ catalogId: p.catalogId, type: p.type, stage: p.stage, xp: p.liveXp, nickname: p.nickname, active: p.isActive, completed: Boolean(p.completedAt) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, snapKey]);
+
   const show = milestone && !onWorld;
+  const mId = milestone?.project.id;
+  const mStage = milestone?.stage;
   const key = milestone ? `${milestone.project.id}-${milestone.stage}` : "";
   useEffect(() => {
-    if (show) playChime("milestone");
-  }, [show, key]);
+    if (show && mId && celebrateOnce(`stage:${mId}:${mStage}`)) SoundEffectsEngine.play("stage_up");
+  }, [show, mId, mStage]);
 
   return (
     <AnimatePresence>
@@ -48,13 +61,17 @@ export function GardenSync() {
           className="fixed bottom-24 left-4 z-40 flex items-center gap-3 border-[1.5px] border-charcoal bg-paper p-3 shadow-[3px_3px_0_#37343A] md:bottom-6 md:left-60"
           role="status"
         >
-          <GardenSprite catalogId={milestone.project.catalogId} stage={milestone.stage} scale={milestone.project.type === "tree" ? 2 : 3} />
+          <span className="flex items-end gap-1.5">
+            <GardenSprite catalogId={milestone.project.catalogId} stage={Math.max(0, milestone.stage - 1) as GardenStage} scale={milestone.project.type === "tree" ? 1 : 2} />
+            <span className="pb-1 font-pixel text-[11px] text-charcoal/60">→</span>
+            <GardenSprite catalogId={milestone.project.catalogId} stage={milestone.stage} scale={milestone.project.type === "tree" ? 2 : 3} />
+          </span>
           <div className="text-sm">
             <p className="font-bold">
               {milestone.project.nickname || catalogEntry(milestone.project.catalogId)?.nameVi}: {STAGE_NAME_VI[milestone.project.type][milestone.stage]}!
             </p>
             <Link href="/library?tab=world" className="text-xs font-semibold text-rose-deep hover:underline">
-              Xem khu vườn →
+              {milestone.stage >= 4 ? "🌱 Chọn cây / thú cưng mới →" : "Xem khu vườn →"}
             </Link>
           </div>
         </motion.div>

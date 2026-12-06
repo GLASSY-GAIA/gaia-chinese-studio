@@ -32,6 +32,7 @@ export const GARDEN_PALETTE: Record<string, string> = {
   b: "#B08968", // bark / bear
   B: "#7A5C47", // dark bark
   d: "#9C7A5B", // soil
+  D: "#7D6356", // dark soil (expansion sprites)
   // Shared with the companion art (src/lib/companion/art.ts)
   q: "#F7A8B8", // light pink
   x: "#D66885", // pink accent
@@ -482,16 +483,6 @@ const NEW_PLANTS: Partial<Record<GardenCatalogId, PlantId>> = {
 /** Flower and sky-blue water fills are hidden while a plant is still leafy. */
 const BLOOM = /[rRqxyhvwpY]/;
 
-const pad = (grid: Grid, top: number, right: number, bottom: number, left: number): string[][] => {
-  const w = Math.max(...grid.map((r) => r.length));
-  const blank = () => Array(w + left + right).fill(".");
-  return [
-    ...Array.from({ length: top }, blank),
-    ...grid.map((r) => [...Array(left).fill("."), ...r.padEnd(w, ".").split(""), ...Array(right).fill(".")]),
-    ...Array.from({ length: bottom }, blank),
-  ];
-};
-
 /** The colour a species is mostly made of (for its egg spots and petals). */
 function mainColour(grid: Grid): string {
   const n = new Map<string, number>();
@@ -535,47 +526,69 @@ export function shrink(grid: Grid, f = 0.66): Grid {
   return out;
 }
 
-/** A small four-point sparkle centred on (x, y). */
-function sparkle(cells: string[][], x: number, y: number, ch = "Y") {
-  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (cells[y + dy]?.[x + dx] === ".") cells[y + dy][x + dx] = dx || dy ? ch : "y";
+/** A soft sage shadow under the sprite (added after the outline, so it reads as ground, not a platform). */
+function grounded(grid: Grid): Grid {
+  const w = Math.max(...grid.map((r) => r.length));
+  const last = grid[grid.length - 1];
+  const xs = [...last].map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0);
+  const left = Math.max(0, (xs[0] ?? 1) - 1);
+  const right = Math.min(w - 1, (xs[xs.length - 1] ?? w - 2) + 1);
+  const row = Array.from({ length: w }, (_, x) => (x >= left && x <= right ? "s" : ".")).join("");
+  return [...grid, row];
 }
 
-/** "Tiến hóa rực rỡ": a flower crown on the head and sparkles all around. */
-function radiant(grid: Grid, flowerCh = "q"): Grid {
-  const cells = pad(grid, 4, 3, 1, 3);
-  const top = cells.findIndex((r) => r.some((c) => c !== "."));
-  const xs = cells[top].map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0);
-  const cx = xs[Math.floor(xs.length / 2)];
-  // Crown: three tiny blossoms just above the head.
-  for (const dx of [-3, 0, 3]) {
-    const x = cx + dx;
-    const y = top - 2;
-    for (const [ox, oy, ch] of [[0, -1, flowerCh], [-1, 0, flowerCh], [1, 0, flowerCh], [0, 1, "g"], [0, 0, "y"]] as const)
-      if (cells[y + oy]?.[x + ox] === ".") cells[y + oy][x + ox] = ch;
+/** Body rows: the widest filled run per row (ignores ink). */
+const filledXs = (row: string[]) => row.map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0);
+
+/**
+ * "Tiến hóa rực rỡ" for the expansion companions: an attached accessory, never floating pixels —
+ * a rose scarf across the neck with a small gold bell, and a blossom tucked against the head.
+ */
+function evolved(grid: Grid): Grid {
+  const rows = grid.map((r) => r.split(""));
+  const h = rows.length;
+  // Neck: the narrowest row between 30 % and 60 % of the height (where the head meets the body).
+  let neck = Math.round(h * 0.45);
+  let best = Infinity;
+  for (let y = Math.round(h * 0.3); y <= Math.round(h * 0.6); y++) {
+    const xs = filledXs(rows[y]);
+    if (xs.length > 2 && xs.length < best) {
+      best = xs.length;
+      neck = y;
+    }
   }
-  const w = cells[0].length;
-  const h = cells.length;
-  sparkle(cells, 1, 2);
-  sparkle(cells, w - 2, 5);
-  sparkle(cells, 1, h - 4);
-  sparkle(cells, w - 2, h - 3);
-  return cells.map((r) => r.join(""));
+  const neckXs = filledXs(rows[neck]);
+  for (const x of neckXs) if (rows[neck][x] !== "k") rows[neck][x] = "r";
+  const mid = neckXs[Math.floor(neckXs.length / 2)];
+  if (rows[neck + 1]?.[mid] && rows[neck + 1][mid] !== ".") rows[neck + 1][mid] = "y";
+  // Blossom: centred on the head's top-right filled pixel, so it sits on the head.
+  const top = rows.findIndex((r) => r.some((c) => c !== "."));
+  const topXs = filledXs(rows[top + 1] ?? rows[top]);
+  const fx = topXs[topXs.length - 1] ?? mid;
+  const fy = top + 1;
+  for (const [dx, dy, ch] of [[0, -1, "q"], [-1, 0, "q"], [1, 0, "q"], [0, 1, "q"], [0, 0, "y"]] as const) {
+    const y = fy + dy;
+    const x = fx + dx;
+    if (y < 0 || x < 0) continue;
+    if (rows[y] && x < rows[y].length) rows[y][x] = ch;
+  }
+  return rows.map((r) => r.join(""));
 }
 
 function newAnimalGrid(pet: PetId, stage: GardenStage): Grid {
   const adult = PET_FILLS[pet];
-  if (stage === 0) return outline(NEST);
+  if (stage === 0) return grounded(outline(NEST));
   if (stage === 1) {
     const spot = mainColour(adult);
     const rows = ["...eeee...", "..eeeeee..", ".eeeeeeee.", ".eeSeeeee.", "eeeeeeSeee", "eeSeeeeeee", "eeeeeeeeee", "eeeeSeeeee", ".eeeeeeee.", "..eeeeee.."];
-    return outline(rows.map((r) => r.replaceAll("S", spot)));
+    return grounded(outline(rows.map((r) => r.replaceAll("S", spot))));
   }
-  if (stage === 2) return outline(shrink(adult));
-  if (stage === 3) return outline(adult);
-  return outline(radiant(adult, pet === "unicorn" ? "v" : "q"));
+  if (stage === 2) return grounded(outline(shrink(adult)));
+  if (stage === 3) return grounded(outline(adult));
+  return grounded(outline(evolved(adult)));
 }
 
-const SOIL = "dddddddddddd";
+const SOIL = "DDDDDDDDDDDD";
 
 function newPlantGrid(plant: PlantId, stage: GardenStage): Grid {
   const full = PLANT_TOPS[plant];
@@ -584,17 +597,24 @@ function newPlantGrid(plant: PlantId, stage: GardenStage): Grid {
   if (stage === 0) {
     const mid = Math.floor(w / 2);
     const seed = ".".repeat(mid - 1) + "Bb" + ".".repeat(w - mid - 1);
-    return outline([seed, soil]);
+    return grounded(outline([seed, soil]));
   }
-  if (stage === 1) return outline([...PLANT_TOPS.sprout.map((r) => r.padEnd(w, ".").slice(0, w)), soil]);
+  if (stage === 1) return grounded(outline([...PLANT_TOPS.sprout.map((r) => r.padEnd(w, ".").slice(0, w)), soil]));
   // Stage 2 grows the stems and leaves first; flowers open at stage 3.
   const leafy = full.map((r) => r.split("").map((c) => (BLOOM.test(c) ? "g" : c)).join(""));
-  if (stage === 2) return outline([...shrink(leafy, 0.8), soil.slice(0, Math.round(w * 0.8))]);
-  if (stage === 3) return outline([...full, soil]);
-  // Stage 4: in full bloom with petals on the ground and sparkles around.
+  if (stage === 2) return grounded(outline([...shrink(leafy, 0.8), soil.slice(0, Math.round(w * 0.8))]));
+  if (stage === 3) return grounded(outline([...full, soil]));
+  // Stage 4: full bloom, with fallen petals resting on the soil (nothing floats).
   const petal = mainColour(full.map((r) => r.replace(/[gGHsBb]/g, ".")));
-  const ground = soil.split("").map((c, x) => (c === "." && x % 3 === 0 ? petal : c)).join("");
-  return outline(radiant([...full, ground], petal === "q" ? "p" : "q"));
+  const cells = soil.split("").map((c, x) => (c === "D" && x % 3 === 1 ? petal : c));
+  // Fuller bloom: a fallen petal rests on the ground at each end of the bed.
+  const first = cells.findIndex((c) => c !== ".");
+  const last = cells.length - 1 - [...cells].reverse().findIndex((c) => c !== ".");
+  if (first > 0) cells[first - 1] = petal;
+  if (last < cells.length - 1) cells[last + 1] = petal;
+  else cells.push(petal);
+  const ground = cells.join("");
+  return grounded(outline([...full, ground]));
 }
 
 /** Small flowers are drawn on a ~16 px canvas (trees use 34 px): show them twice as large. */

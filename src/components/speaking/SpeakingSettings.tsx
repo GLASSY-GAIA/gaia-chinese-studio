@@ -42,7 +42,7 @@ export function SpeakingSettings() {
             Khôi phục 40 / 30 / 20 / 10
           </button>
         </Field>
-        <Field label="Tự dừng ghi âm khi bạn im lặng">
+        <Field label="Tự dừng ghi âm khi im lặng 3 giây">
           <Segmented<"on" | "off">
             label="Tự dừng"
             value={s.autoStopOnSilence ? "on" : "off"}

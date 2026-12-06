@@ -9,7 +9,7 @@ const day = (over: Partial<DayState> = {}): DayState => ({
   previousBest: null,
   speakingSecondsBefore: 0,
   dailyGoalSeconds: 1200,
-  streak: 1,
+  streak: 2, // not a streak milestone (see the streak tests in polish.test.ts)
   ...over,
 });
 const att = (overallScore: number, sentenceKey = "s1", over = {}) => ({ sentenceKey, overallScore, completenessScore: 100, durationMs: 3000, ...over });
@@ -71,16 +71,17 @@ describe("local ledger (IndexedDB)", () => {
   it("records attempts, accumulates XP and speaking time, keeps the streak", async () => {
     const now = new Date("2026-12-06T09:00:00");
     const r1 = await recordAttemptLocally({ ...base, sentenceKey: "a", overallScore: 85 }, { dailyGoalSeconds: 1200, now });
-    expect(totalXp(r1.awards)).toBe(10);
+    // Day 1 of a streak also pays the +5 streak milestone.
+    expect(totalXp(r1.awards)).toBe(15);
     const r2 = await recordAttemptLocally({ ...base, sentenceKey: "a", overallScore: 92 }, { dailyGoalSeconds: 1200, now });
     expect(r2.awards.map((a) => a.source)).toEqual(["sentence_practiced", "score_90_100", "personal_best"]);
-    expect(r2.stats.lifetimeXp).toBe(10 + 18);
+    expect(r2.stats.lifetimeXp).toBe(15 + 18);
     expect(r2.stats.dailySpeakingSeconds).toBe(8);
     expect(r2.stats.currentStreak).toBe(1);
     // Next day: daily counters reset in the view, lifetime kept, streak grows.
     const r3 = await recordAttemptLocally({ ...base, sentenceKey: "b", overallScore: 50 }, { dailyGoalSeconds: 1200, now: new Date("2026-12-07T09:00:00") });
     expect(r3.stats.dailyXp).toBe(5);
-    expect(r3.stats.lifetimeXp).toBe(33);
+    expect(r3.stats.lifetimeXp).toBe(38);
     expect(r3.stats.currentStreak).toBe(2);
   });
   it("statsForToday hides yesterday's daily numbers and a broken streak", () => {

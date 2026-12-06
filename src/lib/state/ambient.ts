@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
-import { type AmbientLayer, MUSIC } from "../audio/ambient/layers";
+import { type AmbientLayer, moodPiece, MUSIC } from "../audio/ambient/layers";
 import { type BgmSource, playBgm, resetBgmSource, resolveBgmSource, stopBgm, trackSlot, updateBgm } from "../audio/bgm";
 import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS, matchTrackFiles } from "../audio/bgm-tracks";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
@@ -29,6 +29,8 @@ interface AmbientState {
   /** Which file the BGM slicer would play (null = none loaded). */
   bgmSource: BgmSource;
   bgmError: string | null;
+  /** A list entry is playing its original stand-in piece because no file for it is loaded. */
+  bgmFallback: boolean;
   /** What each running SFX layer actually plays (user file, bundled recording, synth). */
   sfxSources: Partial<Record<SfxTrackId, SfxSource>>;
   hydrate(): void;
@@ -57,6 +59,9 @@ interface AmbientState {
 
 export const bgmTracksOf = () => useSettings.getState().settings.bgmTracks ?? DEFAULT_BGM_TRACKS;
 
+/** In "continue" mode a stand-in piece plays this long before moving to the next entry. */
+const FALLBACK_TRACK_MS = 150_000;
+let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let musicLayer: { id: MusicTrackId; layer: AmbientLayer | null } | null = null;
 const sfxLayers = new Map<SfxTrackId, { layer: AmbientLayer; gain: GainNode }>();
 
@@ -87,6 +92,8 @@ export const useAmbient = create<AmbientState>((set, get) => {
     const e = getAudioEngine();
     if (musicLayer?.id === id) return;
     musicLayer?.layer?.stop(900);
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    fallbackTimer = null;
     if (musicLayer && bgmIndex(musicLayer.id) !== null && bgmIndex(id) === null) stopBgm();
     musicLayer = null;
     if (!id) return;
@@ -94,10 +101,29 @@ export const useAmbient = create<AmbientState>((set, get) => {
     const idx = bgmIndex(id);
     if (idx === null) {
       musicLayer = { id, layer: MUSIC[id as SynthTrackId](e, e.music) };
+      set({ bgmFallback: false });
+      return;
+    }
+    // No file for this entry: play its original music-box / felt-piano stand-in.
+    const fallback = () => {
+      const i = Math.min(idx, bgmTracksOf().length - 1);
+      musicLayer = { id, layer: moodPiece(i)(e, e.music) };
+      set({ bgmFallback: true, bgmError: null });
+      if (get().mix.bgmMode === "continue")
+        fallbackTimer = setTimeout(() => {
+          const next = bgmId((i + 1) % bgmTracksOf().length);
+          const mix = { ...get().mix, music: next };
+          set({ mix });
+          persist(mix);
+          startMusic(next, get().mix.musicVolume);
+        }, FALLBACK_TRACK_MS);
+    };
+    if (!get().bgmSource) {
+      fallback();
       return;
     }
     musicLayer = { id, layer: null };
-    set({ bgmError: null });
+    set({ bgmError: null, bgmFallback: false });
     playBgm({
       tracks: bgmTracksOf(),
       index: Math.min(idx, bgmTracksOf().length - 1),
@@ -110,6 +136,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       },
     }).catch((err: Error) => {
       musicLayer = null;
+      if (err.message === "NO_BGM_FILE") return fallback();
       set({ bgmError: err.message === "NO_BGM_FILE" ? "Chưa có file nhạc — bấm “📂 Tải file nhạc MP3”." : err.message });
     });
   }
@@ -120,6 +147,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
     ducked: false,
     bgmSource: null,
     bgmError: null,
+    bgmFallback: false,
     sfxSources: {},
     hydrate() {
       set({ mix: useSettings.getState().settings.ambient });
@@ -186,6 +214,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       // Restart the current slice from the new file.
       const cur = get().mix.music;
       if (get().playing && bgmIndex(cur) !== null) {
+        musicLayer?.layer?.stop(600);
         musicLayer = null;
         startMusic(cur, get().mix.musicVolume);
       }
@@ -201,6 +230,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       await get().refreshBgmSource();
       const cur = get().mix.music;
       if (get().playing && bgmIndex(cur) !== null) {
+        musicLayer?.layer?.stop(600);
         musicLayer = null;
         startMusic(cur, get().mix.musicVolume);
       }

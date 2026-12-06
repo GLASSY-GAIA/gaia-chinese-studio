@@ -12,6 +12,7 @@ import { useSettings } from "@/lib/state/settings";
 import type { CustomSfxId, MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { cx, RetroPopup, Segmented, Slider } from "../ui/primitives";
+import { PixelIcon } from "../ui/PixelIcon";
 import { ReadingSettings } from "./ReadingSettings";
 
 /*
@@ -148,7 +149,7 @@ function SfxMixer() {
     };
   }, []);
   return (
-    <div className="max-h-[62vh] space-y-1 overflow-y-auto p-2.5">
+    <div className="space-y-1 p-2.5">
       {SFX_ORDER.map((id) => (
         <SfxRow key={id} id={id} emoji={SFX_SLOTS[id].emoji} label={SFX_SLOTS[id].vi} mine={mine[id]} />
       ))}
@@ -210,7 +211,7 @@ function BgmSettings() {
   }, [tracks.length]);
 
   return (
-    <div className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-xs">
+    <div className="space-y-3 p-3 text-xs">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <FilePick
@@ -258,7 +259,10 @@ function BgmSettings() {
               )}
             </>
           ) : (
-            <>Chưa có file. Ứng dụng không kèm nhạc có bản quyền — hãy tải file của bạn lên; file chỉ nằm trong trình duyệt này.</>
+            <>
+              Chưa có file. Mỗi bài vẫn bấm nghe được: ứng dụng phát một <b>bản hộp nhạc / piano gốc</b> cùng không khí. Tải file của bạn lên để nghe đúng bản
+              nhạc; file chỉ nằm trong trình duyệt này.
+            </>
           )}
         </p>
         {error && <p className="text-[11px] font-semibold text-rose-deep">⚠ {error}</p>}
@@ -285,12 +289,12 @@ function BgmSettings() {
             <li key={`${t.startSec}-${i}`}>
               <button
                 type="button"
-                disabled={!source}
                 onClick={() => void setMusic(bgmId(i))}
-                className={cx("flex w-full gap-2 px-2 py-0.5 text-left hover:bg-blush-soft disabled:opacity-60", idx === i && "bg-blush font-semibold")}
+                title={own.has(i) || (source && (source.kind !== "tracks" || source.name)) ? undefined : "Chưa có file: phát bản hộp nhạc gốc cùng không khí"}
+                className={cx("flex w-full gap-2 px-2 py-0.5 text-left hover:bg-blush-soft", idx === i && "bg-blush font-semibold")}
               >
-                <span className="w-12 shrink-0 font-mono text-[10.5px] tabular-nums text-charcoal/60" title={own.has(i) ? `File riêng: ${own.get(i)}` : undefined}>
-                  {own.has(i) ? "♪ riêng" : formatTimestamp(t.startSec)}
+                <span className="w-[70px] shrink-0 whitespace-nowrap font-mono text-[10.5px] tabular-nums text-charcoal/60" title={own.has(i) ? `File riêng: ${own.get(i)}` : undefined}>
+                  {own.has(i) ? "♪ riêng" : source && (source.kind !== "tracks" || source.name) ? formatTimestamp(t.startSec) : "♫ hộp nhạc"}
                 </span>
                 <span className="truncate">{t.title}</span>
               </button>
@@ -357,7 +361,8 @@ export function UtilityStrip() {
   const settingsHydrated = useSettings((s) => s.hydrated);
   const ttsNotice = usePlayer((s) => s.ttsNotice);
   const [open, setOpen] = useState<"sfx" | "read" | "speak" | "bgm" | null>(null);
-  const bgmSource = useAmbient((s) => s.bgmSource);
+  const bgmFallback = useAmbient((s) => s.bgmFallback && bgmIndex(s.mix.music) !== null);
+  const [soundTab, setSoundTab] = useState<"sfx" | "bgm">("sfx");
   const custom = useSettings((s) => s.settings.bgmTracks);
   const bgmTracks = custom ?? DEFAULT_BGM_TRACKS;
   const sfxCount = Object.values(mix.sfx).filter((s) => s?.on).length;
@@ -366,7 +371,7 @@ export function UtilityStrip() {
     if (settingsHydrated && !useAmbient.getState().playing) hydrateAmbient();
   }, [settingsHydrated, hydrateAmbient]);
 
-  const onOpen = (k: "sfx" | "read" | "speak" | "bgm") => (v: boolean) => setOpen(v ? k : null);
+  const onOpen = (k: "sfx" | "read" | "speak") => (v: boolean) => setOpen(v ? k : null);
 
   return (
     <div
@@ -380,16 +385,17 @@ export function UtilityStrip() {
         aria-pressed={playing}
         className={cx(
           "press flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal text-[11px] shadow-[2px_2px_0_#37343A]",
-          playing ? "bg-rose text-cream" : "bg-paper text-charcoal",
+          playing ? "bg-lavender text-cream" : "bg-paper text-charcoal",
         )}
       >
-        {playing ? "❚❚" : "▶"}
+        <PixelIcon name={playing ? "pause" : "play"} />
       </button>
+      <PixelIcon name="note" className="hidden sm:inline-block" />
       <select
         aria-label="Nhạc nền"
         value={mix.music ?? "off"}
         onChange={(e) => void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId))}
-        className="h-[26px] min-w-0 max-w-[260px] shrink border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
+        className="h-[26px] min-w-[150px] max-w-[260px] flex-1 border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
       >
         <optgroup label="Nhạc có sẵn">
           {(Object.keys(MUSIC_LABELS) as SynthTrackId[]).map((k) => (
@@ -398,30 +404,28 @@ export function UtilityStrip() {
             </option>
           ))}
         </optgroup>
-        <optgroup label={bgmSource ? "Nhạc nền của bạn" : "Nhạc nền của bạn (cần tải file)"}>
+        <optgroup label={`Nhạc nền ${bgmTracks.length} bài`}>
           {bgmTracks.map((t, i) => (
-            <option key={`${t.startSec}-${i}`} value={bgmId(i)} disabled={!bgmSource}>
+            <option key={`${t.startSec}-${i}`} value={bgmId(i)}>
               {i + 1}. {t.title}
             </option>
           ))}
         </optgroup>
         <option value="off">✕ Tắt nhạc nền</option>
       </select>
-      <RetroPopup
-        open={open === "bgm"}
-        onOpenChange={onOpen("bgm")}
-        title="Nhạc nền"
-        tone="lavender"
-        align="left"
-        width={380}
-        trigger={(p) => (
-          <button type="button" className={stripBtn} title="Cài đặt nhạc nền" aria-label="Cài đặt nhạc nền" {...p}>
-            🎼
-          </button>
-        )}
-      >
-        <BgmSettings />
-      </RetroPopup>
+      {bgmFallback && (
+        <button
+          type="button"
+          onClick={() => {
+            setSoundTab("bgm");
+            setOpen("sfx");
+          }}
+          title="Đang phát bản hộp nhạc gốc thay thế. Tải file nhạc của bạn trong 🎧 Hiệu ứng âm thanh → Nhạc nền."
+          className="hidden shrink-0 whitespace-nowrap text-[10.5px] text-charcoal/65 underline decoration-dotted hover:text-charcoal md:inline"
+        >
+          ♫ bản hộp nhạc · tải file của bạn trong 🎧
+        </button>
+      )}
       <div className="hidden w-[104px] shrink-0 sm:block">
         <Slider label="Âm lượng nhạc" labelWidth="hidden" min={0} max={100} value={mix.musicVolume} onChange={setMusicVolume} format={(v) => `${v}%`} />
       </div>
@@ -433,13 +437,32 @@ export function UtilityStrip() {
         align="left"
         width={440}
         trigger={(p) => (
-          <button type="button" className={stripBtn} {...p}>
-            🎧 <span className="hidden lg:inline">Hiệu ứng âm thanh</span>
+          <button type="button" className={stripBtn} title="Hiệu ứng âm thanh · nhạc nền của bạn" aria-label="Hiệu ứng âm thanh" {...p}>
+            <PixelIcon name="headphones" /> <span className="hidden 2xl:inline">Hiệu ứng âm thanh</span>
             <span className="stamp h-4 bg-cream px-1 text-[10px]">[{sfxCount}]</span>
           </button>
         )}
       >
-        <SfxMixer />
+        <div className="flex gap-1 border-b border-hairline px-2.5 pt-2" role="tablist" aria-label="Âm thanh">
+          {(
+            [
+              ["sfx", "Hiệu ứng"],
+              ["bgm", `Nhạc nền ${bgmTracks.length} bài · tải file`],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={soundTab === k}
+              onClick={() => setSoundTab(k)}
+              className={cx("-mb-px border-[1.5px] px-2.5 py-1 text-[11.5px] font-semibold", soundTab === k ? "border-charcoal border-b-paper bg-paper" : "border-transparent text-charcoal/60 hover:text-charcoal")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {soundTab === "sfx" ? <SfxMixer /> : <BgmSettings />}
       </RetroPopup>
       {(ducked || recording) && (
         <span className="stamp hidden shrink-0 animate-blink bg-rose text-cream xl:inline-flex" role="status">
@@ -460,8 +483,8 @@ export function UtilityStrip() {
           tone="lavender"
           width={360}
           trigger={(p) => (
-            <button type="button" className={stripBtn} {...p}>
-              ⚙ <span className="hidden sm:inline">Đọc &amp; Giọng đọc</span>
+            <button type="button" className={stripBtn} title="Đọc & Giọng đọc" aria-label="Đọc & Giọng đọc" {...p}>
+              <PixelIcon name="gear" /> <span className="hidden 2xl:inline">Đọc &amp; Giọng đọc</span>
             </button>
           )}
         >
@@ -474,8 +497,8 @@ export function UtilityStrip() {
           tone="blush"
           width={340}
           trigger={(p) => (
-            <button type="button" className={cx(stripBtn, "bg-blush")} {...p}>
-              🎙 <span className="hidden sm:inline">Cài đặt luyện nói</span>
+            <button type="button" className={cx(stripBtn, "bg-blush")} title="Cài đặt luyện nói" aria-label="Cài đặt luyện nói" {...p}>
+              <PixelIcon name="sliders" /> <span className="hidden 2xl:inline">Cài đặt luyện nói</span>
             </button>
           )}
         >

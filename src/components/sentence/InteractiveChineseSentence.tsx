@@ -345,8 +345,8 @@ function InteractiveChineseSentenceImpl({
         ) : null;
         if (book)
           return active ? (
-            <div className="flex min-h-[18px] items-start gap-2">
-              {translation ?? <span className="flex-1" />}
+            <div className="flex min-h-[18px] min-w-0 flex-wrap items-start justify-end gap-x-2 gap-y-1">
+              <div className="min-w-0 flex-[1_1_260px]">{translation}</div>
               {actions}
             </div>
           ) : (
@@ -427,8 +427,8 @@ function SentenceActions({
   return (
     <div
       className={cx(
-        "flex shrink-0 flex-wrap items-center gap-1.5",
-        subtitle && "justify-center",
+        "flex min-w-0 max-w-full flex-wrap items-center gap-1.5",
+        subtitle ? "justify-center" : "justify-end",
         !visible && "pointer-events-none opacity-0 group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
       )}
     >

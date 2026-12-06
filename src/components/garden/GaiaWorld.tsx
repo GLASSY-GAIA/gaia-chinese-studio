@@ -1,9 +1,13 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { playChime } from "@/lib/audio/chimes";
-import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, MAX_PROJECT_XP, STAGE_NAME_VI, STAGE_THRESHOLDS, stageBand } from "@/lib/garden/catalog";
+import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, MAX_PROJECT_XP, STAGE_NAME_VI, STAGE_THRESHOLDS, stageBand } from "@/lib/garden/catalog";
+import { type GardenSnap, isoWeekKey, loadWeeks, onWeeksChange, previousWeek, type WeekRecord, weekLabel, weekMinutes, weekXp } from "@/lib/garden/weekly";
+import { SoundEffectsEngine } from "@/lib/audio/chiptune";
+import { celebrateOnce } from "@/lib/celebrations";
+import { dayKey } from "@/lib/xp/rules";
 import type { GardenView } from "@/lib/garden/engine";
 import { unallocatedXp } from "@/lib/garden/engine";
 import { useGarden, useGardenView, usePendingMilestone } from "@/lib/state/garden";
@@ -11,7 +15,8 @@ import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
-import { PixelArt, GardenSprite } from "./PixelArt";
+import { GardenSprite } from "./PixelArt";
+import { type DioramaEntity, GardenDiorama } from "./GardenDiorama";
 import { PixelBurst } from "./Particles";
 
 /*
@@ -19,8 +24,14 @@ import { PixelBurst } from "./Particles";
  * Milestones at 100 / 300 / 600 / 1000 XP. Finished projects stay in the garden as decorations.
  */
 
-const CLOUD = ["..cccc....", ".cccccc.cc", "cccccccccc", ".cccccccc."];
-const CLOUD_PAL = { c: "#FFFFFF" };
+let weeksCache: Record<string, WeekRecord> | null = null;
+const subscribeWeeks = (fn: () => void) =>
+  onWeeksChange(() => {
+    weeksCache = null;
+    fn();
+  });
+const getWeeks = () => (weeksCache ??= loadWeeks());
+const noWeeks: Record<string, WeekRecord> = {};
 
 const PET_LINES = ["加油！ Cố lên!", "你真棒！ Giỏi quá!", "再说一遍？ Nói lại nhé?", "我很开心！ Vui quá!", "慢慢来。 Từ từ thôi."];
 
@@ -103,43 +114,83 @@ function Picker({ onPick, carry, onCancel }: { onPick: (id: GardenCatalogId) => 
   );
 }
 
-function MilestoneBanner({ project, stage, onDone }: { project: GardenView; stage: number; onDone: () => void }) {
+function MilestoneBanner({ project, stage, onDone, onPickNext }: { project: GardenView; stage: number; onDone: () => void; onPickNext: () => void }) {
   useEffect(() => {
-    playChime("milestone");
-  }, []);
+    if (celebrateOnce(`stage:${project.id}:${stage}`)) SoundEffectsEngine.play("stage_up");
+  }, [project.id, stage]);
+  const st = stage as GardenStage;
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-x-4 top-4 z-10 mx-auto flex max-w-md flex-col items-center gap-2 border-[1.5px] border-charcoal bg-paper p-4 text-center shadow-[3px_3px_0_#37343A]"
+      className="absolute inset-x-4 top-4 z-[120] mx-auto flex max-w-md flex-col items-center gap-2 border-[1.5px] border-charcoal bg-paper p-4 text-center shadow-[3px_3px_0_#37343A]"
       role="status"
     >
       <span className="stamp bg-lavender font-pixel text-[12px]">STAGE {stage}</span>
+      <div className="flex items-end gap-3">
+        <GardenSprite catalogId={project.catalogId} stage={Math.max(0, st - 1) as GardenStage} scale={project.type === "tree" ? 2 : 3} />
+        <span className="pb-3 font-pixel text-[14px] text-charcoal/60">→</span>
+        <GardenSprite catalogId={project.catalogId} stage={st} scale={project.type === "tree" ? 3 : 4} />
+      </div>
       <p className="text-base font-bold">
-        {displayName(project)}: {STAGE_NAME_VI[project.type][stage as 0 | 1 | 2 | 3 | 4]}!
+        {displayName(project)}: {STAGE_NAME_VI[project.type][st]}!
       </p>
       <p className="text-xs text-charcoal/60">
         {stage >= 4 ? "Hoàn thành! Dự án sẽ ở lại khu vườn mãi mãi. Hãy chọn dự án tiếp theo." : "Nhờ những câu bạn đã luyện nói. Tiếp tục nhé!"}
       </p>
-      <Button size="sm" variant="primary" onClick={onDone}>
-        Tuyệt!
-      </Button>
+      <div className="flex gap-2">
+        {stage >= 4 && (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              onDone();
+              onPickNext();
+            }}
+          >
+            🌱 Chọn cây / thú cưng mới
+          </Button>
+        )}
+        <Button size="sm" variant={stage >= 4 ? "ghost" : "primary"} onClick={onDone}>
+          Tuyệt!
+        </Button>
+      </div>
     </motion.div>
   );
 }
 
-function Scene({ view, active }: { view: GardenView[]; active: GardenView | undefined }) {
-  const reduce = useReducedMotion();
+const toEntity = (p: GardenView, onClick?: () => void): DioramaEntity => ({
+  key: p.id,
+  catalogId: p.catalogId,
+  type: p.type,
+  stage: p.stage,
+  xp: p.liveXp,
+  name: displayName(p),
+  active: p.isActive,
+  paused: !p.isActive && !p.completedAt,
+  onClick,
+});
+
+const snapEntity = (s: GardenSnap, i: number): DioramaEntity => ({
+  key: `${s.catalogId}-${i}`,
+  catalogId: s.catalogId,
+  type: s.type,
+  stage: s.stage,
+  xp: s.xp,
+  name: s.nickname || catalogEntry(s.catalogId)?.nameVi || s.catalogId,
+  active: s.active,
+  paused: !s.active && !s.completed,
+});
+
+function Scene({ view, active, onPickNext }: { view: GardenView[]; active: GardenView | undefined; onPickNext: () => void }) {
   const [hop, setHop] = useState(0);
   const [line, setLine] = useState<string | null>(null);
   const milestone = usePendingMilestone();
   const seen = useGarden((s) => s.seen);
   const resume = useGarden((s) => s.resume);
-  const others = view.filter((p) => !p.isActive);
-  const left = others.filter((_, i) => i % 2 === 0);
-  const right = others.filter((_, i) => i % 2 === 1);
   const hero = active ?? (milestone ? view.find((p) => p.id === milestone.project.id) : undefined);
+  const others = view.filter((p) => p !== hero);
 
   const petIt = () => {
     if (!hero) return;
@@ -153,84 +204,108 @@ function Scene({ view, active }: { view: GardenView[]; active: GardenView | unde
     return () => clearTimeout(t);
   }, [line]);
 
-  const side = (list: GardenView[]) => (
-    <div className="flex items-end gap-3">
-      {list.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          onClick={() => !p.completedAt && void resume(p.id)}
-          disabled={Boolean(p.completedAt)}
-          title={p.completedAt ? `${displayName(p)} · hoàn thành` : `${displayName(p)} · tạm dừng (${p.liveXp} XP) — bấm để tiếp tục`}
-          className={cx("press flex flex-col items-center gap-1 rounded-md disabled:cursor-default", !p.completedAt && "opacity-70 hover:opacity-100")}
-        >
-          <GardenSprite catalogId={p.catalogId} stage={p.stage} scale={p.type === "tree" ? 2 : 3} />
-          {!p.completedAt && <span className="text-[10px] text-charcoal/60">⏸ {p.liveXp} XP</span>}
-        </button>
-      ))}
+  return (
+    <GardenDiorama
+      entities={others.map((p) => toEntity(p, p.completedAt ? undefined : () => void resume(p.id)))}
+      hero={hero ? toEntity(hero, petIt) : undefined}
+      heroSlot={
+        <>
+          <AnimatePresence>
+            {line && (
+              <motion.span
+                key={line}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs shadow-[2px_2px_0_#37343A]"
+                lang="zh-Hans"
+              >
+                {line}
+              </motion.span>
+            )}
+          </AnimatePresence>
+          {hop > 0 && <PixelBurst key={hop} kind="hearts" count={hero?.type === "animal" ? 6 : 4} spread={70} seed={hop} />}
+        </>
+      }
+      overlay={
+        <>
+          {!hero && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Khu vườn đang chờ dự án đầu tiên.</div>}
+          <AnimatePresence>
+            {milestone && (
+              <>
+                <PixelBurst key={`burst-${milestone.project.id}-${milestone.stage}`} count={28} spread={170} seed={milestone.stage} />
+                <MilestoneBanner
+                  key={`${milestone.project.id}-${milestone.stage}`}
+                  project={milestone.project}
+                  stage={milestone.stage}
+                  onDone={() => void seen(milestone.project.id, milestone.stage)}
+                  onPickNext={onPickNext}
+                />
+              </>
+            )}
+          </AnimatePresence>
+        </>
+      }
+    />
+  );
+}
+
+/** Week picker + the week's numbers. */
+function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w: string) => void; weeks: Record<string, WeekRecord>; current: string }) {
+  const prev = previousWeek(current);
+  const past = Object.keys(weeks)
+    .filter((w) => w < current)
+    .sort()
+    .reverse();
+  if (!past.includes(prev)) past.unshift(prev);
+  const rec = weeks[week];
+  const label = (w: string) => (w === current ? `🗓 Tuần hiện tại · ${weekLabel(w)}` : w === prev ? `Tuần trước · ${weekLabel(w)}` : `Tuần ${w.slice(6)} · ${weekLabel(w)}`);
+  const archived = week !== current;
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-charcoal bg-cream px-3 py-2 text-xs">
+      <select aria-label="Chọn tuần" value={week} onChange={(e) => setWeek(e.target.value)} className="h-8 border-[1.5px] border-charcoal bg-paper px-1.5 text-[12px] font-semibold">
+        {[current, ...past].map((w) => (
+          <option key={w} value={w}>
+            {label(w)}
+          </option>
+        ))}
+      </select>
+      {archived && (
+        <>
+          <span className="stamp bg-tile-warn text-[11px]">Đang xem lưu trữ tuần trước</span>
+          <Button size="sm" variant="primary" onClick={() => setWeek(current)}>
+            Quay lại tuần này
+          </Button>
+        </>
+      )}
+      <dl className="ml-auto flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11.5px]">
+        {(
+          [
+            ["Phút nói", rec ? weekMinutes(rec) : 0],
+            ["Câu", rec?.sentences ?? 0],
+            ["XP", rec ? weekXp(rec) : 0],
+            ["Chuỗi tốt nhất", rec?.bestStreak ?? 0],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="flex gap-1">
+            <dt className="text-charcoal/60">{k}</dt>
+            <dd className="font-bold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
+}
 
+function ArchivedScene({ snap }: { snap: GardenSnap[] }) {
+  const entities = snap.map(snapEntity);
+  const hero = entities.find((e) => e.active);
   return (
-    <div className="relative overflow-hidden border-b-[1.5px] border-charcoal" style={{ background: "linear-gradient(#FBEAEE 0%, #FFF9F1 70%)" }}>
-      <div aria-hidden className="pointer-events-none absolute left-[8%] top-6 opacity-90">
-        <PixelArt grid={CLOUD} palette={CLOUD_PAL} scale={5} />
-      </div>
-      <div aria-hidden className="pointer-events-none absolute right-[12%] top-14 opacity-80">
-        <PixelArt grid={CLOUD} palette={CLOUD_PAL} scale={4} />
-      </div>
-      <div className={cx("relative flex items-end justify-center gap-8 px-4 sm:gap-14", hero ? "min-h-[260px] pt-14" : "min-h-[150px] pt-10")}>
-        {side(left)}
-        {hero ? (
-          <div className="relative flex flex-col items-center">
-            <AnimatePresence>
-              {line && (
-                <motion.span
-                  key={line}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute -top-10 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs shadow-[2px_2px_0_#37343A]"
-                  lang="zh-Hans"
-                >
-                  {line}
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <motion.button
-              type="button"
-              onClick={petIt}
-              aria-label={hero.type === "animal" ? `Vuốt ve ${displayName(hero)}` : `Chạm vào ${displayName(hero)}`}
-              className="relative"
-              animate={reduce ? undefined : hero.type === "animal" ? { y: [0, -14, 0, -5, 0] } : { rotate: [0, -2, 2, -1, 0] }}
-              transition={{ duration: 0.6 }}
-              key={hop}
-            >
-              <GardenSprite catalogId={hero.catalogId} stage={hero.stage} scale={hero.type === "tree" ? (hero.stage <= 2 ? 8 : hero.stage === 3 ? 7 : 6) : hero.stage >= 3 ? 8 : 7} title={displayName(hero)} />
-              {hop > 0 && <PixelBurst kind="hearts" count={hero.type === "animal" ? 6 : 4} spread={70} seed={hop} />}
-            </motion.button>
-          </div>
-        ) : (
-          <div className="pb-6 text-center text-sm text-charcoal/55">Khu vườn đang chờ dự án đầu tiên.</div>
-        )}
-        {side(right)}
-      </div>
-      {/* ground */}
-      <div className="h-6 border-t-[1.5px] border-charcoal" style={{ background: "repeating-linear-gradient(90deg, #C9DCC5 0 12px, #BBD3B6 12px 24px)" }} />
-      <AnimatePresence>
-        {milestone && (
-          <>
-            <PixelBurst key={`burst-${milestone.project.id}-${milestone.stage}`} count={28} spread={170} seed={milestone.stage} />
-            <MilestoneBanner
-              key={`${milestone.project.id}-${milestone.stage}`}
-              project={milestone.project}
-              stage={milestone.stage}
-              onDone={() => void seen(milestone.project.id, milestone.stage)}
-            />
-          </>
-        )}
-      </AnimatePresence>
-    </div>
+    <GardenDiorama
+      entities={entities.filter((e) => e !== hero)}
+      hero={hero}
+      overlay={!snap.length && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Tuần này chưa có ảnh chụp khu vườn.</div>}
+    />
   );
 }
 
@@ -268,6 +343,9 @@ export function GaiaWorld() {
   const view = useGardenView();
   const lifetime = useProgress((s) => s.stats.lifetimeXp);
   const [picking, setPicking] = useState(false);
+  const current = isoWeekKey(dayKey());
+  const [week, setWeek] = useState(current);
+  const weeks = useSyncExternalStore(subscribeWeeks, getWeeks, () => noWeeks);
 
   useEffect(() => {
     void load();
@@ -290,7 +368,12 @@ export function GaiaWorld() {
   return (
     <div className="space-y-5">
       <WindowCard title="Khu vườn Gaia" tone="sage" actions={<SoundToggles />}>
-        <Scene view={view} active={active} />
+        <WeekBar week={week} setWeek={setWeek} weeks={weeks} current={current} />
+        {week === current ? (
+          <Scene view={view} active={active} onPickNext={() => setPicking(true)} />
+        ) : (
+          <ArchivedScene snap={weeks[week]?.garden ?? []} />
+        )}
         {active && band && (
           <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="space-y-3">

@@ -63,7 +63,7 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
       let awards: XpAward[];
       if (ledger) {
         awards = ledger.awards;
-        useProgress.getState().apply(ledger.stats, awards);
+        useProgress.getState().apply(ledger.stats, awards, { score: result.overallScore });
       } else {
         const local = await recordAttemptLocally(
           {
@@ -81,7 +81,7 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
           { dailyGoalSeconds: settings.dailySpeakingGoalMin * 60 },
         );
         awards = local.awards;
-        useProgress.getState().apply(local.stats, awards);
+        useProgress.getState().apply(local.stats, awards, { score: result.overallScore });
       }
       let srs: SrsOutcome | undefined;
       if (savedItemId) {

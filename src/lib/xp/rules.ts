@@ -6,6 +6,7 @@
  *   practiced a sentence  +5     score 60–79  +2     score 80–89  +5     score 90–100  +8
  *   new personal best     +5     every 10 different sentences in a day   +10
  *   daily speaking goal   +20    7-day streak (and every 7 days after)   +30
+ *   streak milestones     day 1 +5 · 3 +10 · 5 +15 · 14 +20 · 30 +50 (on top of the 7-day bonus)
  *
  * Anti-farming:
  *   - an attempt only counts if the learner actually spoke (completeness ≥ 50, ≥ 0.8 s of audio);
@@ -21,7 +22,8 @@ export type XpSource =
   | "personal_best"
   | "ten_sentences"
   | "daily_goal"
-  | "streak_7";
+  | "streak_7"
+  | "streak_milestone";
 
 export const XP_RULES: Record<XpSource, number> = {
   sentence_practiced: 5,
@@ -32,7 +34,13 @@ export const XP_RULES: Record<XpSource, number> = {
   ten_sentences: 10,
   daily_goal: 20,
   streak_7: 30,
+  /** Placeholder: the actual amount depends on the milestone (STREAK_MILESTONE_XP). */
+  streak_milestone: 5,
 };
+
+/** Streak lengths that get a celebration card; 7 is paid by streak_7, the rest by streak_milestone. */
+export const STREAK_MILESTONES = [1, 3, 5, 7, 14, 30] as const;
+export const STREAK_MILESTONE_XP: Record<number, number> = { 1: 5, 3: 10, 5: 15, 14: 20, 30: 50 };
 
 export const XP_LIMITS = {
   /** Max XP per day from attempt-level rewards (practice, score band, personal best). */
@@ -54,6 +62,7 @@ export const XP_SOURCE_LABEL_VI: Record<XpSource, string> = {
   ten_sentences: "10 câu khác nhau",
   daily_goal: "Đạt mục tiêu ngày",
   streak_7: "Chuỗi 7 ngày",
+  streak_milestone: "Mốc chuỗi ngày",
 };
 
 const ATTEMPT_SOURCES = new Set<XpSource>(["sentence_practiced", "score_60_79", "score_80_89", "score_90_100", "personal_best"]);
@@ -137,6 +146,8 @@ export function evaluateAttempt(a: AttemptInput, day: DayState): XpEvaluation {
   if (!has("daily_goal") && day.dailyGoalSeconds > 0 && speakingSecondsAfter >= day.dailyGoalSeconds)
     awards.push({ source: "daily_goal", xp: XP_RULES.daily_goal });
   if (!has("streak_7") && day.streak > 0 && day.streak % 7 === 0) awards.push({ source: "streak_7", xp: XP_RULES.streak_7 });
+  const bonus = STREAK_MILESTONE_XP[day.streak];
+  if (bonus && !has("streak_milestone")) awards.push({ source: "streak_milestone", xp: bonus });
 
   return { awards, counted, multiplier, capped, speakingSecondsAfter };
 }

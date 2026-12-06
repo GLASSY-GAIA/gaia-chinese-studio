@@ -14,20 +14,22 @@ import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { XpToasts } from "../speaking/XpToasts";
+import { Celebrations } from "../speaking/Celebrations";
 import { GardenSync } from "../garden/GardenSync";
 import { cx, Kbd, RetroPopup } from "../ui/primitives";
+import { PixelIcon, type PixelIconName } from "../ui/PixelIcon";
 import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
 
 const NAV = [
-  { href: "/text", label: "ĐỌC", sub: "Văn bản", icon: "📖" },
-  { href: "/video", label: "VIDEO", sub: "Phim & clip", icon: "🎬" },
-  { href: "/save", label: "ĐÃ LƯU", sub: "Kho câu & từ", icon: "♡" },
-  { href: "/library", label: "THƯ VIỆN", sub: "Nội dung & Vườn", icon: "🌱" },
+  { href: "/text", label: "ĐỌC", sub: "Văn bản", icon: "book" },
+  { href: "/video", label: "VIDEO", sub: "Phim & clip", icon: "clapper" },
+  { href: "/save", label: "ĐÃ LƯU", sub: "Kho câu & từ", icon: "heart" },
+  { href: "/library", label: "THƯ VIỆN", sub: "Nội dung & Vườn", icon: "sprout" },
 ] as const;
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
-const PRACTICE = { href: "/practice", label: "LUYỆN NÓI", sub: "Ôn tập SRS", icon: "🎙" } as const;
+const PRACTICE = { href: "/practice", label: "LUYỆN NÓI", sub: "Ôn tập SRS", icon: "mic" } as const;
 
 const SHORTCUTS: Array<[string, string]> = [
   ["A / ←", "Câu trước (Đọc · Video · Luyện nói)"],
@@ -56,10 +58,11 @@ function ShortcutsButton({ compact }: { compact?: boolean }) {
       tone="sage"
       align="left"
       side="top"
-      width={250}
+      placement={compact ? "right" : undefined}
+      width={260}
       trigger={(p) => (
         <button type="button" className={shortcutBtn} title="Phím tắt" {...p}>
-          <span className="font-mono font-bold">?</span>
+          <PixelIcon name="question" />
           {!compact && " Phím tắt"}
         </button>
       )}
@@ -79,7 +82,7 @@ function ShortcutsButton({ compact }: { compact?: boolean }) {
 }
 
 /** «/» edge toggle for a sidebar. */
-function EdgeToggle({ label, glyph, onClick, shortcut }: { label: string; glyph: string; onClick: () => void; shortcut: string }) {
+function EdgeToggle({ label, icon, text, onClick, shortcut }: { label: string; icon: PixelIconName; text?: string; onClick: () => void; shortcut: string }) {
   return (
     <button
       type="button"
@@ -88,7 +91,8 @@ function EdgeToggle({ label, glyph, onClick, shortcut }: { label: string; glyph:
       title={`${label} · phím ${shortcut}`}
       className="press flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
     >
-      {glyph}
+      <PixelIcon name={icon} />
+      {text && <span className="ml-1 font-sans text-[11px]">{text}</span>}
     </button>
   );
 }
@@ -106,7 +110,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       aria-label="Điều hướng chính"
     >
       <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-end")}>
-        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} glyph={collapsed ? "»" : "« Thu gọn"} onClick={toggle} shortcut="[" />
+        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} icon={collapsed ? "chevrons-right" : "chevrons-left"} text={collapsed ? undefined : "Thu gọn"} onClick={toggle} shortcut="[" />
       </div>
       <Link
         href="/text"
@@ -141,7 +145,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
                   : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
             )}
           >
-            <span className="w-5 text-center">{n.icon}</span>
+            <PixelIcon name={n.icon} size={20} />
             {!collapsed && (
               <span className="leading-tight">
                 <span className="block font-bold tracking-wide">{n.label}</span>
@@ -170,7 +174,7 @@ function RightSidebar() {
       aria-label="Từ điển"
     >
       <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
-        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} glyph={collapsed ? "«" : "Từ điển »"} onClick={toggle} shortcut="]" />
+        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} icon={collapsed ? "chevrons-left" : "chevrons-right"} text={collapsed ? undefined : "Từ điển"} onClick={toggle} shortcut="]" />
         {!collapsed && <span className="font-pixel text-[12px] tracking-wide">TỪ ĐIỂN HOA–VIỆT</span>}
       </div>
       {collapsed ? (
@@ -223,7 +227,8 @@ function RecordingBadge() {
           <span className="animate-blink">●</span>
           <RecElapsed />
           <PixelMeter />
-          <span>⏹ Dừng &amp; Chấm điểm</span>
+          <PixelIcon name="stop" />
+          <span>Dừng &amp; Chấm điểm</span>
           <Kbd className="border-cream text-cream">M</Kbd>
         </>
       ) : (
@@ -287,7 +292,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           const active = pathname.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-rose text-cream" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
-              <span className="text-lg">{n.icon}</span>
+              <PixelIcon name={n.icon} size={20} />
               {n.label}
             </Link>
           );
@@ -298,6 +303,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileDictionarySheet />
       <RecordingBadge />
       <XpToasts />
+      <Celebrations />
       <Suspense fallback={null}>
         <GardenSync />
       </Suspense>

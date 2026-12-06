@@ -4,6 +4,7 @@ import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, IconButton, Kbd, Meter } from "../ui/primitives";
+import { PixelIcon } from "../ui/PixelIcon";
 
 /** Sticky bottom transport: ⏮ ▶/❚❚ [🎙 Luyện nói M] ⏭ ↻ — the mic is the hero. */
 export function PlayerBar() {
@@ -26,10 +27,10 @@ export function PlayerBar() {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">
           <IconButton label="Lưu câu (S)" active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
-            {saved ? "♥" : "♡"}
+            <PixelIcon name={saved ? "heart" : "heart-empty"} size={20} />
           </IconButton>
           <IconButton label="Câu trước (A / ←)" onClick={p.prev}>
-            ⏮
+            <PixelIcon name="skip-back" size={20} />
           </IconButton>
           <button
             type="button"
@@ -37,7 +38,7 @@ export function PlayerBar() {
             aria-label={p.playing ? "Tạm dừng (Space)" : "Nghe (Space)"}
             className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
           >
-            {p.loading ? <span className="animate-blink">…</span> : p.playing ? "❚❚" : "▶"}
+            {p.loading ? <span className="animate-blink">…</span> : <PixelIcon name={p.playing ? "pause" : "play"} size={20} />}
           </button>
 
           {/* HERO: speaking practice */}
@@ -51,12 +52,13 @@ export function PlayerBar() {
               recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
             )}
           >
-            <span aria-hidden className="text-lg">🎙</span>
+            <PixelIcon name="mic" size={20} />
             {recording ? (
               <>
                 <RecElapsed />
                 <PixelMeter />
-                ⏹ Dừng &amp; Chấm điểm
+                <PixelIcon name="stop" />
+                Dừng &amp; Chấm điểm
               </>
             ) : (
               "Luyện nói"
@@ -65,16 +67,16 @@ export function PlayerBar() {
           </button>
 
           <IconButton label="Câu tiếp (D / →)" onClick={p.next}>
-            ⏭
+            <PixelIcon name="skip-forward" size={20} />
           </IconButton>
           <IconButton label="Lặp lại câu (R)" onClick={() => void p.repeatSentence()}>
-            ↻
+            <PixelIcon name="repeat-one" size={20} />
           </IconButton>
           <IconButton label="Lặp lại đoạn" onClick={() => void p.repeatParagraph()}>
-            ¶
+            <PixelIcon name="paragraph" size={20} />
           </IconButton>
           <IconButton label="Vòng lặp câu" active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
-            🔁
+            <PixelIcon name="loop" size={20} />
           </IconButton>
         </div>
         <Meter value={pct} className="h-1.5 border-x-0 border-b-0" color="bg-rose" />

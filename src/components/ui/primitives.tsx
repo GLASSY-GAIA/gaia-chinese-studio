@@ -1,5 +1,6 @@
 "use client";
-import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type RefObject, forwardRef, useEffect, useRef } from "react";
+import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type RefObject, forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /*
  * Retro stationery primitives.
@@ -302,7 +303,7 @@ export function Meter({ value, className, color = "bg-sage-deep", segments = 0 }
 }
 
 /** Close on outside click and Esc. */
-export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HTMLElement | null>) {
+export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HTMLElement | null>, also?: RefObject<HTMLElement | null>) {
   const cb = useRef(onClose);
   useEffect(() => {
     cb.current = onClose;
@@ -311,7 +312,7 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (ref.current?.contains(t)) return;
+      if (ref.current?.contains(t) || also?.current?.contains(t)) return;
       cb.current();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -326,7 +327,7 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey, true);
     };
-  }, [open, ref]);
+  }, [open, ref, also]);
 }
 
 /**
@@ -340,6 +341,7 @@ export function RetroPopup({
   tone = "lavender",
   align = "right",
   side = "bottom",
+  placement,
   width = 340,
   children,
 }: {
@@ -349,32 +351,65 @@ export function RetroPopup({
   title: ReactNode;
   tone?: Tone;
   align?: "left" | "right";
-  /** Open below (default) or above the trigger. */
+  /** Open below (default) or above the trigger (flips automatically when there is no room). */
   side?: "top" | "bottom";
+  /** "right": beside the trigger, anchored to the bottom of the window (narrow sidebars). */
+  placement?: "right";
   width?: number;
   children: ReactNode;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => onOpenChange(false), wrap);
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<CSSProperties & { maxH: number }>({ maxH: 400 });
+  useDismiss(open, () => onOpenChange(false), wrap, panel);
+
+  // Viewport-aware: fixed, clamped inside the window, never taller than 100vh − 96px.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = wrap.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const w = Math.min(width, vw - 16);
+      const cap = vh - 96;
+      if (placement === "right") {
+        const left = Math.min(Math.max(8, r.right + 8), vw - w - 8);
+        setPos({ left, bottom: 12, width: w, maxH: cap });
+        return;
+      }
+      const left = Math.min(Math.max(8, align === "right" ? r.right - w : r.left), vw - w - 8);
+      const below = vh - r.bottom - 14;
+      const above = r.top - 14;
+      const down = side === "bottom" ? below >= 260 || below >= above : !(above >= 260 || above >= below);
+      if (down) setPos({ left, top: r.bottom + 6, width: w, maxH: Math.min(cap, below) });
+      else setPos({ left, bottom: vh - r.top + 6, width: w, maxH: Math.min(cap, above) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, align, side, placement, width]);
+
+  const { maxH, ...style } = pos;
   return (
     <div ref={wrap} className="relative">
       {trigger({ "aria-expanded": open, "aria-haspopup": "dialog", onClick: () => onOpenChange(!open) })}
-      {open && (
-        <div
-          role="dialog"
-          aria-label={typeof title === "string" ? title : undefined}
-          className={cx(
-            "absolute z-40 max-w-[calc(100vw-16px)]",
-            side === "top" ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]",
-            align === "right" ? "right-0" : "left-0",
-          )}
-          style={{ width }}
-        >
-          <WindowCard title={title} tone={tone} raised onClose={() => onOpenChange(false)}>
-            {children}
-          </WindowCard>
-        </div>
-      )}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div ref={panel} role="dialog" aria-label={typeof title === "string" ? title : undefined} className="fixed z-50" style={style}>
+            <WindowCard title={title} tone={tone} raised onClose={() => onOpenChange(false)}>
+              <div className="overflow-y-auto overscroll-contain" style={{ maxHeight: Math.max(160, maxH - 30) }}>
+                {children}
+              </div>
+            </WindowCard>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

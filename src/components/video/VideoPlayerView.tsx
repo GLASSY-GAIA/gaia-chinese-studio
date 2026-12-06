@@ -11,6 +11,7 @@ import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
+import { PixelIcon } from "../ui/PixelIcon";
 import { ClipExportButton } from "./ClipExportButton";
 
 /** The picture + interactive subtitle band. */
@@ -176,7 +177,7 @@ function Transport() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-charcoal px-3 py-2.5">
       <IconButton label="Câu trước (A / ←)" onClick={v.prev}>
-        ⏮
+        <PixelIcon name="skip-back" size={20} />
       </IconButton>
       <button
         type="button"
@@ -184,7 +185,7 @@ function Transport() {
         aria-label={v.playing ? "Tạm dừng (Space)" : "Phát (Space)"}
         className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
       >
-        {v.playing ? "❚❚" : "▶"}
+        <PixelIcon name={v.playing ? "pause" : "play"} size={20} />
       </button>
       <button
         type="button"
@@ -197,12 +198,13 @@ function Transport() {
           recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
         )}
       >
-        <span aria-hidden className="text-lg">🎙</span>
+        <PixelIcon name="mic" size={20} />
         {recording ? (
           <>
             <RecElapsed />
             <PixelMeter />
-            ⏹ Dừng &amp; chấm
+            <PixelIcon name="stop" />
+            Dừng &amp; chấm
           </>
         ) : (
           "Luyện nói"
@@ -210,13 +212,13 @@ function Transport() {
         <Kbd className="border-cream text-cream">M</Kbd>
       </button>
       <IconButton label="Câu sau (→)" onClick={v.next}>
-        ⏭
+        <PixelIcon name="skip-forward" size={20} />
       </IconButton>
       <IconButton label="Phát lại câu (R)" onClick={v.repeatSentence}>
-        ↻
+        <PixelIcon name="repeat-one" size={20} />
       </IconButton>
       <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)}>
-        🔁
+        <PixelIcon name="loop" size={20} />
       </IconButton>
       <button
         type="button"
@@ -231,7 +233,7 @@ function Transport() {
         {abLabel}
       </button>
       <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })}>
-        ⏸
+        <PixelIcon name="pause" size={20} />
       </IconButton>
       <div role="radiogroup" aria-label="Tốc độ" className="inline-flex border-[1.5px] border-charcoal bg-paper">
         {RATES.map((r, i) => (
@@ -248,7 +250,7 @@ function Transport() {
         ))}
       </div>
       <IconButton label="Lưu câu thành clip (S)" active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)}>
-        {saved ? "♥" : "✂"}
+        <PixelIcon name={saved ? "heart" : "heart-empty"} size={20} />
       </IconButton>
     </div>
   );
