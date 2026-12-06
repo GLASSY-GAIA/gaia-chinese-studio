@@ -3,11 +3,12 @@ import { sanitizeForTts } from "@/lib/nlp/text";
 import { alignOffsets } from "@/lib/providers/tts/align";
 import { boundariesToMarks } from "@/lib/providers/tts/edge";
 import { planVoice } from "@/lib/providers/tts/voices";
+import { normalizePersonality } from "@/lib/providers/tts/types";
 import { FallbackTTSProvider } from "@/lib/providers/registry.server";
 import type { ITTSProvider } from "@/lib/providers/tts/types";
 import { VOICES } from "@/lib/providers/tts/types";
 
-const voice = { personality: "warm_female", speed: 1, emotion: "neutral", style: "audiobook" } as const;
+const voice = { personality: "f_storyteller", speed: 1, emotion: "neutral", style: "audiobook" } as const;
 
 describe("TTS text sanitization", () => {
   it("keeps only Mandarin characters, digits and sentence punctuation", () => {
@@ -28,8 +29,20 @@ describe("voice mapping", () => {
     expect(sad.expressAs?.style).toBe("sad");
     expect(sad.rate).toBe("-32%");
     expect(planVoice({ ...voice, emotion: "soothing" }).expressAs?.style).toBe("gentle");
-    expect(planVoice({ ...voice, style: "news", personality: "calm_male" }).voice).toBe("zh-CN-YunyangNeural");
-    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+50%");
+    expect(planVoice({ ...voice, personality: "m_casual" }).voice).toBe("zh-CN-YunyangNeural");
+    // Speed is clamped to the 0.6–1.4 range of the settings slider.
+    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+40%");
+    expect(planVoice({ ...voice, pitch: 8 }).pitch).toBe("+8%");
+  });
+  it("gives every persona a distinct studio voice and an Edge fallback", () => {
+    const azure = new Set(VOICES.map((v) => planVoice({ ...voice, personality: v.id }).voice));
+    expect(azure.size).toBe(VOICES.length);
+    for (const v of VOICES) expect(planVoice({ ...voice, personality: v.id }, "edge").voice).toMatch(/^zh-CN-(Xiaoxiao|Xiaoyi|Yunxi|Yunjian|Yunyang)Neural$/);
+    expect(planVoice({ ...voice, personality: "f_bright" }, "edge").pitch).toBe("+6%");
+  });
+  it("maps legacy persona ids", () => {
+    expect(normalizePersonality("calm_male")).toBe("m_narrator");
+    expect(normalizePersonality("nope")).toBe("f_storyteller");
   });
 });
 

@@ -84,7 +84,7 @@ export class EdgeTTSProvider implements ITTSProvider {
   async synthesize(req: TTSRequest): Promise<TTSResult> {
     const spoken = sanitizeForTts(req.text);
     if (!spoken) throw new Error("nothing to speak after sanitization");
-    const plan = planVoice(req.voice);
+    const plan = planVoice(req.voice, "edge");
     const tts = new MsEdgeTTS({ connectionTimeoutMs: 8000, synthesisTimeoutMs: 15000 });
     try {
       await tts.setMetadata(plan.voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { wordBoundaryEnabled: true, voiceLocale: "zh-CN" });

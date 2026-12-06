@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import { clampSpeed, normalizePersonality } from "../providers/tts/types";
 import { kv, KV_SETTINGS } from "../storage/localdb";
 import { type AmbientMix, DEFAULT_AMBIENT, DEFAULT_SETTINGS, type SfxTrackId, type UserSettings } from "../types/domain";
 
@@ -32,7 +33,12 @@ export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSe
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),
     ...legacy,
-    voice: { ...DEFAULT_SETTINGS.voice, ...(stored?.voice ?? {}) },
+    voice: {
+      ...DEFAULT_SETTINGS.voice,
+      ...(stored?.voice ?? {}),
+      personality: normalizePersonality(stored?.voice?.personality),
+      speed: clampSpeed(stored?.voice?.speed ?? DEFAULT_SETTINGS.voice.speed),
+    },
     assessmentWeights: { ...DEFAULT_SETTINGS.assessmentWeights, ...(stored?.assessmentWeights ?? {}) },
     sfxMute: { ...DEFAULT_SETTINGS.sfxMute, ...(stored?.sfxMute ?? {}) },
     videoLayers: { ...DEFAULT_SETTINGS.videoLayers, ...(stored?.videoLayers ?? {}) },

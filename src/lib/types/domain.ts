@@ -14,11 +14,17 @@ export type HskTarget = `hsk${HskLevel}` | "hsk3.0";
 export type PinyinMode = "always" | "hover" | "hidden";
 export type TranslationMode = "full" | "sentence" | "word" | "hidden";
 
+/** Curated Mandarin voice personas (see lib/providers/tts/voices.ts). */
 export type VoicePersonality =
-  | "warm_female"
-  | "calm_male"
-  | "cheerful_narrator"
-  | "storyteller";
+  | "f_storyteller"
+  | "f_gentle"
+  | "f_refined"
+  | "f_bright"
+  | "m_narrator"
+  | "m_calm"
+  | "m_casual";
+/** Persona ids from before the roster upgrade; mapped on load. */
+export type LegacyVoicePersonality = "warm_female" | "calm_male" | "cheerful_narrator" | "storyteller";
 export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soothing";
 export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
 
@@ -203,7 +209,9 @@ export const DEFAULT_AMBIENT: AmbientMix = {
 
 export interface VoiceConfig {
   personality: VoicePersonality;
-  speed: number; // 0.6–1.5
+  speed: number; // 0.6–1.4
+  /** Pitch shift in percent, −20…+20 (0 = the voice's natural pitch). */
+  pitch?: number;
   emotion: Emotion;
   style: ReadingStyle;
 }
@@ -291,7 +299,7 @@ export interface UserStats {
 export const DEFAULT_SETTINGS: UserSettings = {
   uiLanguage: "vi",
   hskTarget: "hsk3",
-  voice: { personality: "warm_female", speed: 1, emotion: "neutral", style: "audiobook" },
+  voice: { personality: "f_storyteller", speed: 1, pitch: 0, emotion: "neutral", style: "audiobook" },
   ttsEngine: "provider",
   sentencePauseMs: 600,
   pinyinMode: "hover",

@@ -1,5 +1,7 @@
 "use client";
-import { EMOTIONS, STYLES, VOICES } from "@/lib/providers/tts/types";
+import { useState } from "react";
+import { EMOTIONS, PITCH_RANGE, SPEED_MAX, SPEED_MIN, STYLES, VOICES } from "@/lib/providers/tts/types";
+import { previewVoice } from "@/lib/services/speak-word";
 import { useSettings } from "@/lib/state/settings";
 import type { Emotion, HskTarget, PinyinMode, ReadingStyle, TranslationMode, VoicePersonality } from "@/lib/types/domain";
 import { Field, Segmented, Select, Slider } from "../ui/primitives";
@@ -25,12 +27,14 @@ export function ReadingSettings() {
   const s = useSettings((x) => x.settings);
   const update = useSettings((x) => x.update);
   const updateVoice = useSettings((x) => x.updateVoice);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewNote, setPreviewNote] = useState<string | null>(null);
 
   return (
     <div className="max-h-[70vh] space-y-3.5 overflow-y-auto p-3">
         <Field label="Bộ đọc">
           <Segmented<"provider" | "device">
-            label="TTS engine"
+            label="Bộ đọc"
             size="sm"
             value={s.ttsEngine}
             onChange={(v) => update({ ttsEngine: v })}
@@ -39,10 +43,37 @@ export function ReadingSettings() {
               { value: "device", label: "Giọng của thiết bị" },
             ]}
           />
-          <span className="text-[10.5px] text-charcoal/55">
-            {s.ttsEngine === "provider" ? "Giọng thần kinh zh-CN (Xiaoxiao, Yunxi…) — tự chuyển sang giọng thiết bị nếu máy chủ lỗi." : "Giọng tiếng Trung có sẵn trong trình duyệt/thiết bị (zh-CN)."}
-          </span>
         </Field>
+        <Field label="Giọng đọc">
+          <div className="flex gap-1.5">
+            <Select<VoicePersonality>
+              label="Giọng"
+              value={s.voice.personality}
+              onChange={(v) => updateVoice({ personality: v })}
+              options={VOICES.map((v) => ({ value: v.id, label: v.labelVi }))}
+              className="min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              disabled={previewing}
+              onClick={async () => {
+                setPreviewing(true);
+                setPreviewNote(null);
+                const used = await previewVoice();
+                setPreviewing(false);
+                if (used === "device" && s.ttsEngine === "provider") setPreviewNote("Máy chủ TTS chưa phản hồi — đang dùng giọng thiết bị.");
+              }}
+              className="press inline-flex h-8 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-[12px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-blush disabled:opacity-60"
+            >
+              {previewing ? "…" : "▸ Nghe thử"}
+            </button>
+          </div>
+          {previewNote && <span className="text-[10.5px] text-charcoal/60">{previewNote}</span>}
+        </Field>
+        <div className="space-y-2">
+          <Slider label="Tốc độ" min={SPEED_MIN} max={SPEED_MAX} step={0.05} value={s.voice.speed} onChange={(v) => updateVoice({ speed: v })} format={(v) => `${v.toFixed(2)}×`} />
+          <Slider label="Cao độ" min={-PITCH_RANGE} max={PITCH_RANGE} step={1} value={s.voice.pitch ?? 0} onChange={(v) => updateVoice({ pitch: v })} format={(v) => `${v > 0 ? "+" : ""}${v}%`} />
+        </div>
         <Field label="Pinyin">
           <Segmented<PinyinMode>
             label="Pinyin"
@@ -84,14 +115,6 @@ export function ReadingSettings() {
               options={HSK.map((h) => ({ value: h, label: h === "hsk3.0" ? "HSK 3.0" : h.toUpperCase().replace("HSK", "HSK ") }))}
             />
           </Field>
-          <Field label="Giọng đọc">
-            <Select<VoicePersonality>
-              label="Giọng"
-              value={s.voice.personality}
-              onChange={(v) => updateVoice({ personality: v })}
-              options={VOICES.map((v) => ({ value: v.id, label: v.labelVi }))}
-            />
-          </Field>
           <Field label="Cảm xúc">
             <Select<Emotion> label="Cảm xúc" value={s.voice.emotion} onChange={(v) => updateVoice({ emotion: v })} options={EMOTIONS.map((e) => ({ value: e, label: EMOTION_VI[e] }))} />
           </Field>
@@ -101,7 +124,6 @@ export function ReadingSettings() {
         </div>
 
         <div className="space-y-2">
-          <Slider label="Tốc độ" min={0.6} max={1.5} step={0.05} value={s.voice.speed} onChange={(v) => updateVoice({ speed: v })} format={(v) => `${v.toFixed(2)}×`} />
           <Slider label="Nghỉ giữa câu" min={0} max={2000} step={100} value={s.sentencePauseMs} onChange={(v) => update({ sentencePauseMs: v })} format={(v) => `${(v / 1000).toFixed(1)}s`} />
           <Slider label="Cỡ chữ" min={16} max={32} value={s.readingFontSize} onChange={(v) => update({ readingFontSize: v })} format={(v) => `${v}px`} />
           <Slider label="Giãn dòng" min={1.2} max={2.2} step={0.05} value={s.readingLineHeight} onChange={(v) => update({ readingLineHeight: v })} format={(v) => v.toFixed(2)} />

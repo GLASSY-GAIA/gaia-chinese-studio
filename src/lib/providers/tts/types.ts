@@ -2,7 +2,7 @@ import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../..
 
 /**
  * ITTSProvider — expressive Mandarin TTS.
- * speed 0.6–1.5, emotion, reading style, and voice personality.
+ * speed 0.6–1.4, pitch ±20%, emotion, reading style, and voice persona.
  */
 
 export interface TTSRequest {
@@ -32,6 +32,7 @@ export interface VoiceInfo {
   id: VoicePersonality;
   labelVi: string;
   labelEn: string;
+  gender: "female" | "male";
 }
 
 export interface ITTSProvider {
@@ -41,20 +42,43 @@ export interface ITTSProvider {
 }
 
 export const VOICES: VoiceInfo[] = [
-  { id: "warm_female", labelVi: "Nữ ấm áp", labelEn: "Warm Female" },
-  { id: "calm_male", labelVi: "Nam điềm tĩnh", labelEn: "Calm Male" },
-  { id: "cheerful_narrator", labelVi: "Người kể vui tươi", labelEn: "Cheerful Narrator" },
-  { id: "storyteller", labelVi: "Người kể chuyện", labelEn: "Storyteller" },
+  { id: "f_storyteller", labelVi: "Nữ – Kể chuyện ấm áp", labelEn: "Warm Storyteller", gender: "female" },
+  { id: "f_gentle", labelVi: "Nữ – Dịu dàng, tự nhiên", labelEn: "Gentle Conversational", gender: "female" },
+  { id: "f_refined", labelVi: "Nữ – Thanh lịch, chuẩn mực", labelEn: "Refined & Crisp", gender: "female" },
+  { id: "f_bright", labelVi: "Nữ – Trẻ trung, tươi sáng", labelEn: "Bright & Youthful", gender: "female" },
+  { id: "m_narrator", labelVi: "Nam – Trầm ấm, truyền cảm", labelEn: "Deep Narrator", gender: "male" },
+  { id: "m_calm", labelVi: "Nam – Điềm đạm, tự tin", labelEn: "Calm & Articulate", gender: "male" },
+  { id: "m_casual", labelVi: "Nam – Tự nhiên, đời thường", labelEn: "Casual Conversational", gender: "male" },
 ];
+
+export const VOICE_IDS = VOICES.map((v) => v.id) as [VoicePersonality, ...VoicePersonality[]];
+
+const LEGACY: Record<string, VoicePersonality> = {
+  warm_female: "f_storyteller",
+  calm_male: "m_narrator",
+  cheerful_narrator: "f_bright",
+  storyteller: "m_calm",
+};
+
+/** Any stored persona id (old or new) → a current one. */
+export function normalizePersonality(id: string | undefined): VoicePersonality {
+  if (id && (VOICE_IDS as string[]).includes(id)) return id as VoicePersonality;
+  return LEGACY[id ?? ""] ?? "f_storyteller";
+}
+
+export const SPEED_MIN = 0.6;
+export const SPEED_MAX = 1.4;
+export const PITCH_RANGE = 20;
 
 export const EMOTIONS: Emotion[] = ["neutral", "happy", "curious", "sad", "excited", "soothing"];
 export const STYLES: ReadingStyle[] = ["audiobook", "podcast", "conversational", "news"];
 
-export const clampSpeed = (s: number) => Math.min(1.5, Math.max(0.6, s));
+export const clampSpeed = (s: number) => Math.min(SPEED_MAX, Math.max(SPEED_MIN, s));
+export const clampPitch = (p: number | undefined) => Math.min(PITCH_RANGE, Math.max(-PITCH_RANGE, Math.round(p ?? 0)));
 
 /** Stable hash for the tts_assets cache key (sentence text + voice config). */
 export function voiceConfigHash(text: string, v: VoiceConfig, provider: string): string {
-  const s = `${provider}|${v.personality}|${v.speed.toFixed(2)}|${v.emotion}|${v.style}|${text}`;
+  const s = `${provider}|${v.personality}|${v.speed.toFixed(2)}|${clampPitch(v.pitch)}|${v.emotion}|${v.style}|${text}`;
   // FNV-1a 32-bit ×2 (different seeds) -> 16 hex chars; fine for a cache key.
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193 ^ 0x5bd1e995;

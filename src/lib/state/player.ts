@@ -5,6 +5,7 @@ import { sanitizeForTts } from "../nlp/text";
 import { getSentenceAudio } from "../services/tts-client";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
+import { devicePitch, deviceVoiceFor } from "../services/device-voice";
 import { useSettings } from "./settings";
 
 /**
@@ -59,16 +60,6 @@ function stopCurrent() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-/** Pick the best zh-CN voice the device has (Mainland Mandarin first, then any zh). */
-function deviceZhVoice(): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis.getVoices();
-  return (
-    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn" && /natural|neural|online/i.test(v.name)) ??
-    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn") ??
-    voices.find((v) => v.lang.toLowerCase().startsWith("zh"))
-  );
-}
-
 /** Device voice ("Giọng của thiết bị"), always locked to zh-CN and fed sanitized Mandarin only. */
 function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<void> {
   const { settings } = useSettings.getState();
@@ -79,7 +70,8 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
     u.rate = settings.voice.speed;
-    const zh = deviceZhVoice();
+    u.pitch = devicePitch(settings.voice.pitch);
+    const zh = deviceVoiceFor(settings.voice);
     if (zh) u.voice = zh;
     // Boundary offsets refer to the sanitized text; map back to the raw sentence by character.
     u.onboundary = (ev) => {
