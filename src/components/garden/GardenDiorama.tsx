@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from "framer-motion";
 import { memo, type ReactNode } from "react";
 import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI } from "@/lib/garden/catalog";
 import { cx } from "../ui/primitives";
-import { spriteScaleBoost } from "@/lib/garden/sprites";
 import { GardenSprite, PixelArt } from "./PixelArt";
 
 /*
@@ -201,8 +200,8 @@ export function GardenDiorama({ entities, hero, heroSlot, overlay, height = 360 
     return { e, l, b, s: 3 };
   });
   const heroAquatic = hero && AQUATIC.has(hero.catalogId);
-  // Small flowers are drawn on a half-size canvas (GardenSprite doubles them): keep the hero in proportion.
-  const heroScale = hero ? Math.max(2, Math.round((hero.type === "tree" ? (hero.stage <= 2 ? 6 : hero.stage === 3 ? 5 : 4) : 5) / spriteScaleBoost(hero.catalogId))) : 0;
+  // Every sprite shares the 64×64 grid, so one scale rule keeps plants and companions in proportion.
+  const heroScale = hero ? (hero.type === "tree" ? (hero.stage <= 2 ? 6 : hero.stage === 3 ? 5 : 4) : 5) : 0;
 
   return (
     <div className="relative overflow-hidden border-b-[1.5px] border-charcoal pt-4" style={{ height, background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)" }}>

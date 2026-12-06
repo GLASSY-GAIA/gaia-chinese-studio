@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BGM_TRACKS, formatTimestamp, parseTimestamp, parseTrackList, trackBounds, tracksToText } from "@/lib/audio/bgm-tracks";
 import { PETS, PLANTS, plantGrowth } from "@/lib/companion/catalog";
 import { PET_IDS, PLANT_IDS, petSprite, plantSprite } from "@/lib/companion/sprites";
 import { enrichSentences } from "@/lib/pipeline/process";
@@ -43,33 +42,6 @@ function fakeLLM(provider: string, extra: Record<string, string> = {}): ILLMProv
   };
   return llm;
 }
-
-describe("BGM slicer timestamps", () => {
-  it("ships the 19 tracks with the requested start times", () => {
-    expect(DEFAULT_BGM_TRACKS).toHaveLength(19);
-    expect(DEFAULT_BGM_TRACKS.map((t) => t.startSec)).toEqual([0, 286, 386, 713, 1058, 1381, 1642, 1930, 2259, 2608, 2926, 3266, 3555, 3841, 4164, 4451, 4681, 4935, 5264]);
-  });
-  it("each track ends where the next starts; the last ends at the file's duration", () => {
-    expect(trackBounds(DEFAULT_BGM_TRACKS, 1, 5596)).toEqual({ start: 286, end: 386 });
-    expect(trackBounds(DEFAULT_BGM_TRACKS, 18, 5596)).toEqual({ start: 5264, end: 5596 });
-  });
-  it("parses and formats timestamps", () => {
-    expect(parseTimestamp("0:04:46")).toBe(286);
-    expect(parseTimestamp("1:27:44")).toBe(5264);
-    expect(parseTimestamp("04:46")).toBe(286);
-    expect(parseTimestamp("286s")).toBe(286);
-    expect(formatTimestamp(3841)).toBe("1:04:01");
-  });
-  it("round-trips the editor text and accepts pasted list formats", () => {
-    expect(parseTrackList(tracksToText(DEFAULT_BGM_TRACKS)).tracks).toEqual(DEFAULT_BGM_TRACKS);
-    const { tracks, errors } = parseTrackList("2. 0:04:46 (286s) — Princess Mononoke – Mononoke Hime\n1. 0:00:00 - Kiki\n\nno time here");
-    expect(tracks).toEqual([
-      { startSec: 0, title: "Kiki" },
-      { startSec: 286, title: "Princess Mononoke – Mononoke Hime" },
-    ]);
-    expect(errors).toEqual([4]);
-  });
-});
 
 describe("sentence translations", () => {
   it("the built-in lesson ships idiomatic Vietnamese for every sentence", () => {

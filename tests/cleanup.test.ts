@@ -104,3 +104,37 @@ describe("removing from Đọc tiếp / Xem tiếp", () => {
     expect((await repo.getContent("v-kept"))?.archivedAt).toBeTruthy();
   });
 });
+
+describe("polish spec", () => {
+  it("grows and trims a video chunk from both edges", async () => {
+    const { useVideo } = await import("@/lib/state/video");
+    useVideo.getState().open(video, lines);
+    useVideo.getState().seekToLine(1);
+    useVideo.getState().extendStart();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    useVideo.getState().extendStart(); // already at the first line
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    useVideo.getState().extendRange();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 2 });
+    useVideo.getState().shrinkStart();
+    expect(useVideo.getState().range).toEqual({ start: 1, end: 2 });
+    useVideo.getState().shrinkStart(); // one line left: back to a single sentence
+    expect(useVideo.getState().range).toBeNull();
+    expect(useVideo.getState().active).toBe(2);
+  });
+
+  it("offers only the 4 built-in music tracks and maps old list entries to the default", async () => {
+    const { MUSIC_LABELS } = await import("@/lib/audio/ambient/layers");
+    expect(Object.values(MUSIC_LABELS).map((m) => m.vi)).toEqual(["Piano đồng quê", "Hộp nhạc hoàng hôn", "Lofi đêm mưa", "Lofi sân vườn"]);
+    const { mergeSettings } = await import("@/lib/state/settings");
+    expect(mergeSettings({ ambient: { music: "bgm:3" } } as never).ambient.music).toBe("ghibli_piano");
+  });
+
+  it("defaults the daily speaking goal to 2 minutes, migrating the untouched old default", async () => {
+    const { mergeSettings } = await import("@/lib/state/settings");
+    expect(mergeSettings(undefined).dailySpeakingGoalMin).toBe(2);
+    expect(mergeSettings({ dailySpeakingGoalMin: 20 }).dailySpeakingGoalMin).toBe(2);
+    expect(mergeSettings({ dailySpeakingGoalMin: 15 }).dailySpeakingGoalMin).toBe(15);
+    expect(mergeSettings({ dailySpeakingGoalMin: 20, settingsRev: 2 }).dailySpeakingGoalMin).toBe(20);
+  });
+});

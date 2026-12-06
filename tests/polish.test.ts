@@ -1,24 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { degreeChord, MOODS } from "@/lib/audio/ambient/layers";
 import { JINGLES } from "@/lib/audio/chiptune";
-import { DEFAULT_BGM_TRACKS } from "@/lib/audio/bgm-tracks";
 import { GARDEN_CATALOG } from "@/lib/garden/catalog";
 import { gardenSprite } from "@/lib/garden/sprites";
 import { foldGarden, foldWeek, isoWeekKey, previousWeek, weekLabel, weekMinutes, weekRange, weekXp } from "@/lib/garden/weekly";
 import { evaluateAttempt } from "@/lib/xp/rules";
 import { DEFAULT_STATS } from "@/lib/types/domain";
-
-describe("19 BGM stand-in pieces", () => {
-  it("one original mood per list entry, each with its own key/tempo combination", () => {
-    expect(MOODS).toHaveLength(DEFAULT_BGM_TRACKS.length);
-    const sigs = new Set(MOODS.map((m) => `${m.key}-${m.bpm}-${m.meter}-${m.prog.join("")}`));
-    expect(sigs.size).toBe(MOODS.length);
-    for (const m of MOODS) {
-      expect(m.prog).toHaveLength(8);
-      for (const d of m.prog) expect(degreeChord(m, d)).toHaveLength(4);
-    }
-  });
-});
 
 describe("chiptune jingles", () => {
   it("match the spec", () => {
@@ -69,18 +55,24 @@ describe("streak milestones", () => {
   });
 });
 
-describe("expansion sprites", () => {
-  const isNew = (id: string) => !["sakura", "oak", "pine", "tropical_palm", "golden_flower", "autumn_maple", "mochi_cat", "mimi_bunny", "bobo_bear", "pipi_duck"].includes(id);
-  it("have no floating pixels: every filled cell touches the main shape", () => {
-    for (const c of GARDEN_CATALOG.filter((c) => isNew(c.id)))
+describe("Gaia garden sprites (64×64)", () => {
+  it("every species and stage sits on one 64×64 grid with the ground strip on rows 56–58", () => {
+    for (const c of GARDEN_CATALOG)
       for (const st of [0, 1, 2, 3, 4] as const) {
         const g = gardenSprite(c.id, st);
-        // Flood fill from the bottom row; everything filled must be reached.
-        const h = g.length;
-        const w = Math.max(...g.map((r) => r.length));
+        expect(g, `${c.id} ${st}`).toHaveLength(64);
+        for (const r of g) expect(r).toHaveLength(64);
+        expect(g.slice(60).join(""), `${c.id} ${st}: nothing below the ground`).toMatch(/^\.*$/);
+        expect(g[57], `${c.id} ${st}: ground`).toMatch(/[dDaA]/);
+      }
+  });
+  it("have no floating pixels: every filled cell connects to the ground strip", () => {
+    for (const c of GARDEN_CATALOG)
+      for (const st of [0, 1, 2, 3, 4] as const) {
+        const g = gardenSprite(c.id, st);
         const seen = new Set<string>();
         const stack: Array<[number, number]> = [];
-        for (let x = 0; x < w; x++) if ((g[h - 1][x] ?? ".") !== ".") stack.push([x, h - 1]);
+        for (let x = 0; x < 64; x++) if (g[57][x] !== ".") stack.push([x, 57]);
         while (stack.length) {
           const [x, y] = stack.pop()!;
           const k = `${x},${y}`;
@@ -88,14 +80,16 @@ describe("expansion sprites", () => {
           seen.add(k);
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) stack.push([x + dx, y + dy]);
         }
-        const filled = g.join("").replace(/\./g, "").length;
-        expect(seen.size, `${c.id} stage ${st}`).toBe(filled);
+        expect(seen.size, `${c.id} stage ${st}`).toBe(g.join("").replace(/\./g, "").length);
       }
   });
-  it("stand on a grounded base row", () => {
-    for (const c of GARDEN_CATALOG.filter((c) => isNew(c.id))) {
-      const g = gardenSprite(c.id, 4);
-      expect(g[g.length - 1], c.id).toMatch(/^\.*s+\.*$/);
+  it("stage 4 companions stand ~34–48px tall, stage 4 plants reach at least 24px", () => {
+    const height = (g: string[]) => 56 - g.findIndex((r) => /[^.k]/.test(r));
+    for (const c of GARDEN_CATALOG) {
+      const h = height(gardenSprite(c.id, 4));
+      if (c.type === "animal" && !["xanh_dolphin", "maytrang_whale", "bongbong_fish"].includes(c.id)) expect(h, c.id).toBeGreaterThanOrEqual(34);
+      if (c.type === "animal") expect(h, c.id).toBeLessThanOrEqual(48);
+      if (c.type === "tree") expect(h, c.id).toBeGreaterThanOrEqual(24);
     }
   });
 });

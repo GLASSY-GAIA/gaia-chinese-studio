@@ -324,7 +324,8 @@ function InteractiveChineseSentenceImpl({
             </p>
           )
         ) : null;
-        const actions = showActions ? (
+        // ĐỌC rows carry no buttons: the TRÌNH PHÁT bar (Space / M / S) acts on the active sentence.
+        const actions = showActions && !book ? (
           <SentenceActions
             compact={book}
             visible={!book || active}
@@ -344,16 +345,14 @@ function InteractiveChineseSentenceImpl({
           />
         ) : null;
         if (book)
-          return active ? (
-            <div className="flex min-h-[18px] min-w-0 flex-wrap items-start justify-end gap-x-2 gap-y-1">
-              <div className="min-w-0 flex-[1_1_260px]">{translation}</div>
-              {actions}
-            </div>
-          ) : (
+          return (
             <>
-              {/* Inactive rows: the actions float over the row on hover, so they cost no height. */}
               {translation}
-              {actions && <div className="absolute bottom-1.5 right-3.5 group-hover/sentence:bg-paper/95 group-hover/sentence:shadow-[0_0_0_4px_rgba(255,251,246,0.95)]">{actions}</div>}
+              {saved && (
+                <span className="pointer-events-none absolute right-2 top-2 text-[13px] leading-none text-rose" title="Đã lưu" aria-label="Đã lưu">
+                  ♥
+                </span>
+              )}
             </>
           );
         return (

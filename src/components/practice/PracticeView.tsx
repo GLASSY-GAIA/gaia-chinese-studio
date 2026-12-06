@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
-import { speakWord } from "@/lib/services/speak-word";
+import { speakWord, stopSpeaking } from "@/lib/services/speak-word";
+import { formatClock } from "@/lib/video/subtitles";
 import { buildQueue, isPracticeable, practiceSentenceFor, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -12,13 +13,15 @@ import { useSpeaking } from "@/lib/state/speaking";
 import { getRepository } from "@/lib/storage/repository";
 import type { ContentSentence, SavedItem } from "@/lib/types/domain";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { type ClipHandle, ClipPlayer } from "../save/ClipPlayer";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, Kbd, Meter, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 
 /*
  * 🎙 LUYỆN NÓI — the Speaking SRS stage. One saved snippet on screen at a time:
- *   1. Nghe mẫu (optional)   ▸ Nghe / Space, pinyin + Vietnamese toggles
+ *   1. Nghe mẫu              plays by itself on every new card (the clip for a video snippet, TTS
+ *                            otherwise); ▸ Nghe / Space replays. Pinyin / Dịch are deck-wide toggles.
  *   2. Luyện nói             🎙 Bắt đầu nói / M — records ONLY this card
  *   3. Kết quả & lặp lại     Thử lại (M) or Câu tiếp theo (→); the score is already on the SRS schedule
  * Cards scoring < 50 come back 2–3 cards later in the same session.
@@ -28,6 +31,9 @@ const primaryBtn =
   "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-cream shadow-[3px_3px_0_#37343A]";
 const softBtn =
   "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
+
+const toggleBtn =
+  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold text-charcoal shadow-[2px_2px_0_#37343A]";
 
 function formatDue(iso: string) {
   const days = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -75,6 +81,23 @@ interface Session {
   scores: number[];
 }
 
+/** A boolean preference kept in localStorage (default on), shared by every card of the deck. */
+function useStoredFlag(key: string): [boolean, (v: boolean) => void] {
+  const [v, setV] = useState(() => (typeof window === "undefined" ? true : localStorage.getItem(key) !== "0"));
+  const set = useCallback(
+    (next: boolean) => {
+      setV(next);
+      try {
+        localStorage.setItem(key, next ? "1" : "0");
+      } catch {
+        /* private mode */
+      }
+    },
+    [key],
+  );
+  return [v, set];
+}
+
 export function PracticeView() {
   const loaded = useSaved((s) => s.loaded);
   const items = useSaved((s) => s.items);
@@ -90,8 +113,9 @@ export function PracticeView() {
     return isAutoCollectionId(c) ? c : null;
   });
   const [picked, setSession] = useState<Session | null>(null);
-  const [showPinyin, setShowPinyin] = useState(true);
-  const [showVi, setShowVi] = useState(true);
+  const [showPinyin, setShowPinyin] = useStoredFlag("gg.practice.pinyin");
+  const [showVi, setShowVi] = useStoredFlag("gg.practice.vi");
+  const clipRef = useRef<ClipHandle | null>(null);
   const [listened, setListened] = useState(false);
 
   const pool = useMemo(() => items.filter(isPracticeable), [items]);
@@ -159,11 +183,30 @@ export function PracticeView() {
   const recording = useRecorder((s) => s.recording && s.targetKey === currentId);
   const toggleRec = useRecorder((s) => s.toggle);
 
+  const isClip = Boolean(item && item.itemType === "video_snippet" && item.contentId && item.clipStartMs != null && item.clipEndMs != null);
   const listen = useCallback(() => {
     if (!sentence) return;
     setListened(true);
-    void speakWord(sentence.rawText);
-  }, [sentence]);
+    if (isClip && clipRef.current) {
+      stopSpeaking();
+      clipRef.current.replay();
+    } else void speakWord(sentence.rawText);
+  }, [sentence, isClip]);
+
+  // Every new card plays by itself: its cut-scene (ClipPlayer autoPlay) or its Mandarin audio.
+  // Whatever the previous card was playing stops first, so sounds never overlap.
+  const autoText = useRef<string | null>(null);
+  useEffect(() => {
+    autoText.current = !isClip && sentence ? sentence.rawText : null;
+  });
+  useEffect(() => {
+    stopSpeaking();
+    if (!currentId) return;
+    const t = setTimeout(() => {
+      if (autoText.current && !useRecorder.getState().recording) void speakWord(autoText.current);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [currentId]);
 
   const next = useCallback(() => {
     if (!session || !currentId) return;
@@ -207,7 +250,11 @@ export function PracticeView() {
   }, [session, currentId]);
 
   const record = useCallback(() => {
-    if (target) void toggleRec(target);
+    if (!target) return;
+    // Playback never runs under the microphone (the clip pauses itself when recording starts).
+    stopSpeaking();
+    clipRef.current?.stop();
+    void toggleRec(target);
   }, [target, toggleRec]);
 
   // Keyboard: M / Space / A·← / S / D·→ act on this single card only.
@@ -219,6 +266,7 @@ export function PracticeView() {
   useEffect(
     () => () => {
       clearFocus();
+      stopSpeaking();
       const rec = useRecorder.getState();
       if (rec.recording) rec.cancel();
       // Results and SRS visits of saved snippets end with the screen.
@@ -268,6 +316,14 @@ export function PracticeView() {
             { value: "all", label: "Tất cả đã lưu" },
           ]}
         />
+        <span className="ml-auto flex gap-1" aria-label="Hiển thị trên mọi thẻ">
+          <button type="button" aria-pressed={showPinyin} onClick={() => setShowPinyin(!showPinyin)} className={cx(toggleBtn, showPinyin ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
+            Pinyin
+          </button>
+          <button type="button" aria-pressed={showVi} onClick={() => setShowVi(!showVi)} className={cx(toggleBtn, showVi ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
+            Dịch
+          </button>
+        </span>
         {sources.length > 1 && (
           <Select<string>
             label="Nguồn"
@@ -335,6 +391,26 @@ export function PracticeView() {
           </header>
 
           <div className="space-y-4 px-4 py-6 md:px-8">
+            {isClip && (
+              <div className="mx-auto w-full max-w-[374px]">
+                <ClipPlayer
+                  key={item.id}
+                  handle={clipRef}
+                  autoPlay
+                  contentId={item.contentId!}
+                  startMs={item.clipStartMs!}
+                  endMs={item.clipEndMs!}
+                  thumbnail={item.thumbnailUrl ?? null}
+                  title={item.sourceTitle ?? "Video"}
+                  className="max-h-[210px]"
+                />
+                <div className="mt-1.5 flex justify-center">
+                  <Tag className="bg-sage">
+                    ✂ {formatClock(item.clipStartMs!)}–{formatClock(item.clipEndMs!)}
+                  </Tag>
+                </div>
+              </div>
+            )}
             <InteractiveChineseSentence
               sentence={sentence}
               variant="subtitle"
@@ -363,14 +439,6 @@ export function PracticeView() {
                 {recording ? "⏹ Dừng & Chấm điểm" : done ? "Nói lại" : "Bắt đầu nói"}
                 <Kbd className="border-cream text-cream">M</Kbd>
               </button>
-              <span className="flex gap-1">
-                <button type="button" aria-pressed={showPinyin} onClick={() => setShowPinyin((v) => !v)} className={cx(softBtn, "h-8 px-2 text-xs", showPinyin && "bg-lavender")}>
-                  Pinyin
-                </button>
-                <button type="button" aria-pressed={showVi} onClick={() => setShowVi((v) => !v)} className={cx(softBtn, "h-8 px-2 text-xs", showVi && "bg-lavender")}>
-                  Dịch
-                </button>
-              </span>
             </div>
 
             {practice && <SpeakingResultCard practice={practice} onRetry={record} onNext={next} />}

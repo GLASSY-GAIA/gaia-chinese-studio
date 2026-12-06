@@ -55,9 +55,9 @@ export function SpeakingSettings() {
         </Field>
         <Slider
           label="Mục tiêu/ngày"
-          min={5}
+          min={1}
           max={60}
-          step={5}
+          step={1}
           value={s.dailySpeakingGoalMin}
           onChange={(v) => update({ dailySpeakingGoalMin: v })}
           format={(v) => `${v} phút`}

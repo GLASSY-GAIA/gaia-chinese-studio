@@ -6,7 +6,7 @@ import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, 
 
 function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
   const music =
-    a?.music && (a.music in { ghibli_piano: 1, ghibli_musicbox: 1, rainy_lofi: 1, kyoto_lofi: 1 } || /^bgm:\d+$/.test(a.music))
+    a?.music && (a.music in { ghibli_piano: 1, ghibli_musicbox: 1, rainy_lofi: 1, kyoto_lofi: 1 })
       ? a.music
       : a?.music === null
         ? null
@@ -15,7 +15,7 @@ function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
   for (const k of Object.keys(sfx) as BuiltinSfxId[]) if (a?.sfx?.[k]) sfx[k] = { ...sfx[k], ...a.sfx[k] };
   const custom = Array.isArray(a?.custom) ? a.custom.filter((c) => typeof c?.id === "string" && c.id.startsWith("u:")) : [];
   for (const c of custom) sfx[c.id] = { on: false, volume: 60, ...a?.sfx?.[c.id] };
-  return { music, musicVolume: a?.musicVolume ?? DEFAULT_AMBIENT.musicVolume, bgmMode: a?.bgmMode === "continue" ? "continue" : "loop", sfx, custom };
+  return { music, musicVolume: a?.musicVolume ?? DEFAULT_AMBIENT.musicVolume, sfx, custom };
 }
 
 interface SettingsState {
@@ -36,10 +36,14 @@ const persist = (s: UserSettings) => {
 export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
   // v2 compact reading rhythm: the old loose default (1.9) becomes the new 1.3.
   const legacy = stored?.readingLineHeight === undefined || stored.readingLineHeight >= 1.85 || stored.readingLineHeight === 1.3 ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
+  // rev 2: the untouched old default goal (20 min) becomes the new 2-minute default.
+  const goal = stored && (stored.settingsRev ?? 1) < 2 && stored.dailySpeakingGoalMin === 20 ? { dailySpeakingGoalMin: DEFAULT_SETTINGS.dailySpeakingGoalMin } : {};
   return {
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),
     ...legacy,
+    ...goal,
+    settingsRev: DEFAULT_SETTINGS.settingsRev,
     voice: {
       ...DEFAULT_SETTINGS.voice,
       ...(stored?.voice ?? {}),

@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useRecorder } from "@/lib/state/recorder";
 import { getRepository } from "@/lib/storage/repository";
 import { PixelIcon } from "../ui/PixelIcon";
+import { cx } from "../ui/primitives";
 
 const LEAD_MS = 80;
 
@@ -12,7 +14,32 @@ const LEAD_MS = 80;
  * The source loads when the card scrolls near the viewport. If the video is no longer on this
  * device, the saved thumbnail is shown with a note to load the original again.
  */
-export function ClipPlayer({ contentId, startMs, endMs, thumbnail, title }: { contentId: string; startMs: number; endMs: number; thumbnail: string | null; title: string }) {
+export interface ClipHandle {
+  /** Play the clip from its start (no-op until the video is loaded). */
+  replay(): void;
+  stop(): void;
+}
+
+export function ClipPlayer({
+  contentId,
+  startMs,
+  endMs,
+  thumbnail,
+  title,
+  autoPlay = false,
+  handle,
+  className,
+}: {
+  contentId: string;
+  startMs: number;
+  endMs: number;
+  thumbnail: string | null;
+  title: string;
+  /** Play the segment as soon as it is ready (LUYỆN NÓI cards). */
+  autoPlay?: boolean;
+  handle?: RefObject<ClipHandle | null>;
+  className?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
@@ -50,6 +77,31 @@ export function ClipPlayer({ contentId, startMs, endMs, thumbnail, title }: { co
   }, [near, contentId]);
 
   const start = Math.max(0, startMs - LEAD_MS) / 1000;
+  const playFromStart = async () => {
+    const v = ref.current;
+    if (!v) return;
+    v.currentTime = start;
+    try {
+      await v.play();
+    } catch {
+      /* autoplay blocked: the play overlay stays */
+    }
+  };
+  const stop = () => {
+    const v = ref.current;
+    if (!v) return;
+    v.pause();
+    v.currentTime = start;
+  };
+  useImperativeHandle(handle, () => ({ replay: () => void playFromStart(), stop }));
+  // The microphone never records over the clip.
+  useEffect(
+    () =>
+      useRecorder.subscribe((s, p) => {
+        if (s.recording && !p.recording) ref.current?.pause();
+      }),
+    [],
+  );
   const park = () => {
     const v = ref.current;
     if (v && Math.abs(v.currentTime - start) > 0.05) v.currentTime = start;
@@ -74,7 +126,7 @@ export function ClipPlayer({ contentId, startMs, endMs, thumbnail, title }: { co
   };
 
   return (
-    <div ref={box} className="relative aspect-video w-full border-[1.5px] border-charcoal bg-charcoal">
+    <div ref={box} className={cx("relative aspect-video w-full border-[1.5px] border-charcoal bg-charcoal", className)}>
       {missing || !src ? (
         <>
           {thumbnail ? (
@@ -102,7 +154,10 @@ export function ClipPlayer({ contentId, startMs, endMs, thumbnail, title }: { co
             preload="metadata"
             playsInline
             poster={thumbnail ?? undefined}
-            onLoadedMetadata={park}
+            onLoadedMetadata={() => {
+              park();
+              if (autoPlay && !useRecorder.getState().recording) void playFromStart();
+            }}
             onTimeUpdate={onTime}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}

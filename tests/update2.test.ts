@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseTrackList } from "@/lib/audio/bgm-tracks";
 import { GARDEN_CATALOG } from "@/lib/garden/catalog";
 import { gardenSprite } from "@/lib/garden/sprites";
 import { mergeSettings } from "@/lib/state/settings";
@@ -36,15 +35,6 @@ describe("sentence translation fallback", () => {
   });
 });
 
-describe("BGM timestamp list", () => {
-  it("parses “HH:MM:SS — Title” lines", () => {
-    const { tracks, errors } = parseTrackList("00:00:00 — Kiki's Delivery Service - Umi no Mieru Machi\n00:04:46 — Princess Mononoke - Mononoke Hime\n01:27:44 — Spirited Away - Reprise");
-    expect(errors).toEqual([]);
-    expect(tracks.map((t) => t.startSec)).toEqual([0, 286, 5264]);
-    expect(tracks[1].title).toBe("Princess Mononoke - Mononoke Hime");
-  });
-});
-
 describe("custom sound effects", () => {
   it("keeps uploaded layers (and their volume) through settings merging", () => {
     const s = mergeSettings({ ambient: { custom: [{ id: "u:abc", name: "Mèo kêu" }], sfx: { "u:abc": { on: true, volume: 33 } } } } as never);
@@ -66,25 +56,3 @@ describe("Khu vườn Gaia expansion", () => {
   });
 });
 
-describe("separate BGM track files", () => {
-  it("maps a multi-file pick onto the 19 tracks by number, then title, then order", async () => {
-    const { DEFAULT_BGM_TRACKS, matchTrackFiles } = await import("@/lib/audio/bgm-tracks");
-    const names = [
-      "02 - Princess Mononoke - Mononoke Hime.mp3",
-      "01 - Kiki’s Delivery Service - Umi no Mieru Machi.mp3",
-      "Spirited Away - Reprise.mp3",
-      "19 - duplicate number.mp3",
-      "random.mp3",
-    ];
-    const pairs = matchTrackFiles(names, DEFAULT_BGM_TRACKS);
-    expect(pairs).toEqual([
-      [1, 0],
-      [0, 1],
-      [4, 2], // no number and no title match: the leftovers fill free tracks in name order
-      [2, 3], // its title's track (19) was already taken by number
-      [3, 18],
-    ]);
-    // Every track gets at most one file.
-    expect(new Set(pairs.map(([, t]) => t)).size).toBe(pairs.length);
-  });
-});

@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         userId,
         sentenceId: m.sentenceId,
         durationMs: m.durationMs,
-        dailyGoalSeconds: m.dailyGoalSeconds ?? 20 * 60,
+        dailyGoalSeconds: m.dailyGoalSeconds ?? 2 * 60,
         tzOffsetMinutes: m.tzOffsetMinutes ?? 0,
         result,
       });

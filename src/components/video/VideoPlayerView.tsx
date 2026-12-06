@@ -247,6 +247,24 @@ function Transport() {
 const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
 
 /** Previous / current / next lines with the full sentence toolset on the current line or merged range. */
+/** "+" / "−" pair on one edge of the subtitle box: grow or trim the merged chunk on that side. */
+function EdgeControls({ side, onAdd, addDisabled, onRemove, removeDisabled }: { side: "left" | "right"; onAdd: () => void; addDisabled: boolean; onRemove: () => void; removeDisabled: boolean }) {
+  const left = side === "left";
+  return (
+    <div className="flex shrink-0 flex-col items-center justify-center gap-1.5" aria-label={left ? "Thêm / bớt câu bên trái" : "Thêm / bớt câu bên phải"}>
+      <button type="button" className={edgeBtn} onClick={onAdd} disabled={addDisabled} title={left ? "Thêm câu trước" : "Thêm câu sau (hoặc Shift+Click một dòng)"} aria-label={left ? "Thêm câu trước" : "Thêm câu sau"}>
+        +
+      </button>
+      <button type="button" className={edgeBtn} onClick={onRemove} disabled={removeDisabled} title={left ? "Bớt câu đầu" : "Bớt câu cuối"} aria-label={left ? "Bớt câu đầu" : "Bớt câu cuối"}>
+        −
+      </button>
+    </div>
+  );
+}
+
+const edgeBtn =
+  "press flex h-8 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper font-mono text-base font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender disabled:pointer-events-none disabled:opacity-30";
+
 function FocusPanel() {
   const content = useVideo((s) => s.content);
   const sentences = useVideo((s) => s.sentences);
@@ -260,6 +278,8 @@ function FocusPanel() {
   const extendRange = useVideo((s) => s.extendRange);
   const shrinkRange = useVideo((s) => s.shrinkRange);
   const clearRange = useVideo((s) => s.clearRange);
+  const extendStart = useVideo((s) => s.extendStart);
+  const shrinkStart = useVideo((s) => s.shrinkStart);
   const unit = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
   const savedItem = useSaved((s) => (unit ? savedFor(s, unit) : undefined));
   const durationMs = useVideo((s) => s.durationMs);
@@ -292,32 +312,44 @@ function FocusPanel() {
             ↑ {prev.rawText}
           </button>
         )}
-        <InteractiveChineseSentence
-          key={unit.id}
-          sentence={unit}
-          variant="subtitle"
-          active
-          sourceTitle={content?.title}
-          playing={stopAtMs !== null}
-          playLabel={merged ? "▸ Xem đoạn" : "▸ Xem câu"}
-          onPlay={() => (stopAtMs !== null ? pause() : playRange())}
-          onNext={next}
-        />
-        <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Gộp nhiều câu">
-          <button type="button" className={rangeBtn} onClick={extendRange} disabled={last >= sentences.length - 1} title="Gộp thêm câu tiếp theo (hoặc Shift+Click một dòng trong phụ đề)">
-            + Gộp câu sau
-          </button>
-          {merged && (
-            <>
-              <button type="button" className={rangeBtn} onClick={shrinkRange} title="Bỏ câu cuối khỏi đoạn gộp">
-                - Bớt câu
-              </button>
-              <button type="button" className={cx(rangeBtn, "bg-blush")} onClick={clearRange} title="Trở về một câu">
-                × Bỏ gộp
-              </button>
-              <span className="font-mono text-[10.5px] text-charcoal/60">{last - first + 1} câu · luyện nói &amp; lưu clip như một đoạn</span>
-            </>
-          )}
+        {merged && (
+          <div className="flex items-center justify-center gap-2" role="status">
+            <span className="stamp bg-lavender">
+              Đang gộp {last - first + 1} câu · {formatClock(unit.startMs ?? 0)}–{formatClock(unit.endMs ?? 0)}
+            </span>
+            <button type="button" className={cx(rangeBtn, "bg-blush")} onClick={clearRange} title="Trở về một câu">
+              Đặt lại
+            </button>
+          </div>
+        )}
+        <div className="flex items-stretch gap-2">
+          <EdgeControls
+            side="left"
+            onAdd={extendStart}
+            addDisabled={first <= 0}
+            onRemove={shrinkStart}
+            removeDisabled={!merged}
+          />
+          <div className="min-w-0 flex-1">
+            <InteractiveChineseSentence
+              key={unit.id}
+              sentence={unit}
+              variant="subtitle"
+              active
+              sourceTitle={content?.title}
+              playing={stopAtMs !== null}
+              playLabel={merged ? "▸ Xem đoạn" : "▸ Xem câu"}
+              onPlay={() => (stopAtMs !== null ? pause() : playRange())}
+              onNext={next}
+            />
+          </div>
+          <EdgeControls
+            side="right"
+            onAdd={extendRange}
+            addDisabled={last >= sentences.length - 1}
+            onRemove={shrinkRange}
+            removeDisabled={!merged}
+          />
         </div>
         {nxt && (
           <button type="button" onClick={() => seekToLine(last + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">

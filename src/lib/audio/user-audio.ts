@@ -2,7 +2,6 @@ import { kv } from "../storage/localdb";
 
 /**
  * The learner's own audio files, kept in IndexedDB (never uploaded anywhere):
- *   bgm         — one long background-music MP3 sliced by timestamps
  *   sfx:<slot>  — a replacement (or the "custom" slot) for an ambient sound layer
  */
 export interface UserAudio {

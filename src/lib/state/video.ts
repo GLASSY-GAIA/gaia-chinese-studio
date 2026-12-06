@@ -48,6 +48,10 @@ interface VideoState {
   extendRange(): void;
   /** "- Bớt câu": drop the last merged line. */
   shrinkRange(): void;
+  /** "+ Thêm câu trước": add the previous line to the start of the selection. */
+  extendStart(): void;
+  /** "- Bớt câu đầu": drop the first merged line. */
+  shrinkStart(): void;
   /** "× Bỏ gộp" */
   clearRange(): void;
   /** Shift+Click: select every line between the anchor (current selection start) and line i. */
@@ -278,6 +282,19 @@ export const useVideo = create<VideoState>((set, get) => ({
     if (!range) return;
     const end = range.end - 1;
     set({ range: end > range.start ? { start: range.start, end } : null, active: Math.min(get().active, Math.max(range.start, end)) });
+  },
+  extendStart() {
+    const { active, range } = get();
+    if (active < 0) return;
+    const end = range?.end ?? active;
+    const start = Math.max(0, (range?.start ?? active) - 1);
+    if (end > start) set({ range: { start, end }, active: start });
+  },
+  shrinkStart() {
+    const { range } = get();
+    if (!range) return;
+    const start = range.start + 1;
+    set({ range: range.end > start ? { start, end: range.end } : null, active: Math.min(range.end, Math.max(get().active, start)) });
   },
   clearRange() {
     const { range } = get();
