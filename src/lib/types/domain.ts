@@ -38,7 +38,10 @@ export type SynthTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "
 export type BgmTrackId = `bgm:${number}`;
 export type MusicTrackId = SynthTrackId | BgmTrackId;
 /** Sound-effect layers; any number can play at once, each with its own volume. */
-export type SfxTrackId = "rain" | "fireplace" | "cafe" | "pour" | "garden" | "forest" | "crickets" | "ocean" | "pages" | "custom";
+export type BuiltinSfxId = "rain" | "fireplace" | "cafe" | "pour" | "garden" | "forest" | "crickets" | "ocean" | "pages";
+/** A sound effect the learner uploaded ("+ Thêm hiệu ứng"): `u:<id>`, file kept in IndexedDB. */
+export type CustomSfxId = `u:${string}`;
+export type SfxTrackId = BuiltinSfxId | CustomSfxId;
 
 /** One track of the single-file BGM slicer (start in seconds; it ends where the next one starts). */
 export interface BgmTrack {
@@ -51,7 +54,9 @@ export interface AmbientMix {
   musicVolume: number; // 0–100
   /** BGM slicer: repeat the chosen slice ("loop") or run on into the next one ("continue"). */
   bgmMode: "loop" | "continue";
-  sfx: Record<SfxTrackId, { on: boolean; volume: number }>;
+  sfx: Record<BuiltinSfxId, { on: boolean; volume: number }> & Partial<Record<CustomSfxId, { on: boolean; volume: number }>>;
+  /** Learner-uploaded effects, in the order they were added. */
+  custom: Array<{ id: CustomSfxId; name: string }>;
 }
 
 /** A deterministic segmentation token with offsets into the sentence's raw text. */
@@ -223,8 +228,8 @@ export const DEFAULT_AMBIENT: AmbientMix = {
     crickets: { on: false, volume: 45 },
     ocean: { on: false, volume: 45 },
     pages: { on: false, volume: 40 },
-    custom: { on: false, volume: 50 },
   },
+  custom: [],
 };
 
 export interface VoiceConfig {

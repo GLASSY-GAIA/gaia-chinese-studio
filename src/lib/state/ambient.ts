@@ -1,12 +1,12 @@
 "use client";
 import { create } from "zustand";
-import { createSfxLayer, type SfxSource } from "../audio/ambient/sfx";
+import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
 import { type AmbientLayer, MUSIC } from "../audio/ambient/layers";
 import { type BgmSource, playBgm, resetBgmSource, resolveBgmSource, stopBgm, updateBgm } from "../audio/bgm";
 import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS } from "../audio/bgm-tracks";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
 import { putUserAudio, removeUserAudio } from "../audio/user-audio";
-import { type AmbientMix, type BgmTrack, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId, type SynthTrackId } from "../types/domain";
+import { type AmbientMix, type BgmTrack, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId, type SynthTrackId } from "../types/domain";
 import { useSettings } from "./settings";
 
 /**
@@ -44,6 +44,9 @@ interface AmbientState {
   setSfxVolume(id: SfxTrackId, v: number): void;
   uploadSfx(id: SfxTrackId, file: File): Promise<void>;
   resetSfx(id: SfxTrackId): Promise<void>;
+  /** "+ Thêm hiệu ứng": a new layer from the learner's file (switched on at once). */
+  addCustomSfx(file: File): Promise<void>;
+  deleteCustomSfx(id: CustomSfxId): Promise<void>;
   duck(level?: number): void;
   unduck(): void;
   /** Number of SFX layers switched on. */
@@ -105,7 +108,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       },
     }).catch((err: Error) => {
       musicLayer = null;
-      set({ bgmError: err.message === "NO_BGM_FILE" ? "Chưa có file nhạc nền — bấm “Tải file nhạc nền (.mp3)”." : err.message });
+      set({ bgmError: err.message === "NO_BGM_FILE" ? "Chưa có file nhạc — bấm “📂 Tải file nhạc MP3”." : err.message });
     });
   }
 
@@ -135,7 +138,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       }
       const { mix } = get();
       // Nothing selected yet: start the default pastoral piano so ▶ always makes sound.
-      const music = mix.music ?? (Object.values(mix.sfx).some((s) => s.on) ? null : DEFAULT_AMBIENT.music);
+      const music = mix.music ?? (Object.values(mix.sfx).some((s) => s?.on) ? null : DEFAULT_AMBIENT.music);
       if (music !== mix.music) {
         const next = { ...mix, music };
         set({ mix: next });
@@ -200,6 +203,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
     },
     async toggleSfx(id) {
       const cur = get().mix.sfx[id];
+      if (!cur) return;
       const mix = { ...get().mix, sfx: { ...get().mix.sfx, [id]: { ...cur, on: !cur.on } } };
       set({ mix });
       persist(mix);
@@ -213,9 +217,10 @@ export const useAmbient = create<AmbientState>((set, get) => {
         for (const [k, s] of Object.entries(mix.sfx) as Array<[SfxTrackId, { on: boolean; volume: number }]>) if (s.on) startSfx(k, s.volume);
         startMusic(mix.music, mix.musicVolume);
         set({ playing: true });
-      } else startSfx(id, mix.sfx[id].volume);
+      } else startSfx(id, (mix.sfx as Partial<Record<SfxTrackId, { volume: number }>>)[id]?.volume ?? 60);
     },
     setSfxVolume(id, v) {
+      if (!get().mix.sfx[id]) return;
       const mix = { ...get().mix, sfx: { ...get().mix.sfx, [id]: { ...get().mix.sfx[id], volume: v } } };
       set({ mix });
       persist(mix);
@@ -232,17 +237,37 @@ export const useAmbient = create<AmbientState>((set, get) => {
       await putUserAudio(`sfx:${id}`, file);
       if (sfxLayers.has(id)) {
         stopSfx(id);
-        startSfx(id, get().mix.sfx[id].volume);
-      } else if (!get().mix.sfx[id].on) await get().toggleSfx(id);
+        startSfx(id, get().mix.sfx[id]?.volume ?? 60);
+      } else if (!get().mix.sfx[id]?.on) await get().toggleSfx(id);
     },
     async resetSfx(id) {
       await removeUserAudio(`sfx:${id}`);
       if (sfxLayers.has(id)) {
         stopSfx(id);
-        if (id !== "custom") startSfx(id, get().mix.sfx[id].volume);
+        if (!isCustomSfx(id)) startSfx(id, get().mix.sfx[id]?.volume ?? 50);
         else await get().toggleSfx(id);
       }
       set({ sfxSources: { ...get().sfxSources, [id]: undefined } });
+    },
+    async addCustomSfx(file) {
+      const id: CustomSfxId = `u:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await putUserAudio(`sfx:${id}`, file);
+      const name = file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 40) || "Hiệu ứng của bạn";
+      const mix: AmbientMix = { ...get().mix, custom: [...get().mix.custom, { id, name }], sfx: { ...get().mix.sfx, [id]: { on: false, volume: 60 } } };
+      set({ mix });
+      persist(mix);
+      await get().toggleSfx(id);
+    },
+    async deleteCustomSfx(id) {
+      stopSfx(id);
+      await removeUserAudio(`sfx:${id}`);
+      const sfx = { ...get().mix.sfx };
+      delete sfx[id];
+      const mix: AmbientMix = { ...get().mix, custom: get().mix.custom.filter((c) => c.id !== id), sfx };
+      const sources = { ...get().sfxSources };
+      delete sources[id];
+      set({ mix, sfxSources: sources });
+      persist(mix);
     },
     duck(level = 0) {
       peekAudioEngine()?.duck(level, 200);
@@ -253,7 +278,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       set({ ducked: false });
     },
     activeSfxCount() {
-      return Object.values(get().mix.sfx).filter((s) => s.on).length;
+      return Object.values(get().mix.sfx).filter((s) => s?.on).length;
     },
   };
 });

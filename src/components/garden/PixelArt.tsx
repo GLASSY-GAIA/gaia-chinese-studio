@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { GardenCatalogId, GardenStage } from "@/lib/garden/catalog";
-import { GARDEN_PALETTE, type Grid, gardenSprite } from "@/lib/garden/sprites";
+import { GARDEN_PALETTE, type Grid, gardenSprite, spriteScaleBoost } from "@/lib/garden/sprites";
 
 /** Crisp SVG pixel art. Horizontal runs of one colour become one <rect> to keep the DOM small. */
 export const PixelArt = memo(function PixelArt({
@@ -48,5 +48,5 @@ export const PixelArt = memo(function PixelArt({
 });
 
 export function GardenSprite({ catalogId, stage, scale = 4, title, className }: { catalogId: GardenCatalogId; stage: GardenStage; scale?: number; title?: string; className?: string }) {
-  return <PixelArt grid={gardenSprite(catalogId, stage)} scale={scale} title={title} className={className} />;
+  return <PixelArt grid={gardenSprite(catalogId, stage)} scale={scale * spriteScaleBoost(catalogId)} title={title} className={className} />;
 }

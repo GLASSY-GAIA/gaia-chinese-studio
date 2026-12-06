@@ -1,4 +1,4 @@
-import type { SfxTrackId, SynthTrackId } from "../../types/domain";
+import type { BuiltinSfxId, SynthTrackId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 
 /**
@@ -489,7 +489,7 @@ export const MUSIC: Record<SynthTrackId, Factory> = {
 
 // ---------------------------------------------------------------- SFX
 /** Procedural layers: the built-in sounds, and the fallback when a bundled file can't load. */
-export const SYNTH_SFX: Partial<Record<SfxTrackId, Factory>> = {
+export const SYNTH_SFX: Partial<Record<BuiltinSfxId, Factory>> = {
   crickets: (e, out) => {
     const st = stage(e, out, 2500);
     // Night air: very soft low room tone.

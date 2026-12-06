@@ -6,16 +6,36 @@
 export type GardenEntityType = "tree" | "animal";
 
 export type GardenCatalogId =
+  // Trees & flowers
   | "sakura"
   | "oak"
   | "pine"
   | "tropical_palm"
   | "golden_flower"
   | "autumn_maple"
+  | "rose"
+  | "sunflower"
+  | "lily"
+  | "cactus"
+  | "lotus"
+  | "bamboo"
+  // Companions
   | "mochi_cat"
   | "mimi_bunny"
   | "bobo_bear"
-  | "pipi_duck";
+  | "pipi_duck"
+  | "luna_unicorn"
+  | "milo_dog"
+  | "hatde_hamster"
+  | "bongbong_fish"
+  | "chip_bird"
+  | "tihon_mouse"
+  | "gomuc_beaver"
+  | "songnho_otter"
+  | "xanh_dolphin"
+  | "maytrang_whale"
+  | "perry_platypus"
+  | "leo_sealion";
 
 export interface GardenCatalogEntry {
   id: GardenCatalogId;
@@ -27,16 +47,34 @@ export interface GardenCatalogEntry {
 }
 
 export const GARDEN_CATALOG: GardenCatalogEntry[] = [
-  { id: "sakura", type: "tree", nameVi: "Hoa anh đào", nameEn: "Sakura", blurbVi: "Nở hồng rực rỡ khi bạn nói đều mỗi ngày." },
-  { id: "oak", type: "tree", nameVi: "Cây sồi", nameEn: "Oak", blurbVi: "Chậm mà chắc, tán rộng che cả khu vườn." },
-  { id: "pine", type: "tree", nameVi: "Cây thông", nameEn: "Pine", blurbVi: "Xanh quanh năm, như chuỗi ngày luyện tập." },
-  { id: "tropical_palm", type: "tree", nameVi: "Cây dừa", nameEn: "Tropical Palm", blurbVi: "Gió biển, lá dài và vài trái dừa." },
-  { id: "golden_flower", type: "tree", nameVi: "Hoa vàng", nameEn: "Golden Flower", blurbVi: "Một khóm hoa vàng như nắng sớm." },
-  { id: "autumn_maple", type: "tree", nameVi: "Phong mùa thu", nameEn: "Autumn Maple", blurbVi: "Lá cam đỏ, rơi nhẹ quanh gốc." },
+  { id: "sakura", type: "tree", nameVi: "Hoa Anh Đào", nameEn: "Sakura", blurbVi: "Nở hồng rực rỡ khi bạn nói đều mỗi ngày." },
+  { id: "oak", type: "tree", nameVi: "Cây Sồi", nameEn: "Oak", blurbVi: "Chậm mà chắc, tán rộng che cả khu vườn." },
+  { id: "pine", type: "tree", nameVi: "Cây Thông", nameEn: "Pine", blurbVi: "Xanh quanh năm, như chuỗi ngày luyện tập." },
+  { id: "tropical_palm", type: "tree", nameVi: "Cây Dừa Nhiệt Đới", nameEn: "Tropical Palm", blurbVi: "Gió biển, lá dài và vài trái dừa." },
+  { id: "golden_flower", type: "tree", nameVi: "Cây Hoa Vàng", nameEn: "Golden Flower", blurbVi: "Một khóm hoa vàng như nắng sớm." },
+  { id: "autumn_maple", type: "tree", nameVi: "Phong Lá Đỏ", nameEn: "Autumn Maple", blurbVi: "Lá cam đỏ, rơi nhẹ quanh gốc." },
+  { id: "rose", type: "tree", nameVi: "Hoa Hồng Nhung", nameEn: "Rose", blurbVi: "Đỏ thắm, thơm dịu, nở theo từng câu bạn nói." },
+  { id: "sunflower", type: "tree", nameVi: "Hoa Hướng Dương", nameEn: "Sunflower", blurbVi: "Luôn quay về phía mặt trời, như bạn hướng về mục tiêu." },
+  { id: "lily", type: "tree", nameVi: "Hoa Ly Trắng", nameEn: "Lily", blurbVi: "Trắng tinh, thanh khiết, thơm cả góc vườn." },
+  { id: "cactus", type: "tree", nameVi: "Xương Rồng Sa Mạc", nameEn: "Cactus", blurbVi: "Kiên nhẫn, ít nước mà vẫn nở hoa hồng." },
+  { id: "lotus", type: "tree", nameVi: "Hoa Sen Hồng", nameEn: "Lotus", blurbVi: "Nở trên mặt hồ nhỏ giữa vườn." },
+  { id: "bamboo", type: "tree", nameVi: "Trúc Xanh Thanh Nhã", nameEn: "Bamboo", blurbVi: "Thẳng và mềm, lớn nhanh khi bạn luyện đều." },
   { id: "mochi_cat", type: "animal", nameVi: "Mèo Mochi", nameEn: "Mochi the Cat", blurbVi: "Mèo trắng tròn, thích nằm cạnh bàn học." },
   { id: "mimi_bunny", type: "animal", nameVi: "Thỏ Mimi", nameEn: "Mimi the Bunny", blurbVi: "Tai dài, nghe bạn nói từng thanh điệu." },
   { id: "bobo_bear", type: "animal", nameVi: "Gấu Bobo", nameEn: "Bobo the Bear", blurbVi: "Gấu nâu hiền lành, mê mật ong." },
   { id: "pipi_duck", type: "animal", nameVi: "Vịt Pipi", nameEn: "Pipi the Duck", blurbVi: "Vịt vàng nhỏ, kêu mỗi khi bạn đạt điểm cao." },
+  { id: "luna_unicorn", type: "animal", nameVi: "Kỳ lân Luna", nameEn: "Luna the Unicorn", blurbVi: "Bờm tím lấp lánh, sừng vàng như ánh trăng." },
+  { id: "milo_dog", type: "animal", nameVi: "Cún con Milo", nameEn: "Milo the Dog", blurbVi: "Tai cụp, đuôi vẫy mỗi khi bạn mở bài mới." },
+  { id: "hatde_hamster", type: "animal", nameVi: "Chuột Hamster Hạt Dẻ", nameEn: "Chestnut the Hamster", blurbVi: "Hai má phồng, giấu hạt cho những ngày bận." },
+  { id: "bongbong_fish", type: "animal", nameVi: "Cá vàng Bong Bóng", nameEn: "Bubbles the Goldfish", blurbVi: "Thổi bong bóng theo nhịp câu bạn đọc." },
+  { id: "chip_bird", type: "animal", nameVi: "Chim sẻ Chíp", nameEn: "Chip the Sparrow", blurbVi: "Hót ríu rít mỗi sáng bạn luyện nói." },
+  { id: "tihon_mouse", type: "animal", nameVi: "Chuột nhắt Tí Hon", nameEn: "Tiny the Mouse", blurbVi: "Bé xíu, tai tròn, nghe rất kỹ." },
+  { id: "gomuc_beaver", type: "animal", nameVi: "Hải ly Gỗ Mục", nameEn: "Driftwood the Beaver", blurbVi: "Chăm chỉ xây đập, từng khúc gỗ một." },
+  { id: "songnho_otter", type: "animal", nameVi: "Rái cá Sóng Nhỏ", nameEn: "Ripple the Otter", blurbVi: "Nổi ngửa trên mặt nước, ôm viên sỏi yêu thích." },
+  { id: "xanh_dolphin", type: "animal", nameVi: "Cá heo Xanh", nameEn: "Blue the Dolphin", blurbVi: "Nhảy khỏi mặt nước khi bạn đạt điểm cao." },
+  { id: "maytrang_whale", type: "animal", nameVi: "Cá voi Mây Trắng", nameEn: "Cloud the Whale", blurbVi: "To lớn, hiền hoà, phun nước thành mây." },
+  { id: "perry_platypus", type: "animal", nameVi: "Thú mỏ vịt Perry", nameEn: "Perry the Platypus", blurbVi: "Mỏ vịt, đuôi hải ly, luôn làm bạn bất ngờ." },
+  { id: "leo_sealion", type: "animal", nameVi: "Sư tử biển Leo", nameEn: "Leo the Sea Lion", blurbVi: "Vỗ vây tán thưởng mỗi câu bạn nói tròn vành." },
 ];
 
 export const catalogEntry = (id: string) => GARDEN_CATALOG.find((c) => c.id === id);
@@ -54,8 +92,8 @@ export function stageFor(xp: number): GardenStage {
 }
 
 export const STAGE_NAME_VI: Record<GardenEntityType, Record<GardenStage, string>> = {
-  tree: { 0: "Hạt giống", 1: "Mầm non", 2: "Cây con", 3: "Ra hoa", 4: "Cây trưởng thành" },
-  animal: { 0: "Tổ ấm", 1: "Quả trứng", 2: "Em bé", 3: "Tuổi lớn", 4: "Tiến hoá đặc biệt" },
+  tree: { 0: "Hạt giống", 1: "Mầm", 2: "Cây non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
+  animal: { 0: "Tổ ấm", 1: "Trứng", 2: "Con non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
 };
 
 /** XP band of the current stage: [from, to). At stage 4 the band is complete. */

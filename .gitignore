@@ -52,4 +52,5 @@ next-env.d.ts
 
 # Learner-supplied background music (copyrighted; never commit or deploy)
 public/audio/ghibli-bgm.mp3
+public/audio/bgm.mp3
 public/audio/*.local.mp3

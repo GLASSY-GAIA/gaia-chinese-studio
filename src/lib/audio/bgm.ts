@@ -1,12 +1,12 @@
 "use client";
-import { BGM_AUTO_URL, trackBounds } from "./bgm-tracks";
+import { BGM_AUTO_URLS, trackBounds } from "./bgm-tracks";
 import { getAudioEngine } from "./engine";
 import { getUserAudio } from "./user-audio";
 import type { BgmTrack } from "../types/domain";
 
 /**
  * Single-file background music slicer. One long MP3 (the learner's upload in IndexedDB, or a copy
- * they placed at /audio/ghibli-bgm.mp3 themselves) plays through an <audio> element routed into the
+ * they placed at /audio/bgm.mp3 themselves) plays through an <audio> element routed into the
  * music bus, so the music volume and the recording duck apply exactly as for the synth tracks.
  *
  * A watchdog (every 50 ms) keeps playback inside [start, end) of the chosen track: in "loop" mode it
@@ -33,14 +33,23 @@ export interface BgmPlayOptions {
 let opts: BgmPlayOptions | null = null;
 let fading = false;
 
-/** Whether /audio/ghibli-bgm.mp3 exists on this deployment (checked once). */
+let autoUrl: string | null = null;
+
+/** Whether /audio/bgm.mp3 (or /audio/ghibli-bgm.mp3) exists on this deployment (checked once). */
 export async function hasAutoBgm(): Promise<boolean> {
   if (autoAvailable !== null) return autoAvailable;
-  try {
-    const r = await fetch(BGM_AUTO_URL, { method: "HEAD" });
-    autoAvailable = r.ok && (r.headers.get("content-type") ?? "audio").includes("audio");
-  } catch {
-    autoAvailable = false;
+  autoAvailable = false;
+  for (const url of BGM_AUTO_URLS) {
+    try {
+      const r = await fetch(url, { method: "HEAD" });
+      if (r.ok && (r.headers.get("content-type") ?? "audio").includes("audio")) {
+        autoUrl = url;
+        autoAvailable = true;
+        break;
+      }
+    } catch {
+      /* try the next name */
+    }
   }
   return autoAvailable;
 }
@@ -49,7 +58,7 @@ export async function hasAutoBgm(): Promise<boolean> {
 export async function resolveBgmSource(): Promise<BgmSource> {
   const up = await getUserAudio("bgm");
   if (up) return { kind: "upload", name: up.name };
-  if (await hasAutoBgm()) return { kind: "auto", name: BGM_AUTO_URL };
+  if ((await hasAutoBgm()) && autoUrl) return { kind: "auto", name: autoUrl };
   return null;
 }
 
@@ -74,7 +83,7 @@ async function ensureElement(): Promise<HTMLAudioElement | null> {
   if (currentSrcKey !== key) {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = up ? URL.createObjectURL(up.blob) : null;
-    audio.src = objectUrl ?? BGM_AUTO_URL;
+    audio.src = objectUrl ?? autoUrl ?? BGM_AUTO_URLS[0];
     currentSrcKey = key;
   }
   return audio;

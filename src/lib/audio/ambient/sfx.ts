@@ -1,11 +1,12 @@
-import type { SfxTrackId } from "../../types/domain";
+import type { BuiltinSfxId, SfxTrackId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 import { getUserAudio } from "../user-audio";
 import { type AmbientLayer, type Factory, stage, SYNTH_SFX } from "./layers";
 
 /**
  * Ambient sound layers. Each slot plays, in order of preference:
- *   1. the learner's own file for that slot (IndexedDB, "Tải âm thanh")
+ *   1. the learner's own file for that slot (IndexedDB, ⤒) — or, for an added effect (`u:<id>`),
+ *      the only source
  *   2. the bundled recording in /audio/sfx/<slot>.mp3 (see public/audio/sfx/CREDITS.md)
  *   3. the procedural synth version (also the fallback if a file fails to load)
  * Recordings loop with a short equal-power crossfade, so there is no seam or click.
@@ -19,23 +20,25 @@ export interface SfxSlot {
   /** loop = continuous bed; oneshot = an occasional sound (a coffee being poured). */
   mode: "loop" | "oneshot";
   /** Procedural fallback / built-in sound. */
-  synth?: SfxTrackId;
+  synth?: BuiltinSfxId;
 }
 
-export const SFX_SLOTS: Record<SfxTrackId, SfxSlot> = {
+export const SFX_SLOTS: Record<BuiltinSfxId, SfxSlot> = {
   rain: { vi: "Mưa rơi", emoji: "🌧", files: ["/audio/sfx/rain.mp3"], mode: "loop", synth: "rain" },
   fireplace: { vi: "Lửa trại", emoji: "🔥", files: ["/audio/sfx/fireplace.mp3"], mode: "loop", synth: "fireplace" },
   cafe: { vi: "Quán cà phê", emoji: "☕", files: ["/audio/sfx/cafe.mp3"], mode: "loop", synth: "cafe" },
   pour: { vi: "Rót cà phê", emoji: "🫖", files: ["/audio/sfx/pour.mp3", "/audio/sfx/pour-2.mp3"], mode: "oneshot" },
   garden: { vi: "Vườn nắng", emoji: "🌼", files: ["/audio/sfx/garden.mp3"], mode: "loop", synth: "forest" },
-  forest: { vi: "Gió rừng", emoji: "🍃", mode: "loop", synth: "forest" },
+  forest: { vi: "Suối rừng", emoji: "🏞", mode: "loop", synth: "forest" },
   crickets: { vi: "Tiếng dế đêm", emoji: "🦗", mode: "loop", synth: "crickets" },
   ocean: { vi: "Sóng biển", emoji: "🌊", mode: "loop", synth: "ocean" },
   pages: { vi: "Lật sách & gõ phím", emoji: "⌨", mode: "loop", synth: "pages" },
-  custom: { vi: "Âm thanh của bạn", emoji: "🎧", mode: "loop" },
 };
 
-export const SFX_ORDER: SfxTrackId[] = ["rain", "fireplace", "cafe", "pour", "garden", "forest", "crickets", "ocean", "pages", "custom"];
+export const SFX_ORDER: BuiltinSfxId[] = ["rain", "cafe", "fireplace", "forest", "ocean", "pour", "garden", "crickets", "pages"];
+
+export const isCustomSfx = (id: string): id is `u:${string}` => id.startsWith("u:");
+const CUSTOM_SLOT: SfxSlot = { vi: "Hiệu ứng của bạn", emoji: "🎧", mode: "loop" };
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 
@@ -129,7 +132,7 @@ export type SfxSource = "user" | "bundled" | "synth" | "none";
 
 /** Starts a layer immediately (silent until its audio is ready); `onSource` reports what plays. */
 export function createSfxLayer(e: AudioEngine, out: AudioNode, id: SfxTrackId, onSource?: (s: SfxSource) => void): AmbientLayer {
-  const slot = SFX_SLOTS[id];
+  const slot = isCustomSfx(id) ? CUSTOM_SLOT : SFX_SLOTS[id];
   const st = stage(e, out, 1200);
   let stopped = false;
   let inner: (() => void) | null = null;

@@ -2,7 +2,7 @@ import type { BgmTrack, BgmTrackId } from "../types/domain";
 
 /**
  * Track list for the single-file background music slicer. The app ships NO music file: the learner
- * loads their own MP3 ("Tải file nhạc nền") or drops it at public/audio/ghibli-bgm.mp3 locally.
+ * loads their own MP3 ("📂 Tải file nhạc MP3") or drops it at public/audio/bgm.mp3 locally.
  * These timestamps match the "Piano Ghibli Collection" compilation the learner uses; they can be
  * edited in the BGM settings (one "h:mm:ss Title" per line).
  */
@@ -29,7 +29,8 @@ export const DEFAULT_BGM_TRACKS: BgmTrack[] = [
 ];
 
 /** Where a learner may place their own copy for auto-loading (gitignored; never deployed). */
-export const BGM_AUTO_URL = "/audio/ghibli-bgm.mp3";
+/** Files a developer may drop into public/audio/ (both gitignored): the first one found is auto-loaded. */
+export const BGM_AUTO_URLS = ["/audio/bgm.mp3", "/audio/ghibli-bgm.mp3"] as const;
 
 export const bgmId = (i: number): BgmTrackId => `bgm:${i}`;
 export const bgmIndex = (id: string | null | undefined): number | null => {

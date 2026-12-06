@@ -1,5 +1,5 @@
-import type { GardenCatalogId } from "./catalog";
-import type { GardenStage } from "./catalog";
+import { PET_FILLS, type PetId, PLANT_TOPS, type PlantId } from "../companion/art";
+import type { GardenCatalogId, GardenStage } from "./catalog";
 
 /**
  * Original Gaia World pixel art. Trees are generated procedurally (seeded, deterministic) from a
@@ -32,6 +32,19 @@ export const GARDEN_PALETTE: Record<string, string> = {
   b: "#B08968", // bark / bear
   B: "#7A5C47", // dark bark
   d: "#9C7A5B", // soil
+  // Shared with the companion art (src/lib/companion/art.ts)
+  q: "#F7A8B8", // light pink
+  x: "#D66885", // pink accent
+  v: "#C3A3E0", // violet
+  a: "#8FC1E3", // sky blue
+  A: "#5B86B5", // deep blue
+  i: "#CFE8F5", // ice / belly
+  m: "#E7C39B", // tan
+  h: "#5C4033", // dark brown
+  n: "#B9B4BE", // grey
+  N: "#7D7684",
+  t: "#E07A5F", // terracotta
+  T: "#B85C45",
 };
 
 export type Grid = string[];
@@ -438,13 +451,170 @@ export function animalGrid(id: AnimalId, stage: GardenStage): Grid {
   return outline(special(id, ADULT[id]));
 }
 
+// ---------------------------------------------------------------------------
+// Expansion companions & flowers (built from the original companion art)
+// ---------------------------------------------------------------------------
+
+const NEW_ANIMALS: Partial<Record<GardenCatalogId, PetId>> = {
+  luna_unicorn: "unicorn",
+  milo_dog: "dog",
+  hatde_hamster: "hamster",
+  bongbong_fish: "fish",
+  chip_bird: "bird",
+  tihon_mouse: "mouse",
+  gomuc_beaver: "beaver",
+  songnho_otter: "otter",
+  xanh_dolphin: "dolphin",
+  maytrang_whale: "whale",
+  perry_platypus: "platypus",
+  leo_sealion: "sea_lion",
+};
+
+const NEW_PLANTS: Partial<Record<GardenCatalogId, PlantId>> = {
+  rose: "rose",
+  sunflower: "sunflower",
+  lily: "lily",
+  cactus: "cactus",
+  lotus: "lotus",
+  bamboo: "bamboo",
+};
+
+/** Flower and sky-blue water fills are hidden while a plant is still leafy. */
+const BLOOM = /[rRqxyhvwpY]/;
+
+const pad = (grid: Grid, top: number, right: number, bottom: number, left: number): string[][] => {
+  const w = Math.max(...grid.map((r) => r.length));
+  const blank = () => Array(w + left + right).fill(".");
+  return [
+    ...Array.from({ length: top }, blank),
+    ...grid.map((r) => [...Array(left).fill("."), ...r.padEnd(w, ".").split(""), ...Array(right).fill(".")]),
+    ...Array.from({ length: bottom }, blank),
+  ];
+};
+
+/** The colour a species is mostly made of (for its egg spots and petals). */
+function mainColour(grid: Grid): string {
+  const n = new Map<string, number>();
+  for (const ch of grid.join("")) if (ch !== "." && ch !== "k" && ch !== "w") n.set(ch, (n.get(ch) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "p";
+}
+
+/** Baby form: the adult drawn at ~2/3 size, keeping the eyes (any ink in a block wins). */
+export function shrink(grid: Grid, f = 0.66): Grid {
+  const h = grid.length;
+  const w = Math.max(...grid.map((r) => r.length));
+  const H2 = Math.max(4, Math.round(h * f));
+  const W2 = Math.max(4, Math.round(w * f));
+  const out: string[] = [];
+  for (let y = 0; y < H2; y++) {
+    let row = "";
+    for (let x = 0; x < W2; x++) {
+      const y0 = Math.floor(y / f);
+      const y1 = Math.max(y0 + 1, Math.floor((y + 1) / f));
+      const x0 = Math.floor(x / f);
+      const x1 = Math.max(x0 + 1, Math.floor((x + 1) / f));
+      const counts = new Map<string, number>();
+      let filled = 0;
+      let cells = 0;
+      let ink = false;
+      for (let yy = y0; yy < Math.min(y1, h); yy++)
+        for (let xx = x0; xx < Math.min(x1, w); xx++) {
+          const ch = grid[yy]?.[xx] ?? ".";
+          cells++;
+          if (ch === ".") continue;
+          filled++;
+          if (ch === "k") ink = true;
+          counts.set(ch, (counts.get(ch) ?? 0) + 1);
+        }
+      if (filled * 2 < cells) row += ".";
+      else if (ink) row += "k";
+      else row += [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+/** A small four-point sparkle centred on (x, y). */
+function sparkle(cells: string[][], x: number, y: number, ch = "Y") {
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (cells[y + dy]?.[x + dx] === ".") cells[y + dy][x + dx] = dx || dy ? ch : "y";
+}
+
+/** "Tiến hóa rực rỡ": a flower crown on the head and sparkles all around. */
+function radiant(grid: Grid, flowerCh = "q"): Grid {
+  const cells = pad(grid, 4, 3, 1, 3);
+  const top = cells.findIndex((r) => r.some((c) => c !== "."));
+  const xs = cells[top].map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0);
+  const cx = xs[Math.floor(xs.length / 2)];
+  // Crown: three tiny blossoms just above the head.
+  for (const dx of [-3, 0, 3]) {
+    const x = cx + dx;
+    const y = top - 2;
+    for (const [ox, oy, ch] of [[0, -1, flowerCh], [-1, 0, flowerCh], [1, 0, flowerCh], [0, 1, "g"], [0, 0, "y"]] as const)
+      if (cells[y + oy]?.[x + ox] === ".") cells[y + oy][x + ox] = ch;
+  }
+  const w = cells[0].length;
+  const h = cells.length;
+  sparkle(cells, 1, 2);
+  sparkle(cells, w - 2, 5);
+  sparkle(cells, 1, h - 4);
+  sparkle(cells, w - 2, h - 3);
+  return cells.map((r) => r.join(""));
+}
+
+function newAnimalGrid(pet: PetId, stage: GardenStage): Grid {
+  const adult = PET_FILLS[pet];
+  if (stage === 0) return outline(NEST);
+  if (stage === 1) {
+    const spot = mainColour(adult);
+    const rows = ["...eeee...", "..eeeeee..", ".eeeeeeee.", ".eeSeeeee.", "eeeeeeSeee", "eeSeeeeeee", "eeeeeeeeee", "eeeeSeeeee", ".eeeeeeee.", "..eeeeee.."];
+    return outline(rows.map((r) => r.replaceAll("S", spot)));
+  }
+  if (stage === 2) return outline(shrink(adult));
+  if (stage === 3) return outline(adult);
+  return outline(radiant(adult, pet === "unicorn" ? "v" : "q"));
+}
+
+const SOIL = "dddddddddddd";
+
+function newPlantGrid(plant: PlantId, stage: GardenStage): Grid {
+  const full = PLANT_TOPS[plant];
+  const w = Math.max(...full.map((r) => r.length));
+  const soil = SOIL.slice(0, Math.max(6, w - 2)).padStart(Math.max(6, w - 2) + 1, ".").padEnd(w, ".");
+  if (stage === 0) {
+    const mid = Math.floor(w / 2);
+    const seed = ".".repeat(mid - 1) + "Bb" + ".".repeat(w - mid - 1);
+    return outline([seed, soil]);
+  }
+  if (stage === 1) return outline([...PLANT_TOPS.sprout.map((r) => r.padEnd(w, ".").slice(0, w)), soil]);
+  // Stage 2 grows the stems and leaves first; flowers open at stage 3.
+  const leafy = full.map((r) => r.split("").map((c) => (BLOOM.test(c) ? "g" : c)).join(""));
+  if (stage === 2) return outline([...shrink(leafy, 0.8), soil.slice(0, Math.round(w * 0.8))]);
+  if (stage === 3) return outline([...full, soil]);
+  // Stage 4: in full bloom with petals on the ground and sparkles around.
+  const petal = mainColour(full.map((r) => r.replace(/[gGHsBb]/g, ".")));
+  const ground = soil.split("").map((c, x) => (c === "." && x % 3 === 0 ? petal : c)).join("");
+  return outline(radiant([...full, ground], petal === "q" ? "p" : "q"));
+}
+
+/** Small flowers are drawn on a ~16 px canvas (trees use 34 px): show them twice as large. */
+export const spriteScaleBoost = (id: GardenCatalogId) => (id in NEW_PLANTS ? 2 : 1);
+
 const cache = new Map<string, Grid>();
 
 export function gardenSprite(catalogId: GardenCatalogId, stage: GardenStage): Grid {
   const key = `${catalogId}:${stage}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const g = catalogId in ADULT ? animalGrid(catalogId as AnimalId, stage) : treeGrid(catalogId as TreeId, stage);
+  const pet = NEW_ANIMALS[catalogId];
+  const plant = NEW_PLANTS[catalogId];
+  const g = pet
+    ? newAnimalGrid(pet, stage)
+    : plant
+      ? newPlantGrid(plant, stage)
+      : catalogId in ADULT
+        ? animalGrid(catalogId as AnimalId, stage)
+        : treeGrid(catalogId as TreeId, stage);
   cache.set(key, g);
   return g;
 }

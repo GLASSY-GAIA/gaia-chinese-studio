@@ -9,7 +9,7 @@ import { useAmbient } from "@/lib/state/ambient";
 import { usePlayer } from "@/lib/state/player";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSettings } from "@/lib/state/settings";
-import type { MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
+import type { CustomSfxId, MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { cx, RetroPopup, Segmented, Slider } from "../ui/primitives";
 import { ReadingSettings } from "./ReadingSettings";
@@ -54,23 +54,77 @@ function FilePick({ accept, label, title, onFile, className }: { accept: string;
 
 const SOURCE_TAG: Record<string, string> = { user: "file của bạn", bundled: "bản thu", synth: "tổng hợp", none: "chưa có file" };
 
+function SfxRow({
+  id,
+  emoji,
+  label,
+  mine,
+  custom,
+}: {
+  id: SfxTrackId;
+  emoji: string;
+  label: string;
+  /** Name of the learner's replacement file for a built-in slot. */
+  mine?: string;
+  custom?: boolean;
+}) {
+  const s = useAmbient((st) => (st.mix.sfx as Partial<Record<SfxTrackId, { on: boolean; volume: number }>>)[id]);
+  const toggle = useAmbient((st) => st.toggleSfx);
+  const setVol = useAmbient((st) => st.setSfxVolume);
+  const upload = useAmbient((st) => st.uploadSfx);
+  const reset = useAmbient((st) => st.resetSfx);
+  const remove = useAmbient((st) => st.deleteCustomSfx);
+  const source = useAmbient((st) => st.sfxSources[id]);
+  if (!s) return null;
+  return (
+    <div className={cx("flex items-center gap-1.5 border px-1.5 py-1", s.on ? "border-charcoal bg-blush-soft" : "border-transparent")}>
+      <button
+        type="button"
+        onClick={() => void toggle(id)}
+        aria-pressed={s.on}
+        title={`${s.on ? "Tắt" : "Bật"} ${label}${mine ? ` · file của bạn: ${mine}` : ""}`}
+        className={cx(
+          "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold",
+          s.on ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
+        )}
+      >
+        <span aria-hidden className="w-4 text-center">{emoji}</span>
+        <span className="truncate">{label}</span>
+      </button>
+      <Slider label={`Âm lượng ${label}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="min-w-0 flex-1" />
+      {custom ? (
+        <button type="button" onClick={() => void remove(id as CustomSfxId)} title={`Xoá “${label}”`} aria-label={`Xoá ${label}`} className={tinyBtn}>
+          🗑
+        </button>
+      ) : (
+        <>
+          <FilePick accept="audio/*" label="⤒" title={`Thay “${label}” bằng file của bạn`} onFile={(f) => void upload(id, f)} />
+          {mine && (
+            <button type="button" onClick={() => void reset(id)} title="Bỏ file của bạn, dùng âm mặc định" aria-label="Bỏ file của bạn" className={tinyBtn}>
+              ↺
+            </button>
+          )}
+        </>
+      )}
+      {s.on && source && <span className="hidden w-14 shrink-0 truncate font-mono text-[9.5px] text-charcoal/50 sm:inline">{SOURCE_TAG[source]}</span>}
+    </div>
+  );
+}
+
 function SfxMixer() {
-  const mix = useAmbient((s) => s.mix);
-  const toggle = useAmbient((s) => s.toggleSfx);
-  const setVol = useAmbient((s) => s.setSfxVolume);
-  const upload = useAmbient((s) => s.uploadSfx);
-  const reset = useAmbient((s) => s.resetSfx);
-  const sources = useAmbient((s) => s.sfxSources);
+  const customList = useAmbient((s) => s.mix.custom);
+  const add = useAmbient((s) => s.addCustomSfx);
   const ducked = useAmbient((s) => s.ducked);
-  const [custom, setCustom] = useState<Partial<Record<SfxTrackId, string>>>({});
+  const [mine, setMine] = useState<Partial<Record<SfxTrackId, string>>>({});
+  const [adding, setAdding] = useState(false);
   useEffect(() => {
     let alive = true;
-    void Promise.all(SFX_ORDER.map(async (id) => [id, (await getUserAudio(`sfx:${id}`))?.name] as const)).then((rows) => {
-      if (alive) setCustom(Object.fromEntries(rows.filter(([, n]) => n)));
-    });
-    const off = onUserAudioChange(() =>
-      void Promise.all(SFX_ORDER.map(async (id) => [id, (await getUserAudio(`sfx:${id}`))?.name] as const)).then((rows) => alive && setCustom(Object.fromEntries(rows.filter(([, n]) => n)))),
-    );
+    const load = () =>
+      void Promise.all(SFX_ORDER.map(async (id) => [id, (await getUserAudio(`sfx:${id}`))?.name] as const)).then((rows) => {
+        if (alive) setMine(Object.fromEntries(rows.filter(([, n]) => n)));
+      });
+    load();
+    const off = onUserAudioChange(load);
     return () => {
       alive = false;
       off();
@@ -78,41 +132,26 @@ function SfxMixer() {
   }, []);
   return (
     <div className="max-h-[62vh] space-y-1 overflow-y-auto p-2.5">
-      {SFX_ORDER.map((id) => {
-        const s = mix.sfx[id];
-        const l = SFX_SLOTS[id];
-        const mine = custom[id];
-        const needsFile = id === "custom" && !mine;
-        return (
-          <div key={id} className={cx("flex items-center gap-1.5 border px-1.5 py-1", s.on ? "border-charcoal bg-blush-soft" : "border-transparent")}>
-            <button
-              type="button"
-              disabled={needsFile}
-              onClick={() => void toggle(id)}
-              aria-pressed={s.on}
-              title={mine ? `File của bạn: ${mine}` : undefined}
-              className={cx(
-                "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold disabled:opacity-50",
-                s.on ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
-              )}
-            >
-              <span aria-hidden className="w-4 text-center">{l.emoji}</span>
-              <span className="truncate">{l.vi}</span>
-            </button>
-            <Slider label={`Âm lượng ${l.vi}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="min-w-0 flex-1" />
-            <FilePick accept="audio/*" label="⤒" title={`Tải âm thanh của bạn cho “${l.vi}”`} onFile={(f) => void upload(id, f)} />
-            {mine && (
-              <button type="button" onClick={() => void reset(id)} title="Bỏ file của bạn, dùng âm mặc định" aria-label="Bỏ file của bạn" className={tinyBtn}>
-                ↺
-              </button>
-            )}
-            {s.on && sources[id] && <span className="hidden w-14 shrink-0 truncate font-mono text-[9.5px] text-charcoal/50 sm:inline">{SOURCE_TAG[sources[id]!]}</span>}
-          </div>
-        );
-      })}
-      <p className="border-t border-hairline pt-1.5 text-[10.5px] leading-snug text-charcoal/60">
-        {ducked ? "🎙 Đang ghi âm — âm thanh nền tạm tắt." : "Bật nhiều lớp cùng lúc · ⤒ dùng file âm thanh của bạn (lưu trong trình duyệt)."}
-      </p>
+      {SFX_ORDER.map((id) => (
+        <SfxRow key={id} id={id} emoji={SFX_SLOTS[id].emoji} label={SFX_SLOTS[id].vi} mine={mine[id]} />
+      ))}
+      {customList.length > 0 && <p className="px-1 pt-1 font-mono text-[10px] font-bold text-charcoal/55">HIỆU ỨNG CỦA BẠN</p>}
+      {customList.map((c) => (
+        <SfxRow key={c.id} id={c.id} emoji="🎧" label={c.name} custom />
+      ))}
+      <div className="flex items-center gap-2 border-t border-hairline pt-2">
+        <FilePick
+          accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/*"
+          className={uploadBtn}
+          label={adding ? "Đang thêm…" : "+ Thêm hiệu ứng MP3/WAV"}
+          title="Thêm một lớp âm thanh từ file của bạn (lưu trong trình duyệt)"
+          onFile={(f) => {
+            setAdding(true);
+            void add(f).finally(() => setAdding(false));
+          }}
+        />
+        <span className="text-[10.5px] leading-snug text-charcoal/60">{ducked ? "🎙 Đang ghi âm — âm thanh nền tạm tắt." : "Bật nhiều lớp cùng lúc."}</span>
+      </div>
     </div>
   );
 }
@@ -147,8 +186,8 @@ function BgmSettings() {
         <div className="flex flex-wrap items-center gap-1.5">
           <FilePick
             accept="audio/mpeg,audio/mp3,audio/*"
-            label={busy ? "Đang lưu…" : "⤒ Tải file nhạc nền (.mp3)"}
-            title="Tải file nhạc nền (.mp3)"
+            label={busy ? "Đang lưu…" : "📂 Tải file nhạc MP3"}
+            title="Tải file nhạc MP3 (lưu trong trình duyệt)"
             className={uploadBtn}
             onFile={async (f) => {
               setBusy(true);
@@ -208,7 +247,7 @@ function BgmSettings() {
       </div>
 
       <details className="border-t border-hairline pt-2">
-        <summary className="cursor-pointer font-semibold">✎ Sửa mốc thời gian</summary>
+        <summary className="cursor-pointer font-semibold">⏱ Sửa danh sách timestamp</summary>
         <p className="mt-1 text-[10.5px] text-charcoal/60">Mỗi dòng một bài: “0:04:46 Tên bài”. Bài cuối kết thúc ở cuối file.</p>
         <textarea
           value={text}
@@ -268,7 +307,7 @@ export function UtilityStrip() {
   const bgmSource = useAmbient((s) => s.bgmSource);
   const custom = useSettings((s) => s.settings.bgmTracks);
   const bgmTracks = custom ?? DEFAULT_BGM_TRACKS;
-  const sfxCount = Object.values(mix.sfx).filter((s) => s.on).length;
+  const sfxCount = Object.values(mix.sfx).filter((s) => s?.on).length;
 
   useEffect(() => {
     if (settingsHydrated && !useAmbient.getState().playing) hydrateAmbient();
