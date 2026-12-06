@@ -98,3 +98,31 @@ export function wordsToSpans(text: string, words: readonly string[]): Array<{ te
   if (pos < text.length) spans.push({ text: text.slice(pos), start: pos, end: text.length });
   return spans;
 }
+
+const NO_BREAK_BEFORE = /^[\s，。、！？；：,.!?;:…—–~～·）)」』】》〉”’"'%％]+$/u;
+const NO_BREAK_AFTER = /^[（(「『【《〈“‘"']+$/u;
+
+/**
+ * Group token indices into units that must not be split across lines (CJK kinsoku):
+ * closing punctuation sticks to the preceding word, opening punctuation to the following one.
+ * Each Han token is rendered as an inline-flex ruby box, which would otherwise allow a lone
+ * "。" to wrap onto its own line.
+ */
+export function groupForLineBreak(tokens: ReadonlyArray<{ text: string; isHan: boolean }>): number[][] {
+  const groups: number[][] = [];
+  let pendingOpen: number[] = [];
+  tokens.forEach((t, i) => {
+    if (!t.isHan && NO_BREAK_AFTER.test(t.text)) {
+      pendingOpen.push(i);
+      return;
+    }
+    if (!t.isHan && NO_BREAK_BEFORE.test(t.text) && groups.length && !pendingOpen.length && !/^\s+$/.test(t.text)) {
+      groups[groups.length - 1].push(i);
+      return;
+    }
+    groups.push([...pendingOpen, i]);
+    pendingOpen = [];
+  });
+  if (pendingOpen.length) groups.push(pendingOpen);
+  return groups;
+}

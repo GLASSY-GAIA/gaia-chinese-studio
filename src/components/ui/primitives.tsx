@@ -32,7 +32,7 @@ export function WindowCard({
             <i className="block h-2 w-2 rounded-full bg-sage-deep/70" />
           </span>
           {icon}
-          <h2 className="font-pixel text-[11px] uppercase tracking-wider text-charcoal/80">{title}</h2>
+          <h2 className="text-[12px] font-bold tracking-wide text-charcoal/80">{title}</h2>
           <div className="ml-auto flex items-center gap-1">{actions}</div>
         </header>
       )}
@@ -165,7 +165,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-bold uppercase tracking-wide text-charcoal/50">{label}</span>
+      <span className="text-[12px] font-semibold text-charcoal/60">{label}</span>
       {children}
     </div>
   );

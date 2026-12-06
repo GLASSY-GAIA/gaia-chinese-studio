@@ -67,14 +67,14 @@ export function AmbientStudio() {
     >
       <div className="space-y-4 p-4">
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-charcoal/50">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-charcoal/60">
             <span>Kênh 1 · Nhạc</span>
           </div>
           <TrackGrid<MusicTrackId> items={MUSIC_LABELS} value={a.music} onPick={(v) => void a.setMusic(v)} />
           <Slider label="Âm lượng" min={0} max={100} value={a.musicVolume} onChange={a.setMusicVolume} format={(v) => `${v}%`} />
         </div>
         <div className="space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-charcoal/50">Kênh 2 · Hiệu ứng</div>
+          <div className="text-[12px] font-semibold text-charcoal/60">Kênh 2 · Hiệu ứng</div>
           <TrackGrid<SfxTrackId> items={SFX_LABELS} value={a.sfx} onPick={(v) => void a.setSfx(v)} />
           <Slider label="Âm lượng" min={0} max={100} value={a.sfxVolume} onChange={a.setSfxVolume} format={(v) => `${v}%`} />
         </div>
@@ -88,7 +88,7 @@ export function AmbientStudio() {
         />
 
         <div className="space-y-2 border-t border-charcoal/10 pt-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-charcoal/50">Preset của bạn</div>
+          <div className="text-[12px] font-semibold text-charcoal/60">Preset của bạn</div>
           {presets.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {presets.map((p) => (

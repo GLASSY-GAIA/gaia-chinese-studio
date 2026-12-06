@@ -62,11 +62,11 @@ export function PlayerBar() {
           label="Ghi âm luyện nói (M)"
           active={recording}
           className={cx(recording && "animate-pulse-rec")}
-          onClick={() => void toggleRec(sentence?.id ?? null)}
+          onClick={() => void toggleRec(sentence ?? null)}
         >
           🎙
         </IconButton>
-        {lastTake && !recording && (
+        {lastTake && !lastTake.sentenceId && !recording && (
           <audio src={lastTake.url} controls className="h-8 w-40" aria-label="Bản ghi gần nhất" />
         )}
       </div>

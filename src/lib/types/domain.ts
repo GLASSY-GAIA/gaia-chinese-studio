@@ -131,6 +131,14 @@ export interface VoiceConfig {
   style: ReadingStyle;
 }
 
+/** Composite speaking score weights (normalised at use; defaults 40/30/20/10). */
+export interface ScoreWeights {
+  pronunciation: number;
+  tone: number;
+  fluency: number;
+  completeness: number;
+}
+
 export interface UserSettings {
   uiLanguage: "vi" | "en";
   hskTarget: HskTarget;
@@ -149,9 +157,40 @@ export interface UserSettings {
   ambientDuckLevel: number;
   sfxMute: { ui: boolean; chimes: boolean; garden: boolean };
   dailySpeakingGoalMin: number;
+  assessmentWeights: ScoreWeights;
+  /** Stop recording automatically after ~1.2 s of silence following speech. */
+  autoStopOnSilence: boolean;
+}
+
+/** One graded take. Append-only, like the Supabase table. */
+export interface SpeakingAttempt {
+  id: string;
+  /** Sentence id (stable per sentence); the diminishing-returns and personal-best key. */
+  sentenceKey: string;
+  contentId: string | null;
+  dayKey: string;
+  overallScore: number;
+  pronunciationScore: number;
+  toneScore: number;
+  fluencyScore: number;
+  completenessScore: number;
+  words: unknown[];
+  durationMs: number;
+  provider: string;
+  createdAt: string;
+}
+
+export interface XpEventRecord {
+  id: string;
+  source: string;
+  xp: number;
+  referenceId: string | null;
+  dayKey: string;
+  createdAt: string;
 }
 
 export interface UserStats {
+  /** Lifetime totals; dailyXp/dailySpeakingSeconds belong to `lastActiveDate` (local day). */
   lifetimeXp: number;
   dailyXp: number;
   dailySpeakingSeconds: number;
@@ -177,6 +216,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
   dailySpeakingGoalMin: 20,
+  assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
+  autoStopOnSilence: true,
 };
 
 export const DEFAULT_STATS: UserStats = {

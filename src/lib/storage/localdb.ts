@@ -1,5 +1,5 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
-import type { ContentItem, ContentSentence, SavedItem, UserSettings, UserStats } from "../types/domain";
+import type { ContentItem, ContentSentence, SavedItem, SpeakingAttempt, UserSettings, UserStats, XpEventRecord } from "../types/domain";
 
 /**
  * Local-first user data (IndexedDB). Mirrors the Supabase tables so the
@@ -22,6 +22,8 @@ interface UserDB extends DBSchema {
   saved_items: { key: string; value: SavedItem; indexes: { sentenceId: string; createdAt: string } };
   tts_assets: { key: string; value: TTSAssetRecord; indexes: { createdAt: number } };
   kv: { key: string; value: unknown };
+  speaking_attempts: { key: string; value: SpeakingAttempt; indexes: { dayKey: string; sentenceKey: string } };
+  xp_events: { key: string; value: XpEventRecord; indexes: { dayKey: string } };
 }
 
 const NAME = "glassy-gaia";
@@ -29,22 +31,34 @@ let dbp: Promise<IDBPDatabase<UserDB>> | null = null;
 
 export function userDb() {
   if (!dbp)
-    dbp = openDB<UserDB>(NAME, 1, {
-      upgrade(db) {
-        const ci = db.createObjectStore("content_items", { keyPath: "id" });
-        ci.createIndex("updatedAt", "updatedAt");
-        const cs = db.createObjectStore("content_sentences", { keyPath: "id" });
-        cs.createIndex("contentId", "contentId");
-        cs.createIndex("byContentSeq", ["contentId", "seqIndex"]);
-        const si = db.createObjectStore("saved_items", { keyPath: "id" });
-        si.createIndex("sentenceId", "sentenceId");
-        si.createIndex("createdAt", "createdAt");
-        const tts = db.createObjectStore("tts_assets", { keyPath: "hash" });
-        tts.createIndex("createdAt", "createdAt");
-        db.createObjectStore("kv");
+    dbp = openDB<UserDB>(NAME, 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) createV1(db);
+        if (oldVersion < 2) {
+          // Phase 2: speaking attempts + XP ledger (append-only).
+          const sa = db.createObjectStore("speaking_attempts", { keyPath: "id" });
+          sa.createIndex("dayKey", "dayKey");
+          sa.createIndex("sentenceKey", "sentenceKey");
+          const xp = db.createObjectStore("xp_events", { keyPath: "id" });
+          xp.createIndex("dayKey", "dayKey");
+        }
       },
     });
   return dbp;
+}
+
+function createV1(db: IDBPDatabase<UserDB>) {
+  const ci = db.createObjectStore("content_items", { keyPath: "id" });
+  ci.createIndex("updatedAt", "updatedAt");
+  const cs = db.createObjectStore("content_sentences", { keyPath: "id" });
+  cs.createIndex("contentId", "contentId");
+  cs.createIndex("byContentSeq", ["contentId", "seqIndex"]);
+  const si = db.createObjectStore("saved_items", { keyPath: "id" });
+  si.createIndex("sentenceId", "sentenceId");
+  si.createIndex("createdAt", "createdAt");
+  const tts = db.createObjectStore("tts_assets", { keyPath: "hash" });
+  tts.createIndex("createdAt", "createdAt");
+  db.createObjectStore("kv");
 }
 
 export const kv = {

@@ -128,7 +128,7 @@ export function DictionaryPopover() {
           <div className="flex items-start gap-3 bg-blush-soft px-4 pb-2 pt-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <span className="font-zh text-3xl text-charcoal">{t.text}</span>
+                <span lang="zh-Hans" className="font-zh text-3xl text-charcoal">{t.text}</span>
                 <span className="text-base text-rose-deep">{t.pinyin.join(" ")}</span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -166,14 +166,14 @@ export function DictionaryPopover() {
                   <div className="mt-2 space-y-3">
                     {result.alternatives.map((m) => (
                       <div key={m.term} className="rounded-xl bg-cream px-3 py-2">
-                        <div className="font-zh text-lg">{m.term}</div>
+                        <div lang="zh-Hans" className="font-zh text-lg">{m.term}</div>
                         <EntryGroups match={m} max={2} />
                       </div>
                     ))}
                     {result.characters.map((m, i) => (
                       <div key={`${m.term}-${i}`} className="rounded-xl bg-cream px-3 py-2">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-zh text-lg">{m.term}</span>
+                          <span lang="zh-Hans" className="font-zh text-lg">{m.term}</span>
                           <span className="text-xs text-lavender-deep">{m.entries.map(hanVietReading).find(Boolean)}</span>
                         </div>
                         <EntryGroups match={m} max={2} />

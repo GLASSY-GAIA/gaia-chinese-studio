@@ -23,14 +23,31 @@
   --color-coolgrey: #a7a9b3; /* undetected */
   --color-ink-soft: #6b6670;
 
-  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-zh: var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
-  --font-pixel: var(--font-pixel-face), ui-monospace, monospace;
+  /*
+   * Font stacks. Vietnamese must never land in a CJK font (Noto SC's Latin glyphs are wide and its
+   * diacritics sit differently), so anything that can contain Vietnamese uses a stack that starts
+   * with the UI face. System fallbacks are chosen for full Vietnamese coverage.
+   *   font-sans     UI, Vietnamese, pinyin
+   *   font-zh       pure Chinese runs (sentence tokens, headwords) — always paired with lang="zh-Hans"
+   *   font-zh-serif book-mode Chinese
+   *   font-mixed    user text that may be Chinese OR Vietnamese (titles, the paste box)
+   */
+  --font-sans: var(--font-ui), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-zh: var(--font-zh-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui), sans-serif;
+  --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "Noto Serif CJK SC", "SimSun", var(--font-ui), serif;
+  --font-mixed: var(--font-ui), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mixed-serif: var(--font-ui), var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
+  --font-pixel: var(--font-pixel-face), var(--font-ui), ui-monospace, monospace;
 
   --radius-window: 1.25rem;
   --shadow-window: 0 1px 0 rgba(55, 52, 58, 0.06), 0 8px 24px -12px rgba(55, 52, 58, 0.25);
   --shadow-pop: 0 12px 36px -12px rgba(55, 52, 58, 0.35);
+
+  --animate-xp-pop: xp-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  @keyframes xp-pop {
+    from { opacity: 0; transform: translateY(-6px) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
 
   --animate-pulse-rec: pulse-rec 1.2s ease-in-out infinite;
   @keyframes pulse-rec {
@@ -54,6 +71,34 @@ html, body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Never fake bold/italic: synthesized bold smears Vietnamese stacked diacritics. */
+  font-synthesis: none;
+  font-kerning: normal;
+}
+
+/*
+ * Chinese runs (lang="zh-Hans"): CJK glyph variants + strict line-breaking. In the base layer so an
+ * explicit utility (font-zh-serif on the sentence, font-sans on pinyin/gloss rubies) still wins.
+ */
+@layer base {
+  :lang(zh) {
+    font-family: var(--font-zh);
+    line-break: strict;
+  }
+}
+
+/*
+ * Vietnamese text: stacked marks (ễ ở ặ) rise above the cap height and dot-below (ạ ộ) drops under the
+ * baseline, so anything that clips its box needs a little vertical room.
+ */
+.vi-safe {
+  line-height: 1.45;
+  padding-block: 0.08em;
+}
+p, li, dd {
+  text-wrap: pretty;
 }
 
 /* Soft dotted canvas texture, very subtle */

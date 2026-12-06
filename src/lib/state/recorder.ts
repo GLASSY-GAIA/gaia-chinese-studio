@@ -1,16 +1,19 @@
 "use client";
 import { create } from "zustand";
+import { MicCapture } from "../audio/mic";
+import type { ContentSentence } from "../types/domain";
 import { useAmbient } from "./ambient";
+import { usePlayer } from "./player";
 import { useSettings } from "./settings";
+import { useSpeaking } from "./speaking";
 
 /**
- * Microphone capture (Phase 1 scope: capture + ambient ducking + playback of
- * the take). Assessment and scoring UI arrive in Phase 2 and plug into
- * `lastTake` via ISpeechAssessmentProvider.
+ * Microphone state for speaking practice. Opening the mic ducks the ambient studio first; a take
+ * that belongs to a sentence is sent straight to assessment (see ./speaking).
  */
 
 export interface Take {
-  blob: Blob;
+  blob: Blob; // 16 kHz mono WAV
   url: string;
   durationMs: number;
   sentenceId: string | null;
@@ -24,15 +27,23 @@ interface RecorderState {
   level: number; // 0–1 input meter
   lastTake: Take | null;
   error: string | null;
-  start(sentenceId: string | null): Promise<void>;
-  stop(): void;
-  toggle(sentenceId: string | null): Promise<void>;
+  start(target: ContentSentence | null): Promise<void>;
+  stop(): Promise<void>;
+  toggle(target: ContentSentence | null): Promise<void>;
 }
 
-let recorder: MediaRecorder | null = null;
-let stream: MediaStream | null = null;
-let chunks: Blob[] = [];
-let meterRaf = 0;
+const MAX_TAKE_MS = 30_000;
+let mic: MicCapture | null = null;
+let target: ContentSentence | null = null;
+let levelRaf = 0;
+let pendingLevel = 0;
+
+function micError(err: unknown): string {
+  const name = err instanceof DOMException ? err.name : "";
+  if (name === "NotAllowedError") return "Bạn chưa cho phép dùng micro";
+  if (name === "NotFoundError") return "Không tìm thấy micro";
+  return err instanceof Error ? err.message : "Không truy cập được micro";
+}
 
 export const useRecorder = create<RecorderState>((set, get) => ({
   recording: false,
@@ -41,66 +52,63 @@ export const useRecorder = create<RecorderState>((set, get) => ({
   level: 0,
   lastTake: null,
   error: null,
-  async start(sentenceId) {
-    if (get().recording) return;
+  async start(t) {
+    if (get().recording || mic) return;
+    const { ambientDuckLevel, autoStopOnSilence } = useSettings.getState().settings;
+    // Don't record the sentence audio over the learner's own voice.
+    if (usePlayer.getState().playing) usePlayer.getState().pause();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
-    const duckLevel = useSettings.getState().settings.ambientDuckLevel;
     try {
-      useAmbient.getState().duck(duckLevel);
+      useAmbient.getState().duck(ambientDuckLevel);
     } catch {
       /* audio engine not yet created – nothing to duck */
     }
+    const capture = new MicCapture({
+      // Meter updates are throttled to one store write per frame.
+      onLevel: (l) => {
+        pendingLevel = Math.max(pendingLevel, l);
+        if (!levelRaf)
+          levelRaf = requestAnimationFrame(() => {
+            levelRaf = 0;
+            set({ level: pendingLevel });
+            pendingLevel = 0;
+          });
+      },
+      onSilence: autoStopOnSilence ? () => void get().stop() : undefined,
+      maxMs: MAX_TAKE_MS,
+      onMaxDuration: () => void get().stop(),
+    });
+    mic = capture;
+    target = t;
+    set({ recording: true, sentenceId: t?.id ?? null, startedAt: Date.now(), error: null });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      await capture.start();
     } catch (err) {
+      capture.cancel();
+      mic = null;
+      target = null;
       useAmbient.getState().unduck();
-      set({ error: err instanceof Error ? err.message : "Không truy cập được micro" });
-      return;
+      set({ recording: false, sentenceId: null, error: micError(err) });
     }
-    chunks = [];
-    recorder = new MediaRecorder(stream);
-    recorder.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-    const startedAt = performance.now();
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: recorder?.mimeType || "audio/webm" });
-      const prev = get().lastTake;
-      if (prev) URL.revokeObjectURL(prev.url);
-      set({
-        lastTake: { blob, url: URL.createObjectURL(blob), durationMs: performance.now() - startedAt, sentenceId, createdAt: Date.now() },
-      });
-      stream?.getTracks().forEach((t) => t.stop());
-      stream = null;
-    };
-    recorder.start(250);
-    // Input level meter.
-    const actx = new AudioContext();
-    const analyser = actx.createAnalyser();
-    analyser.fftSize = 512;
-    actx.createMediaStreamSource(stream).connect(analyser);
-    const data = new Uint8Array(analyser.fftSize);
-    const tick = () => {
-      analyser.getByteTimeDomainData(data);
-      let peak = 0;
-      for (const v of data) peak = Math.max(peak, Math.abs(v - 128) / 128);
-      set({ level: peak });
-      if (get().recording) meterRaf = requestAnimationFrame(tick);
-      else void actx.close();
-    };
-    set({ recording: true, sentenceId, startedAt: Date.now(), error: null });
-    meterRaf = requestAnimationFrame(tick);
   },
-  stop() {
-    if (!get().recording) return;
-    cancelAnimationFrame(meterRaf);
-    recorder?.stop();
-    recorder = null;
+  async stop() {
+    const capture = mic;
+    if (!get().recording || !capture) return;
+    mic = null;
+    const t = target;
+    target = null;
     set({ recording: false, level: 0 });
     useAmbient.getState().unduck();
+    const take = await capture.stop();
+    const prev = get().lastTake;
+    // Takes attached to a sentence are owned (and revoked) by the speaking store.
+    if (prev && !prev.sentenceId) URL.revokeObjectURL(prev.url);
+    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, sentenceId: t?.id ?? null, createdAt: Date.now() };
+    set({ lastTake: next });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs });
   },
-  async toggle(sentenceId) {
-    if (get().recording) get().stop();
-    else await get().start(sentenceId);
+  async toggle(t) {
+    if (get().recording) await get().stop();
+    else await get().start(t);
   },
 }));

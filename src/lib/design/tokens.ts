@@ -15,10 +15,18 @@ export const colors = {
 
 /** Word-level speaking status colors (Phase 2 visualizers). */
 export const statusColors = {
-  correct: colors.sage,
+  correct: "#8FB289", // sage green (deep tint so it reads on cream)
   needs_improvement: colors.amber,
   mispronounced: colors.rose,
   undetected: colors.coolgrey,
+} as const;
+
+/** Tailwind classes per word status: chip background, underline mark on the sentence, text accent. */
+export const statusClasses = {
+  correct: { chip: "bg-sage/70 border-sage-deep/50", mark: "shadow-[inset_0_-3px_0_var(--color-sage-deep)]", text: "text-sage-deep", dot: "bg-sage-deep" },
+  needs_improvement: { chip: "bg-amber/25 border-amber/70", mark: "shadow-[inset_0_-3px_0_var(--color-amber)]", text: "text-[#a77f15]", dot: "bg-amber" },
+  mispronounced: { chip: "bg-rose/20 border-rose/60", mark: "shadow-[inset_0_-3px_0_var(--color-rose)]", text: "text-rose-deep", dot: "bg-rose" },
+  undetected: { chip: "bg-coolgrey/20 border-coolgrey/60 border-dashed", mark: "shadow-[inset_0_-3px_0_var(--color-coolgrey)] opacity-70", text: "text-charcoal/50", dot: "bg-coolgrey" },
 } as const;
 
 export const hskPill: Record<number, string> = {

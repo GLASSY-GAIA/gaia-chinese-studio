@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { reprocessContent } from "@/lib/pipeline/ingest";
 import { getRepository } from "@/lib/storage/repository";
-import { useSettings } from "@/lib/state/settings";
+import { useProgress } from "@/lib/state/progress";
 import type { ContentItem } from "@/lib/types/domain";
 import { DictionaryManager } from "../dictionary/DictionaryManager";
 import { CloudSyncCard } from "../shell/CloudSync";
@@ -33,7 +33,7 @@ function ContentList() {
               <li key={it.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className="text-lg">{it.type === "text" ? "📖" : "🎬"}</span>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/text?c=${it.id}`} className="block truncate font-zh font-medium hover:text-rose">
+                  <Link href={`/text?c=${it.id}`} className="vi-safe block truncate font-mixed font-medium hover:text-rose">
                     {it.title}
                   </Link>
                   <div className="mt-1 flex items-center gap-2 text-xs text-charcoal/45">
@@ -70,7 +70,7 @@ function ContentList() {
 }
 
 function WorldPreview() {
-  const stats = useSettings((s) => s.stats);
+  const stats = useProgress((s) => s.stats);
   return (
     <WindowCard title="Gaia World" tone="sage">
       <div className="flex flex-col items-center gap-4 bg-gradient-to-b from-lavender/40 to-sage/60 p-10 text-center">
@@ -80,7 +80,7 @@ function WorldPreview() {
         </div>
         <p className="font-pixel text-xs text-charcoal/70">{stats.lifetimeXp} / 100 XP → STAGE 1</p>
         <p className="max-w-md text-sm text-charcoal/60">
-          Khu vườn sẽ lớn lên mỗi khi bạn luyện nói. Hệ thống XP, cây và thú cưng sẽ mở ở Phase 2 và Phase 5.
+          Khu vườn lớn lên nhờ XP bạn kiếm được khi luyện nói. Cây và thú cưng sẽ mở ở Phase 5.
         </p>
       </div>
     </WindowCard>

@@ -36,7 +36,7 @@ export function useGlobalShortcuts() {
           break;
         case "m":
         case "M":
-          void useRecorder.getState().toggle(sentence?.id ?? null);
+          void useRecorder.getState().toggle(sentence ?? null);
           break;
         case "ArrowLeft":
           if (!player.sentences.length) return;

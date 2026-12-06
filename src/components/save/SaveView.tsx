@@ -65,7 +65,7 @@ export function SaveView() {
               <div className="space-y-2 p-4">
                 {it.itemType === "vocab" && (
                   <div className="flex items-baseline gap-3">
-                    <span className="font-zh text-3xl">{it.headword}</span>
+                    <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
                     <span className="text-rose-deep">{it.pinyin}</span>
                     <span className="text-sm text-charcoal/70">{it.viTranslation}</span>
                     <Pill className="ml-auto bg-cream-deep text-charcoal/60">{it.masteryStatus === "new" ? "Mới" : it.masteryStatus}</Pill>
@@ -80,7 +80,7 @@ export function SaveView() {
                     translationMode={it.itemType === "vocab" ? "hidden" : undefined}
                   />
                 ) : (
-                  <p className="font-zh text-charcoal/60">{it.rawText}</p>
+                  <p lang="zh-Hans" className="font-zh text-charcoal/60">{it.rawText}</p>
                 )}
               </div>
             </WindowCard>

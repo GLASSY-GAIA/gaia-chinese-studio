@@ -9,6 +9,7 @@ import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
 import { AmbientStudio } from "../ambient/AmbientStudio";
+import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { Sprite } from "../pixel/Sprite";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { Button, cx, WindowCard } from "../ui/primitives";
@@ -56,7 +57,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           onChange={(e) => setText(e.target.value)}
           placeholder="Dán văn bản tiếng Trung giản thể vào đây… 在这里粘贴中文文章"
           rows={9}
-          className="w-full resize-y rounded-xl border border-charcoal/10 bg-white p-3 font-zh text-base leading-relaxed"
+          className="w-full resize-y rounded-xl border border-charcoal/10 bg-white p-3 font-mixed text-base leading-relaxed"
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
@@ -92,7 +93,7 @@ function RecentList({ items, onOpen }: { items: ContentItem[]; onOpen: (id: stri
             <li key={it.id}>
               <button onClick={() => onOpen(it.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-blush-soft">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-zh text-sm text-charcoal">{it.title}</span>
+                  <span className="vi-safe block truncate font-mixed text-sm text-charcoal">{it.title}</span>
                   <span className="mt-1 block h-1 overflow-hidden rounded-full bg-cream-deep">
                     <span className="block h-full bg-sage-deep" style={{ width: `${pct}%` }} />
                   </span>
@@ -135,7 +136,7 @@ function ReadingCanvas() {
   return (
     <article ref={containerRef} className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <h1 className="font-zh-serif text-3xl text-charcoal">{content.title}</h1>
+        <h1 className="font-mixed-serif text-3xl leading-snug text-charcoal">{content.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-charcoal/50">
           <span>{content.sentenceCount} câu</span>
           {content.hskEstimate && <span className="rounded-full bg-lavender px-2 py-0.5 font-bold text-charcoal/70">≈ HSK {content.hskEstimate}</span>}
@@ -242,6 +243,7 @@ export function TextStudio() {
       </div>
       <aside className={cx("space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-4")}>
         <ReadingSettings />
+        <SpeakingSettings />
         <AmbientStudio />
       </aside>
     </div>
