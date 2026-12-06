@@ -75,6 +75,10 @@ export interface ContentItem {
   viTrack?: "file" | "llm" | null;
   mediaMime?: string | null;
   processedSentences: number;
+  /** LIBRARY: optional folder name (null = no folder). */
+  folder?: string | null;
+  /** LIBRARY: archived items are hidden from TEXT / VIDEO recents but kept with their progress. */
+  archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

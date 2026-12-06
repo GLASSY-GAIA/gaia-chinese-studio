@@ -1,5 +1,6 @@
-import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
-import { userDb } from "./localdb";
+import type { GardenProject } from "../garden/engine";
+import type { ContentItem, ContentSentence, SavedItem, SpeakingAttempt, UserStats, XpEventRecord } from "../types/domain";
+import { kv, userDb } from "./localdb";
 
 /**
  * Data access contract. The app talks only to this interface:
@@ -8,7 +9,8 @@ import { userDb } from "./localdb";
  */
 export interface DataRepository {
   readonly kind: "local" | "supabase";
-  listContent(): Promise<ContentItem[]>;
+  /** Newest first. Archived items are left out unless asked for. */
+  listContent(opts?: { includeArchived?: boolean }): Promise<ContentItem[]>;
   getContent(id: string): Promise<ContentItem | undefined>;
   putContent(item: ContentItem): Promise<void>;
   deleteContent(id: string): Promise<void>;
@@ -24,7 +26,18 @@ export interface DataRepository {
   mediaSource(item: ContentItem): Promise<{ url: string; release(): void } | null>;
   /** The original media bytes (for on-demand clip export). */
   mediaBlob(item: ContentItem): Promise<Blob | null>;
+  /** Speaking history (Phase 5 analytics), oldest first. */
+  listAttempts(sinceIso?: string): Promise<SpeakingAttempt[]>;
+  /** XP ledger events, oldest first. */
+  listXpEvents(sinceIso?: string): Promise<XpEventRecord[]>;
+  /** Server-side stats row (signed in). Local mode returns null: the local ledger is the source. */
+  remoteStats(): Promise<{ stats: UserStats; totalSpeakingSeconds: number } | null>;
+  /** Gaia World projects. */
+  listGarden(): Promise<GardenProject[]>;
+  saveGarden(projects: GardenProject[]): Promise<void>;
 }
+
+export const KV_GARDEN = "garden";
 
 /** Local media cache shared by both repositories (Supabase also keeps a copy for offline playback). */
 export const localMedia = {
@@ -46,9 +59,9 @@ export const LOCAL_MEDIA_PREFIX = "idb:";
 export class LocalRepository implements DataRepository {
   readonly kind = "local" as const;
 
-  async listContent() {
+  async listContent(opts?: { includeArchived?: boolean }) {
     const all = await (await userDb()).getAll("content_items");
-    return all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return all.filter((c) => opts?.includeArchived || !c.archivedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   async getContent(id: string) {
     return (await userDb()).get("content_items", id);
@@ -110,6 +123,23 @@ export class LocalRepository implements DataRepository {
   }
   async mediaBlob(item: ContentItem) {
     return localMedia.get(item.id);
+  }
+  async listAttempts(sinceIso?: string) {
+    const all = await (await userDb()).getAll("speaking_attempts");
+    return all.filter((a) => !sinceIso || a.createdAt >= sinceIso).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+  async listXpEvents(sinceIso?: string) {
+    const all = await (await userDb()).getAll("xp_events");
+    return all.filter((e) => !sinceIso || e.createdAt >= sinceIso).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+  async remoteStats() {
+    return null;
+  }
+  async listGarden() {
+    return (await kv.get<GardenProject[]>(KV_GARDEN)) ?? [];
+  }
+  async saveGarden(projects: GardenProject[]) {
+    await kv.set(KV_GARDEN, projects);
   }
 }
 

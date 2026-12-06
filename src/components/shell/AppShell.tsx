@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { initDictionaryService } from "@/lib/dictionary";
 import { useGlobalShortcuts } from "@/lib/hooks/useShortcuts";
 import { useProgress } from "@/lib/state/progress";
@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/state/settings";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPopover } from "../sentence/DictionaryPopover";
 import { XpToasts } from "../speaking/XpToasts";
+import { GardenSync } from "../garden/GardenSync";
 import { cx, Kbd, RetroPopup } from "../ui/primitives";
 import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
@@ -206,6 +207,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <DictionaryPopover />
       <RecordingBadge />
       <XpToasts />
+      <Suspense fallback={null}>
+        <GardenSync />
+      </Suspense>
     </div>
   );
 }
