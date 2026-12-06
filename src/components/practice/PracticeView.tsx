@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
+import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
 import { speakWord, stopSpeaking } from "@/lib/services/speak-word";
@@ -16,6 +17,7 @@ import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSenten
 import { type ClipHandle, ClipPlayer } from "../save/ClipPlayer";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
+import { PinyinToggle } from "../ui/PinyinToggle";
 import { cx, Kbd, Meter, Select, Tag, TitleBar, WindowCard } from "../ui/primitives";
 
 /*
@@ -100,7 +102,6 @@ export function PracticeView() {
     return isAutoCollectionId(c) ? c : null;
   });
   const [picked, setSession] = useState<Session | null>(null);
-  const [showPinyin, setShowPinyin] = useStoredFlag("gg.practice.pinyin");
   const [showVi, setShowVi] = useStoredFlag("gg.practice.vi");
   const clipRef = useRef<ClipHandle | null>(null);
 
@@ -121,7 +122,8 @@ export function PracticeView() {
   }, [loaded, contentKey]);
 
   const sentenceFor = useCallback(
-    (i: SavedItem) => (sentences ? practiceSentenceFor(i, itemSentence(i, sentences)) : undefined),
+    // A snippet whose source lines are gone is still practised, from its saved text.
+    (i: SavedItem) => (sentences ? practiceSentenceFor(i, itemSentence(i, sentences) ?? (i.itemType !== "vocab" ? sentenceFromItem(i) : undefined)) : undefined),
     [sentences],
   );
   const makeSession = useCallback(
@@ -325,9 +327,7 @@ export function PracticeView() {
           </span>
         )}
         <span className="ml-auto flex shrink-0 gap-1" aria-label="Hiển thị trên mọi thẻ">
-          <button type="button" aria-pressed={showPinyin} onClick={() => setShowPinyin(!showPinyin)} className={cx(toggleBtn, showPinyin ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
-            Pinyin
-          </button>
+          <PinyinToggle />
           <button type="button" aria-pressed={showVi} onClick={() => setShowVi(!showVi)} className={cx(toggleBtn, showVi ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
             Dịch
           </button>
@@ -399,12 +399,11 @@ export function PracticeView() {
                     ✂ {formatClock(item.clipStartMs!)}–{formatClock(item.clipEndMs!)}
                   </Tag>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-center [&_.font-zh]:!text-[22px] [&_p[lang=vi]]:!text-[14px] [&_p[lang=vi]]:!leading-snug">
+                <div className="flex min-w-0 flex-1 flex-col justify-center">
                   <InteractiveChineseSentence
                     sentence={sentence}
                     variant="subtitle"
                     sourceTitle={item.sourceTitle}
-                    pinyinMode={showPinyin ? "always" : "hidden"}
                     translationMode={showVi ? "sentence" : "hidden"}
                     showHanViet={false}
                     showActions={false}
@@ -419,7 +418,6 @@ export function PracticeView() {
                   sentence={sentence}
                   variant="subtitle"
                   sourceTitle={item.sourceTitle}
-                  pinyinMode={showPinyin ? "always" : "hidden"}
                   translationMode={showVi ? "sentence" : "hidden"}
                   showHanViet={false}
                   showActions={false}

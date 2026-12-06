@@ -15,7 +15,7 @@ import { ISSUE_TEXT, useTranslationStatus } from "@/lib/translation/status";
 import type { ContentItem, ContentSentence } from "@/lib/types/domain";
 import { Sprite } from "../pixel/Sprite";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { Button, inputClass, Tag, WindowCard } from "../ui/primitives";
+import { Button, cx, inputClass, Tag, WindowCard } from "../ui/primitives";
 import { ContinueList } from "../content/ContinueList";
 import { PlayerBar } from "./PlayerBar";
 import { UtilityStrip } from "./UtilityStrip";
@@ -129,7 +129,8 @@ function ReadingCanvas() {
   const translated = sentences.filter((s) => s.viTranslation).length;
 
   return (
-    <article ref={containerRef} className="mt-4">
+    // Desktop: the reading pane is the only scroller; TRÌNH PHÁT sits under it, flush with the bottom edge.
+    <article ref={containerRef} className="mt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:pb-8">
       <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]">
         <header className="border-b border-charcoal px-5 pb-3 pt-4 md:px-10">
           <Link href="/text" className="font-mono text-[11px] text-charcoal/60 hover:text-rose">
@@ -169,7 +170,6 @@ function ReadingCanvas() {
           ))}
       </div>
       </div>
-      <PlayerBar />
     </article>
   );
 }
@@ -221,12 +221,24 @@ export function TextStudio() {
   }, [contentId, open, append]);
 
   const openId = (id: string) => router.push(`/text?c=${id}`);
+  const reading = Boolean(contentId && current?.id === contentId);
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
-      <UtilityStrip />
-      {contentId && current?.id === contentId ? (
-        <ReadingCanvas />
+    <div
+      className={cx(
+        "mx-auto w-full max-w-6xl",
+        // Reading: a full-height column (strip · scrolling text · TRÌNH PHÁT), cancelling main's bottom padding.
+        reading && "md:-mb-10 md:flex md:h-[calc(100dvh-49px-16px)] md:flex-col",
+      )}
+    >
+      <div className="shrink-0">
+        <UtilityStrip />
+      </div>
+      {reading ? (
+        <>
+          <ReadingCanvas />
+          <PlayerBar />
+        </>
       ) : (
         <div className="mt-5 space-y-5">
           <div className="flex items-end gap-4">

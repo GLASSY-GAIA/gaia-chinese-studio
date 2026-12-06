@@ -419,7 +419,7 @@ export const PIXEL_ICON_NAMES = Object.keys(ICONS) as PixelIconName[];
 export const pixelIconGrid = (name: PixelIconName): Grid => ICONS[name];
 
 /** A 16×16 pixel icon drawn at 16 or 20 px (any integer multiple stays crisp). */
-export const PixelIcon = memo(function PixelIcon({ name, size = 16, title, className }: { name: PixelIconName; size?: 16 | 20 | 24 | 32; title?: string; className?: string }) {
+export const PixelIcon = memo(function PixelIcon({ name, size = 16, title, className }: { name: PixelIconName; size?: 16 | 18 | 20 | 24 | 32; title?: string; className?: string }) {
   const grid = ICONS[name];
   const rects: Array<[number, number, number, string]> = [];
   grid.forEach((row, y) => {

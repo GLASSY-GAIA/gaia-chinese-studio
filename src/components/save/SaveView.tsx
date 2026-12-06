@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
+import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useState } from "react";
 import { hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
@@ -16,6 +17,8 @@ import type { ContentSentence, MasteryStatus, SavedItem, SavedItemType } from "@
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { PinyinToggle } from "../ui/PinyinToggle";
+import { PixelHeartIcon, savedPillClass } from "../ui/SaveHeart";
 import { cx, inputClass, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "../video/ClipExportButton";
 import { AnkiExport } from "./AnkiExport";
@@ -31,7 +34,7 @@ function SnippetMedia({ item }: { item: SavedItem }) {
   return (
     <div className="min-w-0">
       <ClipPlayer contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} thumbnail={item.thumbnailUrl ?? null} title={item.sourceTitle ?? "Video"} />
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
         <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
       </div>
@@ -45,8 +48,9 @@ const smallBtn = "press inline-flex h-8 items-center gap-1 rounded-md border-[1.
 function SavedToggle({ id }: { id: string }) {
   const remove = useSaved((s) => s.remove);
   return (
-    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "bg-blush text-rose-deep")} title="Bấm để bỏ lưu">
-      ♥ Đã lưu
+    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "gap-1.5", savedPillClass)} title="Bấm để bỏ lưu">
+      <PixelHeartIcon />
+      Đã lưu
     </button>
   );
 }
@@ -64,9 +68,9 @@ export function SaveView() {
   const [mastery, setMastery] = useState<MasteryFilter>("any");
   const [query, setQuery] = useState("");
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
+  const [loadedSentences, setLoadedSentences] = useState(false);
   /** The single card that may record; `M` acts on it alone. */
   const [activePracticeId, setActivePracticeId] = useState<string | null>(null);
-  const [pinyinOn, setPinyinOn] = useState<Record<string, boolean>>({});
   const focus = usePracticeFocus((s) => s.focus);
   const clearFocus = usePracticeFocus((s) => s.clear);
 
@@ -75,6 +79,7 @@ export function SaveView() {
     void Promise.all(contentIds.map((id) => getRepository().getSentences(id))).then((all) => {
       const map = Object.fromEntries(all.flat().map((s) => [s.id, s]));
       setSentences(map);
+      setLoadedSentences(true);
       // Saved snippets whose source sentence never got a translation are translated in the background.
       void hydrateSavedSentences(Object.values(map), getLLMClient()).then((done) => {
         if (done.length) setSentences((cur) => ({ ...cur, ...Object.fromEntries(done.map((d) => [d.id, d])) }));
@@ -129,11 +134,12 @@ export function SaveView() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
+        <PinyinToggle className="ml-auto" />
         {practiceable > 0 && (
           <Link
             href="/practice"
             role="button"
-            className="press ml-auto inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
+            className="press inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
           >
             🎙 Luyện tập ngay
             {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} đến hạn</span>}
@@ -220,7 +226,8 @@ export function SaveView() {
 
       <div className="space-y-3">
         {shown.map((it) => {
-          const s = itemSentence(it, sentences);
+          // A snippet whose source lines are gone still renders through the same pinyin path.
+          const s = itemSentence(it, sentences) ?? (loadedSentences && it.itemType !== "vocab" ? sentenceFromItem(it) : undefined);
           const isVocab = it.itemType === "vocab";
           const isVideo = it.itemType === "video_snippet" && it.clipStartMs != null && it.clipEndMs != null && !!it.contentId;
           const isActiveTarget = activePracticeId === it.id;
@@ -250,28 +257,15 @@ export function SaveView() {
                   </div>
                 )}
                 {isVideo ? (
-                  <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                  <div className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
                     <SnippetMedia item={it} />
                     <div className="min-w-0 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        {it.context?.prev ? (
-                          <p lang="zh-Hans" className="min-w-0 truncate font-zh text-xs text-charcoal/45">↑ {it.context.prev}</p>
-                        ) : <span />}
-                        <button
-                          type="button"
-                          aria-pressed={!!pinyinOn[it.id]}
-                          onClick={() => setPinyinOn((m) => ({ ...m, [it.id]: !m[it.id] }))}
-                          className={cx(smallBtn, "h-7 shrink-0", pinyinOn[it.id] ? "bg-lavender" : "bg-paper hover:bg-lavender")}
-                        >
-                          Pinyin
-                        </button>
-                      </div>
+                      {it.context?.prev && <p lang="zh-Hans" className="min-w-0 truncate font-zh text-xs text-charcoal/45">↑ {it.context.prev}</p>}
                       {s ? (
-                        <div style={{ ["--reading-size" as string]: "20px" }}>
+                        <div>
                           <InteractiveChineseSentence
                             sentence={s}
                             variant="card"
-                            pinyinMode={pinyinOn[it.id] ? "always" : "hover"}
                             sourceTitle={it.sourceTitle}
                             sourceHref={`/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}`}
                             showActions

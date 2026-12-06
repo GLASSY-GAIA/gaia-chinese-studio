@@ -1,4 +1,5 @@
 "use client";
+import { withPinyin } from "../nlp/ensure";
 import { create } from "zustand";
 import { getRepository, newId } from "../storage/repository";
 import { DEFAULT_POST_ROLL_MS, DEFAULT_PRE_ROLL_MS } from "../video/clip";
@@ -77,7 +78,8 @@ export const useSaved = create<SavedState>((set, get) => ({
       sentenceId: merged ? null : s.id,
       headword: null,
       rawText: s.rawText,
-      pinyin: s.pinyinText,
+      // Every saved line keeps its pinyin, even a cue that reached the screen before annotation.
+      pinyin: withPinyin(s).pinyinText,
       viTranslation: s.viTranslation,
       clipStartMs: timed ? s.startMs : null,
       clipEndMs: timed ? s.endMs : null,

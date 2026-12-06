@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useSettings } from "@/lib/state/settings";
+import { usePinyinToggle, useSettings } from "@/lib/state/settings";
 import type { PinyinMode, TranslationMode } from "@/lib/types/domain";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { stripBtn } from "../text/UtilityStrip";
@@ -11,8 +11,10 @@ import { cx, Field, RetroPopup, Segmented, Slider } from "../ui/primitives";
 function SubtitleSettings() {
   const s = useSettings((x) => x.settings);
   const update = useSettings((x) => x.update);
-  const layers = s.videoLayers;
-  const setLayer = (k: keyof typeof layers) => update({ videoLayers: { ...layers, [k]: !layers[k] } });
+  const [pinyinOn, setPinyin] = usePinyinToggle();
+  // The Pinyin layer IS the global Pinyin switch (same state as Đọc, ĐÃ LƯU and LUYỆN NÓI).
+  const layers = { ...s.videoLayers, pinyin: pinyinOn };
+  const setLayer = (k: keyof typeof layers) => (k === "pinyin" ? setPinyin(!pinyinOn) : update({ videoLayers: { ...s.videoLayers, [k]: !layers[k] } }));
   return (
     <div className="max-h-[70vh] space-y-3.5 overflow-y-auto p-3">
       <Field label="Lớp phụ đề trên video">

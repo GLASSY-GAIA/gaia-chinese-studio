@@ -1,0 +1,23 @@
+"use client";
+import { usePinyinToggle } from "@/lib/state/settings";
+import { cx } from "./primitives";
+
+/** The one Pinyin on/off button, bound to the global setting (same state on every screen). */
+export function PinyinToggle({ className }: { className?: string }) {
+  const [on, setOn] = usePinyinToggle();
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setOn(!on)}
+      title={on ? "Ẩn pinyin trên mọi câu" : "Hiện pinyin trên mọi câu"}
+      className={cx(
+        "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold text-charcoal shadow-[2px_2px_0_#37343A]",
+        on ? "bg-lavender" : "bg-paper hover:bg-blush-soft",
+        className,
+      )}
+    >
+      Pinyin
+    </button>
+  );
+}

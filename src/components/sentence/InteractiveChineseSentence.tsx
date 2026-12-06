@@ -3,6 +3,7 @@ import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { saveUserTranslation } from "@/lib/pipeline/run";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
+import { withPinyin } from "@/lib/nlp/ensure";
 import { groupForLineBreak, sentenceTranslation } from "@/lib/nlp/text";
 import type { WordStatus } from "@/lib/providers/assessment/types";
 import { usePlayer } from "@/lib/state/player";
@@ -15,6 +16,7 @@ import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, Kbd, Tag } from "../ui/primitives";
+import { PixelHeartIcon, SaveHeartButton } from "../ui/SaveHeart";
 
 /**
  * THE unified learning component. Used identically by TEXT (book mode),
@@ -61,6 +63,17 @@ export interface InteractiveChineseSentenceProps {
   onPracticeFocus?: () => void;
 }
 
+/**
+ * The shared sentence typography (the "SentenceRubyBlock" scale) for every card / subtitle line,
+ * TEXT or VIDEO alike: pinyin 13px, hanzi 22px Noto Sans SC, Vietnamese 14.5px.
+ */
+export const SENTENCE_TYPE = {
+  zh: "font-zh text-[22px] leading-[1.35] !text-[#1E1A18]",
+  py: "text-[13px] leading-[1.15] !text-[#9E5A6B]",
+  gloss: "text-[11px] leading-[1.3]",
+  tr: "font-vi text-[14.5px] leading-[1.4] !text-[#5A534E]",
+};
+
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
   // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
@@ -69,18 +82,9 @@ const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: st
     gloss: "text-[0.5em] leading-[1.3]",
     tr: "font-vi text-[14px] leading-[1.35] !text-[#5C5560]",
   },
-  subtitle: {
-    zh: "font-zh text-2xl leading-snug",
-    py: "text-[0.5em] leading-none",
-    gloss: "text-[0.45em] leading-[1.4]",
-    tr: "text-base leading-[1.6]",
-  },
-  card: {
-    zh: "font-zh text-xl leading-relaxed",
-    py: "text-[0.55em] leading-none",
-    gloss: "text-[0.5em] leading-[1.4]",
-    tr: "text-sm leading-[1.6]",
-  },
+  // VIDEO, ĐÃ LƯU and LUYỆN NÓI share one type scale, so a video snippet reads exactly like a text one.
+  subtitle: SENTENCE_TYPE,
+  card: SENTENCE_TYPE,
 };
 
 function TokenView({
@@ -175,7 +179,7 @@ function TokenView({
 }
 
 function InteractiveChineseSentenceImpl({
-  sentence,
+  sentence: given,
   variant = "book",
   sourceTitle = null,
   sourceHref,
@@ -195,6 +199,8 @@ function InteractiveChineseSentenceImpl({
   practiceTarget,
   onPracticeFocus,
 }: InteractiveChineseSentenceProps) {
+  // TEXT and VIDEO lines share one pinyin path: anything missing readings is annotated here.
+  const sentence = useMemo(() => withPinyin(given), [given]);
   const target = useMemo(() => practiceTarget ?? targetFor(sentence), [practiceTarget, sentence]);
   const practiceKey = target.key;
   const settings = useSettings((s) => s.settings);
@@ -247,7 +253,7 @@ function InteractiveChineseSentenceImpl({
       onClick={onActivate}
       className={cx(
         "group/sentence relative border-2",
-        variant === "book" && "-mx-3.5 px-3.5 py-2.5",
+        variant === "book" && "-mx-3.5 py-2.5 pl-3.5 pr-12",
         variant === "card" && "p-1.5",
         variant === "subtitle" && "text-center",
         practicing
@@ -348,11 +354,7 @@ function InteractiveChineseSentenceImpl({
           return (
             <>
               {translation}
-              {saved && (
-                <span className="pointer-events-none absolute right-2 top-2 text-[13px] leading-none text-rose" title="Đã lưu" aria-label="Đã lưu">
-                  ♥
-                </span>
-              )}
+              <SaveHeartButton saved={saved} rowActive={active} onToggle={() => void toggleSentence(sentence, sourceTitle)} className="absolute right-1.5 top-2" />
             </>
           );
         return (
@@ -468,9 +470,10 @@ function SentenceActions({
         }}
         aria-pressed={saved}
         title="Lưu câu (S)"
-        className={cx(actBtn, h, saved ? "bg-blush text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
+        className={cx(actBtn, h, "gap-1.5", saved ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
       >
-        {saved ? "♥ Đã lưu" : "♡ Lưu"}
+        <PixelHeartIcon filled={saved} />
+        {saved ? "Đã lưu" : "Lưu"}
       </button>
       {sourceHref && (
         <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="px-1 font-mono text-[11px] text-charcoal/60 underline decoration-dotted hover:text-charcoal">

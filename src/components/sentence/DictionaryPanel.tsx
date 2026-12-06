@@ -11,6 +11,7 @@ import { speakWord } from "@/lib/services/speak-word";
 import { type PopoverTarget, usePopover } from "@/lib/state/popover";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence, Token } from "@/lib/types/domain";
+import { PixelHeartIcon } from "../ui/SaveHeart";
 import { cx, Tag } from "../ui/primitives";
 
 /**
@@ -281,10 +282,11 @@ export function DictionaryPanel({ className }: { className?: string }) {
             aria-pressed={Boolean(savedId)}
             className={cx(
               "press mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3.5 text-[13px] font-bold shadow-[2px_2px_0_#37343A]",
-              savedId ? "bg-blush text-rose-deep" : "bg-rose text-cream hover:bg-rose-deep",
+              savedId ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-rose text-cream hover:bg-rose-deep",
             )}
           >
-            {savedId ? "♥ Đã lưu" : "♡ Lưu từ"}
+            <PixelHeartIcon filled={Boolean(savedId)} />
+            {savedId ? "Đã lưu" : "Lưu từ"}
           </button>
         </div>
 

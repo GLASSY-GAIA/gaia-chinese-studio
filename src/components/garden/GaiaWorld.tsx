@@ -16,6 +16,7 @@ import { useSettings } from "@/lib/state/settings";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
 import { GardenSprite } from "./PixelArt";
+import { GardenBgButton } from "./GardenBackgrounds";
 import { type DioramaEntity, GardenDiorama } from "./GardenDiorama";
 import { PixelBurst } from "./Particles";
 
@@ -229,7 +230,13 @@ function Scene({ view, active, onPickNext }: { view: GardenView[]; active: Garde
       }
       overlay={
         <>
-          {!hero && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.</div>}
+          {!hero && (
+            <div className="absolute inset-x-0 top-[30%] text-center">
+              <span className="inline-block border-[1.5px] border-charcoal bg-paper/95 px-3 py-1.5 text-sm text-charcoal/75 shadow-[2px_2px_0_#37343A]">
+                Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.
+              </span>
+            </div>
+          )}
           <AnimatePresence>
             {milestone && (
               <>
@@ -367,7 +374,16 @@ export function GaiaWorld() {
 
   return (
     <div className="space-y-5">
-      <WindowCard title="Khu vườn Gaia" tone="sage" actions={<SoundToggles />}>
+      <WindowCard
+        title="Khu vườn Gaia"
+        tone="sage"
+        actions={
+          <>
+            <GardenBgButton />
+            <SoundToggles />
+          </>
+        }
+      >
         <WeekBar week={week} setWeek={setWeek} weeks={weeks} current={current} />
         {week === current ? (
           <Scene view={view} active={active} onPickNext={() => setPicking(true)} />

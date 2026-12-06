@@ -19,8 +19,8 @@ export function PlayerBar() {
   const pct = total ? ((p.active + 1) / total) * 100 : 0;
 
   return (
-    <div className="sticky bottom-16 z-20 mt-6 md:bottom-4">
-      <div className="mx-auto border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
+    <div className="sticky bottom-16 z-20 mt-4 w-full shrink-0 md:static md:mt-auto">
+      <div className="border-x-[1.5px] border-b-0 border-t-2 border-charcoal bg-paper">
         <div className="titlebar bg-lavender">
           <span className="flex-1 tabular-nums">TRÌNH PHÁT · Câu {p.active + 1}/{total}</span>
           <span className="font-mono text-[10px] tracking-normal">{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Cả đoạn" : "Một câu"}</span>

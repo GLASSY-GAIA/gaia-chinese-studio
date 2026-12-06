@@ -1,4 +1,5 @@
 "use client";
+import { withPinyin } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -11,6 +12,7 @@ import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
+import { SaveHeartButton } from "../ui/SaveHeart";
 import { PixelIcon } from "../ui/PixelIcon";
 import { ClipExportButton } from "./ClipExportButton";
 
@@ -62,7 +64,8 @@ function Screen() {
   const line = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
   const first = range?.start ?? active;
   const last = range?.end ?? active;
-  const anyLayer = layers.zh || layers.pinyin || layers.vi;
+  const pinyinMode = useSettings((s) => s.settings.pinyinMode);
+  const anyLayer = layers.zh || pinyinMode !== "hidden" || layers.vi;
 
   return (
     <div className="relative bg-charcoal">
@@ -116,7 +119,7 @@ function Screen() {
                   variant="subtitle"
                   showActions={false}
                   showPractice={false}
-                  pinyinMode={layers.pinyin ? "always" : "hidden"}
+                  active
                   translationMode={layers.vi ? "sentence" : "hidden"}
                   showHanViet={false}
                   sourceTitle={content?.title}
@@ -124,7 +127,7 @@ function Screen() {
               ) : (
                 // Chinese hidden (listening drill): only the helper layers that are switched on.
                 <div className="text-center">
-                  {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
+                  {pinyinMode !== "hidden" && <p className="text-lg text-rose-deep">{withPinyin(line).pinyinText}</p>}
                   {layers.vi && (
                     <p lang="vi" className="text-base text-ink-soft">
                       {sentenceTranslation(line)}
@@ -397,6 +400,7 @@ function Transcript() {
   const selectTo = useVideo((s) => s.selectTo);
   const range = useVideo((s) => s.range);
   const bySentence = useSaved((s) => s.bySentence);
+  const toggleSave = useSaved((s) => s.toggleSentence);
   const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
 
@@ -440,7 +444,7 @@ function Transcript() {
                   selectTo(i);
                 }}
                 className={cx(
-                  "flex gap-2 px-2 py-1.5",
+                  "group/row flex gap-2 px-2 py-1.5",
                   inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
                   inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
                 )}
@@ -466,11 +470,7 @@ function Transcript() {
                     onActivate={() => seekToLine(i)}
                   />
                 </div>
-                {bySentence[s.id] && (
-                  <span className="mt-1 shrink-0 text-rose" title="Đã lưu clip">
-                    ♥
-                  </span>
-                )}
+                <SaveHeartButton saved={Boolean(bySentence[s.id])} rowActive={isActive} onToggle={() => void toggleSave(s, content?.title ?? null)} className="mt-0.5" />
               </li>
             );
           })}

@@ -76,3 +76,15 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(settings);
   },
 }));
+
+/**
+ * THE Pinyin switch. Đọc & Giọng đọc, VIDEO, ĐÃ LƯU and LUYỆN NÓI all read and write this one
+ * setting: on = ruby pinyin above every line ("always"), off = hidden. ("Khi rê chuột" stays
+ * available in the reading settings and counts as off here.)
+ */
+export function usePinyinToggle(): [boolean, (on: boolean) => void] {
+  const on = useSettings((s) => s.settings.pinyinMode === "always");
+  const update = useSettings((s) => s.update);
+  const layers = useSettings((s) => s.settings.videoLayers);
+  return [on, (v: boolean) => update({ pinyinMode: v ? "always" : "hidden", videoLayers: { ...layers, pinyin: v } })];
+}

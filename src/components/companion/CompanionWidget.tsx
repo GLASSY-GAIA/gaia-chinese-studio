@@ -5,6 +5,7 @@ import { COMPANION_PALETTE, petSprite, plantSprite } from "@/lib/companion/sprit
 import { useCompanion } from "@/lib/state/companion";
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
+import { GardenBgPicker } from "../garden/GardenBackgrounds";
 import { PixelArt } from "../garden/PixelArt";
 import { cx, RetroPopup, Segmented } from "../ui/primitives";
 
@@ -43,7 +44,7 @@ function Option({ grid, name, locked, unlockXp, selected, onPick }: { grid: stri
  */
 export function CompanionWidget() {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"pet" | "plant">("pet");
+  const [tab, setTab] = useState<"pet" | "plant" | "bg">("pet");
   const pet = useCompanion((s) => s.pet);
   const plant = useCompanion((s) => s.plant);
   const setPet = useCompanion((s) => s.setPet);
@@ -84,7 +85,7 @@ export function CompanionWidget() {
       )}
     >
       <div className="space-y-2.5 p-3">
-        <Segmented<"pet" | "plant">
+        <Segmented<"pet" | "plant" | "bg">
           label="Loại"
           size="sm"
           value={tab}
@@ -92,8 +93,15 @@ export function CompanionWidget() {
           options={[
             { value: "pet", label: "Thú cưng" },
             { value: "plant", label: "Cây & Hoa" },
+            { value: "bg", label: "🖼 Nền vườn" },
           ]}
         />
+        {tab === "bg" ? (
+          <div className="-mx-3 -mb-3 max-h-[60vh] overflow-y-auto">
+            <GardenBgPicker />
+          </div>
+        ) : (
+          <>
         <div className="grid max-h-[300px] grid-cols-4 gap-1 overflow-y-auto">
           {tab === "pet"
             ? PETS.map((o) => (
@@ -114,6 +122,8 @@ export function CompanionWidget() {
             </>
           )}
         </p>
+          </>
+        )}
       </div>
     </RetroPopup>
   );
