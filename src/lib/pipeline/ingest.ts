@@ -1,27 +1,23 @@
 import { getDictionaryLookup } from "../dictionary";
-import { estimateHsk, loadHskData } from "../nlp/hsk";
+import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
 import { splitSentences } from "../nlp/text";
 import { getLLMClient } from "../services/llm-client";
 import { getRepository, newId } from "../storage/repository";
-import type { ContentItem, ContentSentence } from "../types/domain";
-import { type PipelineDeps, processSentences } from "./process";
+import type { ContentItem } from "../types/domain";
+import type { PipelineDeps } from "./process";
+import { type IngestCallbacks, runIngestion } from "./run";
 
 /**
- * Chunked async ingestion. The first chunk is small so the learner can start
- * reading/listening almost immediately; later chunks stream in while sentence
- * order is preserved by seq_index.
+ * Chunked async ingestion. The deterministic layers (segmentation, pinyin, Hán-Việt, glosses)
+ * appear first — the first chunk is tiny so the page opens almost immediately — and the
+ * LLM translations fill in afterwards in parallel (see ./run.ts).
  */
 
-export interface IngestCallbacks {
-  onItem?: (item: ContentItem) => void;
-  onChunk?: (sentences: ContentSentence[], item: ContentItem) => void;
-}
+export type { IngestCallbacks };
 
-const FIRST_CHUNK = 4;
-const CHUNK = 12;
-
-const yieldToMain = () => new Promise<void>((r) => setTimeout(r, 0));
+const FIRST_CHUNK = 3;
+const CHUNK = 24;
 
 export function defaultDeps(): PipelineDeps {
   return { segmenter: getClientSegmenter(), lexicon: getDictionaryLookup(), llm: getLLMClient() };
@@ -37,7 +33,7 @@ export async function ingestText(
   const repo = getRepository();
   const spans = splitSentences(rawText);
   const now = new Date().toISOString();
-  let item: ContentItem = {
+  const item: ContentItem = {
     id: newId(),
     userId: null,
     type: "text",
@@ -56,34 +52,7 @@ export async function ingestText(
   await repo.putContent(item);
   cb.onItem?.(item);
 
-  const words: string[] = [];
-  let i = 0;
-  try {
-    while (i < spans.length) {
-      const size = i === 0 ? FIRST_CHUNK : CHUNK;
-      const batch = spans.slice(i, i + size);
-      const sentences = await processSentences(batch, deps, {
-        contentId: item.id,
-        startSeq: i,
-        translate: true,
-        context: item.title,
-      });
-      await repo.putSentences(sentences);
-      for (const s of sentences) for (const t of s.tokens) if (t.isHan) words.push(t.text);
-      i += batch.length;
-      item = { ...item, processedSentences: i, updatedAt: new Date().toISOString() };
-      await repo.putContent(item);
-      cb.onChunk?.(sentences, item);
-      await yieldToMain();
-    }
-    item = { ...item, status: "ready", hskEstimate: estimateHsk(words) };
-  } catch (err) {
-    console.error("[ingest] failed", err);
-    item = { ...item, status: "error" };
-  }
-  await repo.putContent(item);
-  cb.onItem?.(item);
-  return item;
+  return runIngestion(item, spans, { deps, firstChunk: FIRST_CHUNK, chunk: CHUNK, context: item.title, cb });
 }
 
 /** Re-run the pipeline on an existing item (e.g. after importing new dictionaries). */

@@ -21,7 +21,7 @@ export function initDictionaryService(): Promise<void> {
     const core = getCoreDictionary();
     void core.pruneCache().catch(() => undefined);
     // Function words and the commonest characters: hovering them is instant from the first second.
-    await core.warmForText("的一是不了人我在有他这中大来上个们到说就也和你都要会着过才对没那就能而好").catch(() => undefined);
+    core.warmInBackground("的一是不了人我在有他这中大来上个们到说就也和你都要会着过才对没那就能而好");
   })();
   return initP;
 }

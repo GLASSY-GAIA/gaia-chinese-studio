@@ -184,11 +184,18 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     token++;
     const active = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
     set({ content, sentences, active, playing: false, speakingChar: -1 });
+    // Warm the audio for where the learner is, so the first ▸ starts without a network wait.
+    prefetch(sentences, active);
   },
   appendSentences(content, more) {
     if (get().content?.id !== content.id) return;
     const map = new Map(get().sentences.map((s) => [s.seqIndex, s]));
-    for (const s of more) map.set(s.seqIndex, s);
+    for (const s of more) {
+      const old = map.get(s.seqIndex);
+      // Keep the old object when nothing visible changed, so memoized sentences don't re-render.
+      if (old && old.id === s.id && old.viTranslation === s.viTranslation && old.pinyinText === s.pinyinText) continue;
+      map.set(s.seqIndex, s);
+    }
     set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
   },
   setActive(i) {
@@ -196,6 +203,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (i < 0 || i >= sentences.length) return;
     set({ active: i, speakingChar: -1 });
     if (content) saveCursor(content.id, i);
+    if (!get().playing) prefetch(sentences, i);
   },
 
   async play(index, mode) {

@@ -1,4 +1,4 @@
-import { annotateTokens, applyReadingChoice, sentencePinyin } from "../nlp/annotate";
+import { type AmbiguousToken, annotateTokens, applyReadingChoice, sentencePinyin } from "../nlp/annotate";
 import { refineSegmentation, type LexiconSource } from "../nlp/refine";
 import type { ISegmenter } from "../nlp/segmenter";
 import { isHan, normalizeForLookup, wordsToSpans, type SentenceSpan } from "../nlp/text";
@@ -15,6 +15,9 @@ import type { ContentSentence, Token } from "../types/domain";
  *   4. layers                       — pinyin, Hán-Việt, Vietnamese word gloss, HSK
  *   5. LLM tie-break                — only for tokens whose readings truly conflict
  *   6. LLM sentence translation     — natural Vietnamese (mock composes glosses offline)
+ *
+ * Stages 1–4 (`analyzeSentences`) are local and fast, so ingestion shows them immediately;
+ * stages 5–6 (`enrichSentences`) are network-bound and fill in progressively in the background.
  */
 
 export interface PipelineDeps {
@@ -31,11 +34,21 @@ export interface ProcessOptions {
   context?: string;
 }
 
-export async function processSentences(
+export interface AnalyzedSentence {
+  sentence: ContentSentence;
+  /** Tokens whose readings conflict (kept in memory only, for the LLM tie-break). */
+  ambiguous: AmbiguousToken[];
+}
+
+/**
+ * Stages 1–4: everything deterministic (jieba + dictionaries). No network calls to an LLM, so a
+ * sentence is readable — pinyin, Hán-Việt, word glosses, tap-to-look-up — as soon as this returns.
+ */
+export async function analyzeSentences(
   spans: SentenceSpan[],
-  deps: PipelineDeps,
-  opts: ProcessOptions,
-): Promise<ContentSentence[]> {
+  deps: Pick<PipelineDeps, "segmenter" | "lexicon">,
+  opts: Omit<ProcessOptions, "translate" | "context">,
+): Promise<AnalyzedSentence[]> {
   if (spans.length === 0) return [];
   const normalized = spans.map((s) => normalizeForLookup(s.text));
 
@@ -63,64 +76,109 @@ export async function processSentences(
     a.tokens = a.tokens.map((t) => ({ ...t, text: spans[i].text.slice(t.start, t.end) }));
   });
 
-  // 5. LLM tie-break for genuinely ambiguous readings.
-  const ambiguousItems = annotated.flatMap((a, si) =>
+  return spans.map((s, i) => ({
+    ambiguous: annotated[i].ambiguous,
+    sentence: {
+      id: newId(),
+      contentId: opts.contentId,
+      seqIndex: opts.startSeq + i,
+      paragraphIndex: s.paragraphIndex,
+      rawText: s.text,
+      startChar: s.start,
+      endChar: s.end,
+      startMs: null,
+      endMs: null,
+      tokens: annotated[i].tokens,
+      pinyinText: sentencePinyin(annotated[i].tokens),
+      viTranslation: null,
+    },
+  }));
+}
+
+/**
+ * Stages 5–6: the LLM layer. The reading tie-break and the sentence translation are independent
+ * requests, so they run in parallel. Returns new sentence objects; never throws (on failure the
+ * sentence keeps its deterministic readings and stays untranslated).
+ */
+export async function enrichSentences(
+  items: AnalyzedSentence[],
+  llm: ILLMProvider,
+  opts: { translate: boolean | ((s: ContentSentence) => boolean); context?: string },
+): Promise<ContentSentence[]> {
+  if (items.length === 0) return [];
+  const ambiguousItems = items.flatMap((a, si) =>
     a.ambiguous.map((amb) => ({
       id: `${si}:${amb.tokenIndex}`,
-      sentence: spans[si].text,
+      sentence: a.sentence.rawText,
       token: amb.text,
       candidates: amb.candidates,
       contextualReading: amb.contextualReading,
     })),
   );
-  if (ambiguousItems.length) {
-    try {
-      const res = await deps.llm.disambiguate({ items: ambiguousItems });
-      for (const choice of res.choices) {
-        const [si, ti] = choice.id.split(":").map(Number);
-        const item = ambiguousItems.find((x) => x.id === choice.id);
-        const cand = item?.candidates[choice.index];
-        if (cand && annotated[si]?.tokens[ti])
-          annotated[si].tokens[ti] = applyReadingChoice(annotated[si].tokens[ti], cand.reading, cand.gloss);
-      }
-    } catch (err) {
-      console.warn("[pipeline] disambiguation failed; keeping contextual readings", err);
-    }
+  const wants = (s: ContentSentence) => (typeof opts.translate === "function" ? opts.translate(s) : opts.translate);
+  const toTranslate = items.map((a, i) => ({ a, i })).filter(({ a }) => wants(a.sentence));
+
+  const [choices, translations] = await Promise.all([
+    ambiguousItems.length
+      ? llm.disambiguate({ items: ambiguousItems }).then(
+          (r) => r.choices,
+          (err) => {
+            console.warn("[pipeline] disambiguation failed; keeping contextual readings", err);
+            return [];
+          },
+        )
+      : Promise.resolve([]),
+    toTranslate.length
+      ? llm
+          .translate({
+            context: opts.context,
+            items: toTranslate.map(({ a, i }) => ({
+              id: String(i),
+              text: a.sentence.rawText,
+              tokens: a.sentence.tokens.map((t: Token) => ({ text: t.text, pinyin: t.pinyin.join(" "), gloss: t.viGloss })),
+            })),
+          })
+          .then(
+            (res) => {
+              const m = new Map<number, { vi: string; source: string }>();
+              // The offline mock only strings word glosses together: keep the sentence untranslated instead
+              // (the UI shows "Chưa có bản dịch câu" and per-word lookups still work).
+              if (res.provider !== "mock") for (const t of res.translations) m.set(Number(t.id), { vi: t.vi, source: res.provider });
+              return m;
+            },
+            (err) => {
+              console.warn("[pipeline] translation failed", err);
+              return new Map<number, { vi: string; source: string }>();
+            },
+          )
+      : Promise.resolve(new Map<number, { vi: string; source: string }>()),
+  ]);
+
+  const tokens = items.map((a) => a.sentence.tokens.slice());
+  for (const choice of choices) {
+    const [si, ti] = choice.id.split(":").map(Number);
+    const item = ambiguousItems.find((x) => x.id === choice.id);
+    const cand = item?.candidates[choice.index];
+    if (cand && tokens[si]?.[ti]) tokens[si][ti] = applyReadingChoice(tokens[si][ti], cand.reading, cand.gloss);
   }
 
-  // 6. Sentence translation.
-  const translations = new Map<number, { vi: string; source: string }>();
-  if (opts.translate) {
-    try {
-      const res = await deps.llm.translate({
-        context: opts.context,
-        items: annotated.map((a, i) => ({
-          id: String(i),
-          text: spans[i].text,
-          tokens: a.tokens.map((t: Token) => ({ text: t.text, pinyin: t.pinyin.join(" "), gloss: t.viGloss })),
-        })),
-      });
-      // The offline mock only strings word glosses together: keep the sentence untranslated instead
-      // (the UI shows "Chưa có bản dịch câu" and per-word lookups still work).
-      if (res.provider !== "mock") for (const t of res.translations) translations.set(Number(t.id), { vi: t.vi, source: res.provider });
-    } catch (err) {
-      console.warn("[pipeline] translation failed", err);
-    }
-  }
+  return items.map((a, i) => {
+    const tr = translations.get(i);
+    const changed = tokens[i].some((t, k) => t !== a.sentence.tokens[k]);
+    return {
+      ...a.sentence,
+      ...(changed ? { tokens: tokens[i], pinyinText: sentencePinyin(tokens[i]) } : {}),
+      ...(tr ? { viTranslation: tr.vi, viTranslationSource: tr.source } : {}),
+    };
+  });
+}
 
-  return spans.map((s, i) => ({
-    id: newId(),
-    contentId: opts.contentId,
-    seqIndex: opts.startSeq + i,
-    paragraphIndex: s.paragraphIndex,
-    rawText: s.text,
-    startChar: s.start,
-    endChar: s.end,
-    startMs: null,
-    endMs: null,
-    tokens: annotated[i].tokens,
-    pinyinText: sentencePinyin(annotated[i].tokens),
-    viTranslation: translations.get(i)?.vi ?? null,
-    viTranslationSource: translations.get(i)?.source,
-  }));
+/** The whole pipeline in one call (deterministic stages, then the LLM layer). */
+export async function processSentences(
+  spans: SentenceSpan[],
+  deps: PipelineDeps,
+  opts: ProcessOptions,
+): Promise<ContentSentence[]> {
+  const analyzed = await analyzeSentences(spans, deps, opts);
+  return enrichSentences(analyzed, deps.llm, { translate: opts.translate, context: opts.context });
 }

@@ -1,10 +1,11 @@
-import { estimateHsk, loadHskData } from "../nlp/hsk";
+import { loadHskData } from "../nlp/hsk";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository, newId } from "../storage/repository";
-import type { ContentItem, ContentSentence } from "../types/domain";
+import type { ContentItem } from "../types/domain";
 import { alignTranslations, type SubtitleCue, type SubtitleFormat } from "../video/subtitles";
 import { defaultDeps } from "./ingest";
-import { type PipelineDeps, processSentences } from "./process";
+import type { PipelineDeps } from "./process";
+import { runIngestion } from "./run";
 
 /**
  * VIDEO ingestion. Every subtitle line goes through exactly the same deterministic pipeline as a
@@ -26,10 +27,7 @@ export interface VideoIngestInput {
   viCues?: SubtitleCue[] | null;
 }
 
-export interface VideoIngestCallbacks {
-  onItem?: (item: ContentItem) => void;
-  onChunk?: (sentences: ContentSentence[], item: ContentItem) => void;
-}
+export type { IngestCallbacks as VideoIngestCallbacks } from "./run";
 
 const FIRST_CHUNK = 6;
 const CHUNK = 16;
@@ -46,7 +44,7 @@ export function cuesToSpans(cues: SubtitleCue[]): { rawText: string; spans: Sent
   return { rawText, spans };
 }
 
-export async function ingestVideo(input: VideoIngestInput, cb: VideoIngestCallbacks = {}, deps: PipelineDeps = defaultDeps()): Promise<ContentItem> {
+export async function ingestVideo(input: VideoIngestInput, cb: import("./run").IngestCallbacks = {}, deps: PipelineDeps = defaultDeps()): Promise<ContentItem> {
   await loadHskData();
   const repo = getRepository();
   const cues = input.cues;
@@ -55,7 +53,7 @@ export async function ingestVideo(input: VideoIngestInput, cb: VideoIngestCallba
   const id = newId();
   const now = new Date().toISOString();
   const mediaUrl = await repo.putMedia(id, input.media, input.mediaName);
-  let item: ContentItem = {
+  const item: ContentItem = {
     id,
     userId: null,
     type: "video",
@@ -77,45 +75,19 @@ export async function ingestVideo(input: VideoIngestInput, cb: VideoIngestCallba
   await repo.putContent(item);
   cb.onItem?.(item);
 
-  const words: string[] = [];
-  let i = 0;
-  try {
-    while (i < spans.length) {
-      const size = i === 0 ? FIRST_CHUNK : CHUNK;
-      const batch = spans.slice(i, i + size);
-      const processed = await processSentences(batch, deps, {
-        contentId: item.id,
-        startSeq: i,
-        // Lines the Vietnamese track couldn't cover still get an LLM translation.
-        translate: !viLines || batch.some((_, k) => !viLines[i + k]),
-        context: item.title,
-      });
-      const sentences = processed.map((s, k) => {
-        const cue = cues[i + k];
-        const vi = viLines?.[i + k];
-        return {
-          ...s,
-          startMs: cue.startMs,
-          endMs: cue.endMs,
-          ...(vi ? { viTranslation: vi, viTranslationSource: "subtitle" } : {}),
-        };
-      });
-      await repo.putSentences(sentences);
-      for (const s of sentences) for (const t of s.tokens) if (t.isHan) words.push(t.text);
-      i += batch.length;
-      item = { ...item, processedSentences: i, updatedAt: new Date().toISOString() };
-      await repo.putContent(item);
-      cb.onChunk?.(sentences, item);
-      await new Promise<void>((r) => setTimeout(r, 0));
-    }
-    item = { ...item, status: "ready", hskEstimate: estimateHsk(words) };
-  } catch (err) {
-    console.error("[ingest-video] failed", err);
-    item = { ...item, status: "error" };
-  }
-  await repo.putContent(item);
-  cb.onItem?.(item);
-  return item;
+  return runIngestion(item, spans, {
+    deps,
+    firstChunk: FIRST_CHUNK,
+    chunk: CHUNK,
+    context: item.title,
+    cb,
+    decorate: (s, i) => {
+      const vi = viLines?.[i];
+      return { ...s, startMs: cues[i].startMs, endMs: cues[i].endMs, ...(vi ? { viTranslation: vi, viTranslationSource: "subtitle" } : {}) };
+    },
+    // Lines the Vietnamese track couldn't cover still get an LLM translation.
+    needsTranslation: (s) => !s.viTranslation,
+  });
 }
 
 /** Read duration from the file's metadata without decoding it (browser only). */

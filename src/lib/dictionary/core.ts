@@ -7,8 +7,13 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  *
  * Compiled by scripts/build-core-dictionary.mjs into prefix shards keyed by the first character's
  * code point, so every lookup for one hovered position touches exactly one shard. Shards are
- * fetched on demand, cached in IndexedDB (keyed by manifest version) and kept in memory, so after
- * first use lookups are synchronous Map reads.
+ * cached in IndexedDB (keyed by manifest version) and kept in memory, so after first use lookups
+ * are synchronous Map reads.
+ *
+ * Fast path: any text touches most of the ~66 shards (~10 MB compressed), which used to block the
+ * first reading for seconds on a fresh device. Terms whose shard isn't in memory yet are answered
+ * by one small POST /api/dict instead, and the shards download in the background (two at a time)
+ * so later hovers become local. If the endpoint fails we fall back to downloading the shards.
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
@@ -95,11 +100,17 @@ export class CoreDictionary {
   private t2sP: Promise<Record<string, string>> | null = null;
   private t2s: Record<string, string> | null = null;
   private dbP: Promise<IDBPDatabase<CoreDB> | null> | null = null;
+  /** Terms answered by /api/dict (null = no source lists it). */
+  private remote = new Map<string, { term: string; rows: Array<[number, string, string]>; meta?: CoreTermMeta } | null>();
+  private remoteOk = true;
+  private warmQueue: number[] = [];
+  private warming = 0;
 
   constructor(
     private readonly fetcher: Fetcher = defaultFetcher,
     private readonly baseUrl = CORE_BASE_URL,
     private readonly useIdb = typeof indexedDB !== "undefined",
+    private readonly remoteUrl: string | null = fetcher === defaultFetcher && typeof window !== "undefined" ? "/api/dict" : null,
   ) {}
 
   private db() {
@@ -171,6 +182,66 @@ export class CoreDictionary {
     await this.ensure(chars);
   }
 
+  /** Queue shards for a low-priority download (two at a time) without blocking anything. */
+  warmInBackground(terms: Iterable<string>): void {
+    const m = this.manifest;
+    if (!m) return void this.loadManifest().then(() => this.warmInBackground(terms), () => undefined);
+    for (const t of terms) {
+      if (!/^\p{Script=Han}/u.test(t)) continue;
+      const i = this.shardIndex(t, m);
+      if (!this.shards.has(i) && !this.loading.has(i) && !this.warmQueue.includes(i)) this.warmQueue.push(i);
+    }
+    this.pumpWarm();
+  }
+
+  private pumpWarm() {
+    while (this.warming < 2 && this.warmQueue.length) {
+      const i = this.warmQueue.shift()!;
+      if (this.shards.has(i)) continue;
+      this.warming++;
+      void this.loadShard(i)
+        .catch(() => undefined)
+        .finally(() => {
+          this.warming--;
+          this.pumpWarm();
+        });
+    }
+  }
+
+  /**
+   * Make every key answerable by peek(): already-loaded shards, else the /api/dict fast path,
+   * else (no endpoint / it failed) download the shards.
+   */
+  private async resolve(keys: readonly string[]): Promise<void> {
+    const m = await this.loadManifest();
+    const missing = keys.filter((k) => !this.shards.has(this.shardIndex(k, m)) && !this.remote.has(k));
+    if (!missing.length) {
+      await this.ensureAliases(keys);
+      return;
+    }
+    if (this.remoteUrl && this.remoteOk) {
+      try {
+        for (let a = 0; a < missing.length; a += 5000) {
+          const res = await fetch(this.remoteUrl, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ keys: missing.slice(a, a + 5000) }),
+          });
+          if (!res.ok) throw new Error(`dict ${res.status}`);
+          const json = (await res.json()) as { terms: Record<string, [string, Array<[number, string, string]>, CoreTermMeta?] | 0> };
+          for (const [k, v] of Object.entries(json.terms)) this.remote.set(k, v ? { term: v[0], rows: v[1], meta: v[2] ?? undefined } : null);
+        }
+        this.warmInBackground(missing.map((k) => k[0] ?? k));
+        return;
+      } catch (err) {
+        console.warn("[dictionary] /api/dict unavailable, downloading shards", err);
+        this.remoteOk = false;
+      }
+    }
+    await this.ensure(keys);
+    await this.ensureAliases(keys);
+  }
+
   /** Remove stale shard versions from IndexedDB. */
   async pruneCache(): Promise<void> {
     const db = await this.db();
@@ -200,13 +271,18 @@ export class CoreDictionary {
     const m = this.manifest;
     if (!m || !term) return null;
     const shard = this.shards.get(this.shardIndex(term, m));
-    if (!shard) return null;
+    if (!shard) {
+      const r = this.remote.get(term);
+      return r ? { term: r.term, rows: r.rows, meta: r.meta } : null;
+    }
     const direct = shard.terms[term];
     if (direct) return { term, rows: direct.r, meta: direct.m };
     const alias = shard.aliases[term];
     if (alias) {
       const target = this.shards.get(this.shardIndex(alias, m))?.terms[alias];
       if (target) return { term: alias, rows: target.r, meta: target.m };
+      const r = this.remote.get(term);
+      if (r) return { term: r.term, rows: r.rows, meta: r.meta };
     }
     return null;
   }
@@ -229,8 +305,7 @@ export class CoreDictionary {
     const out = new Map<string, TermRecord[]>();
     if (!unique.length) return out;
     const m = await this.loadManifest();
-    await this.ensure(unique);
-    await this.ensureAliases(unique);
+    await this.resolve(unique);
     for (const k of unique) {
       const hit = this.peek(k);
       if (!hit) continue;
@@ -254,8 +329,7 @@ export class CoreDictionary {
   }
 
   async getMeta(term: string): Promise<CoreTermMeta | undefined> {
-    await this.ensure([term]);
-    await this.ensureAliases([term]);
+    await this.resolve([term]);
     return this.peek(term)?.meta;
   }
 

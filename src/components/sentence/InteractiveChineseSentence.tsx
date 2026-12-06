@@ -37,6 +37,8 @@ export interface InteractiveChineseSentenceProps {
   speakingChar?: number;
   pinyinMode?: PinyinMode;
   translationMode?: TranslationMode;
+  /** The sentence translation is still on its way (ingestion running). */
+  translating?: boolean;
   showHanViet?: boolean;
   showActions?: boolean;
   onActivate?: () => void;
@@ -175,6 +177,7 @@ function InteractiveChineseSentenceImpl({
   speakingChar = -1,
   pinyinMode,
   translationMode,
+  translating,
   showHanViet,
   showActions = true,
   onActivate,
@@ -293,7 +296,12 @@ function InteractiveChineseSentenceImpl({
 
       {showSentenceTr && (
         <p lang="vi" className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
-          {sentenceTranslation(sentence) ?? <span className="italic text-charcoal/45">{UNTRANSLATED_VI}</span>}
+          {sentenceTranslation(sentence) ??
+            (translating ? (
+              <span className="animate-pulse italic text-charcoal/45">Đang dịch…</span>
+            ) : (
+              <span className="italic text-charcoal/45">{UNTRANSLATED_VI}</span>
+            ))}
         </p>
       )}
 

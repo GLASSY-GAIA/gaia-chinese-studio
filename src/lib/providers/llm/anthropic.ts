@@ -20,6 +20,11 @@ import type {
  */
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5";
+/**
+ * Sentence translation and reading tie-breaks run on every pasted text and sit on the critical
+ * path of "paste → readable", so they use a faster model. Grammar explanations stay on MODEL.
+ */
+const FAST_MODEL = process.env.ANTHROPIC_FAST_MODEL ?? "claude-sonnet-5-5";
 
 const SYSTEM = `You are the language engine of GLASSY-GAIA, a Mandarin immersion app for Vietnamese native speakers.
 You receive Simplified Chinese sentences that were already segmented by a deterministic tokenizer (jieba) and annotated from Yomitan dictionaries. Treat the token list and glosses as hints from trusted dictionaries; do not re-segment.
@@ -47,9 +52,9 @@ export class AnthropicLLMProvider implements ILLMProvider {
     this.client = new Anthropic(apiKey ? { apiKey } : {});
   }
 
-  private async call<T>(schema: z.ZodType<T>, user: string, effort: "low" | "medium"): Promise<T> {
+  private async call<T>(schema: z.ZodType<T>, user: string, effort: "low" | "medium", model = MODEL): Promise<T> {
     const response = await this.client.beta.messages.parse({
-      model: MODEL,
+      model,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -72,6 +77,7 @@ export class AnthropicLLMProvider implements ILLMProvider {
       translateSchema,
       `${req.context ? `Context: ${req.context}\n` : ""}Translate each sentence into natural Vietnamese. Return one translation per id.\n<sentences>\n${JSON.stringify(payload)}\n</sentences>`,
       "low",
+      FAST_MODEL,
     );
     return { translations: out.translations, provider: this.id };
   }
@@ -81,6 +87,7 @@ export class AnthropicLLMProvider implements ILLMProvider {
       disambiguateSchema,
       `For each item, pick the index of the dictionary reading that is correct for the token in this sentence.\n<items>\n${JSON.stringify(req.items)}\n</items>`,
       "low",
+      FAST_MODEL,
     );
     return {
       provider: this.id,

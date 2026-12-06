@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Native jieba binding stays external to the server bundle.
   serverExternalPackages: ["@node-rs/jieba", "msedge-tts", "ws"],
+  // /api/dict reads the bundled zh-vi-core shards from disk.
+  outputFileTracingIncludes: {
+    "/api/dict": ["./public/dictionaries/zh-vi-core/**/*.json"],
+  },
   turbopack: {
     rules: {
       "*.css": {
