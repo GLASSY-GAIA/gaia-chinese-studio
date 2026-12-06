@@ -197,7 +197,10 @@ function InteractiveChineseSentenceImpl({
   const target = useMemo(() => practiceTarget ?? targetFor(sentence), [practiceTarget, sentence]);
   const practiceKey = target.key;
   const settings = useSettings((s) => s.settings);
-  const pm = pinyinMode ?? settings.pinyinMode;
+  const pmSetting = pinyinMode ?? settings.pinyinMode;
+  // "Hover" pinyin: the active book sentence shows it as a ruby row (in the space hover mode already
+  // reserves above the line), so long words never overlap each other.
+  const pm: PinyinMode = variant === "book" && pmSetting === "hover" && active ? "always" : pmSetting;
   const tm = translationMode ?? settings.translationMode;
   const hv = showHanViet ?? settings.showHanViet;
   const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
@@ -243,7 +246,7 @@ function InteractiveChineseSentenceImpl({
       onClick={onActivate}
       className={cx(
         "group/sentence relative border-2",
-        variant === "book" && cx("-mx-4 px-4 py-2.5", pm === "hover" && "pt-4"),
+        variant === "book" && "-mx-4 px-4 py-2.5",
         variant === "card" && "p-1.5",
         variant === "subtitle" && "text-center",
         practicing

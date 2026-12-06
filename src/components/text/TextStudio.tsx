@@ -152,7 +152,7 @@ function ReadingCanvas() {
             {processing && content.processedSentences >= content.sentenceCount ? null : <TranslationNotice sentences={sentences} />}
           </div>
         </header>
-      <div className="space-y-4 px-5 py-4 md:px-8 md:py-5">
+      <div className="space-y-2 px-5 py-3 md:px-8 md:py-5">
         {paragraphs.map((para, pi) =>
           para ? (
             <div key={pi} className="flex flex-col gap-1.5">
