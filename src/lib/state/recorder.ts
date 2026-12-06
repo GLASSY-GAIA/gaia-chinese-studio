@@ -51,7 +51,12 @@ interface RecorderState {
   toggle(target: PracticeTarget | null): Promise<void>;
 }
 
-const MAX_TAKE_MS = 30_000;
+/** Hard cap for one take (a safety net, far beyond any sentence). */
+const MAX_TAKE_MS = 60_000;
+/** Auto-stop only after this much continuous silence following real speech. */
+export const TRAILING_SILENCE_MS = 3000;
+/** Time to read the sentence and take a breath before the first word. */
+export const INITIAL_WAIT_MS = 6000;
 let mic: MicCapture | null = null;
 let target: PracticeTarget | null = null;
 let levelRaf = 0;
@@ -95,6 +100,14 @@ export const useRecorder = create<RecorderState>((set, get) => ({
           });
       },
       onSilence: autoStopOnSilence ? () => void get().stop() : undefined,
+      silenceMs: TRAILING_SILENCE_MS,
+      initialWaitMs: INITIAL_WAIT_MS,
+      onNoSpeech: autoStopOnSilence
+        ? () => {
+            get().cancel();
+            set({ error: "Chưa nghe thấy giọng nói — bấm Luyện nói để thử lại." });
+          }
+        : undefined,
       maxMs: MAX_TAKE_MS,
       onMaxDuration: () => void get().stop(),
     });

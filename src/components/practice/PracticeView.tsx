@@ -12,6 +12,7 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentSentence, SavedItem } from "@/lib/types/domain";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
+import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, Kbd, Meter, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 
 /*
@@ -355,8 +356,9 @@ export function PracticeView() {
                 aria-pressed={recording}
                 className={cx(primaryBtn, recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
               >
-                {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
-                {recording ? "Đang ghi… bấm để dừng" : done ? "Nói lại" : "Bắt đầu nói"}
+                {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
+                {recording && <PixelMeter />}
+                {recording ? "⏹ Dừng & Chấm điểm" : done ? "Nói lại" : "Bắt đầu nói"}
                 <Kbd className="border-cream text-cream">M</Kbd>
               </button>
               <span className="flex gap-1">

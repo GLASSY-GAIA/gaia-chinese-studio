@@ -44,6 +44,12 @@ export function useGlobalShortcuts() {
         useLayout.getState().toggleRight();
         return;
       }
+      // While a take is recording, Space ends it (same as M) — never starts playback over the voice.
+      if (e.key === " " && useRecorder.getState().recording) {
+        e.preventDefault();
+        void useRecorder.getState().stop();
+        return;
+      }
       const path = window.location.pathname;
       // SAVE list / Luyện nói stage: keys act on the single focused card only.
       if (path.startsWith("/practice") || path.startsWith("/save")) {

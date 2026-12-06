@@ -13,6 +13,7 @@ import { useSettings } from "@/lib/state/settings";
 import { useSpeaking } from "@/lib/state/speaking";
 import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
+import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, Kbd, Tag } from "../ui/primitives";
 
 /**
@@ -441,8 +442,9 @@ function SentenceActions({
         title="Luyện nói câu này (M)"
         className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
       >
-        {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
-        {recording ? "Dừng" : "Luyện nói"}
+        {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
+        {recording && <PixelMeter />}
+        {recording ? "⏹ Dừng & chấm" : "Luyện nói"}
         {!compact && <Kbd className="border-cream/80 text-cream">M</Kbd>}
       </button>
       {onPlay && (

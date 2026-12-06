@@ -36,9 +36,13 @@ export interface MicTake {
 
 export interface MicOptions {
   onLevel?: (level: number) => void;
-  /** Called once when speech was heard and then ~silenceMs of quiet followed. */
+  /** Called once when speech was heard and then `silenceMs` of continuous quiet followed. */
   onSilence?: () => void;
+  /** Trailing silence that ends a take (default 3000 ms). */
   silenceMs?: number;
+  /** Called once when no speech at all was heard within `initialWaitMs` (default 6000 ms). */
+  onNoSpeech?: () => void;
+  initialWaitMs?: number;
   maxMs?: number;
   onMaxDuration?: () => void;
 }
@@ -51,7 +55,10 @@ export class MicCapture {
   private blocks: Float32Array[] = [];
   private startedAt = 0;
   private heardSpeech = false;
-  private quietMs = 0;
+  /** Voiced time so far: speech only "counts" after ~250 ms, so a click or a breath never arms auto-stop. */
+  private voicedMs = 0;
+  private lastVoiceAt = 0;
+  private inVoice = false;
   private noiseFloor = 0.01;
   private fired = false;
 
@@ -86,6 +93,7 @@ export class MicCapture {
       this.node = sp;
     }
     this.startedAt = performance.now();
+    this.lastVoiceAt = this.startedAt;
   }
 
   private onBlock(block: Float32Array) {
@@ -97,21 +105,32 @@ export class MicCapture {
     for (let i = 0; i < block.length; i++) sum += block[i] * block[i];
     const rms = Math.sqrt(sum / block.length);
     const blockMs = (block.length / this.ctx.sampleRate) * 1000;
-    // Track the noise floor slowly while quiet; speech = 3× floor.
-    const speaking = rms > Math.max(0.012, this.noiseFloor * 3);
-    if (!speaking) this.noiseFloor = this.noiseFloor * 0.95 + rms * 0.05;
-    if (speaking) {
-      this.heardSpeech = true;
-      this.quietMs = 0;
-    } else if (this.heardSpeech) {
-      this.quietMs += blockMs;
+    const now = performance.now();
+    // Energy VAD with hysteresis: voice starts above 3× the noise floor and only ends below 1.8×, so
+    // soft syllables and trailing tones inside a phrase keep the take open.
+    const on = Math.max(0.012, this.noiseFloor * 3);
+    const off = Math.max(0.008, this.noiseFloor * 1.8);
+    this.inVoice = this.inVoice ? rms > off : rms > on;
+    if (!this.inVoice) this.noiseFloor = this.noiseFloor * 0.95 + rms * 0.05;
+    if (this.inVoice) {
+      this.voicedMs += blockMs;
+      this.lastVoiceAt = now;
+      if (this.voicedMs >= 250) this.heardSpeech = true;
     }
-    const elapsed = performance.now() - this.startedAt;
-    if (!this.fired && this.heardSpeech && this.quietMs >= (this.opts.silenceMs ?? 1200)) {
+    const elapsed = now - this.startedAt;
+    if (this.fired) return;
+    // Only after real speech AND a full stretch of continuous silence (never mid-sentence).
+    if (this.heardSpeech && now - this.lastVoiceAt >= (this.opts.silenceMs ?? 3000)) {
       this.fired = true;
       this.opts.onSilence?.();
+      return;
     }
-    if (!this.fired && this.opts.maxMs && elapsed >= this.opts.maxMs) {
+    if (!this.heardSpeech && elapsed >= (this.opts.initialWaitMs ?? 6000) && this.opts.onNoSpeech) {
+      this.fired = true;
+      this.opts.onNoSpeech();
+      return;
+    }
+    if (this.opts.maxMs && elapsed >= this.opts.maxMs) {
       this.fired = true;
       this.opts.onMaxDuration?.();
     }

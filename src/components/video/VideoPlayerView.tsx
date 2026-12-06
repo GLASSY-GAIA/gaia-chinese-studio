@@ -9,20 +9,9 @@ import { getRepository } from "@/lib/storage/repository";
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "./ClipExportButton";
-
-/** Rolling mic level bars for the hero button (same look as TEXT's transport). */
-function LevelBars() {
-  const level = useRecorder((s) => s.level);
-  return (
-    <span className="flex h-5 items-end gap-[2px]" aria-hidden>
-      {[0.6, 1, 0.8, 1.2, 0.7].map((k, i) => (
-        <span key={i} className="w-[3px] bg-cream" style={{ height: `${Math.max(3, Math.min(20, level * 26 * k + 3))}px` }} />
-      ))}
-    </span>
-  );
-}
 
 /** The picture + interactive subtitle band. */
 function Screen() {
@@ -202,14 +191,22 @@ function Transport() {
         onClick={() => void toggleRec(line ? targetFor(line) : null)}
         disabled={!line}
         aria-pressed={recording}
-        aria-label={recording ? "Dừng ghi âm (M)" : "Nhại theo câu này (M)"}
+        aria-label={recording ? "Dừng & chấm điểm (M)" : "Nhại theo câu này (M)"}
         className={cx(
           "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
           recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
         )}
       >
         <span aria-hidden className="text-lg">🎙</span>
-        {recording ? <LevelBars /> : "Luyện nói"}
+        {recording ? (
+          <>
+            <RecElapsed />
+            <PixelMeter />
+            ⏹ Dừng &amp; chấm
+          </>
+        ) : (
+          "Luyện nói"
+        )}
         <Kbd className="border-cream text-cream">M</Kbd>
       </button>
       <IconButton label="Câu sau (→)" onClick={v.next}>

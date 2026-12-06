@@ -10,6 +10,7 @@ import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useLayout } from "@/lib/state/layout";
 import { usePopover } from "@/lib/state/popover";
+import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { XpToasts } from "../speaking/XpToasts";
@@ -204,14 +205,14 @@ function MobileDictionarySheet() {
 
 function RecordingBadge() {
   const recording = useRecorder((s) => s.recording);
-  const level = useRecorder((s) => s.level);
   const stop = useRecorder((s) => s.stop);
   const error = useRecorder((s) => s.error);
   if (!recording && !error) return null;
   return (
     <button
       type="button"
-      onClick={() => void stop()}
+      onClick={() => (recording ? void stop() : useRecorder.setState({ error: null }))}
+      title={recording ? "Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay" : "Đóng"}
       className={cx(
         "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#37343A] md:bottom-6",
         recording ? "bg-rose text-cream" : "bg-tile-bad text-charcoal",
@@ -219,10 +220,10 @@ function RecordingBadge() {
     >
       {recording ? (
         <>
-          <span className="animate-blink">●</span> REC · nhạc nền đã tắt tạm
-          <span className="h-2.5 w-16 border border-cream bg-rose-deep">
-            <span className="block h-full bg-cream" style={{ width: `${Math.round(level * 100)}%` }} />
-          </span>
+          <span className="animate-blink">●</span>
+          <RecElapsed />
+          <PixelMeter />
+          <span>⏹ Dừng &amp; Chấm điểm</span>
           <Kbd className="border-cream text-cream">M</Kbd>
         </>
       ) : (
