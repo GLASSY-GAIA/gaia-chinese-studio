@@ -123,8 +123,49 @@ const fromSavedRow = (r: Row): SavedItem => ({
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
   srs: (r.srs_schedule as SavedItem["srs"]) ?? null,
+  search: fromSearchRow(Array.isArray(r.saved_item_search) ? (r.saved_item_search[0] as Row) : (r.saved_item_search as Row | null)),
   createdAt: r.created_at as string,
 });
+
+const toSearchRow = (s: SavedItem, userId: string): Row | null =>
+  s.search
+    ? {
+        saved_item_id: s.id,
+        user_id: userId,
+        hanzi: s.search.hanzi,
+        pinyin_marked: s.search.pinyinMarked,
+        pinyin_toneless: s.search.pinyinToneless,
+        pinyin_compact: s.search.pinyinCompact,
+        vi_text: s.search.viText,
+        vi_plain: s.search.viPlain,
+        vi_dict: s.search.viDict ?? null,
+        han_viet: s.search.hanViet,
+        tokens: s.search.tokens,
+        source_title: s.search.sourceTitle,
+        hsk_levels: s.search.hskLevels,
+        tags: s.search.tags,
+        notes: s.search.notes,
+      }
+    : null;
+
+const fromSearchRow = (r: Row | null | undefined): SavedItem["search"] =>
+  r
+    ? {
+        hanzi: (r.hanzi as string) ?? "",
+        pinyinMarked: (r.pinyin_marked as string) ?? "",
+        pinyinToneless: (r.pinyin_toneless as string) ?? "",
+        pinyinCompact: (r.pinyin_compact as string) ?? "",
+        viText: (r.vi_text as string) ?? "",
+        viPlain: (r.vi_plain as string) ?? "",
+        viDict: (r.vi_dict as string | null) ?? undefined,
+        hanViet: (r.han_viet as string) ?? "",
+        tokens: (r.tokens as string[]) ?? [],
+        sourceTitle: (r.source_title as string) ?? "",
+        hskLevels: (r.hsk_levels as number[]) ?? [],
+        tags: (r.tags as string[]) ?? [],
+        notes: (r.notes as string) ?? "",
+      }
+    : null;
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -166,11 +207,13 @@ export class SupabaseRepository implements DataRepository {
     check(await this.sb.from("content_items").update({ progress_cursor: cursor }).eq("id", contentId));
   }
   async listSaved() {
-    const rows = check(await this.sb.from("saved_items").select("*").order("created_at", { ascending: false }));
+    const rows = check(await this.sb.from("saved_items").select("*, saved_item_search(*)").order("created_at", { ascending: false }));
     return (rows as Row[]).map(fromSavedRow);
   }
   async putSaved(item: SavedItem) {
     check(await this.sb.from("saved_items").upsert(toSavedRow(item, this.userId)));
+    const search = toSearchRow(item, this.userId);
+    if (search) check(await this.sb.from("saved_item_search").upsert(search));
   }
   async deleteSaved(id: string) {
     check(await this.sb.from("saved_items").delete().eq("id", id));

@@ -2,18 +2,21 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { speakWord } from "@/lib/services/speak-word";
-import { buildQueue } from "@/lib/srs/speaking";
+import { SEARCH_FIELD_LABEL, searchSaved } from "@/lib/save/search";
+import { buildQueue, MASTERY_LABEL } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSpeaking } from "@/lib/state/speaking";
 import { getRepository } from "@/lib/storage/repository";
-import type { ContentSentence, SavedItem, SavedItemType } from "@/lib/types/domain";
+import type { ContentSentence, MasteryStatus, SavedItem, SavedItemType } from "@/lib/types/domain";
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { cx, Segmented, Tag, WindowCard } from "../ui/primitives";
+import { cx, inputClass, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "../video/ClipExportButton";
+import { AnkiExport } from "./AnkiExport";
+import { ItemMeta, MasteryBadge } from "./ItemMeta";
 
 /** Saved video snippet: thumbnail, range (incl. pre/post-roll), context lines, on-demand export. */
 function SnippetHeader({ item }: { item: SavedItem }) {
@@ -58,6 +61,7 @@ function SavedToggle({ id }: { id: string }) {
 }
 
 type Filter = "all" | SavedItemType;
+type MasteryFilter = "any" | MasteryStatus;
 
 /**
  * SAVE: the collection. Each sentence card is its own practice target (keyed by the saved item id),
@@ -66,6 +70,8 @@ type Filter = "all" | SavedItemType;
 export function SaveView() {
   const items = useSaved((s) => s.items);
   const [filter, setFilter] = useState<Filter>("all");
+  const [mastery, setMastery] = useState<MasteryFilter>("any");
+  const [query, setQuery] = useState("");
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
   /** The single card that may record; `M` acts on it alone. */
   const [activePracticeId, setActivePracticeId] = useState<string | null>(null);
@@ -74,9 +80,12 @@ export function SaveView() {
 
   useEffect(() => {
     const contentIds = [...new Set(items.map((i) => i.contentId).filter(Boolean))] as string[];
-    void Promise.all(contentIds.map((id) => getRepository().getSentences(id))).then((all) =>
-      setSentences(Object.fromEntries(all.flat().map((s) => [s.id, s]))),
-    );
+    void Promise.all(contentIds.map((id) => getRepository().getSentences(id))).then((all) => {
+      const map = Object.fromEntries(all.flat().map((s) => [s.id, s]));
+      setSentences(map);
+      // Items saved before Phase 4 get their search document once their sentences are known.
+      void useSaved.getState().indexMissing(map);
+    });
   }, [items]);
 
   // Make the chosen card the keyboard target; leaving SAVE releases it.
@@ -105,7 +114,18 @@ export function SaveView() {
     setActivePracticeId(id);
   };
 
-  const shown = useMemo(() => items.filter((i) => filter === "all" || i.itemType === filter), [items, filter]);
+  const hits = useMemo(
+    () =>
+      searchSaved(
+        items.filter((i) => (filter === "all" || i.itemType === filter) && (mastery === "any" || i.masteryStatus === mastery)),
+        query,
+        sentences,
+      ),
+    [items, filter, mastery, query, sentences],
+  );
+  const shown = useMemo(() => hits.map((h) => h.item), [hits]);
+  const matchField = useMemo(() => Object.fromEntries(hits.map((h) => [h.item.id, h.field])), [hits]);
+  const count = (t: SavedItemType) => items.filter((i) => i.itemType === t).length;
   const dueCount = useMemo(() => buildQueue(items, "due").length, [items]);
   const practiceable = useMemo(() => buildQueue(items, "all").length, [items]);
 
@@ -113,17 +133,6 @@ export function SaveView() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
-        <Segmented<Filter>
-          label="Lọc"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: "all", label: `Tất cả (${items.length})` },
-            { value: "sentence", label: "Câu" },
-            { value: "video_snippet", label: "Video" },
-            { value: "vocab", label: "Từ vựng" },
-          ]}
-        />
         {practiceable > 0 && (
           <Link
             href="/practice"
@@ -136,7 +145,73 @@ export function SaveView() {
         )}
       </div>
 
-      {shown.length === 0 && (
+      {items.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-[220px] flex-1">
+              <span className="sr-only">Tìm trong mục đã lưu</span>
+              <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-charcoal/50">⌕</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+                placeholder="Tìm: 安静, ānjìng, anjing, yên tĩnh, #thẻ, hsk3…"
+                className={cx(inputClass, "pl-7")}
+              />
+            </label>
+            <AnkiExport items={shown} sentences={sentences} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented<Filter>
+              label="Loại"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: `Tất cả (${items.length})` },
+                { value: "sentence", label: `Câu (${count("sentence")})` },
+                { value: "video_snippet", label: `Video (${count("video_snippet")})` },
+                { value: "vocab", label: `Từ vựng (${count("vocab")})` },
+              ]}
+            />
+            <Select<MasteryFilter>
+              label="Mức độ"
+              value={mastery}
+              onChange={setMastery}
+              options={[
+                { value: "any", label: "Mọi mức độ" },
+                { value: "new", label: MASTERY_LABEL.new },
+                { value: "needs_practice", label: MASTERY_LABEL.needs_practice },
+                { value: "strong", label: `${MASTERY_LABEL.strong} ★` },
+              ]}
+            />
+            {(query || filter !== "all" || mastery !== "any") && (
+              <span className="text-xs text-charcoal/60">
+                {shown.length} kết quả ·{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                    setMastery("any");
+                  }}
+                  className="underline decoration-dotted hover:text-charcoal"
+                >
+                  xoá bộ lọc
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {items.length > 0 && shown.length === 0 && (
+        <p className="border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65">
+          Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ.
+        </p>
+      )}
+
+      {items.length === 0 && (
         <WindowCard title="Chưa có gì" tone="cream">
           <div className="space-y-3 p-5 text-sm text-charcoal/70">
             <p>Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.</p>
@@ -158,6 +233,12 @@ export function SaveView() {
               title={isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
               tone={isVocab ? "lavender" : "blush"}
               raised={isActiveTarget}
+              actions={
+                <>
+                  {query && matchField[it.id] && <span className="text-charcoal/60">khớp: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
+                  <MasteryBadge status={it.masteryStatus} />
+                </>
+              }
             >
               <div className="space-y-2 p-4" onClickCapture={() => !isVocab && s && choose(it.id)}>
                 {it.itemType === "video_snippet" && <SnippetHeader item={it} />}
@@ -192,6 +273,7 @@ export function SaveView() {
                     {!isVocab && <SavedToggle id={it.id} />}
                   </div>
                 )}
+                <ItemMeta item={it} />
               </div>
             </WindowCard>
           );

@@ -56,7 +56,7 @@ describe("speaking SRS scheduler", () => {
     expect(s.lastScore).toBe(30);
   });
 
-  it("builds due / weakest / all queues from saved snippets only", () => {
+  it("builds due / weakest / all queues (vocab words included since Phase 4)", () => {
     const mk = (id: string, patch: Partial<SavedItem> = {}): SavedItem => ({
       id, userId: null, itemType: "sentence", contentId: "c", sentenceId: `s-${id}`, headword: null, rawText: "你好。", pinyin: "",
       viTranslation: null, clipStartMs: null, clipEndMs: null, thumbnailUrl: null, tags: [], notes: "", masteryStatus: "new",
@@ -69,9 +69,9 @@ describe("speaking SRS scheduler", () => {
       mk("ccc", { srs: { ...scheduleAfterScore(null, 88, NOW).schedule, nextReviewAt: at(3) } }),
       mk("dddd", { itemType: "vocab", headword: "你" }),
     ];
-    expect(buildQueue(items, "due", NOW).map((i) => i.id)).toEqual(["bb", "a"]);
-    expect(buildQueue(items, "weakest", NOW).map((i) => i.id)).toEqual(["bb", "ccc", "a"]);
-    expect(buildQueue(items, "all", NOW).map((i) => i.id)).toEqual(["ccc", "bb", "a"]);
+    expect(buildQueue(items, "due", NOW).map((i) => i.id)).toEqual(["bb", "a", "dddd"]);
+    expect(buildQueue(items, "weakest", NOW).map((i) => i.id)).toEqual(["bb", "ccc", "a", "dddd"]);
+    expect(buildQueue(items, "all", NOW).map((i) => i.id)).toEqual(["dddd", "ccc", "bb", "a"]);
     expect(requeue(["a", "b", "c", "d", "e"], 0, "a")).toEqual(["a", "b", "c", "d", "a", "e"]);
     expect(requeue(["a", "b"], 1, "b")).toEqual(["a", "b", "b"]);
   });

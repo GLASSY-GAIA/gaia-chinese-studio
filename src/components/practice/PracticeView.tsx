@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { speakWord } from "@/lib/services/speak-word";
-import { buildQueue, isPracticeable, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
+import { buildQueue, isPracticeable, practiceSentenceFor, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
@@ -11,7 +11,7 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentSentence, SavedItem } from "@/lib/types/domain";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
-import { cx, Kbd, Meter, Segmented, Tag, WindowCard } from "../ui/primitives";
+import { cx, Kbd, Meter, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 
 /*
  * 🎙 LUYỆN NÓI — the Speaking SRS stage. One saved snippet on screen at a time:
@@ -64,6 +64,7 @@ function EmptyState() {
 
 interface Session {
   filter: QueueFilter;
+  source: string;
   queue: string[];
   index: number;
   scores: number[];
@@ -74,6 +75,10 @@ export function PracticeView() {
   const items = useSaved((s) => s.items);
   const [sentences, setSentences] = useState<Record<string, ContentSentence> | null>(null);
   const [filter, setFilter] = useState<QueueFilter>("due");
+  /** Source Practice: "" = every source, else a content item id (also settable via ?source=). */
+  const [source, setSource] = useState<string>(() =>
+    typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("source") ?? ""),
+  );
   const [picked, setSession] = useState<Session | null>(null);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showVi, setShowVi] = useState(true);
@@ -95,32 +100,42 @@ export function PracticeView() {
     };
   }, [loaded, contentKey]);
 
-  const makeSession = useCallback(
-    (f: QueueFilter): Session | null => {
-      if (!sentences) return null;
-      const queue = buildQueue(useSaved.getState().items, f)
-        .filter((i) => i.sentenceId && sentences[i.sentenceId])
-        .map((i) => i.id);
-      return { filter: f, queue, index: 0, scores: [] };
-    },
+  const sentenceFor = useCallback(
+    (i: SavedItem) => (sentences ? practiceSentenceFor(i, i.sentenceId ? sentences[i.sentenceId] : undefined) : undefined),
     [sentences],
+  );
+  const makeSession = useCallback(
+    (f: QueueFilter, src: string): Session | null => {
+      if (!sentences) return null;
+      const queue = buildQueue(useSaved.getState().items, f, { contentId: src || null })
+        .filter((i) => sentenceFor(i))
+        .map((i) => i.id);
+      return { filter: f, source: src, queue, index: 0, scores: [] };
+    },
+    [sentences, sentenceFor],
   );
   // The queue is a snapshot (taken once the sentences are in, and again when the filter changes),
   // so cards don't jump around while their schedules update.
-  const initial = useMemo(() => makeSession("due"), [makeSession]);
+  const initial = useMemo(() => makeSession("due", source), [makeSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const session = picked ?? initial;
   const start = useCallback(
-    (f: QueueFilter) => {
+    (f: QueueFilter, src = source) => {
       setFilter(f);
-      setSession(makeSession(f));
+      setSource(src);
+      setSession(makeSession(f, src));
       setListened(false);
     },
-    [makeSession],
+    [makeSession, source],
   );
+  const sources = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const i of pool) if (i.contentId && !m.has(i.contentId)) m.set(i.contentId, i.sourceTitle || "Không tên");
+    return [...m.entries()];
+  }, [pool]);
 
   const currentId = session ? session.queue[session.index] : undefined;
   const item: SavedItem | undefined = currentId ? items.find((i) => i.id === currentId) : undefined;
-  const sentence = item?.sentenceId && sentences ? sentences[item.sentenceId] : undefined;
+  const sentence = item ? sentenceFor(item) : undefined;
   const target = useMemo(() => (item && sentence ? targetFor(sentence, item.id) : null), [item, sentence]);
   const practice = useSpeaking((s) => (currentId ? s.byKey[currentId] : undefined));
   const recording = useRecorder((s) => s.recording && s.targetKey === currentId);
@@ -190,13 +205,24 @@ export function PracticeView() {
         <Segmented<QueueFilter>
           label="Hàng ôn tập"
           value={filter}
-          onChange={start}
+          onChange={(f) => start(f)}
           options={[
             { value: "due", label: "Đến hạn ôn" },
             { value: "weakest", label: "Câu yếu nhất" },
+            { value: "mixed", label: "Trộn" },
+            { value: "random", label: "Ngẫu nhiên" },
             { value: "all", label: "Tất cả đã lưu" },
           ]}
         />
+        {sources.length > 1 && (
+          <Select<string>
+            label="Nguồn"
+            value={source}
+            onChange={(v) => start(filter, v)}
+            className="max-w-[220px]"
+            options={[{ value: "", label: "Mọi nguồn" }, ...sources.map(([id, title]) => ({ value: id, label: `Nguồn: ${title}` }))]}
+          />
+        )}
       </div>
       {total > 0 && !finished && (
         <div className="flex items-center gap-3">
@@ -208,12 +234,12 @@ export function PracticeView() {
       )}
 
       {total === 0 && (
-        <WindowCard title="Không có câu đến hạn" tone="sage">
+        <WindowCard title={filter === "due" ? "Không có câu đến hạn" : "Hàng ôn trống"} tone="sage">
           <div className="space-y-3 p-6 text-sm text-charcoal/75">
             <p>
               Bạn đã ôn hết các câu đến hạn. {nextDue && <>Lượt ôn tiếp theo: <b>{formatDue(nextDue)}</b>.</>}
             </p>
-            <button type="button" onClick={() => start("all")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
+            <button type="button" onClick={() => start("all", "")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
               Luyện tất cả câu đã lưu
             </button>
           </div>
@@ -250,6 +276,7 @@ export function PracticeView() {
             <span className="ml-auto flex gap-1.5 text-[11px] text-charcoal/70">
               {item.srs?.lastScore != null && <Tag className="bg-cream">Lần trước: {item.srs.lastScore}</Tag>}
               {item.itemType === "video_snippet" && <Tag className="bg-sage">🎬 Video</Tag>}
+              {item.itemType === "vocab" && <Tag className="bg-lavender">Từ vựng</Tag>}
             </span>
           </header>
 

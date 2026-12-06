@@ -2,7 +2,9 @@
 import { create } from "zustand";
 import { getRepository, newId } from "../storage/repository";
 import { DEFAULT_POST_ROLL_MS, DEFAULT_PRE_ROLL_MS } from "../video/clip";
-import { scheduleAfterScore, type SrsOutcome } from "../srs/speaking";
+import { dictSensesFor } from "../save/dict-senses";
+import { buildSearchDoc } from "../save/search";
+import { complexityOf, masteryFor, scheduleAfterScore, type SrsOutcome } from "../srs/speaking";
 import type { ContentSentence, SavedItem, SrsSchedule, Token } from "../types/domain";
 import { useSettings } from "./settings";
 import { useVideo } from "./video";
@@ -27,6 +29,14 @@ interface SavedState {
    * study visit, so "Thử lại" replaces the visit's score instead of stacking attempts.
    */
   recordPractice(id: string, score: number, base?: SrsSchedule | null): Promise<SrsOutcome | null>;
+  /** Store search documents for items saved before Phase 4, once their sentences are loaded. */
+  indexMissing(sentences: Record<string, ContentSentence>): Promise<void>;
+}
+
+/** Tags / notes / title edits keep the stored search document in step. */
+function withFreshSearch(item: SavedItem): SavedItem {
+  if (!item.search) return item;
+  return { ...item, search: { ...item.search, tags: item.tags.map((t) => t.toLowerCase()), notes: item.notes.toLowerCase(), sourceTitle: item.sourceTitle ?? "" } };
 }
 
 const index = (items: SavedItem[]) => ({
@@ -79,6 +89,7 @@ export const useSaved = create<SavedState>((set, get) => ({
         : {}),
       createdAt: new Date().toISOString(),
     };
+    item.search = buildSearchDoc(item, s);
     const prev = get().items;
     const items = [item, ...prev];
     set({ items, ...index(items) });
@@ -123,6 +134,7 @@ export const useSaved = create<SavedState>((set, get) => ({
       sourceTitle,
       createdAt: new Date().toISOString(),
     };
+    item.search = buildSearchDoc(item, s);
     const prev = get().items;
     const items = [item, ...prev];
     set({ items, ...index(items) });
@@ -138,7 +150,7 @@ export const useSaved = create<SavedState>((set, get) => ({
     const prev = get().items;
     const cur = prev.find((i) => i.id === id);
     if (!cur) return;
-    const next = { ...cur, ...patch };
+    const next = "tags" in patch || "notes" in patch || "sourceTitle" in patch ? withFreshSearch({ ...cur, ...patch }) : { ...cur, ...patch };
     const items = prev.map((i) => (i.id === id ? next : i));
     set({ items, ...index(items) });
     try {
@@ -150,9 +162,19 @@ export const useSaved = create<SavedState>((set, get) => ({
   async recordPractice(id, score, base) {
     const cur = get().items.find((i) => i.id === id);
     if (!cur) return null;
-    const { schedule, outcome } = scheduleAfterScore(base === undefined ? cur.srs : base, score);
-    await get().update(id, { srs: schedule });
+    const text = cur.itemType === "vocab" ? (cur.headword ?? "") : cur.rawText;
+    const { schedule, outcome } = scheduleAfterScore(base === undefined ? cur.srs : base, score, new Date(), { complexity: complexityOf(text) });
+    await get().update(id, { srs: schedule, masteryStatus: masteryFor(schedule) });
     return outcome;
+  },
+  async indexMissing(sentences) {
+    if (indexing) return;
+    indexing = true;
+    try {
+      await indexMissingNow(sentences);
+    } finally {
+      indexing = false;
+    }
   },
   async remove(id) {
     const prev = get().items;
@@ -165,3 +187,20 @@ export const useSaved = create<SavedState>((set, get) => ({
     }
   },
 }));
+
+let indexing = false;
+async function indexMissingNow(sentences: Record<string, ContentSentence>) {
+  const get = useSaved.getState;
+  const set = useSaved.setState;
+  const missing = get().items.filter((i) => (!i.search || i.search.viDict === undefined) && i.sentenceId && sentences[i.sentenceId]);
+  if (!missing.length) return;
+  const docs = new Map<string, NonNullable<SavedItem["search"]>>();
+  for (const i of missing) {
+    const doc = i.search ?? buildSearchDoc(i, sentences[i.sentenceId!]);
+    docs.set(i.id, { ...doc, viDict: await dictSensesFor(doc.tokens).catch(() => "") });
+  }
+  const items = get().items.map((i) => (docs.has(i.id) ? { ...i, search: docs.get(i.id) } : i));
+  set({ items, ...index(items) });
+  const repo = getRepository();
+  await Promise.all(items.filter((i) => docs.has(i.id)).map((i) => repo.putSaved(i).catch(() => undefined)));
+}

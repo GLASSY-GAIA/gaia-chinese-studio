@@ -123,8 +123,10 @@ export interface SavedItem {
   postRollMs?: number;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
-  /** Speaking SRS state (sentence / video_snippet). Absent until the first practice. */
+  /** Speaking SRS state. Absent until the first practice. */
   srs?: SrsSchedule | null;
+  /** Multi-field search document (Phase 4), derived from the item + its source sentence. */
+  search?: SavedSearchDoc | null;
   createdAt: string;
 }
 
@@ -140,6 +142,31 @@ export interface SrsSchedule {
   lastPracticedAt: string | null;
   /** ISO time the card is due again; null = never practised (due now). */
   nextReviewAt: string | null;
+  /** Last few review scores, oldest first (trend + "≥3 consistent high scores" for Strong). */
+  recentScores?: number[];
+}
+
+/** Separately indexed search fields of a saved item (mirrors public.saved_item_search). */
+export interface SavedSearchDoc {
+  hanzi: string;
+  pinyinMarked: string;
+  /** "an jing" */
+  pinyinToneless: string;
+  /** "anjing" */
+  pinyinCompact: string;
+  /** Natural translation + per-word glosses, lower-case, with diacritics. */
+  viText: string;
+  /** viText without Vietnamese diacritics ("yen tinh"). */
+  viPlain: string;
+  /** Every dictionary sense of the item's words (undefined = not looked up yet). */
+  viDict?: string;
+  /** Hán-Việt readings ("an tĩnh"). */
+  hanViet: string;
+  tokens: string[];
+  sourceTitle: string;
+  hskLevels: number[];
+  tags: string[];
+  notes: string;
 }
 
 export interface SnippetContext {
