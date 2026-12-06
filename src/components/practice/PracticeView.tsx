@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { itemSentence } from "@/lib/video/merge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
 import { speakWord } from "@/lib/services/speak-word";
@@ -110,7 +111,7 @@ export function PracticeView() {
   }, [loaded, contentKey]);
 
   const sentenceFor = useCallback(
-    (i: SavedItem) => (sentences ? practiceSentenceFor(i, i.sentenceId ? sentences[i.sentenceId] : undefined) : undefined),
+    (i: SavedItem) => (sentences ? practiceSentenceFor(i, itemSentence(i, sentences)) : undefined),
     [sentences],
   );
   const makeSession = useCallback(

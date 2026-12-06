@@ -67,6 +67,7 @@ export function WindowCard({
   actions,
   children,
   className,
+  bodyClassName,
   tone = "blush",
   raised = false,
   onClose,
@@ -76,6 +77,8 @@ export function WindowCard({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Classes for the body wrapper (e.g. a flex column that lets a list fill the card). */
+  bodyClassName?: string;
   tone?: Tone;
   /** Active / popup windows get the ink shadow; standard cards the soft one. */
   raised?: boolean;
@@ -90,7 +93,7 @@ export function WindowCard({
       )}
     >
       {title !== undefined && <TitleBar title={title} tone={tone} icon={icon} actions={actions} onClose={onClose} />}
-      <div>{children}</div>
+      <div className={bodyClassName}>{children}</div>
     </section>
   );
 }

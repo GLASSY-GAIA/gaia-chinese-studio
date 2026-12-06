@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { itemSentence } from "../video/merge";
 import type { SqlJsStatic } from "sql.js";
 import { sentenceTranslation } from "../nlp/text";
 import { MASTERY_LABEL } from "../srs/speaking";
@@ -42,7 +43,7 @@ function wordGlosses(s: ContentSentence | undefined): string {
 
 export function toAnkiRows(items: SavedItem[], sentences: Record<string, ContentSentence> = {}): AnkiRow[] {
   return items.map((it) => {
-    const s = it.sentenceId ? sentences[it.sentenceId] : undefined;
+    const s = itemSentence(it, sentences);
     const isVocab = it.itemType === "vocab";
     const natural = isVocab ? it.viTranslation?.trim() || "" : (s && sentenceTranslation(s)) || sentenceTranslation({ viTranslation: it.viTranslation, viTranslationSource: s?.viTranslationSource }) || "";
     const vietnamese = natural || (isVocab ? "" : wordGlosses(s));

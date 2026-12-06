@@ -3,7 +3,7 @@ import { useState } from "react";
 import { EMOTIONS, PITCH_RANGE, SPEED_MAX, SPEED_MIN, STYLES, VOICES } from "@/lib/providers/tts/types";
 import { previewVoice } from "@/lib/services/speak-word";
 import { useSettings } from "@/lib/state/settings";
-import type { Emotion, HskTarget, PinyinMode, ReadingStyle, TranslationMode, VoicePersonality } from "@/lib/types/domain";
+import type { Emotion, PinyinMode, ReadingStyle, TranslationMode, VoicePersonality } from "@/lib/types/domain";
 import { Field, Segmented, Select, Slider } from "../ui/primitives";
 
 const EMOTION_VI: Record<Emotion, string> = {
@@ -20,7 +20,6 @@ const STYLE_VI: Record<ReadingStyle, string> = {
   conversational: "Hội thoại",
   news: "Tin tức",
 };
-const HSK: HskTarget[] = ["hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "hsk3.0"];
 
 /** Body of the "⚙ Đọc & Giọng đọc" popup (AUDIO_SETTINGS.CFG). */
 export function ReadingSettings() {
@@ -107,14 +106,6 @@ export function ReadingSettings() {
         </label>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Trình độ mục tiêu">
-            <Select<HskTarget>
-              label="HSK"
-              value={s.hskTarget}
-              onChange={(v) => update({ hskTarget: v })}
-              options={HSK.map((h) => ({ value: h, label: h === "hsk3.0" ? "HSK 3.0" : h.toUpperCase().replace("HSK", "HSK ") }))}
-            />
-          </Field>
           <Field label="Cảm xúc">
             <Select<Emotion> label="Cảm xúc" value={s.voice.emotion} onChange={(v) => updateVoice({ emotion: v })} options={EMOTIONS.map((e) => ({ value: e, label: EMOTION_VI[e] }))} />
           </Field>

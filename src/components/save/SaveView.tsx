@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { itemSentence } from "@/lib/video/merge";
 import { useEffect, useMemo, useState } from "react";
 import { hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
@@ -18,32 +19,20 @@ import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSenten
 import { cx, inputClass, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "../video/ClipExportButton";
 import { AnkiExport } from "./AnkiExport";
+import { ClipPlayer } from "./ClipPlayer";
 import { ItemMeta, MasteryBadge } from "./ItemMeta";
 
-/** Saved video snippet: thumbnail, range (incl. pre/post-roll), context lines, on-demand export. */
-function SnippetHeader({ item }: { item: SavedItem }) {
+/** Saved video snippet, left column: embedded cut-scene player, then the clip range and the .mp4 export. */
+function SnippetMedia({ item }: { item: SavedItem }) {
   if (item.clipStartMs == null || item.clipEndMs == null || !item.contentId) return null;
   const pre = item.preRollMs ?? 1500;
   const post = item.postRollMs ?? 2000;
   const win = clipWindow({ startMs: item.clipStartMs, endMs: item.clipEndMs, preRollMs: pre, postRollMs: post }, null);
   return (
-    <div className="flex flex-wrap items-start gap-3">
-      <a href={`/video?c=${item.contentId}&t=${item.clipStartMs}`} className="block shrink-0 border-[1.5px] border-charcoal bg-charcoal" title="Mở trong phòng video">
-        {item.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumbnailUrl} alt="" width={160} height={90} className="block h-[90px] w-[160px] object-cover" />
-        ) : (
-          <span className="flex h-[90px] w-[160px] items-center justify-center font-pixel text-[10px] text-cream">▶ CLIP</span>
-        )}
-      </a>
-      <div className="min-w-0 flex-1 space-y-1 text-xs text-charcoal/70">
+    <div className="min-w-0">
+      <ClipPlayer contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} thumbnail={item.thumbnailUrl ?? null} title={item.sourceTitle ?? "Video"} />
+      <div className="mt-2 flex items-center justify-between gap-2">
         <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-        {item.context?.prev && (
-          <p lang="zh-Hans" className="truncate font-zh text-charcoal/45">↑ {item.context.prev}</p>
-        )}
-        {item.context?.next && (
-          <p lang="zh-Hans" className="truncate font-zh text-charcoal/45">↓ {item.context.next}</p>
-        )}
         <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
       </div>
     </div>
@@ -77,6 +66,7 @@ export function SaveView() {
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
   /** The single card that may record; `M` acts on it alone. */
   const [activePracticeId, setActivePracticeId] = useState<string | null>(null);
+  const [pinyinOn, setPinyinOn] = useState<Record<string, boolean>>({});
   const focus = usePracticeFocus((s) => s.focus);
   const clearFocus = usePracticeFocus((s) => s.clear);
 
@@ -96,7 +86,7 @@ export function SaveView() {
 
   // Make the chosen card the keyboard target; leaving SAVE releases it.
   const activeItem = items.find((i) => i.id === activePracticeId);
-  const activeSentence = activeItem?.sentenceId ? sentences[activeItem.sentenceId] : undefined;
+  const activeSentence = activeItem ? itemSentence(activeItem, sentences) : undefined;
   useEffect(() => {
     if (activeItem && activeSentence) focus(targetFor(activeSentence, activeItem.id), { onPlay: () => void speakWord(activeSentence.rawText) });
     else focus(null);
@@ -230,8 +220,9 @@ export function SaveView() {
 
       <div className="space-y-3">
         {shown.map((it) => {
-          const s = it.sentenceId ? sentences[it.sentenceId] : undefined;
+          const s = itemSentence(it, sentences);
           const isVocab = it.itemType === "vocab";
+          const isVideo = it.itemType === "video_snippet" && it.clipStartMs != null && it.clipEndMs != null && !!it.contentId;
           const isActiveTarget = activePracticeId === it.id;
           return (
             <WindowCard
@@ -247,7 +238,6 @@ export function SaveView() {
               }
             >
               <div className="space-y-2 p-4" onClickCapture={() => !isVocab && s && choose(it.id)}>
-                {it.itemType === "video_snippet" && <SnippetHeader item={it} />}
                 {isVocab && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
@@ -259,7 +249,50 @@ export function SaveView() {
                     <SavedToggle id={it.id} />
                   </div>
                 )}
-                {s ? (
+                {isVideo ? (
+                  <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                    <SnippetMedia item={it} />
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        {it.context?.prev ? (
+                          <p lang="zh-Hans" className="min-w-0 truncate font-zh text-xs text-charcoal/45">↑ {it.context.prev}</p>
+                        ) : <span />}
+                        <button
+                          type="button"
+                          aria-pressed={!!pinyinOn[it.id]}
+                          onClick={() => setPinyinOn((m) => ({ ...m, [it.id]: !m[it.id] }))}
+                          className={cx(smallBtn, "h-7 shrink-0", pinyinOn[it.id] ? "bg-lavender" : "bg-paper hover:bg-lavender")}
+                        >
+                          Pinyin
+                        </button>
+                      </div>
+                      {s ? (
+                        <div style={{ ["--reading-size" as string]: "20px" }}>
+                          <InteractiveChineseSentence
+                            sentence={s}
+                            variant="card"
+                            pinyinMode={pinyinOn[it.id] ? "always" : "hover"}
+                            sourceTitle={it.sourceTitle}
+                            sourceHref={`/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}`}
+                            showActions
+                            showPractice
+                            practiceTarget={targetFor(s, it.id)}
+                            onPracticeFocus={() => choose(it.id)}
+                            onPlay={() => void speakWord(s.rawText)}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p lang="zh-Hans" className="min-w-0 flex-1 font-zh-serif text-[20px] text-charcoal/60">{it.rawText}</p>
+                          <SavedToggle id={it.id} />
+                        </div>
+                      )}
+                      {it.context?.next && (
+                        <p lang="zh-Hans" className="truncate font-zh text-xs text-charcoal/45">↓ {it.context.next}</p>
+                      )}
+                    </div>
+                  </div>
+                ) : s ? (
                   <InteractiveChineseSentence
                     sentence={s}
                     variant="card"

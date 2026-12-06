@@ -3,21 +3,17 @@ import { create } from "zustand";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence, SnippetContext } from "../types/domain";
 import { captureFrame, captureFrameAt } from "../video/clip";
+import { mergeSentences } from "../video/merge";
 import { cueIndexAt } from "../video/subtitles";
 import { useSettings } from "./settings";
 
 /**
  * VIDEO immersion player. The <video> element is the clock; this store follows it on every
- * animation frame while playing (timeupdate's ~4 Hz is too coarse for auto-pause and A–B loops).
+ * animation frame while playing (timeupdate's ~4 Hz is too coarse for auto-pause and loops).
  *
- * Priority each frame: A–B loop → sentence loop → one-shot stop ("▸ Nghe" a single line) →
- * auto-pause after each subtitle line.
+ * Priority each frame: sentence / range loop → one-shot stop ("▸ Nghe" a line or range) →
+ * auto-pause after each subtitle line (or after the last line of a merged range).
  */
-
-export interface AbLoop {
-  a: number;
-  b: number | null;
-}
 
 interface VideoState {
   content: ContentItem | null;
@@ -28,9 +24,10 @@ interface VideoState {
   durationMs: number;
   playing: boolean;
   loopSentence: boolean;
-  ab: AbLoop | null;
-  /** Set while "▸ Nghe" plays exactly one line. */
+  /** Set while "▸ Nghe" plays exactly one line (or a merged range). */
   stopAtMs: number | null;
+  /** Consecutive lines merged into one practice / clip unit (start < end), or null for a single line. */
+  range: { start: number; end: number } | null;
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   close(): void;
@@ -47,9 +44,16 @@ interface VideoState {
   /** Play only line i, then stop. */
   playLine(i: number): void;
   setLoop(v: boolean): void;
-  /** A–B: first press marks A, second marks B (loop starts), third clears. */
-  markAb(): void;
-  clearAb(): void;
+  /** "+ Gộp câu sau": add the next line to the selection. */
+  extendRange(): void;
+  /** "- Bớt câu": drop the last merged line. */
+  shrinkRange(): void;
+  /** "× Bỏ gộp" */
+  clearRange(): void;
+  /** Shift+Click: select every line between the anchor (current selection start) and line i. */
+  selectTo(i: number): void;
+  /** Play the merged range once, then stop. */
+  playRange(): void;
   setRate(rate: number): void;
   /** Snapshot for saving a clip: thumbnail at the line start (if the frame is on screen) and context lines. */
   snippetFor(s: ContentSentence): { thumbnail: string | null; context: SnippetContext };
@@ -90,13 +94,13 @@ export const useVideo = create<VideoState>((set, get) => ({
   durationMs: 0,
   playing: false,
   loopSentence: false,
-  ab: null,
   stopAtMs: null,
+  range: null,
 
   open(content, sentences) {
     autoPausedAt = -1;
     const resume = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
-    set({ content, sentences, active: sentences.length ? resume : -1, currentMs: 0, playing: false, ab: null, stopAtMs: null, loopSentence: false });
+    set({ content, sentences, active: sentences.length ? resume : -1, currentMs: 0, playing: false, stopAtMs: null, loopSentence: false, range: null });
   },
   appendSentences(content, more) {
     if (get().content?.id !== content.id) return;
@@ -110,7 +114,7 @@ export const useVideo = create<VideoState>((set, get) => ({
   },
   close() {
     get().pause();
-    set({ content: null, sentences: [], active: -1, ab: null, stopAtMs: null });
+    set({ content: null, sentences: [], active: -1, stopAtMs: null, range: null });
   },
 
   attach(next) {
@@ -154,14 +158,20 @@ export const useVideo = create<VideoState>((set, get) => ({
   sync() {
     if (!el) return;
     const ms = el.currentTime * 1000;
-    const { sentences, active, ab, loopSentence, stopAtMs, content } = get();
+    const { sentences, active, loopSentence, stopAtMs, content, range } = get();
     const playing = !el.paused;
     const cur = sentences[active];
+    const inRange = range !== null && active >= range.start && active <= range.end;
 
-    if (playing && ab && ab.b !== null && ms >= ab.b) {
-      el.currentTime = ab.a / 1000;
-      return;
-    }
+    // Merged lines loop / auto-pause as one unit.
+    if (playing && loopSentence && inRange) {
+      const a = sentences[range.start];
+      const b = sentences[range.end];
+      if (b?.endMs != null && a?.startMs != null && ms >= b.endMs) {
+        el.currentTime = Math.max(0, a.startMs - LEAD_MS) / 1000;
+        return;
+      }
+    } else 
     if (playing && loopSentence && cur?.endMs != null && cur.startMs != null && ms >= cur.endMs) {
       el.currentTime = Math.max(0, cur.startMs - LEAD_MS) / 1000;
       return;
@@ -173,11 +183,11 @@ export const useVideo = create<VideoState>((set, get) => ({
     }
     if (
       playing &&
-      !ab &&
       !loopSentence &&
       useSettings.getState().settings.videoAutoPause &&
       cur?.endMs != null &&
       ms >= cur.endMs - 30 &&
+      !(inRange && active < range.end) &&
       autoPausedAt !== active
     ) {
       autoPausedAt = active;
@@ -191,7 +201,7 @@ export const useVideo = create<VideoState>((set, get) => ({
     if (i < 0) i = sentences.length && (sentences[0].startMs ?? 0) - ms < 400 ? 0 : -1;
     const patch: Partial<VideoState> = {};
     if (Math.abs(ms - get().currentMs) >= 40) patch.currentMs = ms;
-    if (i !== active && !(loopSentence && playing)) {
+    if (i !== active && !(loopSentence && playing && !inRange)) {
       patch.active = i;
       if (i !== autoPausedAt) autoPausedAt = -1;
       if (content && i >= 0) saveCursor(content.id, i);
@@ -208,7 +218,7 @@ export const useVideo = create<VideoState>((set, get) => ({
     const s = get().sentences[i];
     if (!s || s.startMs == null) return;
     autoPausedAt = -1;
-    set({ active: i, stopAtMs: null });
+    set({ active: i, stopAtMs: null, range: null });
     get().seek(Math.max(0, s.startMs - LEAD_MS));
     if (get().content) saveCursor(get().content!.id, i);
     if (play) void get().play();
@@ -233,8 +243,8 @@ export const useVideo = create<VideoState>((set, get) => ({
     } else get().pause();
   },
   next() {
-    const { active, sentences } = get();
-    const i = Math.min(active + 1, sentences.length - 1);
+    const { active, sentences, range } = get();
+    const i = Math.min((range?.end ?? active) + 1, sentences.length - 1);
     get().seekToLine(i, Boolean(el && !el.paused));
   },
   prev() {
@@ -242,6 +252,7 @@ export const useVideo = create<VideoState>((set, get) => ({
     get().seekToLine(Math.max(0, active - 1), Boolean(el && !el.paused));
   },
   repeatSentence() {
+    if (get().range) return get().playRange();
     get().playLine(Math.max(0, get().active));
   },
   playLine(i) {
@@ -253,34 +264,60 @@ export const useVideo = create<VideoState>((set, get) => ({
     void get().play();
   },
   setLoop(v) {
-    set({ loopSentence: v, ab: v ? null : get().ab });
+    set({ loopSentence: v });
   },
-  markAb() {
-    const ms = el ? el.currentTime * 1000 : get().currentMs;
-    const ab = get().ab;
-    if (!ab) set({ ab: { a: ms, b: null }, loopSentence: false });
-    else if (ab.b === null) {
-      if (ms <= ab.a + 300) return; // B must come after A
-      set({ ab: { a: ab.a, b: ms } });
-      get().seek(ab.a);
-      void get().play();
-    } else set({ ab: null });
+  extendRange() {
+    const { active, range, sentences } = get();
+    if (active < 0) return;
+    const start = range?.start ?? active;
+    const end = Math.min(sentences.length - 1, (range?.end ?? active) + 1);
+    if (end > start) set({ range: { start, end }, active: Math.max(start, Math.min(active, end)) });
   },
-  clearAb() {
-    set({ ab: null });
+  shrinkRange() {
+    const { range } = get();
+    if (!range) return;
+    const end = range.end - 1;
+    set({ range: end > range.start ? { start: range.start, end } : null, active: Math.min(get().active, Math.max(range.start, end)) });
+  },
+  clearRange() {
+    const { range } = get();
+    if (range) set({ range: null, active: range.start });
+  },
+  selectTo(i) {
+    const { active, range, sentences } = get();
+    if (!sentences[i]) return;
+    const anchor = range?.start ?? (active >= 0 ? active : i);
+    const start = Math.min(anchor, i);
+    const end = Math.max(anchor, i);
+    if (end === start) return get().seekToLine(i);
+    get().seekToLine(start);
+    set({ range: { start, end } });
+  },
+  playRange() {
+    const { range, sentences } = get();
+    if (!range) return get().playLine(Math.max(0, get().active));
+    const a = sentences[range.start];
+    const b = sentences[range.end];
+    if (a?.startMs == null || b?.endMs == null) return;
+    autoPausedAt = -1;
+    set({ active: range.start, stopAtMs: b.endMs + 120 });
+    get().seek(Math.max(0, a.startMs - LEAD_MS));
+    void get().play();
   },
   setRate(rate) {
-    const r = Math.max(0.5, Math.min(1, rate));
+    const r = Math.max(0.5, Math.min(2, rate));
     useSettings.getState().update({ videoRate: r });
     if (el) el.playbackRate = r;
   },
   snippetFor(s) {
     const { sentences } = get();
-    const i = sentences.findIndex((x) => x.id === s.id);
+    const ids = s.mergedLineIds ?? [s.id];
+    const i = sentences.findIndex((x) => x.id === ids[0]);
+    const j = sentences.findIndex((x) => x.id === ids[ids.length - 1]);
     const context: SnippetContext = {
       prev: i > 0 ? sentences[i - 1].rawText : null,
       current: s.rawText,
-      next: i >= 0 && i + 1 < sentences.length ? sentences[i + 1].rawText : null,
+      next: j >= 0 && j + 1 < sentences.length ? sentences[j + 1].rawText : null,
     };
     // Only grab the frame if the picture currently shows this line (no seeking behind the learner's back).
     const onLine = el && s.startMs != null && s.endMs != null && el.currentTime * 1000 >= s.startMs - 500 && el.currentTime * 1000 <= s.endMs + 500;
@@ -295,4 +332,17 @@ export const useVideo = create<VideoState>((set, get) => ({
 /** True when the VIDEO pane is the one keyboard shortcuts should drive. */
 export function videoHasFocus(): boolean {
   return typeof window !== "undefined" && window.location.pathname.startsWith("/video") && Boolean(useVideo.getState().content) && Boolean(el);
+}
+
+/** Lines in the current selection: the merged range, else the active line. */
+export function selectedLines(st: Pick<VideoState, "sentences" | "active" | "range"> = useVideo.getState()): ContentSentence[] {
+  if (st.range) return st.sentences.slice(st.range.start, st.range.end + 1);
+  const s = st.sentences[st.active];
+  return s ? [s] : [];
+}
+
+/** What 🎙 / ♥ act on: the merged range as one sentence, else the active line. */
+export function selectedUnit(st?: Pick<VideoState, "sentences" | "active" | "range">): ContentSentence | undefined {
+  const lines = selectedLines(st);
+  return lines.length ? mergeSentences(lines) : undefined;
 }

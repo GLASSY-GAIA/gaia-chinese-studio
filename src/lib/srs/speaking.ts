@@ -140,7 +140,9 @@ export function outcomeLabelVi(o: SrsOutcome): string {
 /** Saved items that can be spoken: sentences, video lines and vocabulary words. */
 export function isPracticeable(i: SavedItem): boolean {
   if (i.itemType === "vocab") return Boolean(i.headword?.trim());
-  return (i.itemType === "sentence" || i.itemType === "video_snippet") && Boolean(i.sentenceId) && Boolean(i.rawText.trim());
+  // A merged VIDEO clip has no sentence id of its own; its clip range finds its lines.
+  const anchored = Boolean(i.sentenceId) || (i.itemType === "video_snippet" && i.clipStartMs != null && i.clipEndMs != null && Boolean(i.contentId));
+  return (i.itemType === "sentence" || i.itemType === "video_snippet") && anchored && Boolean(i.rawText.trim());
 }
 
 /**

@@ -364,6 +364,23 @@ const ICONS = {
     ],
     3,
   ),
+  trash: pad(
+    [
+      "......oooo......",
+      "..oooooooooooo..",
+      "..orrrrrrrrrro..",
+      "..oooooooooooo..",
+      "...owwwwwwwwo...",
+      "...owlwwlwwlo...",
+      "...owlwwlwwlo...",
+      "...owlwwlwwlo...",
+      "...owlwwlwwlo...",
+      "...owlwwlwwlo...",
+      "...owwwwwwwwo...",
+      "....oooooooo....",
+    ],
+    2,
+  ),
   close: pad(
     [
       "..oo........oo..",

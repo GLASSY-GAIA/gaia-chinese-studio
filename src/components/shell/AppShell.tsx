@@ -40,7 +40,6 @@ const SHORTCUTS: Array<[string, string]> = [
   ["S", "Lưu câu · Bỏ qua (Luyện nói)"],
   ["[", "Ẩn / hiện thanh trái"],
   ["]", "Ẩn / hiện từ điển"],
-  ["B", "Đặt điểm lặp A–B (Video)"],
   ["L", "Lặp câu (Video)"],
   ["Esc", "Đóng / bỏ chọn từ"],
 ];

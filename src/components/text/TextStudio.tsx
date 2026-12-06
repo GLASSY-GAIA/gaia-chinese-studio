@@ -15,7 +15,8 @@ import { ISSUE_TEXT, useTranslationStatus } from "@/lib/translation/status";
 import type { ContentItem, ContentSentence } from "@/lib/types/domain";
 import { Sprite } from "../pixel/Sprite";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { Button, inputClass, Meter, Tag, WindowCard } from "../ui/primitives";
+import { Button, inputClass, Tag, WindowCard } from "../ui/primitives";
+import { ContinueList } from "../content/ContinueList";
 import { PlayerBar } from "./PlayerBar";
 import { UtilityStrip } from "./UtilityStrip";
 
@@ -74,31 +75,6 @@ function TranslationNotice({ sentences }: { sentences: ContentSentence[] }) {
     <span className="stamp h-auto max-w-full whitespace-normal bg-tile-warn py-0.5 leading-snug" role="status" title={detail ?? undefined}>
       ⚠ {ISSUE_TEXT[issue]}
     </span>
-  );
-}
-
-function RecentList({ items, onOpen }: { items: ContentItem[]; onOpen: (id: string) => void }) {
-  if (!items.length) return null;
-  return (
-    <WindowCard title="Đọc tiếp" tone="cream">
-      <ul className="divide-y divide-hairline/60">
-        {items.slice(0, 6).map((it) => {
-          const pct = it.sentenceCount ? Math.round(((it.progressCursor + 1) / it.sentenceCount) * 100) : 0;
-          return (
-            <li key={it.id}>
-              <button type="button" onClick={() => onOpen(it.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blush-soft">
-                <span className="min-w-0 flex-1">
-                  <span className="vi-safe block truncate font-mixed text-sm text-charcoal">{it.title}</span>
-                  <Meter value={pct} className="mt-1 h-1.5" />
-                </span>
-                {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
-                <span className="w-9 text-right font-mono text-[11px] tabular-nums text-charcoal/55">{pct}%</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </WindowCard>
   );
 }
 
@@ -197,7 +173,8 @@ export function TextStudio() {
   const current = usePlayer((s) => s.content);
   const [recent, setRecent] = useState<ContentItem[]>([]);
 
-  const refreshRecent = useCallback(() => void getRepository().listContent().then(setRecent), []);
+  // Đọc tiếp lists texts only; videos live in VIDEO → Xem tiếp.
+  const refreshRecent = useCallback(() => void getRepository().listContent().then((all) => setRecent(all.filter((c) => c.type === "text"))), []);
   useEffect(refreshRecent, [refreshRecent]);
   // Fetch the HSK list while the learner is still pasting, so ingestion never waits on it.
   useEffect(() => void loadHskData(), []);
@@ -249,8 +226,8 @@ export function TextStudio() {
               <p className="text-sm text-charcoal/65">Dán văn bản tiếng Trung để đọc, nghe và luyện nói từng câu.</p>
             </div>
           </div>
+          <ContinueList title="Đọc tiếp" items={recent} limit={6} onOpen={openId} onRemoved={refreshRecent} />
           <NewTextPanel onCreated={openId} />
-          <RecentList items={recent} onOpen={openId} />
         </div>
       )}
     </div>

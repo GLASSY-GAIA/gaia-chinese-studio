@@ -32,8 +32,9 @@ describe("voice mapping", () => {
     expect(planVoice({ ...voice, personality: "yunyang" }).voice).toBe("zh-CN-YunyangNeural");
     expect(planVoice({ ...voice, personality: "yunyang", style: "conversational" }).expressAs?.style).toBe("friendly");
     expect(planVoice({ ...voice, personality: "yunyang" }).expressAs?.style).toBe("narration-professional");
-    // Speed is clamped to the 0.6–1.4 range of the settings slider.
-    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+36%");
+    // Speed follows the 0.5–2.0 slider (podcast pace −4%); above 2 it is clamped.
+    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+46%");
+    expect(planVoice({ ...voice, speed: 3 }).rate).toBe(planVoice({ ...voice, speed: 2 }).rate);
     expect(planVoice({ ...voice, pitch: 8 }).pitch).toBe("+8%");
   });
   it("gives every persona a distinct studio voice and an Edge fallback", () => {

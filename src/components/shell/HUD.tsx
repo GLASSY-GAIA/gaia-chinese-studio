@@ -30,9 +30,6 @@ export function HUD({ className }: { className?: string }) {
         <PixelIcon name="heart" />
         <span className="font-mono text-[12px] tabular-nums">+{stats.dailyXp} XP</span>
       </span>
-      <span className={cx(box, "hidden bg-lavender font-pixel text-[12px] sm:flex")} title="Trình độ HSK hiện tại">
-        HSK {stats.currentHsk}
-      </span>
       <CompanionWidget />
     </div>
   );

@@ -8,7 +8,7 @@ import type { WordStatus } from "@/lib/providers/assessment/types";
 import { usePlayer } from "@/lib/state/player";
 import { usePopover } from "@/lib/state/popover";
 import { type PracticeTarget, targetFor, useRecorder } from "@/lib/state/recorder";
-import { useSaved } from "@/lib/state/saved";
+import { savedFor, useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useSpeaking } from "@/lib/state/speaking";
 import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
@@ -199,12 +199,12 @@ function InteractiveChineseSentenceImpl({
   const practiceKey = target.key;
   const settings = useSettings((s) => s.settings);
   const pmSetting = pinyinMode ?? settings.pinyinMode;
-  // "Hover" pinyin: the active book sentence shows it as a ruby row (in the space hover mode already
+  // "Hover" pinyin: the active book / subtitle-focus sentence shows it as a ruby row (in the space hover mode already
   // reserves above the line), so long words never overlap each other.
-  const pm: PinyinMode = variant === "book" && pmSetting === "hover" && active ? "always" : pmSetting;
+  const pm: PinyinMode = (variant === "book" || variant === "subtitle") && pmSetting === "hover" && active ? "always" : pmSetting;
   const tm = translationMode ?? settings.translationMode;
   const hv = showHanViet ?? settings.showHanViet;
-  const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
+  const saved = useSaved((s) => Boolean(savedFor(s, sentence)));
   const toggleSentence = useSaved((s) => s.toggleSentence);
   const recording = useRecorder((s) => s.recording && s.targetKey === practiceKey);
   const toggleRec = useRecorder((s) => s.toggle);

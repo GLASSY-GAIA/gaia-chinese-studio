@@ -10,7 +10,8 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue, type SubtitleFormat } from "@/lib/video/subtitles";
 import { Sprite } from "../pixel/Sprite";
-import { Button, inputClass, Meter, Tag, WindowCard } from "../ui/primitives";
+import { Button, inputClass, WindowCard } from "../ui/primitives";
+import { ContinueList } from "../content/ContinueList";
 import { VideoPlayerView } from "./VideoPlayerView";
 import { VideoToolbar } from "./VideoToolbar";
 
@@ -161,33 +162,6 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
   );
 }
 
-function RecentVideos({ items, onOpen }: { items: ContentItem[]; onOpen: (id: string) => void }) {
-  if (!items.length) return null;
-  return (
-    <WindowCard title="Xem tiếp" tone="cream">
-      <ul className="divide-y divide-hairline/60">
-        {items.slice(0, 8).map((it) => {
-          const pct = it.sentenceCount ? Math.round(((it.progressCursor + 1) / it.sentenceCount) * 100) : 0;
-          return (
-            <li key={it.id}>
-              <button type="button" onClick={() => onOpen(it.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blush-soft">
-                <span aria-hidden>🎬</span>
-                <span className="min-w-0 flex-1">
-                  <span className="vi-safe block truncate font-mixed text-sm text-charcoal">{it.title}</span>
-                  <Meter value={pct} className="mt-1 h-1.5" />
-                </span>
-                {it.durationMs ? <Tag className="bg-cream">{formatClock(it.durationMs)}</Tag> : null}
-                {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
-                <span className="w-9 text-right font-mono text-[11px] tabular-nums text-charcoal/55">{pct}%</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </WindowCard>
-  );
-}
-
 export function VideoStudio() {
   const params = useSearchParams();
   const router = useRouter();
@@ -250,11 +224,11 @@ export function VideoStudio() {
             <Sprite name="clapper" size={5} title="Phòng video" className="shrink-0" />
             <div>
               <h1 className="font-pixel text-xl tracking-wide text-charcoal">PHÒNG VIDEO · NGHE · NHẠI</h1>
-              <p className="text-sm text-charcoal/65">Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp A–B, tự dừng sau mỗi câu và luyện nói theo từng dòng.</p>
+              <p className="text-sm text-charcoal/65">Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp câu, gộp nhiều câu, tự dừng sau mỗi câu và luyện nói theo từng dòng.</p>
             </div>
           </div>
+          <ContinueList title="Xem tiếp" items={recent} limit={8} onOpen={openId} onRemoved={refresh} />
           <NewVideoPanel onCreated={openId} />
-          <RecentVideos items={recent} onOpen={openId} />
         </div>
       )}
     </div>

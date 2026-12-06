@@ -67,7 +67,7 @@ function SubtitleSettings() {
         />
       </Field>
       <Field label="Phát">
-        <Slider label="Tốc độ" min={0.5} max={1} step={0.05} value={s.videoRate} onChange={(v) => update({ videoRate: v })} format={(v) => `${v.toFixed(2)}×`} />
+        <Slider label="Tốc độ" min={0.5} max={2} step={0.05} value={s.videoRate} onChange={(v) => update({ videoRate: v })} format={(v) => `${v.toFixed(2)}×`} />
         <label className="flex items-center gap-2 text-xs text-charcoal/80">
           <input type="checkbox" checked={s.videoAutoPause} onChange={(e) => update({ videoAutoPause: e.target.checked })} className="gaia-check" />
           Tự dừng sau mỗi câu phụ đề (để nhại theo)

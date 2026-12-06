@@ -2,7 +2,7 @@ import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../..
 
 /**
  * ITTSProvider — expressive Mandarin TTS.
- * speed 0.6–1.4, pitch ±20%, emotion, reading style, and voice persona.
+ * speed 0.5–2.0, pitch ±20%, emotion, reading style, and voice persona.
  */
 
 export interface TTSRequest {
@@ -74,8 +74,8 @@ export function normalizePersonality(id: string | undefined): VoicePersonality {
   return LEGACY[id ?? ""] ?? "xiaoxiao";
 }
 
-export const SPEED_MIN = 0.6;
-export const SPEED_MAX = 1.4;
+export const SPEED_MIN = 0.5;
+export const SPEED_MAX = 2;
 export const PITCH_RANGE = 20;
 
 export const EMOTIONS: Emotion[] = ["neutral", "happy", "curious", "sad", "excited", "soothing"];

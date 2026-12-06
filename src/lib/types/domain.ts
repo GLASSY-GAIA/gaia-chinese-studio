@@ -9,7 +9,6 @@
 export type ContentType = "text" | "video";
 
 export type HskLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = HSK 3.0 bands 7–9
-export type HskTarget = `hsk${HskLevel}` | "hsk3.0";
 
 export type PinyinMode = "always" | "hover" | "hidden";
 export type TranslationMode = "full" | "sentence" | "word" | "hidden";
@@ -125,6 +124,8 @@ export interface ContentSentence {
   viTranslation: string | null;
   /** Which provider produced the translation (mock, anthropic, …). */
   viTranslationSource?: string;
+  /** Set only on an in-memory merge of consecutive VIDEO lines (see lib/video/merge.ts). */
+  mergedLineIds?: string[];
 }
 
 export type SavedItemType = "vocab" | "sentence" | "video_snippet";
@@ -251,7 +252,6 @@ export interface ScoreWeights {
 
 export interface UserSettings {
   uiLanguage: "vi" | "en";
-  hskTarget: HskTarget;
   voice: VoiceConfig;
   /** "provider" uses ITTSProvider audio; "device" uses the browser's Web Speech voices. */
   ttsEngine: "provider" | "device";
@@ -325,7 +325,6 @@ export interface UserStats {
 
 export const DEFAULT_SETTINGS: UserSettings = {
   uiLanguage: "vi",
-  hskTarget: "hsk3",
   voice: { personality: "xiaoxiao", speed: 1, pitch: 0, emotion: "neutral", style: "audiobook" },
   ttsEngine: "provider",
   sentencePauseMs: 600,

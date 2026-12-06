@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import type { ContentItem, ContentSentence } from "@/lib/types/domain";
+import { itemSentence, linesInRange, mergeSentences, stableUuid } from "@/lib/video/merge";
+import { SPEED_MAX, SPEED_MIN } from "@/lib/providers/tts/types";
+
+const tok = (text: string, start: number) => ({ text, start, end: start + text.length, isHan: true, pinyin: [] as string[] });
+const mk = (i: number, text: string, startMs: number, endMs: number, vi: string | null = null): ContentSentence => ({
+  id: `l${i}`,
+  contentId: "vid",
+  seqIndex: i,
+  paragraphIndex: i,
+  rawText: text,
+  startChar: 0,
+  endChar: text.length,
+  startMs,
+  endMs,
+  tokens: [tok(text.replace(/[。！]$/u, ""), 0)],
+  pinyinText: `p${i}`,
+  viTranslation: vi,
+});
+const lines = [mk(0, "你好", 1000, 2000, "Chào"), mk(1, "今天下雨了。", 2500, 4000, "Hôm nay mưa."), mk(2, "再见！", 4500, 5000)];
+const now = new Date().toISOString();
+const video: ContentItem = { id: "vid", userId: null, type: "video", title: "t", rawText: "", mediaUrl: null, durationMs: 6000, hskEstimate: null, progressCursor: 0, sentenceCount: 3, status: "ready", processedSentences: 3, createdAt: now, updatedAt: now };
+
+describe("merging subtitle lines", () => {
+  it("joins text, shifts tokens, spans first start → last end, and gets a stable uuid", () => {
+    const m = mergeSentences(lines.slice(0, 2));
+    expect(m.rawText).toBe("你好，今天下雨了。");
+    expect(m.startMs).toBe(1000);
+    expect(m.endMs).toBe(4000);
+    expect(m.mergedLineIds).toEqual(["l0", "l1"]);
+    expect(m.pinyinText).toBe("p0 p1");
+    expect(m.viTranslation).toBe("Chào Hôm nay mưa.");
+    const second = m.tokens.find((t) => t.text === "今天下雨了")!;
+    expect(m.rawText.slice(second.start, second.end)).toBe("今天下雨了");
+    expect(m.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(mergeSentences(lines.slice(0, 2)).id).toBe(m.id);
+    expect(stableUuid("l0+l1")).not.toBe(stableUuid("l1+l2"));
+    expect(mergeSentences([lines[1]])).toBe(lines[1]);
+  });
+
+  it("rebuilds a merged saved clip from its range", () => {
+    expect(linesInRange(lines, 2500, 5000).map((l) => l.id)).toEqual(["l1", "l2"]);
+    const byId = Object.fromEntries(lines.map((l) => [l.id, l]));
+    const s = itemSentence({ sentenceId: null, contentId: "vid", itemType: "video_snippet", clipStartMs: 2500, clipEndMs: 5000 }, byId);
+    expect(s?.rawText).toBe("今天下雨了。再见！");
+    expect(itemSentence({ sentenceId: "l0", contentId: "vid", itemType: "video_snippet", clipStartMs: 1000, clipEndMs: 2000 }, byId)).toBe(lines[0]);
+  });
+});
+
+describe("video multi-line selection", () => {
+  it("extends, shrinks, shift-selects and saves the range as one clip", async () => {
+    const { useVideo, selectedUnit } = await import("@/lib/state/video");
+    const { useSaved, savedFor } = await import("@/lib/state/saved");
+    const v = useVideo.getState();
+    v.open(video, lines);
+    v.seekToLine(0);
+    useVideo.getState().extendRange();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    useVideo.getState().extendRange();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 2 });
+    useVideo.getState().shrinkRange();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    useVideo.getState().clearRange();
+    expect(useVideo.getState().range).toBeNull();
+    useVideo.getState().seekToLine(1);
+    useVideo.getState().selectTo(2);
+    expect(useVideo.getState().range).toEqual({ start: 1, end: 2 });
+    const unit = selectedUnit()!;
+    expect(unit.startMs).toBe(2500);
+    expect(unit.endMs).toBe(5000);
+
+    await useSaved.getState().toggleSentence(unit, "t");
+    const item = useSaved.getState().items.find((i) => i.clipStartMs === 2500)!;
+    expect(item).toMatchObject({ itemType: "video_snippet", sentenceId: null, clipStartMs: 2500, clipEndMs: 5000 });
+    expect(savedFor(useSaved.getState(), unit)?.id).toBe(item.id);
+    await useSaved.getState().toggleSentence(unit, "t");
+    expect(savedFor(useSaved.getState(), unit)).toBeUndefined();
+  });
+
+  it("keeps the 0.5×–2× speed range", async () => {
+    const { useVideo } = await import("@/lib/state/video");
+    expect([SPEED_MIN, SPEED_MAX]).toEqual([0.5, 2]);
+    useVideo.getState().setRate(3);
+    expect((await import("@/lib/state/settings")).useSettings.getState().settings.videoRate).toBe(2);
+    useVideo.getState().setRate(0.1);
+    expect((await import("@/lib/state/settings")).useSettings.getState().settings.videoRate).toBe(0.5);
+  });
+});
+
+describe("removing from Đọc tiếp / Xem tiếp", () => {
+  it("deletes unreferenced content and archives a video that still has saved clips", async () => {
+    const { removeContent } = await import("@/lib/content/remove");
+    const { getRepository } = await import("@/lib/storage/repository");
+    const { useSaved } = await import("@/lib/state/saved");
+    const repo = getRepository();
+    await repo.putContent({ ...video, id: "v-free" });
+    expect(await removeContent({ ...video, id: "v-free" })).toBe("deleted");
+    expect(await repo.getContent("v-free")).toBeFalsy();
+
+    useSaved.setState({ items: [{ ...useSaved.getState().items[0], id: "x", contentId: "v-kept", clipStartMs: 0, clipEndMs: 10 } as never] });
+    await repo.putContent({ ...video, id: "v-kept" });
+    expect(await removeContent({ ...video, id: "v-kept" })).toBe("archived");
+    expect((await repo.getContent("v-kept"))?.archivedAt).toBeTruthy();
+  });
+});

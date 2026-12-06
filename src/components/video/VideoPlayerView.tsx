@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
-import { useSaved } from "@/lib/state/saved";
+import { savedFor, useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
-import { useVideo } from "@/lib/state/video";
+import { selectedUnit, useVideo } from "@/lib/state/video";
 import { getRepository } from "@/lib/storage/repository";
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
@@ -116,12 +116,11 @@ function Screen() {
   );
 }
 
-/** Scrubber: subtitle lines as ticks, the A–B window shaded, click to seek. */
+/** Scrubber: subtitle lines as ticks, click to seek. */
 function Scrubber() {
   const durationMs = useVideo((s) => s.durationMs || s.content?.durationMs || 0);
   const currentMs = useVideo((s) => s.currentMs);
   const sentences = useVideo((s) => s.sentences);
-  const ab = useVideo((s) => s.ab);
   const seek = useVideo((s) => s.seek);
   const pct = (ms: number) => (durationMs ? (ms / durationMs) * 100 : 0);
   return (
@@ -142,14 +141,14 @@ function Scrubber() {
       >
         {sentences.map((s) =>
           s.startMs != null && s.endMs != null ? (
-            <span key={s.id} className="absolute inset-y-[3px] bg-lavender" style={{ left: `${pct(s.startMs)}%`, width: `${Math.max(0.3, pct(s.endMs - s.startMs))}%` }} />
+            pct(s.startMs) < 100 ? (
+              <span
+                key={s.id}
+                className="absolute inset-y-[3px] bg-lavender"
+                style={{ left: `${pct(s.startMs)}%`, width: `${Math.min(100 - pct(s.startMs), Math.max(0.3, pct(s.endMs - s.startMs)))}%` }}
+              />
+            ) : null
           ) : null,
-        )}
-        {ab && (
-          <span
-            className="absolute inset-y-0 border-x-2 border-rose bg-rose/25"
-            style={{ left: `${pct(ab.a)}%`, width: ab.b === null ? 0 : `${pct(ab.b - ab.a)}%` }}
-          />
         )}
         <span className="absolute inset-y-0 left-0 bg-rose/70" style={{ width: `${pct(currentMs)}%` }} />
         <span className="absolute -top-[3px] h-[18px] w-[3px] bg-charcoal" style={{ left: `calc(${pct(currentMs)}% - 1px)` }} />
@@ -159,9 +158,9 @@ function Scrubber() {
   );
 }
 
-const RATES = [0.5, 0.75, 0.9, 1] as const;
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
-/** ⏮ ▶ [🎙 Luyện nói] ⏭ ↻ 🔁 A–B ⏸ ½× ✂ — the mic stays the hero, like TEXT. */
+/** ⏮ ▶ [🎙 Luyện nói] ⏭ ↻ 🔁 ⏸ ½× ♡ — the mic stays the hero, like TEXT. */
 function Transport() {
   const v = useVideo();
   const rate = useSettings((s) => s.settings.videoRate);
@@ -169,10 +168,10 @@ function Transport() {
   const update = useSettings((s) => s.update);
   const recording = useRecorder((s) => s.recording);
   const toggleRec = useRecorder((s) => s.toggle);
-  const line = v.sentences[v.active];
-  const saved = useSaved((s) => (line ? Boolean(s.bySentence[line.id]) : false));
+  // A merged range (Gộp câu) is practised and saved as one unit.
+  const line = selectedUnit(v);
+  const saved = useSaved((s) => (line ? Boolean(savedFor(s, line)) : false));
   const toggleSave = useSaved((s) => s.toggleSentence);
-  const abLabel = !v.ab ? "A–B" : v.ab.b === null ? "B?" : "A–B ✕";
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-charcoal px-3 py-2.5">
@@ -220,18 +219,6 @@ function Transport() {
       <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)}>
         <PixelIcon name="loop" size={20} />
       </IconButton>
-      <button
-        type="button"
-        onClick={v.markAb}
-        aria-pressed={Boolean(v.ab)}
-        title="Lặp A–B (phím B): bấm lần 1 đặt A, lần 2 đặt B, lần 3 xoá"
-        className={cx(
-          "press inline-flex h-9 min-w-[52px] items-center justify-center rounded-md border-[1.5px] border-charcoal px-2 font-mono text-xs font-bold shadow-[2px_2px_0_#37343A]",
-          v.ab ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-blush-soft",
-        )}
-      >
-        {abLabel}
-      </button>
       <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })}>
         <PixelIcon name="pause" size={20} />
       </IconButton>
@@ -256,24 +243,31 @@ function Transport() {
   );
 }
 
-/** Previous / current / next lines with the full sentence toolset on the current one. */
+const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
+
+/** Previous / current / next lines with the full sentence toolset on the current line or merged range. */
 function FocusPanel() {
   const content = useVideo((s) => s.content);
   const sentences = useVideo((s) => s.sentences);
   const active = useVideo((s) => s.active);
+  const range = useVideo((s) => s.range);
   const stopAtMs = useVideo((s) => s.stopAtMs);
-  const playLine = useVideo((s) => s.playLine);
+  const playRange = useVideo((s) => s.playRange);
   const pause = useVideo((s) => s.pause);
   const next = useVideo((s) => s.next);
   const seekToLine = useVideo((s) => s.seekToLine);
-  const savedId = useSaved((s) => (sentences[active] ? s.bySentence[sentences[active].id] : undefined));
-  const savedItem = useSaved((s) => s.items.find((i) => i.id === savedId));
+  const extendRange = useVideo((s) => s.extendRange);
+  const shrinkRange = useVideo((s) => s.shrinkRange);
+  const clearRange = useVideo((s) => s.clearRange);
+  const unit = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
+  const savedItem = useSaved((s) => (unit ? savedFor(s, unit) : undefined));
   const durationMs = useVideo((s) => s.durationMs);
-  const cur = sentences[active];
-  const prev = sentences[active - 1];
-  const nxt = sentences[active + 1];
+  const first = range?.start ?? active;
+  const last = range?.end ?? active;
+  const prev = sentences[first - 1];
+  const nxt = sentences[last + 1];
 
-  if (!cur)
+  if (!unit)
     return (
       <WindowCard title="CÂU HIỆN TẠI" tone="blush" raised>
         <p className="p-4 text-sm text-charcoal/60">Bấm ▶ hoặc chọn một dòng trong bản ghi để bắt đầu.</p>
@@ -282,32 +276,50 @@ function FocusPanel() {
 
   const clip = savedItem?.clipStartMs != null && savedItem.clipEndMs != null ? savedItem : null;
   const win = clip ? clipWindow({ startMs: clip.clipStartMs!, endMs: clip.clipEndMs!, preRollMs: clip.preRollMs ?? 1500, postRollMs: clip.postRollMs ?? 2000 }, durationMs || null) : null;
+  const total = content?.sentenceCount ?? sentences.length;
+  const merged = range !== null;
 
   return (
     <WindowCard
-      title={`CÂU ${active + 1}/${content?.sentenceCount ?? sentences.length} · ${formatClock(cur.startMs ?? 0)}–${formatClock(cur.endMs ?? 0)}`}
+      title={`${merged ? `GỘP CÂU ${first + 1}–${last + 1}` : `CÂU ${active + 1}`}/${total} · ${formatClock(unit.startMs ?? 0)}–${formatClock(unit.endMs ?? 0)}`}
       tone="blush"
       raised
     >
       <div className="space-y-2 p-3 md:p-4">
         {prev && (
-          <button type="button" onClick={() => seekToLine(active - 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
+          <button type="button" onClick={() => seekToLine(first - 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
             ↑ {prev.rawText}
           </button>
         )}
         <InteractiveChineseSentence
-          key={cur.id}
-          sentence={cur}
+          key={unit.id}
+          sentence={unit}
           variant="subtitle"
           active
           sourceTitle={content?.title}
           playing={stopAtMs !== null}
-          playLabel="▸ Xem câu"
-          onPlay={() => (stopAtMs !== null ? pause() : playLine(active))}
+          playLabel={merged ? "▸ Xem đoạn" : "▸ Xem câu"}
+          onPlay={() => (stopAtMs !== null ? pause() : playRange())}
           onNext={next}
         />
+        <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Gộp nhiều câu">
+          <button type="button" className={rangeBtn} onClick={extendRange} disabled={last >= sentences.length - 1} title="Gộp thêm câu tiếp theo (hoặc Shift+Click một dòng trong phụ đề)">
+            + Gộp câu sau
+          </button>
+          {merged && (
+            <>
+              <button type="button" className={rangeBtn} onClick={shrinkRange} title="Bỏ câu cuối khỏi đoạn gộp">
+                - Bớt câu
+              </button>
+              <button type="button" className={cx(rangeBtn, "bg-blush")} onClick={clearRange} title="Trở về một câu">
+                × Bỏ gộp
+              </button>
+              <span className="font-mono text-[10.5px] text-charcoal/60">{last - first + 1} câu · luyện nói &amp; lưu clip như một đoạn</span>
+            </>
+          )}
+        </div>
         {nxt && (
-          <button type="button" onClick={() => seekToLine(active + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
+          <button type="button" onClick={() => seekToLine(last + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
             ↓ {nxt.rawText}
           </button>
         )}
@@ -351,6 +363,8 @@ function Transcript() {
   const sentences = useVideo((s) => s.sentences);
   const active = useVideo((s) => s.active);
   const seekToLine = useVideo((s) => s.seekToLine);
+  const selectTo = useVideo((s) => s.selectTo);
+  const range = useVideo((s) => s.range);
   const bySentence = useSaved((s) => s.bySentence);
   const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
@@ -372,14 +386,34 @@ function Transcript() {
       title={`Phụ đề · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} câu`}
       tone="lavender"
       actions={<FollowToggle on={follow} onChange={setFollow} />}
-      className="lg:sticky lg:top-[100px]"
+      // A grid item stretches to the row (the player column) by default, which left the card taller than
+      // its scroll box: a blank band under the list. Pin it to the top and let the list fill the card.
+      className="flex flex-col lg:sticky lg:top-[100px] lg:h-[calc(100dvh-116px)] lg:self-start"
+      bodyClassName="flex min-h-0 flex-1 flex-col"
     >
-      <div ref={box} className="max-h-[46vh] overflow-y-auto lg:max-h-[calc(100dvh-180px)]">
+      <div ref={box} className="max-h-[46vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
         <ol className="divide-y divide-hairline/50">
           {rows.map(({ s, i }) => {
             const isActive = i === active;
+            const inRange = range !== null && i >= range.start && i <= range.end;
             return (
-              <li key={s.id} data-line={i} className={cx("flex gap-2 px-2 py-1.5", isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep")}>
+              <li
+                key={s.id}
+                data-line={i}
+                // Shift+Click selects every line from the anchor to here (merged practice / clip).
+                onClickCapture={(e) => {
+                  if (!e.shiftKey) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  window.getSelection()?.removeAllRanges();
+                  selectTo(i);
+                }}
+                className={cx(
+                  "flex gap-2 px-2 py-1.5",
+                  inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
+                  inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => seekToLine(i, true)}
@@ -442,7 +476,7 @@ export function VideoPlayerView() {
         </section>
         <FocusPanel />
         <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">
-          Space phát · M luyện nói · R phát lại câu · L lặp câu · A đặt A/B · S lưu clip · ←/→ câu
+          Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu
         </p>
       </div>
       <Transcript />

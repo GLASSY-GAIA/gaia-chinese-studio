@@ -58,7 +58,9 @@ export const useSaved = create<SavedState>((set, get) => ({
     set({ items, ...index(items), loaded: true });
   },
   async toggleSentence(s, sourceTitle) {
-    const existing = get().bySentence[s.id];
+    // A merged range has no row of its own: it is found by its clip range and stored without a sentence id.
+    const merged = Boolean(s.mergedLineIds?.length);
+    const existing = savedFor(get(), s)?.id;
     if (existing) {
       await get().remove(existing);
       return false;
@@ -72,7 +74,7 @@ export const useSaved = create<SavedState>((set, get) => ({
       userId: null,
       itemType: timed ? "video_snippet" : "sentence",
       contentId: s.contentId,
-      sentenceId: s.id,
+      sentenceId: merged ? null : s.id,
       headword: null,
       rawText: s.rawText,
       pinyin: s.pinyinText,
@@ -203,4 +205,12 @@ async function indexMissingNow(sentences: Record<string, ContentSentence>) {
   set({ items, ...index(items) });
   const repo = getRepository();
   await Promise.all(items.filter((i) => docs.has(i.id)).map((i) => repo.putSaved(i).catch(() => undefined)));
+}
+
+/** The saved item for a sentence — a line by its id, a merged VIDEO range by its clip range. */
+export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: ContentSentence): SavedItem | undefined {
+  if (s.mergedLineIds?.length)
+    return st.items.find((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === s.contentId && i.clipStartMs === s.startMs && i.clipEndMs === s.endMs);
+  const id = st.bySentence[s.id];
+  return id ? st.items.find((i) => i.id === id) : undefined;
 }

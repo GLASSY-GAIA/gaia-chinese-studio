@@ -6,7 +6,7 @@ import { usePopover } from "../state/popover";
 import { usePracticeFocus } from "../state/practice-focus";
 import { targetFor, useRecorder } from "../state/recorder";
 import { useSaved } from "../state/saved";
-import { useVideo, videoHasFocus } from "../state/video";
+import { selectedUnit, useVideo, videoHasFocus } from "../state/video";
 
 /**
  * Global shortcuts: Space play/pause · S save · R repeat · M mic · A/← D/→ prev/next · [ ] sidebars · Esc close.
@@ -94,7 +94,8 @@ export function useGlobalShortcuts() {
       // On the VIDEO pane the same keys drive the video player and the current subtitle line.
       if (videoHasFocus() && e.key !== "Escape") {
         const v = useVideo.getState();
-        const line = v.sentences[v.active];
+        // A merged range (Gộp câu) is one unit for 🎙 and ♥.
+        const line = selectedUnit(v);
         switch (e.key) {
           case " ":
             e.preventDefault();
@@ -123,10 +124,6 @@ export function useGlobalShortcuts() {
           case "D":
             e.preventDefault();
             v.next();
-            return;
-          case "b":
-          case "B":
-            v.markAb();
             return;
           case "l":
           case "L":

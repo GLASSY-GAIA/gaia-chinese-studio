@@ -1,0 +1,127 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { getRepository } from "@/lib/storage/repository";
+import { PixelIcon } from "../ui/PixelIcon";
+
+const LEAD_MS = 80;
+
+/**
+ * Embedded cut-scene player for a saved clip: the source video (from this device's storage), parked
+ * at the clip start, playing only clipStart → clipEnd and resetting to the start at the end.
+ * The source loads when the card scrolls near the viewport. If the video is no longer on this
+ * device, the saved thumbnail is shown with a note to load the original again.
+ */
+export function ClipPlayer({ contentId, startMs, endMs, thumbnail, title }: { contentId: string; startMs: number; endMs: number; thumbnail: string | null; title: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+  const [src, setSrc] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return;
+    let alive = true;
+    let release: (() => void) | undefined;
+    void (async () => {
+      const repo = getRepository();
+      const item = await repo.getContent(contentId).catch(() => undefined);
+      const m = item ? await repo.mediaSource(item).catch(() => null) : null;
+      if (!alive) return m?.release();
+      if (!m) setMissing(true);
+      else {
+        release = m.release;
+        setSrc(m.url);
+      }
+    })();
+    return () => {
+      alive = false;
+      release?.();
+    };
+  }, [near, contentId]);
+
+  const start = Math.max(0, startMs - LEAD_MS) / 1000;
+  const park = () => {
+    const v = ref.current;
+    if (v && Math.abs(v.currentTime - start) > 0.05) v.currentTime = start;
+  };
+  const toggle = async () => {
+    const v = ref.current;
+    if (!v) return;
+    if (!v.paused) return v.pause();
+    if (v.currentTime * 1000 >= endMs || v.currentTime < start - 0.2) v.currentTime = start;
+    try {
+      await v.play();
+    } catch {
+      /* needs a gesture: the click is one */
+    }
+  };
+  const onTime = () => {
+    const v = ref.current;
+    if (v && v.currentTime * 1000 >= endMs + 150) {
+      v.pause();
+      v.currentTime = start;
+    }
+  };
+
+  return (
+    <div ref={box} className="relative aspect-video w-full border-[1.5px] border-charcoal bg-charcoal">
+      {missing || !src ? (
+        <>
+          {thumbnail ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+          ) : null}
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-cream">
+            {missing ? (
+              <>
+                <span className="bg-charcoal/80 px-2 py-1">Tải lại video gốc để phát</span>
+                <Link href={`/video?c=${contentId}`} className="bg-charcoal/80 px-2 py-0.5 font-semibold underline">
+                  Mở phòng video →
+                </Link>
+              </>
+            ) : (
+              <span className="animate-pulse font-pixel text-[10px]">▶ CLIP</span>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <video
+            ref={ref}
+            src={src}
+            preload="metadata"
+            playsInline
+            poster={thumbnail ?? undefined}
+            onLoadedMetadata={park}
+            onTimeUpdate={onTime}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onClick={() => void toggle()}
+            aria-label={`Clip: ${title}`}
+            className="absolute inset-0 h-full w-full cursor-pointer object-contain"
+          />
+          {!playing && (
+            <button
+              type="button"
+              onClick={() => void toggle()}
+              aria-label="Phát clip"
+              className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
+            >
+              <PixelIcon name="play" size={20} />
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

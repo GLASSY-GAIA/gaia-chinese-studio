@@ -1,4 +1,5 @@
 import { numberedToMarked, stripTones } from "../nlp/pinyin-utils";
+import { itemSentence } from "../video/merge";
 import { HAN_RE } from "../nlp/text";
 import type { ContentSentence, SavedItem, SavedSearchDoc } from "../types/domain";
 
@@ -150,7 +151,7 @@ export function searchSaved(items: SavedItem[], query: string, sentences: Record
   const { text, tags, hsk } = parseQuery(query);
   const out: SearchHit[] = [];
   for (const item of items) {
-    const doc = item.search ?? buildSearchDoc(item, item.sentenceId ? sentences[item.sentenceId] : null);
+    const doc = item.search ?? buildSearchDoc(item, itemSentence(item, sentences) ?? null);
     if (tags.length && !tags.every((t) => doc.tags.includes(t))) continue;
     if (hsk.length && !hsk.some((h) => doc.hskLevels.includes(h))) continue;
     const { score, field } = matchDoc(doc, text);
