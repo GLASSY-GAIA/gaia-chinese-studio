@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MUSIC_LABELS } from "@/lib/audio/ambient/layers";
 import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
-import { bgmPosition } from "@/lib/audio/bgm";
+import { bgmPosition, trackFiles } from "@/lib/audio/bgm";
 import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS, formatTimestamp, parseTrackList, tracksToText } from "@/lib/audio/bgm-tracks";
 import { getUserAudio, onUserAudioChange } from "@/lib/audio/user-audio";
 import { useAmbient } from "@/lib/state/ambient";
@@ -30,7 +30,22 @@ const uploadBtn =
   "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-2.5 text-[12px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
 
 /** Hidden file input behind a button. */
-function FilePick({ accept, label, title, onFile, className }: { accept: string; label: string; title: string; onFile: (f: File) => void; className?: string }) {
+function FilePick({
+  accept,
+  label,
+  title,
+  onFile,
+  onFiles,
+  className,
+}: {
+  accept: string;
+  label: string;
+  title: string;
+  onFile?: (f: File) => void;
+  /** Multi-select: all picked files at once. */
+  onFiles?: (f: File[]) => void;
+  className?: string;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -41,10 +56,12 @@ function FilePick({ accept, label, title, onFile, className }: { accept: string;
         ref={ref}
         type="file"
         accept={accept}
+        multiple={Boolean(onFiles)}
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onFile(f);
+          const list = [...(e.target.files ?? [])];
+          if (onFiles && list.length) onFiles(list);
+          else if (list[0]) onFile?.(list[0]);
           e.target.value = "";
         }}
       />
@@ -165,6 +182,7 @@ function BgmSettings() {
   const setMode = useAmbient((s) => s.setBgmMode);
   const setTracks = useAmbient((s) => s.setBgmTracks);
   const uploadBgm = useAmbient((s) => s.uploadBgm);
+  const uploadTracks = useAmbient((s) => s.uploadBgmTracks);
   const removeBgm = useAmbient((s) => s.removeBgm);
   const setMusic = useAmbient((s) => s.setMusic);
   const custom = useSettings((s) => s.settings.bgmTracks);
@@ -174,11 +192,22 @@ function BgmSettings() {
   const [busy, setBusy] = useState(false);
   const [pos, setPos] = useState<number | null>(null);
   const idx = bgmIndex(music);
+  const [own, setOwn] = useState<Map<number, string>>(new Map());
 
   useEffect(() => {
     const t = setInterval(() => setPos(bgmPosition()?.time ?? null), 500);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void trackFiles(tracks.length).then((m) => alive && setOwn(m));
+    load();
+    const off = onUserAudioChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [tracks.length]);
 
   return (
     <div className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-xs">
@@ -195,7 +224,19 @@ function BgmSettings() {
               setBusy(false);
             }}
           />
-          {source?.kind === "upload" && (
+          <FilePick
+            accept="audio/mpeg,audio/mp3,audio/*"
+            label={busy ? "Đang lưu…" : `📂 Tải ${tracks.length} bài (chọn nhiều file)`}
+            title="Chọn cùng lúc các file đã cắt sẵn (01 - …mp3, 02 - …mp3…); mỗi file thành một bài"
+            className={uploadBtn}
+            onFiles={async (files) => {
+              setBusy(true);
+              const r = await uploadTracks(files);
+              setBusy(false);
+              setNote(`Đã nạp ${r.matched} bài${r.ignored ? ` · bỏ qua ${r.ignored} file thừa` : ""}.`);
+            }}
+          />
+          {(source?.kind === "upload" || source?.kind === "tracks") && (
             <button type="button" onClick={() => void removeBgm()} className={tinyBtn}>
               Xóa file
             </button>
@@ -204,14 +245,24 @@ function BgmSettings() {
         <p className="text-[11px] leading-snug text-charcoal/65">
           {source ? (
             <>
-              Đang dùng: <b className="break-all">{source.name}</b>
-              {source.kind === "auto" ? " (tự nạp)" : " (lưu trong trình duyệt)"}
+              {source.kind === "tracks" ? (
+                <>
+                  Đang dùng: <b>{source.count}/{tracks.length} bài riêng</b> (lưu trong trình duyệt)
+                  {source.name && source.count < tracks.length && <> · bài còn lại cắt từ {source.name}</>}
+                </>
+              ) : (
+                <>
+                  Đang dùng: <b className="break-all">{source.name}</b>
+                  {source.kind === "auto" ? " (tự nạp)" : " (lưu trong trình duyệt)"}
+                </>
+              )}
             </>
           ) : (
             <>Chưa có file. Ứng dụng không kèm nhạc có bản quyền — hãy tải file của bạn lên; file chỉ nằm trong trình duyệt này.</>
           )}
         </p>
         {error && <p className="text-[11px] font-semibold text-rose-deep">⚠ {error}</p>}
+        {note && note.startsWith("Đã nạp") && <p className="text-[11px] font-semibold text-sage-deep">✓ {note}</p>}
       </div>
 
       <Segmented<"loop" | "continue">
@@ -238,7 +289,9 @@ function BgmSettings() {
                 onClick={() => void setMusic(bgmId(i))}
                 className={cx("flex w-full gap-2 px-2 py-0.5 text-left hover:bg-blush-soft disabled:opacity-60", idx === i && "bg-blush font-semibold")}
               >
-                <span className="w-12 shrink-0 font-mono text-[10.5px] tabular-nums text-charcoal/60">{formatTimestamp(t.startSec)}</span>
+                <span className="w-12 shrink-0 font-mono text-[10.5px] tabular-nums text-charcoal/60" title={own.has(i) ? `File riêng: ${own.get(i)}` : undefined}>
+                  {own.has(i) ? "♪ riêng" : formatTimestamp(t.startSec)}
+                </span>
                 <span className="truncate">{t.title}</span>
               </button>
             </li>

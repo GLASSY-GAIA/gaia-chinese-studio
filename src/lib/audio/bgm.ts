@@ -5,8 +5,9 @@ import { getUserAudio } from "./user-audio";
 import type { BgmTrack } from "../types/domain";
 
 /**
- * Single-file background music slicer. One long MP3 (the learner's upload in IndexedDB, or a copy
- * they placed at /audio/bgm.mp3 themselves) plays through an <audio> element routed into the
+ * Background music player. Either one file per track (the learner picks all 19 at once; each lives in
+ * IndexedDB as "bgm:t:<index>") or one long MP3 sliced by timestamps (their upload, or a copy they
+ * placed at /audio/bgm.mp3 themselves). A track's own file wins over the long file. Audio plays through an <audio> element routed into the
  * music bus, so the music volume and the recording duck apply exactly as for the synth tracks.
  *
  * A watchdog (every 50 ms) keeps playback inside [start, end) of the chosen track: in "loop" mode it
@@ -14,7 +15,16 @@ import type { BgmTrack } from "../types/domain";
  * next track (wrapping after the last).
  */
 
-export type BgmSource = { kind: "upload"; name: string } | { kind: "auto"; name: string } | null;
+export type BgmSource = { kind: "upload"; name: string } | { kind: "auto"; name: string } | { kind: "tracks"; count: number; name?: string } | null;
+
+/** IndexedDB slot of the learner's own file for track `index` (0-based): "bgm:t:<index>". */
+export const trackSlot = (index: number) => `bgm:t:${index}`;
+
+/** Which tracks have their own file (index → file name). */
+export async function trackFiles(count: number): Promise<Map<number, string>> {
+  const rows = await Promise.all(Array.from({ length: count }, async (_, i) => [i, (await getUserAudio(trackSlot(i)))?.name] as const));
+  return new Map(rows.filter((r): r is readonly [number, string] => Boolean(r[1])));
+}
 
 let audio: HTMLAudioElement | null = null;
 let gain: GainNode | null = null;
@@ -54,17 +64,23 @@ export async function hasAutoBgm(): Promise<boolean> {
   return autoAvailable;
 }
 
-/** The file the slicer would play right now: the upload wins over the auto-loaded file. */
-export async function resolveBgmSource(): Promise<BgmSource> {
+/** What the player would use: separate track files, else the long upload, else the auto-loaded file. */
+export async function resolveBgmSource(trackCount = 19): Promise<BgmSource> {
+  const files = await trackFiles(trackCount);
   const up = await getUserAudio("bgm");
+  if (files.size) return { kind: "tracks", count: files.size, name: up?.name };
   if (up) return { kind: "upload", name: up.name };
   if ((await hasAutoBgm()) && autoUrl) return { kind: "auto", name: autoUrl };
   return null;
 }
 
-async function ensureElement(): Promise<HTMLAudioElement | null> {
-  const up = await getUserAudio("bgm");
-  const key = up ? `upload:${up.savedAt}` : (await hasAutoBgm()) ? "auto" : null;
+/** Whether the element currently plays a single-track file (bounds = the whole file). */
+let wholeFile = false;
+
+async function ensureElement(index: number): Promise<HTMLAudioElement | null> {
+  const own = await getUserAudio(trackSlot(index));
+  const up = own ? null : await getUserAudio("bgm");
+  const key = own ? `track:${index}:${own.savedAt}` : up ? `upload:${up.savedAt}` : (await hasAutoBgm()) ? "auto" : null;
   if (!key) return null;
   const e = getAudioEngine();
   if (!audio) {
@@ -82,11 +98,20 @@ async function ensureElement(): Promise<HTMLAudioElement | null> {
   }
   if (currentSrcKey !== key) {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = up ? URL.createObjectURL(up.blob) : null;
+    const blob = own?.blob ?? up?.blob;
+    objectUrl = blob ? URL.createObjectURL(blob) : null;
     audio.src = objectUrl ?? autoUrl ?? BGM_AUTO_URLS[0];
     currentSrcKey = key;
   }
+  wholeFile = Boolean(own);
   return audio;
+}
+
+/** Start/end of track `index` inside the current element. */
+function bounds(index: number): { start: number; end: number } {
+  if (!audio || !opts) return { start: 0, end: Infinity };
+  if (wholeFile) return { start: 0, end: Number.isFinite(audio.duration) ? audio.duration : Infinity };
+  return trackBounds(opts.tracks, index, audio.duration);
 }
 
 function ramp(to: number, sec: number) {
@@ -114,11 +139,25 @@ async function waitMeta(a: HTMLAudioElement) {
   });
 }
 
-async function seekTo(index: number, fadeIn: boolean) {
+async function seekTo(index: number, fadeIn: boolean, skipped = 0) {
   if (!audio || !opts) return;
-  const { start } = trackBounds(opts.tracks, index, audio.duration);
-  audio.currentTime = start;
-  if (audio.paused) await audio.play();
+  // Track files: switch the element to that track's own file first.
+  const a = await ensureElement(index);
+  if (!opts) return;
+  if (!a) {
+    // "Continue" through a partial set of track files: skip the tracks that have no audio.
+    if (opts.mode === "continue" && skipped < opts.tracks.length) {
+      const next = (index + 1) % opts.tracks.length;
+      opts = { ...opts, index: next };
+      opts.onTrackChange?.(next);
+      await seekTo(next, fadeIn, skipped + 1);
+    }
+    return;
+  }
+  await waitMeta(a);
+  const { start } = bounds(index);
+  a.currentTime = start;
+  if (a.paused) await a.play();
   if (fadeIn) ramp(1, 0.35);
 }
 
@@ -132,7 +171,7 @@ function advance() {
 
 function tick() {
   if (!audio || !opts || audio.paused || fading) return;
-  const { start, end } = trackBounds(opts.tracks, opts.index, audio.duration);
+  const { start, end } = bounds(opts.index);
   const t = audio.currentTime;
   if (t < start - 0.5) {
     audio.currentTime = start;
@@ -152,7 +191,7 @@ function tick() {
 
 /** Plays track `index` of the learner's file. Throws when no file is available. */
 export async function playBgm(o: BgmPlayOptions): Promise<void> {
-  const a = await ensureElement();
+  const a = await ensureElement(o.index);
   if (!a) throw new Error("NO_BGM_FILE");
   opts = o;
   await getAudioEngine().resume();
@@ -180,8 +219,8 @@ export function stopBgm(fadeMs = 900) {
   }, fadeMs + 50);
 }
 
-export function bgmPosition(): { time: number; duration: number } | null {
-  return audio ? { time: audio.currentTime, duration: audio.duration } : null;
+export function bgmPosition(): { time: number; duration: number; wholeFile: boolean } | null {
+  return audio ? { time: audio.currentTime, duration: audio.duration, wholeFile } : null;
 }
 
 /** Forget the cached element source (after a new upload / removal). */

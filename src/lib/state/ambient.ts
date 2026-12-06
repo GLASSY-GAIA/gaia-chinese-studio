@@ -2,8 +2,8 @@
 import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
 import { type AmbientLayer, MUSIC } from "../audio/ambient/layers";
-import { type BgmSource, playBgm, resetBgmSource, resolveBgmSource, stopBgm, updateBgm } from "../audio/bgm";
-import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS } from "../audio/bgm-tracks";
+import { type BgmSource, playBgm, resetBgmSource, resolveBgmSource, stopBgm, trackSlot, updateBgm } from "../audio/bgm";
+import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS, matchTrackFiles } from "../audio/bgm-tracks";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
 import { putUserAudio, removeUserAudio } from "../audio/user-audio";
 import { type AmbientMix, type BgmTrack, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId, type SynthTrackId } from "../types/domain";
@@ -39,6 +39,8 @@ interface AmbientState {
   setBgmMode(mode: AmbientMix["bgmMode"]): void;
   setBgmTracks(tracks: BgmTrack[] | null): void;
   uploadBgm(file: File): Promise<void>;
+  /** One multi-file pick: each file becomes its own track (matched by number, then title, then order). */
+  uploadBgmTracks(files: File[]): Promise<{ matched: number; ignored: number }>;
   removeBgm(): Promise<void>;
   toggleSfx(id: SfxTrackId): Promise<void>;
   setSfxVolume(id: SfxTrackId, v: number): void;
@@ -124,7 +126,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
       void get().refreshBgmSource();
     },
     async refreshBgmSource() {
-      set({ bgmSource: await resolveBgmSource().catch(() => null) });
+      set({ bgmSource: await resolveBgmSource(bgmTracksOf().length).catch(() => null) });
     },
     async togglePlay() {
       const e = getAudioEngine();
@@ -188,6 +190,22 @@ export const useAmbient = create<AmbientState>((set, get) => {
         startMusic(cur, get().mix.musicVolume);
       }
     },
+    async uploadBgmTracks(files) {
+      const tracks = bgmTracksOf();
+      const pairs = matchTrackFiles(
+        files.map((f) => f.name),
+        tracks,
+      );
+      for (const [fi, ti] of pairs) await putUserAudio(trackSlot(ti), files[fi]);
+      resetBgmSource();
+      await get().refreshBgmSource();
+      const cur = get().mix.music;
+      if (get().playing && bgmIndex(cur) !== null) {
+        musicLayer = null;
+        startMusic(cur, get().mix.musicVolume);
+      }
+      return { matched: pairs.length, ignored: files.length - pairs.length };
+    },
     async removeBgm() {
       if (bgmIndex(get().mix.music) !== null) {
         stopBgm();
@@ -198,6 +216,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
         if (get().playing) startMusic(mix.music, mix.musicVolume);
       }
       await removeUserAudio("bgm");
+      for (let i = 0; i < Math.max(19, bgmTracksOf().length); i++) await removeUserAudio(trackSlot(i));
       resetBgmSource();
       await get().refreshBgmSource();
     },

@@ -94,3 +94,48 @@ export function parseTrackList(text: string): { tracks: BgmTrack[]; errors: numb
   tracks.sort((a, b) => a.startSec - b.startSec);
   return { tracks, errors };
 }
+
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\.[a-z0-9]+$/, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * Matches picked files to the track list: a leading number ("01 - …", "7.", "Track 12") wins, then
+ * the title appearing in the file name, then the remaining files in name order fill the remaining
+ * tracks. Returns [fileIndex, trackIndex] pairs.
+ */
+export function matchTrackFiles(names: string[], tracks: BgmTrack[]): Array<[number, number]> {
+  const taken = new Set<number>();
+  const out: Array<[number, number]> = [];
+  const left: number[] = [];
+  names.forEach((name, fi) => {
+    const m = /^\D{0,8}?(\d{1,2})(?!\d)/.exec(name.replace(/^.*[\\/]/, ""));
+    const n = m ? Number(m[1]) - 1 : -1;
+    if (n >= 0 && n < tracks.length && !taken.has(n)) {
+      taken.add(n);
+      out.push([fi, n]);
+    } else left.push(fi);
+  });
+  const rest: number[] = [];
+  for (const fi of left) {
+    const fn = norm(names[fi]);
+    const ti = tracks.findIndex((t, i) => !taken.has(i) && (fn.includes(norm(t.title)) || fn.includes(norm(t.title.split(/\s[-–—]\s/).pop() ?? ""))));
+    if (ti >= 0) {
+      taken.add(ti);
+      out.push([fi, ti]);
+    } else rest.push(fi);
+  }
+  rest.sort((a, b) => names[a].localeCompare(names[b], undefined, { numeric: true }));
+  for (const fi of rest) {
+    const ti = tracks.findIndex((_, i) => !taken.has(i));
+    if (ti < 0) break;
+    taken.add(ti);
+    out.push([fi, ti]);
+  }
+  return out.sort((a, b) => a[1] - b[1]);
+}

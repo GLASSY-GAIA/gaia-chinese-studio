@@ -65,3 +65,26 @@ describe("Khu vườn Gaia expansion", () => {
     }
   });
 });
+
+describe("separate BGM track files", () => {
+  it("maps a multi-file pick onto the 19 tracks by number, then title, then order", async () => {
+    const { DEFAULT_BGM_TRACKS, matchTrackFiles } = await import("@/lib/audio/bgm-tracks");
+    const names = [
+      "02 - Princess Mononoke - Mononoke Hime.mp3",
+      "01 - Kiki’s Delivery Service - Umi no Mieru Machi.mp3",
+      "Spirited Away - Reprise.mp3",
+      "19 - duplicate number.mp3",
+      "random.mp3",
+    ];
+    const pairs = matchTrackFiles(names, DEFAULT_BGM_TRACKS);
+    expect(pairs).toEqual([
+      [1, 0],
+      [0, 1],
+      [4, 2], // no number and no title match: the leftovers fill free tracks in name order
+      [2, 3], // its title's track (19) was already taken by number
+      [3, 18],
+    ]);
+    // Every track gets at most one file.
+    expect(new Set(pairs.map(([, t]) => t)).size).toBe(pairs.length);
+  });
+});
