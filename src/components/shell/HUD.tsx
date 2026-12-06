@@ -1,6 +1,7 @@
 "use client";
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
+import { CompanionWidget } from "../companion/CompanionWidget";
 import { Sprite } from "../pixel/Sprite";
 import { cx, Meter } from "../ui/primitives";
 
@@ -32,6 +33,7 @@ export function HUD({ className }: { className?: string }) {
       <span className={cx(box, "hidden bg-lavender font-pixel text-[12px] sm:flex")} title="Trình độ HSK hiện tại">
         HSK {stats.currentHsk}
       </span>
+      <CompanionWidget />
     </div>
   );
 }
