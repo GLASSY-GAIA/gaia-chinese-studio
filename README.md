@@ -25,8 +25,52 @@ speech assessment, and data lives in the browser (IndexedDB). Copy `.env.example
 | `ANTHROPIC_API_KEY` | Claude for natural Vietnamese translation, reading tie-breaks, grammar notes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side XP ledger for signed-in learners (`/api/assess` records attempts + XP; clients can't write XP). Without it, XP is kept in the browser. |
 
-Then open **Library → Từ điển** and drop in Yomitan `.zip` dictionaries (CC-CEDICT, Lạc Việt, Hán-Việt,
-VietPhrase, Names… any format-3 Yomitan dictionary works).
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Azure neural zh-CN voices with real emotional styles. Without them "Máy chủ TTS" uses the free Edge neural zh-CN voices (no key). |
+
+The **zh-vi-core** dictionary ships in the repo (`public/dictionaries/zh-vi-core/`), so lookups work on every
+clone and deploy with zero imports. Extra Yomitan `.zip` dictionaries can still be added in **Library → Từ điển**
+and ordered above or below zh-vi-core.
+
+## zh-vi-core dictionary
+
+Compiled deterministically (no LLM) by `scripts/build-core-dictionary.mjs`:
+
+```bash
+node scripts/build-core-dictionary.mjs --src <folder with LacViet.zip, HanViet Final.zip, VietPhrase_pinyin.zip, NewCEDICT.zip, Names.zip>
+```
+
+| Field | Source |
+|---|---|
+| Vietnamese senses, per-reading groups (都 dōu / dū) | Lạc Việt (split on its `✚` groups), VietPhrase, Thiều Chửu |
+| Tone-marked pinyin | CC-CEDICT spacing, else pinyin-pro syllabification |
+| Traditional form / Trad→Simp lookups | drkameleon HSK forms, OpenCC (opencc-js) |
+| HSK 2.0 + 3.0 level, part of speech | drkameleon/complete-hsk-vocabulary (MIT); jieba dictionary POS for other words |
+| Frequency rank | jieba dictionary frequencies |
+| Example phrases (zh · pinyin · vi) | mined from VietPhrase's longer human-translated entries |
+| English fallback | CC-CEDICT (CC BY-SA 4.0) |
+
+Output: `manifest.json` + 64 shards (`shard_XX.json`, term → shard by `codePointAt(0) % 64`, ≤1 MB each) +
+`t2s-chars.json`. The browser `CoreDictionary` (`src/lib/dictionary/core.ts`) fetches a shard on demand, caches it
+in IndexedDB keyed by the manifest version, and keeps it in memory; `DictionaryLookup` merges it with imported
+dictionaries. Lookup stages: exact token → Traditional→Simplified → longer phrases / per-character breakdown.
+
+**Licensing:** Lạc Việt is a commercial dictionary and VietPhrase/Names are community tables of unclear licence.
+They are bundled because this repository is private and for personal study; review before making it public.
+
+## Ambient studio
+
+`src/lib/audio/ambient/layers.ts` synthesizes everything with Web Audio (no audio files): four **original**
+procedural tracks (Ghibli-*inspired* felt piano in F Lydian 3/4, music box in D, Rainy Lofi Rhodes, Kyoto
+Courtyard Lofi with koto-like plucks — no film melodies are quoted) and six SFX layers that can all play at once,
+each on its own GainNode. Opening the mic fades the ambient stage to 0 in 200 ms and restores it in 400 ms.
+
+## Design system
+
+1990s/2000s stationery + print dictionary + pixel desktop: flat cream/blush/rose/sage/lavender surfaces,
+1.5px `#37343A` ink borders, `#9C8B93` hairlines, hard offset shadows (`3px 3px 0 #37343A` popups,
+`2px 2px 0 #DDD0D6` cards), 26px window title bars, stamped `[HSK 2]` tags with tabular mono numerals.
+**Only `<button>`s may be rounded**; `tests/corners.test.ts` fails the build if any other element uses `rounded-*`,
+blurred shadows or backdrop blur.
 
 ## Architecture invariants
 
@@ -124,7 +168,7 @@ tests/                    vitest (incl. real-dictionary integration tests)
 
 ## Keyboard shortcuts
 
-`Space` play/pause · `S` save/unsave sentence · `R` repeat sentence · `M` mic on/off (ambient auto-ducks) ·
+`M` speaking practice (mic on/off; ambient auto-ducks) · `Space` play/pause · `S` save/unsave sentence · `R` repeat sentence ·
 `←/→` previous/next sentence · `Esc` close popover
 
 ## Scripts
@@ -139,7 +183,8 @@ tests/                    vitest (incl. real-dictionary integration tests)
 ## Data credits
 
 - HSK levels: [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT), compacted to `public/data/hsk.json`.
-- Dictionaries are **not** bundled; users import their own Yomitan files.
+- zh-vi-core: Lạc Việt, Thiều Chửu Hán-Việt, VietPhrase, Names (the owner's own files), CC-CEDICT (CC BY-SA 4.0),
+  OpenCC (Apache-2.0), jieba dictionary (MIT). See "zh-vi-core dictionary" above.
 
 ## Roadmap
 

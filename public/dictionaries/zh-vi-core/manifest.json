@@ -1,0 +1,448 @@
+{
+  "id": "zh-vi-core",
+  "title": "zh-vi-core",
+  "version": "71c4b21285",
+  "builtAt": "2026-12-06",
+  "shardCount": 64,
+  "shardKey": "codePointAt(0) % shardCount",
+  "sources": [
+    {
+      "id": "lacviet",
+      "title": "Lạc Việt Hoa–Việt",
+      "role": "lexicon",
+      "glossLanguage": "vi",
+      "license": "Lạc Việt (proprietary; private use)"
+    },
+    {
+      "id": "hanviet",
+      "title": "Hán Việt Tự Điển (Thiều Chửu)",
+      "role": "character",
+      "glossLanguage": "vi",
+      "license": "Thiều Chửu, community digitisation"
+    },
+    {
+      "id": "vietphrase",
+      "title": "VietPhrase",
+      "role": "phrase",
+      "glossLanguage": "vi",
+      "license": "community phrase table"
+    },
+    {
+      "id": "names",
+      "title": "Tên riêng",
+      "role": "phrase",
+      "glossLanguage": "vi",
+      "license": "community name list"
+    },
+    {
+      "id": "cedict",
+      "title": "CC-CEDICT (English)",
+      "role": "lexicon",
+      "glossLanguage": "en",
+      "license": "CC BY-SA 4.0, MDBG"
+    }
+  ],
+  "counts": {
+    "terms": 178545,
+    "rows": 305959,
+    "aliases": 107725,
+    "perSource": {
+      "lacviet": 66367,
+      "hanviet": 10155,
+      "vietphrase": 103566,
+      "names": 1915,
+      "cedict": 116142
+    },
+    "withHsk": 11378,
+    "withPos": 104995,
+    "withExamples": 3454,
+    "withTraditional": 110749,
+    "lacvietSplitByReading": 1147
+  },
+  "files": [
+    {
+      "name": "shard_00.json",
+      "bytes": 791154,
+      "terms": 4590,
+      "sha1": "6f92b844ecbb"
+    },
+    {
+      "name": "shard_01.json",
+      "bytes": 667065,
+      "terms": 3877,
+      "sha1": "987c628b7bb8"
+    },
+    {
+      "name": "shard_02.json",
+      "bytes": 394029,
+      "terms": 2076,
+      "sha1": "129f72f2f042"
+    },
+    {
+      "name": "shard_03.json",
+      "bytes": 475728,
+      "terms": 2486,
+      "sha1": "d2f8a5d843a5"
+    },
+    {
+      "name": "shard_04.json",
+      "bytes": 415241,
+      "terms": 2182,
+      "sha1": "87e969f14efe"
+    },
+    {
+      "name": "shard_05.json",
+      "bytes": 476225,
+      "terms": 2455,
+      "sha1": "ffc2ec6434af"
+    },
+    {
+      "name": "shard_06.json",
+      "bytes": 490063,
+      "terms": 2606,
+      "sha1": "bfbfb93dbb46"
+    },
+    {
+      "name": "shard_07.json",
+      "bytes": 511385,
+      "terms": 2661,
+      "sha1": "4cc8cf7e7842"
+    },
+    {
+      "name": "shard_08.json",
+      "bytes": 411108,
+      "terms": 2342,
+      "sha1": "f184dd2dcf09"
+    },
+    {
+      "name": "shard_09.json",
+      "bytes": 780539,
+      "terms": 4373,
+      "sha1": "0fed2c004712"
+    },
+    {
+      "name": "shard_10.json",
+      "bytes": 458352,
+      "terms": 2414,
+      "sha1": "3a3a7f13bdf0"
+    },
+    {
+      "name": "shard_11.json",
+      "bytes": 537971,
+      "terms": 2810,
+      "sha1": "329c68d7b1a7"
+    },
+    {
+      "name": "shard_12.json",
+      "bytes": 523089,
+      "terms": 2906,
+      "sha1": "76acb508a62d"
+    },
+    {
+      "name": "shard_13.json",
+      "bytes": 944267,
+      "terms": 5201,
+      "sha1": "bc2d8b73934e"
+    },
+    {
+      "name": "shard_14.json",
+      "bytes": 533862,
+      "terms": 2935,
+      "sha1": "613f07a947e7"
+    },
+    {
+      "name": "shard_15.json",
+      "bytes": 543903,
+      "terms": 3117,
+      "sha1": "f2b90f6b1d79"
+    },
+    {
+      "name": "shard_16.json",
+      "bytes": 410633,
+      "terms": 2264,
+      "sha1": "88e5006bcee7"
+    },
+    {
+      "name": "shard_17.json",
+      "bytes": 724190,
+      "terms": 4294,
+      "sha1": "15e313852099"
+    },
+    {
+      "name": "shard_18.json",
+      "bytes": 426187,
+      "terms": 2270,
+      "sha1": "3a03b06f9760"
+    },
+    {
+      "name": "shard_19.json",
+      "bytes": 449828,
+      "terms": 2405,
+      "sha1": "43e7ffa5c2c8"
+    },
+    {
+      "name": "shard_20.json",
+      "bytes": 455252,
+      "terms": 2474,
+      "sha1": "38fa2318cda1"
+    },
+    {
+      "name": "shard_21.json",
+      "bytes": 396970,
+      "terms": 2099,
+      "sha1": "fb86242f17fe"
+    },
+    {
+      "name": "shard_22.json",
+      "bytes": 391204,
+      "terms": 2126,
+      "sha1": "2cc7a9011932"
+    },
+    {
+      "name": "shard_23.json",
+      "bytes": 566231,
+      "terms": 3195,
+      "sha1": "cd1a6009e24d"
+    },
+    {
+      "name": "shard_24.json",
+      "bytes": 512961,
+      "terms": 2776,
+      "sha1": "90390826588f"
+    },
+    {
+      "name": "shard_25.json",
+      "bytes": 473023,
+      "terms": 2896,
+      "sha1": "c3b3afde58fc"
+    },
+    {
+      "name": "shard_26.json",
+      "bytes": 515679,
+      "terms": 2968,
+      "sha1": "30e97b3f4034"
+    },
+    {
+      "name": "shard_27.json",
+      "bytes": 442537,
+      "terms": 2379,
+      "sha1": "45a2be0e06df"
+    },
+    {
+      "name": "shard_28.json",
+      "bytes": 441751,
+      "terms": 2351,
+      "sha1": "0ae385b9f2a1"
+    },
+    {
+      "name": "shard_29.json",
+      "bytes": 390143,
+      "terms": 2133,
+      "sha1": "488794ed612e"
+    },
+    {
+      "name": "shard_30.json",
+      "bytes": 459753,
+      "terms": 2474,
+      "sha1": "84b333231efe"
+    },
+    {
+      "name": "shard_31.json",
+      "bytes": 585236,
+      "terms": 3352,
+      "sha1": "872218816dec"
+    },
+    {
+      "name": "shard_32.json",
+      "bytes": 545373,
+      "terms": 3128,
+      "sha1": "1e20a0c0662b"
+    },
+    {
+      "name": "shard_33.json",
+      "bytes": 505535,
+      "terms": 2833,
+      "sha1": "1adfa74a13d7"
+    },
+    {
+      "name": "shard_34.json",
+      "bytes": 405917,
+      "terms": 2245,
+      "sha1": "33ccc5dea058"
+    },
+    {
+      "name": "shard_35.json",
+      "bytes": 409543,
+      "terms": 2203,
+      "sha1": "213a3227e78a"
+    },
+    {
+      "name": "shard_36.json",
+      "bytes": 429276,
+      "terms": 2386,
+      "sha1": "9b84958406b2"
+    },
+    {
+      "name": "shard_37.json",
+      "bytes": 605506,
+      "terms": 3238,
+      "sha1": "1bee70beaadf"
+    },
+    {
+      "name": "shard_38.json",
+      "bytes": 430797,
+      "terms": 2331,
+      "sha1": "46f41913e17f"
+    },
+    {
+      "name": "shard_39.json",
+      "bytes": 602837,
+      "terms": 3336,
+      "sha1": "01e070094267"
+    },
+    {
+      "name": "shard_40.json",
+      "bytes": 575238,
+      "terms": 3272,
+      "sha1": "10494f017e72"
+    },
+    {
+      "name": "shard_41.json",
+      "bytes": 451049,
+      "terms": 2358,
+      "sha1": "648b1a416491"
+    },
+    {
+      "name": "shard_42.json",
+      "bytes": 570078,
+      "terms": 3245,
+      "sha1": "f0b6e8cff7e1"
+    },
+    {
+      "name": "shard_43.json",
+      "bytes": 496780,
+      "terms": 2808,
+      "sha1": "c6944cd4397e"
+    },
+    {
+      "name": "shard_44.json",
+      "bytes": 531372,
+      "terms": 2849,
+      "sha1": "cd0a30490ec6"
+    },
+    {
+      "name": "shard_45.json",
+      "bytes": 510819,
+      "terms": 2660,
+      "sha1": "4e694dd071a8"
+    },
+    {
+      "name": "shard_46.json",
+      "bytes": 397144,
+      "terms": 2170,
+      "sha1": "59b3201c741b"
+    },
+    {
+      "name": "shard_47.json",
+      "bytes": 504582,
+      "terms": 2921,
+      "sha1": "59204b6e85a7"
+    },
+    {
+      "name": "shard_48.json",
+      "bytes": 593212,
+      "terms": 3270,
+      "sha1": "c9c845b212c0"
+    },
+    {
+      "name": "shard_49.json",
+      "bytes": 543854,
+      "terms": 3001,
+      "sha1": "c1b419865e4b"
+    },
+    {
+      "name": "shard_50.json",
+      "bytes": 391074,
+      "terms": 2047,
+      "sha1": "1f276183da76"
+    },
+    {
+      "name": "shard_51.json",
+      "bytes": 528892,
+      "terms": 3006,
+      "sha1": "d5af81f5cd41"
+    },
+    {
+      "name": "shard_52.json",
+      "bytes": 619353,
+      "terms": 3587,
+      "sha1": "e2a5aac86616"
+    },
+    {
+      "name": "shard_53.json",
+      "bytes": 305415,
+      "terms": 1581,
+      "sha1": "fbc901dc7e5c"
+    },
+    {
+      "name": "shard_54.json",
+      "bytes": 437006,
+      "terms": 2412,
+      "sha1": "451ac9fe39ed"
+    },
+    {
+      "name": "shard_55.json",
+      "bytes": 461773,
+      "terms": 2416,
+      "sha1": "3220e7aac976"
+    },
+    {
+      "name": "shard_56.json",
+      "bytes": 411417,
+      "terms": 2206,
+      "sha1": "a2330a4ad887"
+    },
+    {
+      "name": "shard_57.json",
+      "bytes": 483547,
+      "terms": 2647,
+      "sha1": "928190fa0da8"
+    },
+    {
+      "name": "shard_58.json",
+      "bytes": 560174,
+      "terms": 2960,
+      "sha1": "ff23162dbb6e"
+    },
+    {
+      "name": "shard_59.json",
+      "bytes": 555736,
+      "terms": 3088,
+      "sha1": "9154f33bc115"
+    },
+    {
+      "name": "shard_60.json",
+      "bytes": 327747,
+      "terms": 1762,
+      "sha1": "98881cf202e4"
+    },
+    {
+      "name": "shard_61.json",
+      "bytes": 598123,
+      "terms": 3269,
+      "sha1": "d7217bbbecb9"
+    },
+    {
+      "name": "shard_62.json",
+      "bytes": 501367,
+      "terms": 2623,
+      "sha1": "c1c744321cb9"
+    },
+    {
+      "name": "shard_63.json",
+      "bytes": 570538,
+      "terms": 3200,
+      "sha1": "0275ea586a19"
+    }
+  ]
+}

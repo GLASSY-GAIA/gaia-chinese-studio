@@ -1,10 +1,32 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/lib/state/player";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
-import { cx, IconButton } from "../ui/primitives";
+import { cx, IconButton, Kbd, Meter } from "../ui/primitives";
 
-/** Sticky book-podcast transport. */
+/** Live input-level waveform: a rolling strip of square bars fed by the recorder meter. */
+function LevelWave({ active }: { active: boolean }) {
+  const level = useRecorder((s) => s.level);
+  const [bars, setBars] = useState<number[]>(() => Array(14).fill(0));
+  const last = useRef(0);
+  useEffect(() => {
+    if (!active) return;
+    const now = performance.now();
+    if (now - last.current < 60) return;
+    last.current = now;
+    setBars((b) => [...b.slice(1), level]);
+  }, [level, active]);
+  return (
+    <span className="flex h-5 items-center gap-[2px]" aria-hidden>
+      {bars.map((v, i) => (
+        <span key={i} className="w-[3px] bg-cream" style={{ height: `${Math.max(2, Math.min(20, (active ? v : 0) * 26 + 2))}px` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Sticky bottom transport: ⏮ ▶/❚❚ [🎙 Luyện nói M] ⏭ ↻ — the mic is the hero. */
 export function PlayerBar() {
   const p = usePlayer();
   const sentence = p.sentences[p.active];
@@ -12,63 +34,63 @@ export function PlayerBar() {
   const toggleSave = useSaved((s) => s.toggleSentence);
   const recording = useRecorder((s) => s.recording);
   const toggleRec = useRecorder((s) => s.toggle);
-  const lastTake = useRecorder((s) => s.lastTake);
   if (!p.content) return null;
   const total = p.content.sentenceCount || p.sentences.length;
   const pct = total ? ((p.active + 1) / total) * 100 : 0;
 
   return (
     <div className="sticky bottom-16 z-20 mt-6 md:bottom-4">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-1 rounded-full border border-charcoal/10 bg-white/95 px-3 py-2 shadow-[var(--shadow-pop)] backdrop-blur">
-        <IconButton label="Câu trước (←)" onClick={p.prev}>
-          ⏮
-        </IconButton>
-        <button
-          onClick={() => void p.toggle()}
-          aria-label={p.playing ? "Tạm dừng (Space)" : "Phát (Space)"}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-rose text-lg text-white shadow hover:bg-rose-deep"
-        >
-          {p.loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : p.playing ? "❚❚" : "▶"}
-        </button>
-        <IconButton label="Câu sau (→)" onClick={p.next}>
-          ⏭
-        </IconButton>
-        <IconButton label="Lặp lại câu (R)" onClick={() => void p.repeatSentence()}>
-          ↻
-        </IconButton>
-        <IconButton label="Lặp lại đoạn" onClick={() => void p.repeatParagraph()}>
-          ¶
-        </IconButton>
-        <IconButton label="Vòng lặp câu" active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
-          🔁
-        </IconButton>
-
-        <div className="mx-2 hidden min-w-24 flex-1 flex-col gap-1 sm:flex">
-          <div className="flex justify-between text-[10px] text-charcoal/50">
-            <span>
-              Câu {p.active + 1} / {total}
-            </span>
-            <span>{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Đoạn" : "Một câu"}</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-cream-deep">
-            <div className="h-full rounded-full bg-rose transition-[width]" style={{ width: `${pct}%` }} />
-          </div>
+      <div className="mx-auto border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
+        <div className="titlebar bg-lavender">
+          <span className="flex-1">PLAYER.EXE · Câu {p.active + 1}/{total}</span>
+          <span className="font-mono text-[10px] tracking-normal">{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Đoạn" : "Một câu"}</span>
         </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">
+          <IconButton label="Lưu câu (S)" active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
+            {saved ? "♥" : "♡"}
+          </IconButton>
+          <IconButton label="Câu trước (←)" onClick={p.prev}>
+            ⏮
+          </IconButton>
+          <button
+            type="button"
+            onClick={() => void p.toggle()}
+            aria-label={p.playing ? "Tạm dừng (Space)" : "Nghe (Space)"}
+            className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
+          >
+            {p.loading ? <span className="animate-blink">…</span> : p.playing ? "❚❚" : "▶"}
+          </button>
 
-        <IconButton label="Lưu câu (S)" active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
-          {saved ? "♥" : "♡"}
-        </IconButton>
-        <IconButton
-          label="Ghi âm luyện nói (M)"
-          active={recording}
-          className={cx(recording && "animate-pulse-rec")}
-          onClick={() => void toggleRec(sentence ?? null)}
-        >
-          🎙
-        </IconButton>
-        {lastTake && !lastTake.sentenceId && !recording && (
-          <audio src={lastTake.url} controls className="h-8 w-40" aria-label="Bản ghi gần nhất" />
-        )}
+          {/* HERO: speaking practice */}
+          <button
+            type="button"
+            onClick={() => void toggleRec(sentence ?? null)}
+            aria-pressed={recording}
+            aria-label={recording ? "Dừng ghi âm (M)" : "Luyện nói câu này (M)"}
+            className={cx(
+              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A]",
+              recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+            )}
+          >
+            <span aria-hidden className="text-lg">🎙</span>
+            {recording ? <LevelWave active /> : "Luyện nói"}
+            <Kbd className="border-cream text-cream">M</Kbd>
+          </button>
+
+          <IconButton label="Câu sau (→)" onClick={p.next}>
+            ⏭
+          </IconButton>
+          <IconButton label="Lặp lại câu (R)" onClick={() => void p.repeatSentence()}>
+            ↻
+          </IconButton>
+          <IconButton label="Lặp lại đoạn" onClick={() => void p.repeatParagraph()}>
+            ¶
+          </IconButton>
+          <IconButton label="Vòng lặp câu" active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
+            🔁
+          </IconButton>
+        </div>
+        <Meter value={pct} className="h-1.5 border-x-0 border-b-0" color="bg-rose" />
       </div>
     </div>
   );

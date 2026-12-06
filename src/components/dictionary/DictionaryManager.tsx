@@ -4,7 +4,7 @@ import { getDictionaryStore } from "@/lib/dictionary";
 import type { ImportProgress } from "@/lib/dictionary/store";
 import type { DictionaryInfo, DictionaryRole } from "@/lib/dictionary/types";
 import { YomitanImportError } from "@/lib/dictionary/yomitan/parser";
-import { Button, cx, Pill, Select, WindowCard } from "../ui/primitives";
+import { Button, cx, Tag, Select, WindowCard } from "../ui/primitives";
 
 const ROLE_LABEL: Record<DictionaryRole, string> = {
   lexicon: "Từ vựng (tách từ + âm đọc)",
@@ -67,12 +67,12 @@ export function DictionaryManager() {
             setDrag(false);
             void importFiles([...e.dataTransfer.files]);
           }}
-          className={cx("m-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center transition-colors", drag ? "border-rose bg-blush-soft" : "border-charcoal/15")}
+          className={cx("m-4 flex flex-col items-center gap-2 border-2 border-dashed p-8 text-center", drag ? "border-rose bg-blush-soft" : "border-charcoal")}
         >
           <p className="text-sm text-charcoal/70">
             Kéo thả file <b>.zip</b> Yomitan (index.json + term_bank_*.json) vào đây
           </p>
-          <p className="text-xs text-charcoal/45">Dữ liệu được lưu trong trình duyệt (IndexedDB) để tra từ dưới 50ms, kể cả khi offline.</p>
+          <p className="text-xs text-charcoal/60">Không bắt buộc: zh-vi-core đã có sẵn. Từ điển bạn nhập được gộp cùng zh-vi-core và lưu trong trình duyệt (IndexedDB).</p>
           <input ref={input} type="file" accept=".zip" multiple hidden onChange={(e) => void importFiles([...(e.target.files ?? [])])} />
           <Button variant="primary" disabled={busy} onClick={() => input.current?.click()}>
             Chọn file…
@@ -81,7 +81,7 @@ export function DictionaryManager() {
         {queue.length > 0 && (
           <ul className="space-y-1 px-4 pb-4 text-xs">
             {queue.map((q) => (
-              <li key={q.name} className="flex items-center gap-2 rounded-xl bg-cream px-3 py-2">
+              <li key={q.name} className="flex items-center gap-2 border border-charcoal bg-cream px-3 py-2">
                 <span className="flex-1 truncate font-medium">{q.name}</span>
                 {q.error ? (
                   <span className="text-rose-deep">{q.error}</span>
@@ -102,7 +102,7 @@ export function DictionaryManager() {
         {dicts.length === 0 ? (
           <p className="p-6 text-sm text-charcoal/50">Chưa có từ điển nào.</p>
         ) : (
-          <ol className="divide-y divide-charcoal/5">
+          <ol className="divide-y divide-hairline/60">
             {dicts.map((d, i) => (
               <li key={d.id} className={cx("flex flex-wrap items-center gap-3 px-4 py-3", !d.enabled && "opacity-55")}>
                 <span className="w-6 text-center font-pixel text-xs text-charcoal/40">{i + 1}</span>
@@ -117,8 +117,9 @@ export function DictionaryManager() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-bold">{d.title}</span>
-                    <Pill className="bg-cream-deep text-charcoal/60">{d.revision}</Pill>
-                    <Pill className={d.glossLanguage === "vi" ? "bg-sage" : "bg-lavender"}>{d.glossLanguage === "vi" ? "Tiếng Việt" : d.glossLanguage === "en" ? "English" : "Khác"}</Pill>
+                    <Tag className="bg-cream">{d.revision}</Tag>
+                    {d.builtin && <Tag className="bg-rose text-cream">Tích hợp sẵn</Tag>}
+                    <Tag className={d.glossLanguage === "vi" ? "bg-sage" : "bg-lavender"}>{d.glossLanguage === "vi" ? "Tiếng Việt" : d.glossLanguage === "en" ? "English" : "Khác"}</Tag>
                   </div>
                   <div className="text-xs text-charcoal/45">
                     {d.termCount.toLocaleString()} mục{d.metaCount ? ` · ${d.metaCount.toLocaleString()} tần suất` : ""}
@@ -131,24 +132,26 @@ export function DictionaryManager() {
                   options={(Object.keys(ROLE_LABEL) as DictionaryRole[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
                 />
                 <label className="flex items-center gap-1.5 text-xs">
-                  <input type="checkbox" className="accent-rose" checked={d.enabled} onChange={(e) => void store.updateDictionary(d.id, { enabled: e.target.checked })} />
+                  <input type="checkbox" className="gaia-check" checked={d.enabled} onChange={(e) => void store.updateDictionary(d.id, { enabled: e.target.checked })} />
                   Bật
                 </label>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (window.confirm(`Xoá từ điển ${d.title}?`)) void store.deleteDictionary(d.id);
-                  }}
-                >
-                  Xoá
-                </Button>
+                {!d.builtin && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (window.confirm(`Xoá từ điển ${d.title}?`)) void store.deleteDictionary(d.id);
+                    }}
+                  >
+                    Xoá
+                  </Button>
+                )}
               </li>
             ))}
           </ol>
         )}
-        <p className="border-t border-charcoal/5 px-4 py-2 text-[11px] text-charcoal/45">
-          Thứ tự = độ ưu tiên khi hiển thị nghĩa và chọn âm đọc. Bài đọc cũ có thể &quot;Xử lý lại&quot; trong Thư viện sau khi đổi từ điển.
+        <p className="border-t border-charcoal px-4 py-2 text-[11px] text-charcoal/60">
+          Thứ tự = độ ưu tiên khi hiển thị nghĩa và chọn âm đọc. zh-vi-core có sẵn trong ứng dụng; dùng ▲▼ để đặt từ điển bạn nhập lên trên hoặc dưới nó. Bài đọc cũ có thể &quot;Xử lý lại&quot; trong Thư viện sau khi đổi từ điển.
         </p>
       </WindowCard>
     </div>

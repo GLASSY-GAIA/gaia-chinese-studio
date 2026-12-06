@@ -2,9 +2,11 @@
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
 import { Sprite } from "../pixel/Sprite";
-import { cx } from "../ui/primitives";
+import { cx, Meter } from "../ui/primitives";
 
-/** Compact global HUD: HSK level · Daily XP · Speaking minutes · Streak. */
+const box = "flex h-8 items-center gap-1.5 border-[1.5px] border-charcoal px-2 shadow-[2px_2px_0_#DDD0D6]";
+
+/** Top HUD: speaking minutes + streak lead (speaking drives progress), then XP and HSK. */
 export function HUD({ className }: { className?: string }) {
   const stats = useProgress((s) => s.stats);
   const goal = useSettings((s) => s.settings.dailySpeakingGoalMin);
@@ -12,25 +14,23 @@ export function HUD({ className }: { className?: string }) {
   const pct = Math.min(100, (minutes / goal) * 100);
   return (
     <div className={cx("flex items-center gap-2 text-xs", className)} aria-label="Tiến độ hôm nay">
-      <span className="rounded-full bg-lavender px-2.5 py-1 font-pixel text-[12px] leading-none text-charcoal/80" title="Trình độ HSK hiện tại">
-        HSK {stats.currentHsk}
-      </span>
-      <span className="flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 shadow-sm" title="XP hôm nay">
-        <Sprite name="heart" size={2} />
-        <span className="font-pixel text-[12px] leading-none">{stats.dailyXp} XP</span>
-      </span>
-      <span className="flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 shadow-sm" title="Phút luyện nói hôm nay">
-        🎙
-        <span className="tabular-nums">
+      <span className={cx(box, "bg-blush")} title="Phút luyện nói hôm nay / mục tiêu">
+        <span aria-hidden>🎙</span>
+        <span className="font-mono text-[12px] font-bold tabular-nums">
           {minutes} / {goal} min
         </span>
-        <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-cream-deep sm:block">
-          <span className="block h-full rounded-full bg-sage-deep" style={{ width: `${pct}%` }} />
-        </span>
+        <Meter value={pct} segments={5} className="hidden h-3 w-16 bg-cream sm:block" color="bg-rose" />
       </span>
-      <span className="flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 shadow-sm" title="Chuỗi ngày">
+      <span className={cx(box, "bg-paper")} title="Chuỗi ngày luyện nói">
         <Sprite name="flame" size={2} />
-        <span className="font-pixel text-[12px] leading-none">{stats.currentStreak}</span>
+        <span className="font-mono text-[12px] font-bold tabular-nums">{stats.currentStreak}</span>
+      </span>
+      <span className={cx(box, "hidden bg-paper sm:flex")} title="XP hôm nay">
+        <Sprite name="heart" size={2} />
+        <span className="font-mono text-[12px] tabular-nums">+{stats.dailyXp} XP</span>
+      </span>
+      <span className={cx(box, "hidden bg-lavender font-pixel text-[12px] sm:flex")} title="Trình độ HSK hiện tại">
+        HSK {stats.currentHsk}
       </span>
     </div>
   );

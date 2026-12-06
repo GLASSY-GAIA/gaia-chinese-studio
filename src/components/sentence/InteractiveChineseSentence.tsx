@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useRef } from "react";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
 import { groupForLineBreak } from "@/lib/nlp/text";
 import type { WordStatus } from "@/lib/providers/assessment/types";
+import { usePlayer } from "@/lib/state/player";
 import { usePopover } from "@/lib/state/popover";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
@@ -11,7 +12,7 @@ import { useSettings } from "@/lib/state/settings";
 import { useSpeaking } from "@/lib/state/speaking";
 import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
-import { cx, Pill } from "../ui/primitives";
+import { cx, Kbd, Tag } from "../ui/primitives";
 
 /**
  * THE unified learning component. Used identically by TEXT (book mode),
@@ -111,9 +112,9 @@ function TokenView({
       tabIndex={-1}
       data-token={index}
       className={cx(
-        "zh-token group/token relative cursor-pointer rounded-md px-[1px] transition-colors",
-        "hover:bg-blush/60",
-        speaking && "bg-lavender",
+        "zh-token group/token relative cursor-pointer px-[1px]",
+        "hover:bg-blush hover:shadow-[inset_0_-1.5px_0_#37343A]",
+        speaking && "bg-lavender shadow-[inset_0_-2px_0_#37343A]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
       onMouseLeave={onLeave}
@@ -136,7 +137,7 @@ function TokenView({
           {py || " "}
         </span>
       )}
-      <span className={cx(status && cx("rounded-[2px]", statusClasses[status].mark))}>{token.text}</span>
+      <span className={cx(status && statusClasses[status].mark)}>{token.text}</span>
       {showHanViet && (
         <span lang="vi" className={cx("font-sans tracking-normal text-lavender-deep select-none", styles.gloss)}>
           {token.hanViet?.join(" ") || " "}
@@ -216,6 +217,8 @@ function InteractiveChineseSentenceImpl({
     return m;
   }, [practice]);
   const showResult = Boolean(practice) && (variant !== "book" || active);
+  /** The sentence being practised wears the rose frame + practice paper tint. */
+  const practicing = recording || (Boolean(practice) && (variant !== "book" || active));
 
   const showWordGloss = tm === "word" || tm === "full";
   const showSentenceTr = tm === "sentence" || tm === "full";
@@ -227,11 +230,15 @@ function InteractiveChineseSentenceImpl({
       data-sentence-id={sentence.id}
       onClick={onActivate}
       className={cx(
-        "group/sentence relative rounded-2xl transition-colors",
+        "group/sentence relative border-2",
         variant === "book" && cx("-mx-3 px-3 py-1.5", pm === "hover" && "pt-4"),
-        variant === "card" && "p-1",
+        variant === "card" && "p-1.5",
         variant === "subtitle" && "text-center",
-        active && variant === "book" && "bg-blush-soft/80",
+        practicing
+          ? "border-rose bg-practice"
+          : active && variant === "book"
+            ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_#D77992]"
+            : "border-transparent",
       )}
     >
       <p
@@ -273,51 +280,61 @@ function InteractiveChineseSentenceImpl({
       {showActions && (
         <div
           className={cx(
-            "flex items-center gap-1 text-xs transition-opacity",
-            // Inactive book sentences float their actions so they don't add vertical gaps.
+            "flex flex-wrap items-center gap-1.5 text-xs",
+            // Inactive book sentences float their actions so they do not add vertical gaps.
             variant === "book" && !active
-              ? "pointer-events-none absolute -bottom-3 right-2 z-10 rounded-full bg-white/95 px-1 opacity-0 shadow-sm group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
-              : "pt-1",
+              ? "pointer-events-none absolute -bottom-4 right-2 z-10 border-[1.5px] border-charcoal bg-paper p-1 opacity-0 shadow-[2px_2px_0_#37343A] group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+              : "pt-1.5",
             variant === "subtitle" && "justify-center",
           )}
         >
-          {onPlay && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onPlay();
-              }}
-              className="rounded-full px-2 py-1 text-charcoal/60 hover:bg-white hover:text-rose"
-              aria-label={playing ? "Đang phát" : "Phát câu"}
-            >
-              {playing ? "◼︎ Dừng" : "▶ Nghe"}
-            </button>
-          )}
+          {/* PRIMARY: speaking practice */}
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              void toggleSentence(sentence, sourceTitle);
-            }}
-            aria-pressed={saved}
-            className={cx("rounded-full px-2 py-1 hover:bg-white", saved ? "text-rose" : "text-charcoal/60 hover:text-rose")}
-          >
-            {saved ? "♥ Đã lưu" : "♡ Lưu"}
-          </button>
-          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               void toggleRec(sentence);
             }}
             aria-pressed={recording}
+            aria-label={recording ? "Dừng ghi âm (M)" : "Luyện nói câu này (M)"}
             className={cx(
-              "rounded-full px-2 py-1",
-              recording ? "animate-pulse-rec bg-rose text-white" : "text-charcoal/60 hover:bg-white hover:text-rose",
+              "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-bold text-cream shadow-[2px_2px_0_#37343A]",
+              recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
             )}
           >
-            {recording ? "● Đang ghi" : "🎙 Luyện nói"}
+            {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
+            {recording ? "Đang ghi… bấm để dừng" : "Luyện nói"}
+            <Kbd className="border-cream/80 text-cream">M</Kbd>
+          </button>
+          {onPlay && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlay();
+              }}
+              className="press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2.5 font-semibold text-charcoal hover:bg-lavender"
+              aria-label={playing ? "Dừng phát" : "Nghe câu"}
+            >
+              {playing ? "◼ Dừng" : "▸ Nghe"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleSentence(sentence, sourceTitle);
+            }}
+            aria-pressed={saved}
+            className={cx(
+              "press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 font-semibold",
+              saved ? "bg-blush text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft",
+            )}
+          >
+            {saved ? "♥ Đã lưu" : "♡ Lưu"}
           </button>
           {sourceHref && (
-            <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="rounded-full px-2 py-1 text-charcoal/50 hover:bg-white hover:text-charcoal">
+            <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="px-1 font-mono text-[11px] text-charcoal/60 underline decoration-dotted hover:text-charcoal">
               ↗ {sourceTitle ?? "Nguồn"}
             </Link>
           )}
@@ -327,9 +344,9 @@ function InteractiveChineseSentenceImpl({
                 .sort()
                 .slice(-2)
                 .map((h) => (
-                  <Pill key={h} className={cx(hskPill[h!] ?? "bg-lavender", "text-charcoal/70")}>
-                    {h === 7 ? "HSK 7-9" : `HSK ${h}`}
-                  </Pill>
+                  <Tag key={h} className={cx(hskPill[h!] ?? "bg-lavender")}>
+                    [{h === 7 ? "HSK 7-9" : `HSK ${h}`}]
+                  </Tag>
                 ))}
             </span>
           )}
@@ -337,7 +354,12 @@ function InteractiveChineseSentenceImpl({
       )}
 
       {showResult && practice && (
-        <SpeakingResultCard practice={practice} onRetry={() => void toggleRec(sentence)} onDismiss={() => dismissPractice(sentence.id)} />
+        <SpeakingResultCard
+          practice={practice}
+          onRetry={() => void toggleRec(sentence)}
+          onDismiss={() => dismissPractice(sentence.id)}
+          onNext={variant === "book" ? () => usePlayer.getState().next() : undefined}
+        />
       )}
     </div>
   );

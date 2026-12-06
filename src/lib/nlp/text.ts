@@ -126,3 +126,25 @@ export function groupForLineBreak(tokens: ReadonlyArray<{ text: string; isHan: b
   if (pendingOpen.length) groups.push(pendingOpen);
   return groups;
 }
+
+/**
+ * Text that is safe to send to a Mandarin synthesizer: Han characters, CJK/ASCII sentence
+ * punctuation and digits only. Strips HTML/XML tags, markdown, bracketed annotations, pinyin and
+ * Vietnamese (any Latin run), so the voice never spells out romanisation or translations.
+ */
+export function sanitizeForTts(input: string): string {
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z]+;|&#\d+;/gi, " ")
+    .replace(/[*_`#>~|[\]{}\\]/g, " ")
+    .replace(/[(（][^()（）]*[\p{Script=Latin}][^()（）]*[)）]/gu, " ")
+    .replace(/[\p{Script=Latin}\u0300-\u036f']+/gu, " ")
+    .replace(/[^\p{Script=Han}0-9０-９，。！？、；：“”‘’「」『』《》…—,.!?;:\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    // Spaces only survive between two numbers (Mandarin needs none).
+    .replace(/ (?![0-9０-９])|(?<![0-9０-９]) /g, "")
+    // Stripped Latin leaves orphan punctuation: keep the first mark of a run.
+    .replace(/([，。！？、；：,.!?;:])[，。！？、；：,.!?;:]+/g, "$1")
+    .replace(/^[，。！？、；：,.!?;:]+/, "")
+    .trim();
+}

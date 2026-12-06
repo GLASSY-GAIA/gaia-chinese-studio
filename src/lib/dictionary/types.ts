@@ -34,6 +34,8 @@ export interface DictionaryInfo {
   metaCount: number;
   tagCount: number;
   importedAt: string;
+  /** Ships with the app (zh-vi-core); can be disabled/reordered but not deleted. */
+  builtin?: boolean;
 }
 
 export interface DictionaryTag {
@@ -92,5 +94,9 @@ export interface LookupResult {
   alternatives: DictionaryMatch[];
   /** Per-character entries (Hán-Việt + character lexicon), for compound breakdown. */
   characters: DictionaryMatch[];
+  /** zh-vi-core metadata for the primary term (HSK, POS, frequency, traditional form, examples). */
+  meta?: import("./core").CoreTermMeta;
+  /** Set when the token only matched after Traditional → Simplified normalisation. */
+  normalizedFrom?: string;
   elapsedMs: number;
 }

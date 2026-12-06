@@ -4,7 +4,8 @@ import { getRepository } from "@/lib/storage/repository";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence, SavedItemType } from "@/lib/types/domain";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { Button, Pill, Segmented, WindowCard } from "../ui/primitives";
+import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
+import { Button, Segmented, Tag, WindowCard } from "../ui/primitives";
 
 type Filter = "all" | SavedItemType;
 
@@ -30,7 +31,7 @@ export function SaveView() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-2xl font-extrabold">Đã lưu</h1>
+        <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
         <Segmented<Filter>
           label="Lọc"
           value={filter}
@@ -43,9 +44,13 @@ export function SaveView() {
           ]}
         />
       </div>
+      <SpeakCtaBanner
+        href={items.find((i) => i.contentId)?.contentId ? `/text?c=${items.find((i) => i.contentId)!.contentId}` : undefined}
+        note="Câu đã lưu là bài luyện nói tốt nhất: bấm 🎙 Luyện nói trên từng thẻ bên dưới để nhận điểm và XP."
+      />
       {shown.length === 0 && (
         <WindowCard title="Trống" tone="cream">
-          <p className="p-6 text-sm text-charcoal/50">Nhấn ♡ trên câu hoặc trong cửa sổ tra từ (phím S) để lưu.</p>
+          <p className="p-6 text-sm text-charcoal/60">Nhấn ♡ trên câu hoặc trong cửa sổ tra từ (phím S) để lưu.</p>
         </WindowCard>
       )}
       <div className="space-y-3">
@@ -68,7 +73,7 @@ export function SaveView() {
                     <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
                     <span className="text-rose-deep">{it.pinyin}</span>
                     <span className="text-sm text-charcoal/70">{it.viTranslation}</span>
-                    <Pill className="ml-auto bg-cream-deep text-charcoal/60">{it.masteryStatus === "new" ? "Mới" : it.masteryStatus}</Pill>
+                    <Tag className="ml-auto bg-cream">{it.masteryStatus === "new" ? "Mới" : it.masteryStatus}</Tag>
                   </div>
                 )}
                 {s ? (

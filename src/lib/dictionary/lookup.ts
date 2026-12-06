@@ -1,3 +1,4 @@
+import type { CoreDictionary } from "./core";
 import type { DictionaryStore } from "./store";
 import type { DictionaryInfo, DictionaryMatch, LookupResult, TermMetaRecord, TermRecord } from "./types";
 
@@ -37,13 +38,21 @@ class LRU<K, V> {
 }
 
 export function enrichEntries(rows: TermRecord[], dicts: Map<string, DictionaryInfo>): EnrichedEntry[] {
-  return rows
+  const sorted = rows
     .filter((r) => dicts.has(r.dictId))
     .map((r) => {
       const d = dicts.get(r.dictId)!;
       return { ...r, dictTitle: d.title, priority: d.priority, role: d.role, glossLanguage: d.glossLanguage };
     })
     .sort((a, b) => a.priority - b.priority || b.score - a.score);
+  // The same dictionary imported by hand AND bundled in zh-vi-core would show every sense twice.
+  const seen = new Set<string>();
+  return sorted.filter((e) => {
+    const k = `${e.reading.toLowerCase()}\u0000${e.glossary.join("\n").trim()}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 function bestFrequency(meta: TermMetaRecord[] | undefined): number | undefined {
@@ -53,9 +62,35 @@ function bestFrequency(meta: TermMetaRecord[] | undefined): number | undefined {
 
 export class DictionaryLookup {
   private cache = new LRU<string, LookupResult>(500);
+  private registered: Promise<void> | null = null;
 
-  constructor(private readonly store: DictionaryStore) {
+  constructor(
+    private readonly store: DictionaryStore,
+    private readonly core: CoreDictionary | null = null,
+  ) {
     store.subscribe(() => this.cache.clear());
+  }
+
+  /** Register zh-vi-core with the store once; a failed manifest fetch just means "no core". */
+  ready(): Promise<void> {
+    if (!this.core) return Promise.resolve();
+    if (!this.registered)
+      this.registered = this.store.registerCore(this.core).catch((err) => {
+        console.warn("[dictionary] zh-vi-core unavailable", err);
+        this.registered = null;
+      });
+    return this.registered;
+  }
+
+  /** Terms from imported dictionaries (IndexedDB) and zh-vi-core shards, merged. */
+  private async fetchTerms(keys: readonly string[]): Promise<Map<string, TermRecord[]>> {
+    await this.ready();
+    const [user, core] = await Promise.all([
+      this.store.getTerms(keys),
+      this.core ? this.core.getTerms(keys).catch(() => new Map<string, TermRecord[]>()) : Promise.resolve(new Map<string, TermRecord[]>()),
+    ]);
+    for (const [k, rows] of core) user.set(k, [...(user.get(k) ?? []), ...rows]);
+    return user;
   }
 
   async lookupAt(sentence: string, start: number, end: number): Promise<LookupResult> {
@@ -64,6 +99,7 @@ export class DictionaryLookup {
     const hit = this.cache.get(cacheKey);
     if (hit) return { ...hit, elapsedMs: 0 };
 
+    await this.ready();
     const dicts = await this.store.enabledDictionaries();
     const tokenText = sentence.slice(start, end);
 
@@ -80,7 +116,7 @@ export class DictionaryLookup {
     const tokenChars = [...tokenText].filter((c) => HAN.test(c));
     const keys = [...new Set([...prefixes, ...tokenChars])];
 
-    const [termMap, metaMap] = await Promise.all([this.store.getTerms(keys), this.store.getMeta(keys)]);
+    const [termMap, metaMap] = await Promise.all([this.fetchTerms(keys), this.store.getMeta(keys)]);
 
     const toMatch = (term: string, offset: number): DictionaryMatch | null => {
       const rows = termMap.get(term);
@@ -90,7 +126,28 @@ export class DictionaryLookup {
       return { term, start: offset, end: offset + term.length, entries, frequency: bestFrequency(metaMap.get(term)) };
     };
 
-    const primary = toMatch(tokenText, start);
+    let primary = toMatch(tokenText, start);
+    // Stage 2: Traditional → Simplified normalisation when the surface form isn't listed.
+    let normalizedFrom: string | undefined;
+    if (!primary && this.core) {
+      const simp = await this.core.toSimplified(tokenText);
+      if (simp !== tokenText) {
+        const extra = await this.fetchTerms([simp]);
+        const rows = extra.get(simp);
+        if (rows) {
+          termMap.set(simp, rows);
+          const m = toMatch(simp, start);
+          if (m) {
+            primary = { ...m, end };
+            normalizedFrom = tokenText;
+          }
+        }
+      }
+    }
+    // Aliased traditional headwords come back with the simplified term on their entries.
+    const canonical = primary?.entries.find((e) => e.dictId.startsWith("zh-vi-core:"))?.term ?? primary?.term;
+    if (primary && canonical && canonical !== tokenText) normalizedFrom ??= tokenText;
+    const meta = this.core && canonical ? await this.core.getMeta(canonical).catch(() => undefined) : undefined;
     const alternatives: DictionaryMatch[] = [];
     for (const p of [...prefixes].sort((a, b) => b.length - a.length)) {
       if (p === tokenText) continue;
@@ -110,15 +167,16 @@ export class DictionaryLookup {
     }
 
     const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const result: LookupResult = { primary, alternatives, characters, elapsedMs: t1 - t0 };
+    const result: LookupResult = { primary, alternatives, characters, meta, normalizedFrom, elapsedMs: t1 - t0 };
     this.cache.set(cacheKey, result);
     return result;
   }
 
   /** Bulk entries for ingestion (word glosses + readings). */
   async entriesFor(terms: readonly string[]): Promise<Map<string, EnrichedEntry[]>> {
+    await this.ready();
     const dicts = await this.store.enabledDictionaries();
-    const raw = await this.store.getTerms(terms);
+    const raw = await this.fetchTerms(terms);
     const out = new Map<string, EnrichedEntry[]>();
     for (const [k, rows] of raw) {
       const e = enrichEntries(rows, dicts);

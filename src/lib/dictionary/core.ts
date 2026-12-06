@@ -1,0 +1,288 @@
+import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { readingKey } from "../nlp/pinyin-utils";
+import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "./types";
+
+/**
+ * zh-vi-core: the dictionary that ships inside the repository (public/dictionaries/zh-vi-core).
+ *
+ * Compiled by scripts/build-core-dictionary.mjs into prefix shards keyed by the first character's
+ * code point, so every lookup for one hovered position touches exactly one shard. Shards are
+ * fetched on demand, cached in IndexedDB (keyed by manifest version) and kept in memory, so after
+ * first use lookups are synchronous Map reads.
+ */
+
+export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
+export const CORE_ID_PREFIX = "zh-vi-core:";
+
+export interface CoreSource {
+  id: string;
+  title: string;
+  role: DictionaryRole;
+  glossLanguage: GlossLanguage;
+  license?: string;
+}
+
+export interface CoreManifest {
+  id: string;
+  version: string;
+  builtAt: string;
+  shardCount: number;
+  sources: CoreSource[];
+  counts: Record<string, unknown> & { terms: number; perSource: Record<string, number> };
+  files: Array<{ name: string; bytes: number; terms: number }>;
+}
+
+/** Per-term metadata compiled from HSK lists, jieba and mined example phrases. */
+export interface CoreTermMeta {
+  /** [HSK 3.0 level (7 = bands 7–9), HSK 2.0 level]; 0 = not listed. */
+  h?: [number, number];
+  /** Part-of-speech codes (ICTCLAS: v, n, a, d, …). */
+  p?: string[];
+  /** Frequency rank (1 = most common). */
+  f?: number;
+  /** Traditional form when it differs. */
+  t?: string;
+  /** Example phrases: [zh, pinyin, vi]. */
+  x?: Array<[string, string, string]>;
+}
+
+interface RawShard {
+  v: number;
+  shard: number;
+  terms: Record<string, { r: Array<[number, string, string]>; m?: CoreTermMeta }>;
+  aliases: Record<string, string>;
+}
+
+interface CoreDB extends DBSchema {
+  shards: { key: string; value: RawShard };
+  files: { key: string; value: unknown };
+}
+
+const POS_VI: Record<string, string> = {
+  n: "danh từ", nr: "tên người", ns: "địa danh", nt: "tổ chức", nz: "danh từ riêng", ng: "danh từ",
+  v: "động từ", vn: "danh động từ", vd: "động từ", vg: "động từ", vi: "nội động từ",
+  a: "tính từ", ad: "tính từ", an: "tính từ", ag: "tính từ",
+  d: "phó từ", dg: "phó từ", m: "số từ", mq: "số lượng từ", q: "lượng từ", r: "đại từ", rr: "đại từ", rz: "đại từ",
+  p: "giới từ", c: "liên từ", u: "trợ từ", uj: "trợ từ", ul: "trợ từ", uz: "trợ từ", ug: "trợ từ", uv: "trợ từ", ud: "trợ từ",
+  y: "ngữ khí từ", e: "thán từ", o: "tượng thanh", i: "thành ngữ", l: "quán ngữ", t: "từ chỉ thời gian",
+  f: "phương vị từ", s: "từ chỉ nơi chốn", b: "từ khu biệt", z: "từ trạng thái", j: "viết tắt", k: "hậu tố", h: "tiền tố",
+  g: "ngữ tố", x: "khác", zg: "từ trạng thái", tg: "từ chỉ thời gian",
+};
+
+export function posLabelVi(code: string): string {
+  return POS_VI[code] ?? POS_VI[code[0]] ?? code;
+}
+
+export function coreDictId(sourceId: string) {
+  return `${CORE_ID_PREFIX}${sourceId}`;
+}
+export function isCoreDictId(id: string) {
+  return id.startsWith(CORE_ID_PREFIX);
+}
+
+type Fetcher = (url: string) => Promise<unknown>;
+const defaultFetcher: Fetcher = async (url) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  return res.json();
+};
+
+export class CoreDictionary {
+  private manifestP: Promise<CoreManifest> | null = null;
+  private manifest: CoreManifest | null = null;
+  private shards = new Map<number, RawShard>();
+  private loading = new Map<number, Promise<RawShard>>();
+  private t2sP: Promise<Record<string, string>> | null = null;
+  private t2s: Record<string, string> | null = null;
+  private dbP: Promise<IDBPDatabase<CoreDB> | null> | null = null;
+
+  constructor(
+    private readonly fetcher: Fetcher = defaultFetcher,
+    private readonly baseUrl = CORE_BASE_URL,
+    private readonly useIdb = typeof indexedDB !== "undefined",
+  ) {}
+
+  private db() {
+    if (!this.useIdb) return Promise.resolve(null);
+    if (!this.dbP)
+      this.dbP = openDB<CoreDB>("glassy-gaia-dict-core", 1, {
+        upgrade(db) {
+          db.createObjectStore("shards");
+          db.createObjectStore("files");
+        },
+      }).catch(() => null);
+    return this.dbP;
+  }
+
+  loadManifest(): Promise<CoreManifest> {
+    if (!this.manifestP)
+      this.manifestP = (this.fetcher(`${this.baseUrl}/manifest.json`) as Promise<CoreManifest>).then((m) => (this.manifest = m)).catch((err) => {
+        this.manifestP = null;
+        throw err;
+      });
+    return this.manifestP;
+  }
+
+  get ready() {
+    return this.manifest !== null;
+  }
+
+  shardIndex(term: string, m: CoreManifest) {
+    return (term.codePointAt(0) ?? 0) % m.shardCount;
+  }
+
+  private async loadShard(i: number): Promise<RawShard> {
+    const hit = this.shards.get(i);
+    if (hit) return hit;
+    const inflight = this.loading.get(i);
+    if (inflight) return inflight;
+    const p = (async () => {
+      const m = await this.loadManifest();
+      const key = `${m.version}:${i}`;
+      const db = await this.db();
+      let shard = db ? await db.get("shards", key).catch(() => undefined) : undefined;
+      if (!shard) {
+        shard = (await this.fetcher(`${this.baseUrl}/${m.files[i]?.name ?? `shard_${String(i).padStart(2, "0")}.json`}?v=${m.version}`)) as RawShard;
+        if (db) void db.put("shards", shard, key).catch(() => undefined);
+      }
+      this.shards.set(i, shard);
+      return shard;
+    })();
+    this.loading.set(i, p);
+    try {
+      return await p;
+    } finally {
+      this.loading.delete(i);
+    }
+  }
+
+  /** Make sure every shard needed for these terms is in memory. */
+  async ensure(terms: Iterable<string>): Promise<void> {
+    const m = await this.loadManifest();
+    const need = new Set<number>();
+    for (const t of terms) if (t) need.add(this.shardIndex(t, m));
+    await Promise.all([...need].filter((i) => !this.shards.has(i)).map((i) => this.loadShard(i)));
+  }
+
+  /** Background warm-up: load the shards for every Han character in a text. */
+  async warmForText(text: string): Promise<void> {
+    const chars = new Set<string>();
+    for (const c of text) if (/\p{Script=Han}/u.test(c)) chars.add(c);
+    await this.ensure(chars);
+  }
+
+  /** Remove stale shard versions from IndexedDB. */
+  async pruneCache(): Promise<void> {
+    const db = await this.db();
+    if (!db) return;
+    const m = await this.loadManifest();
+    const keys = await db.getAllKeys("shards");
+    await Promise.all(keys.filter((k) => !k.startsWith(`${m.version}:`)).map((k) => db.delete("shards", k)));
+  }
+
+  private async loadT2s() {
+    if (this.t2s) return this.t2s;
+    if (!this.t2sP) this.t2sP = (this.fetcher(`${this.baseUrl}/t2s-chars.json`) as Promise<Record<string, string>>).catch(() => ({}));
+    this.t2s = await this.t2sP;
+    return this.t2s;
+  }
+
+  /** Traditional → Simplified, character by character (for compounds no source lists). */
+  async toSimplified(text: string): Promise<string> {
+    const map = await this.loadT2s();
+    let out = "";
+    for (const c of text) out += map[c] ?? c;
+    return out;
+  }
+
+  /** Synchronous read of an already-loaded term (resolves traditional aliases). */
+  peek(term: string): { term: string; rows: Array<[number, string, string]>; meta?: CoreTermMeta } | null {
+    const m = this.manifest;
+    if (!m || !term) return null;
+    const shard = this.shards.get(this.shardIndex(term, m));
+    if (!shard) return null;
+    const direct = shard.terms[term];
+    if (direct) return { term, rows: direct.r, meta: direct.m };
+    const alias = shard.aliases[term];
+    if (alias) {
+      const target = this.shards.get(this.shardIndex(alias, m))?.terms[alias];
+      if (target) return { term: alias, rows: target.r, meta: target.m };
+    }
+    return null;
+  }
+
+  /** Alias targets live in another shard sometimes; load them too. */
+  private async ensureAliases(keys: readonly string[]) {
+    const m = await this.loadManifest();
+    const extra: string[] = [];
+    for (const k of keys) {
+      const shard = this.shards.get(this.shardIndex(k, m));
+      const a = shard?.aliases[k];
+      if (a && !shard?.terms[k]) extra.push(a);
+    }
+    if (extra.length) await this.ensure(extra);
+  }
+
+  /** Synthesize Yomitan-style TermRecords so the rest of the pipeline treats core like any dictionary. */
+  async getTerms(keys: readonly string[]): Promise<Map<string, TermRecord[]>> {
+    const unique = [...new Set(keys)].filter(Boolean);
+    const out = new Map<string, TermRecord[]>();
+    if (!unique.length) return out;
+    const m = await this.loadManifest();
+    await this.ensure(unique);
+    await this.ensureAliases(unique);
+    for (const k of unique) {
+      const hit = this.peek(k);
+      if (!hit) continue;
+      out.set(
+        k,
+        hit.rows.map(([src, reading, gloss], i) => ({
+          dictId: coreDictId(m.sources[src]?.id ?? String(src)),
+          term: hit.term,
+          reading,
+          readingKey: readingKey(reading),
+          definitionTags: [],
+          rules: [],
+          score: -i,
+          glossary: [gloss],
+          sequence: i,
+          termTags: [],
+        })),
+      );
+    }
+    return out;
+  }
+
+  async getMeta(term: string): Promise<CoreTermMeta | undefined> {
+    await this.ensure([term]);
+    await this.ensureAliases([term]);
+    return this.peek(term)?.meta;
+  }
+
+  /** DictionaryInfo rows for the dictionary manager (enabled + priority are user-editable). */
+  async infos(startPriority = 0): Promise<DictionaryInfo[]> {
+    const m = await this.loadManifest();
+    return m.sources.map((s, i) => ({
+      id: coreDictId(s.id),
+      title: s.title,
+      revision: `zh-vi-core ${m.version}`,
+      format: 3,
+      attribution: s.license,
+      role: s.role,
+      glossLanguage: s.glossLanguage,
+      priority: startPriority + i,
+      enabled: true,
+      termCount: m.counts.perSource[s.id] ?? 0,
+      metaCount: 0,
+      tagCount: 0,
+      importedAt: m.builtAt,
+      builtin: true,
+    }));
+  }
+}
+
+let singleton: CoreDictionary | null = null;
+export function getCoreDictionary(): CoreDictionary {
+  if (!singleton) singleton = new CoreDictionary();
+  return singleton;
+}

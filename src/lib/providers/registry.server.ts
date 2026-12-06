@@ -2,8 +2,10 @@ import "server-only";
 import { AnthropicLLMProvider } from "./llm/anthropic";
 import { MockLLMProvider } from "./llm/mock";
 import type { ILLMProvider } from "./llm/types";
+import { AzureTTSProvider, azureConfigured } from "./tts/azure";
+import { EdgeTTSProvider } from "./tts/edge";
 import { MockTTSProvider } from "./tts/mock";
-import type { ITTSProvider } from "./tts/types";
+import { type ITTSProvider, type TTSRequest, type TTSResult, VOICES } from "./tts/types";
 import { MockSpeechAssessmentProvider } from "./assessment/mock";
 import type { ISpeechAssessmentProvider } from "./assessment/types";
 
@@ -12,7 +14,9 @@ import type { ISpeechAssessmentProvider } from "./assessment/types";
  * variables; otherwise deterministic mocks keep the app working end-to-end.
  *
  *   LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY   -> Claude
- *   TTS_PROVIDER / ASSESSMENT_PROVIDER           -> (future adapters)
+ *   AZURE_SPEECH_KEY + AZURE_SPEECH_REGION       -> Azure neural zh-CN voices (emotional styles)
+ *   (default)                                    -> Edge neural zh-CN voices, no key needed
+ *   TTS_PROVIDER=mock                            -> offline hummed prosody (tests only)
  */
 
 let llm: ILLMProvider | null = null;
@@ -27,8 +31,34 @@ export function getLLMProvider(): ILLMProvider {
   return llm;
 }
 
+/** Tries each real Mandarin provider in order; never silently degrades to non-speech audio. */
+export class FallbackTTSProvider implements ITTSProvider {
+  readonly id = "chain";
+  constructor(private readonly providers: ITTSProvider[]) {}
+  listVoices() {
+    return VOICES;
+  }
+  async synthesize(req: TTSRequest): Promise<TTSResult> {
+    const errors: string[] = [];
+    for (const p of this.providers) {
+      try {
+        const r = await p.synthesize(req);
+        if (r.audio.byteLength > 0) return r;
+        errors.push(`${p.id}: empty audio`);
+      } catch (err) {
+        errors.push(`${p.id}: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(`[tts] ${p.id} failed`, err);
+      }
+    }
+    throw new Error(errors.join("; "));
+  }
+}
+
 export function getTTSProvider(): ITTSProvider {
-  if (!tts) tts = new MockTTSProvider();
+  if (!tts) {
+    if (process.env.TTS_PROVIDER === "mock") tts = new MockTTSProvider();
+    else tts = new FallbackTTSProvider([...(azureConfigured() ? [new AzureTTSProvider()] : []), new EdgeTTSProvider()]);
+  }
   return tts;
 }
 

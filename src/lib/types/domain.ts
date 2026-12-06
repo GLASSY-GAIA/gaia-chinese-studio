@@ -22,14 +22,16 @@ export type VoicePersonality =
 export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soothing";
 export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
 
-export type MusicTrackId = "rainy_lofi" | "sunny_morning" | "coffee_shop" | "forest_dreams";
-export type SfxTrackId =
-  | "rain"
-  | "cafe"
-  | "forest"
-  | "ocean"
-  | "fireplace"
-  | "wind";
+/** Synthesized, original ambient music (no film melodies, no audio files). */
+export type MusicTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "kyoto_lofi";
+/** Sound-effect layers; any number can play at once, each with its own volume. */
+export type SfxTrackId = "rain" | "cafe" | "fireplace" | "forest" | "ocean" | "pages";
+
+export interface AmbientMix {
+  music: MusicTrackId | null;
+  musicVolume: number; // 0–100
+  sfx: Record<SfxTrackId, { on: boolean; volume: number }>;
+}
 
 /** A deterministic segmentation token with offsets into the sentence's raw text. */
 export interface Token {
@@ -124,6 +126,19 @@ export interface AmbientPreset {
   sfxVolume: number; // 0–100
 }
 
+export const DEFAULT_AMBIENT: AmbientMix = {
+  music: "ghibli_piano",
+  musicVolume: 40,
+  sfx: {
+    rain: { on: false, volume: 55 },
+    cafe: { on: false, volume: 45 },
+    fireplace: { on: false, volume: 50 },
+    forest: { on: false, volume: 50 },
+    ocean: { on: false, volume: 45 },
+    pages: { on: false, volume: 40 },
+  },
+};
+
 export interface VoiceConfig {
   personality: VoicePersonality;
   speed: number; // 0.6–1.5
@@ -153,6 +168,8 @@ export interface UserSettings {
   readingLineHeight: number;
   readingLetterSpacing: number; // em
   ambientPresets: AmbientPreset[];
+  /** Last ambient mix (restored on load; playback still needs a click). */
+  ambient: AmbientMix;
   /** Duck level for ambient channels while recording (0 = full fade-out). */
   ambientDuckLevel: number;
   sfxMute: { ui: boolean; chimes: boolean; garden: boolean };
@@ -213,6 +230,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   readingLineHeight: 1.9,
   readingLetterSpacing: 0.02,
   ambientPresets: [],
+  ambient: DEFAULT_AMBIENT,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
   dailySpeakingGoalMin: 20,

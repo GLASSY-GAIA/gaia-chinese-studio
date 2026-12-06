@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 /*
- * GLASSY-GAIA design tokens — "cute retro + minimalist".
- * Pixel styling is reserved for Gaia World, mascots, badges, window headers
- * and XP counters. Reading / video / study surfaces stay clean and editorial.
+ * GLASSY-GAIA design tokens — 1990s/2000s stationery, print dictionary and cozy pixel desktop.
+ *  - Flat, solid surfaces. 1–1.5px charcoal ink borders, #9C8B93 hairlines, hard offset shadows.
+ *  - SHARP CORNERS on every element. Only <button> may be rounded (rounded-md / rounded-full).
+ *  - Window title bars (26px) on every popup and card; pixel/mono titles.
+ *  - No blur shadows, no backdrop-blur glass.
  */
 @theme {
   --color-cream: #fff9f1;
@@ -22,6 +24,14 @@
   --color-amber: #e9b949; /* needs_improvement */
   --color-coolgrey: #a7a9b3; /* undetected */
   --color-ink-soft: #6b6670;
+  --color-hairline: #9c8b93;
+  --color-paper: #fffdf8;
+  --color-practice: #fff5f7;
+  --color-shadow-soft: #ddd0d6;
+  --color-tile-good: #c9dcc5;
+  --color-tile-warn: #f6e2a6;
+  --color-tile-bad: #f5c2cc;
+  --color-tile-none: #e3e4e8;
 
   /*
    * Font stacks. Vietnamese must never land in a CJK font (Noto SC's Latin glyphs are wide and its
@@ -39,9 +49,16 @@
   --font-mixed-serif: var(--font-ui), var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
   --font-pixel: var(--font-pixel-face), var(--font-ui), ui-monospace, monospace;
 
-  --radius-window: 1.25rem;
-  --shadow-window: 0 1px 0 rgba(55, 52, 58, 0.06), 0 8px 24px -12px rgba(55, 52, 58, 0.25);
-  --shadow-pop: 0 12px 36px -12px rgba(55, 52, 58, 0.35);
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, var(--font-ui), monospace;
+
+  /* Print shadows: hard offsets, never blurred. */
+  --shadow-card: 2px 2px 0 #ddd0d6;
+  --shadow-ink: 3px 3px 0 #37343a;
+  --shadow-ink-sm: 2px 2px 0 #37343a;
+  /* kept for older call sites; both are now hard print shadows */
+  --radius-window: 0px;
+  --shadow-window: 2px 2px 0 #ddd0d6;
+  --shadow-pop: 3px 3px 0 #37343a;
 
   --animate-xp-pop: xp-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   @keyframes xp-pop {
@@ -49,10 +66,15 @@
     to { opacity: 1; transform: none; }
   }
 
-  --animate-pulse-rec: pulse-rec 1.2s ease-in-out infinite;
+  --animate-pulse-rec: pulse-rec 1.2s steps(2, jump-none) infinite;
   @keyframes pulse-rec {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(215, 121, 146, 0.55); }
-    50% { box-shadow: 0 0 0 10px rgba(215, 121, 146, 0); }
+    0%, 100% { outline: 2px solid rgba(215, 121, 146, 0.9); outline-offset: 2px; }
+    50% { outline: 2px solid rgba(215, 121, 146, 0); outline-offset: 5px; }
+  }
+
+  --animate-blink: blink 1s steps(2, jump-none) infinite;
+  @keyframes blink {
+    50% { opacity: 0; }
   }
 }
 
@@ -101,10 +123,134 @@ p, li, dd {
   text-wrap: pretty;
 }
 
-/* Soft dotted canvas texture, very subtle */
-.canvas-dots {
-  background-image: radial-gradient(rgba(215, 121, 146, 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
+/*
+ * STRICT CORNER RULE. Every element is square; only real <button>s may opt into rounding through
+ * a rounded-* utility (utilities sit in a later layer, so they win for buttons). Non-button code
+ * never uses rounded-* (enforced by tests/corners.test.ts).
+ */
+@layer base {
+  *, *::before, *::after { border-radius: 0; }
+  input, select, textarea, progress, meter { border-radius: 0; }
+  ::-webkit-scrollbar-thumb { border-radius: 0; }
+}
+
+/* Cozy pixel-desktop grid paper (references: pastel windows on a pink grid). */
+.canvas-grid {
+  background-color: var(--color-cream);
+  background-image:
+    linear-gradient(rgba(215, 121, 146, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(215, 121, 146, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+/* Ruled print-dictionary paper for the reading sheet. */
+.paper {
+  background-color: var(--color-paper);
+}
+
+/* Retro window title bar: 26px, flat fill, ink rule underneath. */
+.titlebar {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--color-charcoal);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--color-charcoal);
+  user-select: none;
+}
+
+/* Stamped dictionary tags: [HSK 2] [+5 XP] [động từ] */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--color-charcoal);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-charcoal);
+}
+
+/* Square, ink-outlined range sliders (track + thumb). */
+input[type="range"].gaia-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].gaia-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(var(--color-rose), var(--color-rose)) 0 / var(--fill, 50%) 100% no-repeat, var(--color-paper);
+  border: 1px solid var(--color-charcoal);
+  border-radius: 0;
+}
+input[type="range"].gaia-range::-moz-range-track {
+  height: 4px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-charcoal);
+  border-radius: 0;
+}
+input[type="range"].gaia-range::-moz-range-progress {
+  height: 4px;
+  background: var(--color-rose);
+}
+input[type="range"].gaia-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 14px;
+  margin-top: -5px;
+  background: var(--color-cream);
+  border: 1.5px solid var(--color-charcoal);
+  border-radius: 0;
+  box-shadow: 1px 1px 0 var(--color-charcoal);
+}
+input[type="range"].gaia-range::-moz-range-thumb {
+  width: 8px;
+  height: 12px;
+  background: var(--color-cream);
+  border: 1.5px solid var(--color-charcoal);
+  border-radius: 0;
+}
+
+/* Square checkboxes */
+input[type="checkbox"].gaia-check {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--color-charcoal);
+  background: var(--color-paper);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input[type="checkbox"].gaia-check:checked {
+  background: var(--color-rose);
+}
+input[type="checkbox"].gaia-check:checked::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--color-cream);
+}
+
+/* Tactile button press: the hard shadow collapses when pressed. */
+.press {
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.press:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--color-charcoal) !important;
 }
 
 /* Pixel-art rendering for sprites only */
@@ -122,15 +268,10 @@ p, li, dd {
 }
 
 /* Thin custom scrollbars */
-* { scrollbar-width: thin; scrollbar-color: var(--color-blush) transparent; }
-
-/* Range inputs in brand colors */
-input[type="range"].gaia-range {
-  accent-color: var(--color-rose);
-}
+* { scrollbar-width: thin; scrollbar-color: var(--color-hairline) transparent; }
 
 :focus-visible {
-  outline: 2px solid var(--color-rose);
+  outline: 2px dashed var(--color-rose);
   outline-offset: 2px;
 }
 
