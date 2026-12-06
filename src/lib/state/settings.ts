@@ -5,10 +5,15 @@ import { kv, KV_SETTINGS } from "../storage/localdb";
 import { type AmbientMix, DEFAULT_AMBIENT, DEFAULT_SETTINGS, type SfxTrackId, type UserSettings } from "../types/domain";
 
 function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
-  const music = a?.music && a.music in { ghibli_piano: 1, ghibli_musicbox: 1, rainy_lofi: 1, kyoto_lofi: 1 } ? a.music : a?.music === null ? null : DEFAULT_AMBIENT.music;
+  const music =
+    a?.music && (a.music in { ghibli_piano: 1, ghibli_musicbox: 1, rainy_lofi: 1, kyoto_lofi: 1 } || /^bgm:\d+$/.test(a.music))
+      ? a.music
+      : a?.music === null
+        ? null
+        : DEFAULT_AMBIENT.music;
   const sfx = { ...DEFAULT_AMBIENT.sfx };
   for (const k of Object.keys(sfx) as SfxTrackId[]) if (a?.sfx?.[k]) sfx[k] = { ...sfx[k], ...a.sfx[k] };
-  return { music, musicVolume: a?.musicVolume ?? DEFAULT_AMBIENT.musicVolume, sfx };
+  return { music, musicVolume: a?.musicVolume ?? DEFAULT_AMBIENT.musicVolume, bgmMode: a?.bgmMode === "continue" ? "continue" : "loop", sfx };
 }
 
 interface SettingsState {

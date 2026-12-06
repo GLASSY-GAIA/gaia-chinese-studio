@@ -1,4 +1,4 @@
-import type { MusicTrackId, SfxTrackId } from "../../types/domain";
+import type { SfxTrackId, SynthTrackId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 
 /**
@@ -10,7 +10,7 @@ export interface AmbientLayer {
   stop(fadeMs?: number): void;
 }
 
-type Factory = (e: AudioEngine, out: AudioNode) => AmbientLayer;
+export type Factory = (e: AudioEngine, out: AudioNode) => AmbientLayer;
 
 // ---------------------------------------------------------------- helpers
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
@@ -29,7 +29,7 @@ function makeReverb(e: AudioEngine, seconds = 2.5, decay = 3): ConvolverNode {
 }
 
 /** Layer output stage: fades in, fades out on stop, then cleans up. */
-function stage(e: AudioEngine, out: AudioNode, fadeInMs = 1500) {
+export function stage(e: AudioEngine, out: AudioNode, fadeInMs = 1500) {
   const g = e.ctx.createGain();
   g.gain.value = 0;
   g.connect(out);
@@ -480,7 +480,7 @@ function kyotoLofi(): Factory {
   });
 }
 
-export const MUSIC: Record<MusicTrackId, Factory> = {
+export const MUSIC: Record<SynthTrackId, Factory> = {
   ghibli_piano: ghibliPiano(),
   ghibli_musicbox: ghibliMusicBox(),
   rainy_lofi: rainyLofi(),
@@ -488,7 +488,54 @@ export const MUSIC: Record<MusicTrackId, Factory> = {
 };
 
 // ---------------------------------------------------------------- SFX
-export const SFX: Record<SfxTrackId, Factory> = {
+/** Procedural layers: the built-in sounds, and the fallback when a bundled file can't load. */
+export const SYNTH_SFX: Partial<Record<SfxTrackId, Factory>> = {
+  crickets: (e, out) => {
+    const st = stage(e, out, 2500);
+    // Night air: very soft low room tone.
+    const air = e.ctx.createGain();
+    air.gain.value = 0.06;
+    const alp = filter(e, "lowpass", 500);
+    const asrc = loopNoise(e, "brown", alp);
+    alp.connect(air).connect(st.node);
+    // A few crickets, each with its own pitch, rhythm and place in the stereo field.
+    const crickets = [4300, 4700, 5100].map((f0, idx) => {
+      const pan = e.ctx.createStereoPanner();
+      pan.pan.value = [-0.6, 0.15, 0.7][idx];
+      pan.connect(st.node);
+      return randomly(700 + idx * 250, 1900 + idx * 400, () => {
+        const pulses = 2 + Math.floor(Math.random() * 3);
+        let t = e.ctx.currentTime + Math.random() * 0.05;
+        const f = f0 * (0.97 + Math.random() * 0.06);
+        for (let i = 0; i < pulses; i++) {
+          const o = e.ctx.createOscillator();
+          o.frequency.value = f;
+          const am = e.ctx.createOscillator();
+          am.frequency.value = 38 + Math.random() * 10;
+          const amg = e.ctx.createGain();
+          amg.gain.value = 0.5;
+          const g = e.ctx.createGain();
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(0.018, t + 0.008);
+          g.gain.setValueAtTime(0.018, t + 0.045);
+          g.gain.linearRampToValueAtTime(0, t + 0.06);
+          am.connect(amg).connect(g.gain);
+          o.connect(g).connect(pan);
+          o.start(t);
+          am.start(t);
+          o.stop(t + 0.07);
+          am.stop(t + 0.07);
+          t += 0.085;
+        }
+      });
+    });
+    st.onStop(() => {
+      asrc.stop();
+      crickets.forEach((c) => c());
+    });
+    return st;
+  },
+
   rain: (e, out) => {
     const st = stage(e, out);
     const hiss = filter(e, "lowpass", 5500);
@@ -728,20 +775,9 @@ export const SFX: Record<SfxTrackId, Factory> = {
   },
 };
 
-export const MUSIC_LABELS: Record<MusicTrackId, { vi: string; en: string; emoji: string }> = {
-  ghibli_piano: { vi: "Ghibli Piano — Kiki's Breeze", en: "Ghibli Piano — Kiki's Breeze", emoji: "🎹" },
-  ghibli_musicbox: { vi: "Ghibli Music Box — Spirited Dusk", en: "Ghibli Music Box — Spirited Dusk", emoji: "🎐" },
-  rainy_lofi: { vi: "Rainy Lofi — Midnight Study", en: "Rainy Lofi — Midnight Study", emoji: "🌧" },
-  kyoto_lofi: { vi: "Kyoto Courtyard Lofi", en: "Kyoto Courtyard Lofi", emoji: "⛩" },
+export const MUSIC_LABELS: Record<SynthTrackId, { vi: string; emoji: string }> = {
+  ghibli_piano: { vi: "Piano đồng quê", emoji: "🎹" },
+  ghibli_musicbox: { vi: "Hộp nhạc hoàng hôn", emoji: "🎐" },
+  rainy_lofi: { vi: "Lofi đêm mưa", emoji: "🌧" },
+  kyoto_lofi: { vi: "Lofi sân vườn", emoji: "⛩" },
 };
-
-export const SFX_LABELS: Record<SfxTrackId, { vi: string; en: string; emoji: string }> = {
-  rain: { vi: "Mưa rơi", en: "Rain", emoji: "🌧" },
-  cafe: { vi: "Quán cà phê", en: "Café Chatter & Cups", emoji: "☕" },
-  fireplace: { vi: "Lửa trại", en: "Fireplace Crackle", emoji: "🔥" },
-  forest: { vi: "Rừng & Suối", en: "Forest Wind & Stream", emoji: "🍃" },
-  ocean: { vi: "Sóng biển", en: "Ocean Waves", emoji: "🌊" },
-  pages: { vi: "Tiếng lật sách & gõ phím", en: "Book Pages & Soft Keys", emoji: "⌨" },
-};
-
-export const SFX_ORDER: SfxTrackId[] = ["rain", "cafe", "fireplace", "forest", "ocean", "pages"];

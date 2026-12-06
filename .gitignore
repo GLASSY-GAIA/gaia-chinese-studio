@@ -49,3 +49,7 @@ next-env.d.ts
 # copied from node_modules/@ffmpeg/core by postinstall
 /public/ffmpeg/
 /public/sqljs/
+
+# Learner-supplied background music (copyrighted; never commit or deploy)
+public/audio/ghibli-bgm.mp3
+public/audio/*.local.mp3

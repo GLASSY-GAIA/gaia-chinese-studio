@@ -28,14 +28,25 @@ export type LegacyVoicePersonality = "warm_female" | "calm_male" | "cheerful_nar
 export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soothing";
 export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
 
-/** Synthesized, original ambient music (no film melodies, no audio files). */
-export type MusicTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "kyoto_lofi";
+/** Synthesized, original ambient music (no film melodies, no audio files). The built-in default. */
+export type SynthTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "kyoto_lofi";
+/** A slice of the learner's own background-music file: `bgm:<index into the timestamp list>`. */
+export type BgmTrackId = `bgm:${number}`;
+export type MusicTrackId = SynthTrackId | BgmTrackId;
 /** Sound-effect layers; any number can play at once, each with its own volume. */
-export type SfxTrackId = "rain" | "cafe" | "fireplace" | "forest" | "ocean" | "pages";
+export type SfxTrackId = "rain" | "fireplace" | "cafe" | "pour" | "garden" | "forest" | "crickets" | "ocean" | "pages" | "custom";
+
+/** One track of the single-file BGM slicer (start in seconds; it ends where the next one starts). */
+export interface BgmTrack {
+  startSec: number;
+  title: string;
+}
 
 export interface AmbientMix {
   music: MusicTrackId | null;
   musicVolume: number; // 0–100
+  /** BGM slicer: repeat the chosen slice ("loop") or run on into the next one ("continue"). */
+  bgmMode: "loop" | "continue";
   sfx: Record<SfxTrackId, { on: boolean; volume: number }>;
 }
 
@@ -197,13 +208,18 @@ export interface AmbientPreset {
 export const DEFAULT_AMBIENT: AmbientMix = {
   music: "ghibli_piano",
   musicVolume: 40,
+  bgmMode: "loop",
   sfx: {
     rain: { on: false, volume: 55 },
-    cafe: { on: false, volume: 45 },
     fireplace: { on: false, volume: 50 },
+    cafe: { on: false, volume: 45 },
+    pour: { on: false, volume: 45 },
+    garden: { on: false, volume: 50 },
     forest: { on: false, volume: 50 },
+    crickets: { on: false, volume: 45 },
     ocean: { on: false, volume: 45 },
     pages: { on: false, volume: 40 },
+    custom: { on: false, volume: 50 },
   },
 };
 
@@ -240,6 +256,8 @@ export interface UserSettings {
   ambientPresets: AmbientPreset[];
   /** Last ambient mix (restored on load; playback still needs a click). */
   ambient: AmbientMix;
+  /** BGM slicer timestamps (null = the default 19-track list). */
+  bgmTracks: BgmTrack[] | null;
   /** Duck level for ambient channels while recording (0 = full fade-out). */
   ambientDuckLevel: number;
   sfxMute: { ui: boolean; chimes: boolean; garden: boolean };
@@ -310,6 +328,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   readingLetterSpacing: 0.02,
   ambientPresets: [],
   ambient: DEFAULT_AMBIENT,
+  bgmTracks: null,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
   dailySpeakingGoalMin: 20,

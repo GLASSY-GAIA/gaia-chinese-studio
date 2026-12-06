@@ -1,13 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
-import { MUSIC_LABELS, SFX_LABELS, SFX_ORDER } from "@/lib/audio/ambient/layers";
+import { useEffect, useRef, useState } from "react";
+import { MUSIC_LABELS } from "@/lib/audio/ambient/layers";
+import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
+import { bgmPosition } from "@/lib/audio/bgm";
+import { bgmId, bgmIndex, DEFAULT_BGM_TRACKS, formatTimestamp, parseTrackList, tracksToText } from "@/lib/audio/bgm-tracks";
+import { getUserAudio, onUserAudioChange } from "@/lib/audio/user-audio";
 import { useAmbient } from "@/lib/state/ambient";
 import { usePlayer } from "@/lib/state/player";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSettings } from "@/lib/state/settings";
-import type { MusicTrackId } from "@/lib/types/domain";
+import type { MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
-import { cx, RetroPopup, Slider } from "../ui/primitives";
+import { cx, RetroPopup, Segmented, Slider } from "../ui/primitives";
 import { ReadingSettings } from "./ReadingSettings";
 
 /*
@@ -19,39 +23,232 @@ import { ReadingSettings } from "./ReadingSettings";
 export const stripBtn =
   "press inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft aria-expanded:bg-lavender";
 
+const tinyBtn =
+  "press inline-flex h-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper px-1.5 text-[11px] font-semibold hover:bg-lavender";
+
+const uploadBtn =
+  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-2.5 text-[12px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
+
+/** Hidden file input behind a button. */
+function FilePick({ accept, label, title, onFile, className }: { accept: string; label: string; title: string; onFile: (f: File) => void; className?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" title={title} aria-label={title} onClick={() => ref.current?.click()} className={className ?? tinyBtn}>
+        {label}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onFile(f);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
+const SOURCE_TAG: Record<string, string> = { user: "file của bạn", bundled: "bản thu", synth: "tổng hợp", none: "chưa có file" };
+
 function SfxMixer() {
   const mix = useAmbient((s) => s.mix);
   const toggle = useAmbient((s) => s.toggleSfx);
   const setVol = useAmbient((s) => s.setSfxVolume);
+  const upload = useAmbient((s) => s.uploadSfx);
+  const reset = useAmbient((s) => s.resetSfx);
+  const sources = useAmbient((s) => s.sfxSources);
   const ducked = useAmbient((s) => s.ducked);
+  const [custom, setCustom] = useState<Partial<Record<SfxTrackId, string>>>({});
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(SFX_ORDER.map(async (id) => [id, (await getUserAudio(`sfx:${id}`))?.name] as const)).then((rows) => {
+      if (alive) setCustom(Object.fromEntries(rows.filter(([, n]) => n)));
+    });
+    const off = onUserAudioChange(() =>
+      void Promise.all(SFX_ORDER.map(async (id) => [id, (await getUserAudio(`sfx:${id}`))?.name] as const)).then((rows) => alive && setCustom(Object.fromEntries(rows.filter(([, n]) => n)))),
+    );
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
   return (
-    <div className="space-y-1 p-2.5">
+    <div className="max-h-[62vh] space-y-1 overflow-y-auto p-2.5">
       {SFX_ORDER.map((id) => {
         const s = mix.sfx[id];
-        const l = SFX_LABELS[id];
+        const l = SFX_SLOTS[id];
+        const mine = custom[id];
+        const needsFile = id === "custom" && !mine;
         return (
-          <div key={id} className={cx("flex items-center gap-2 border px-1.5 py-1", s.on ? "border-charcoal bg-blush-soft" : "border-transparent")}>
+          <div key={id} className={cx("flex items-center gap-1.5 border px-1.5 py-1", s.on ? "border-charcoal bg-blush-soft" : "border-transparent")}>
             <button
               type="button"
+              disabled={needsFile}
               onClick={() => void toggle(id)}
               aria-pressed={s.on}
+              title={mine ? `File của bạn: ${mine}` : undefined}
               className={cx(
-                "press flex w-[170px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold",
+                "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold disabled:opacity-50",
                 s.on ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
               )}
             >
               <span aria-hidden className="w-4 text-center">{l.emoji}</span>
-              <span className="truncate" title={l.en}>
-                {l.vi}
-              </span>
+              <span className="truncate">{l.vi}</span>
             </button>
-            <Slider label={`Âm lượng ${l.vi}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="flex-1" />
+            <Slider label={`Âm lượng ${l.vi}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="min-w-0 flex-1" />
+            <FilePick accept="audio/*" label="⤒" title={`Tải âm thanh của bạn cho “${l.vi}”`} onFile={(f) => void upload(id, f)} />
+            {mine && (
+              <button type="button" onClick={() => void reset(id)} title="Bỏ file của bạn, dùng âm mặc định" aria-label="Bỏ file của bạn" className={tinyBtn}>
+                ↺
+              </button>
+            )}
+            {s.on && sources[id] && <span className="hidden w-14 shrink-0 truncate font-mono text-[9.5px] text-charcoal/50 sm:inline">{SOURCE_TAG[sources[id]!]}</span>}
           </div>
         );
       })}
       <p className="border-t border-hairline pt-1.5 text-[10.5px] leading-snug text-charcoal/60">
-        {ducked ? "🎙 Đang ghi âm — mọi âm thanh nền đã tắt tạm." : "Bật nhiều hiệu ứng cùng lúc. Khi bạn bấm 🎙 Luyện nói, nhạc & hiệu ứng tự lặng đi (0,2 s) rồi trở lại (0,4 s)."}
+        {ducked ? "🎙 Đang ghi âm — âm thanh nền tạm tắt." : "Bật nhiều lớp cùng lúc · ⤒ dùng file âm thanh của bạn (lưu trong trình duyệt)."}
       </p>
+    </div>
+  );
+}
+
+/** BGM slicer settings: the file, loop vs continue, and the timestamp editor. */
+function BgmSettings() {
+  const source = useAmbient((s) => s.bgmSource);
+  const error = useAmbient((s) => s.bgmError);
+  const mode = useAmbient((s) => s.mix.bgmMode);
+  const music = useAmbient((s) => s.mix.music);
+  const setMode = useAmbient((s) => s.setBgmMode);
+  const setTracks = useAmbient((s) => s.setBgmTracks);
+  const uploadBgm = useAmbient((s) => s.uploadBgm);
+  const removeBgm = useAmbient((s) => s.removeBgm);
+  const setMusic = useAmbient((s) => s.setMusic);
+  const custom = useSettings((s) => s.settings.bgmTracks);
+  const tracks = custom ?? DEFAULT_BGM_TRACKS;
+  const [text, setText] = useState(() => tracksToText(tracks));
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pos, setPos] = useState<number | null>(null);
+  const idx = bgmIndex(music);
+
+  useEffect(() => {
+    const t = setInterval(() => setPos(bgmPosition()?.time ?? null), 500);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-xs">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FilePick
+            accept="audio/mpeg,audio/mp3,audio/*"
+            label={busy ? "Đang lưu…" : "⤒ Tải file nhạc nền (.mp3)"}
+            title="Tải file nhạc nền (.mp3)"
+            className={uploadBtn}
+            onFile={async (f) => {
+              setBusy(true);
+              await uploadBgm(f);
+              setBusy(false);
+            }}
+          />
+          {source?.kind === "upload" && (
+            <button type="button" onClick={() => void removeBgm()} className={tinyBtn}>
+              Xóa file
+            </button>
+          )}
+        </div>
+        <p className="text-[11px] leading-snug text-charcoal/65">
+          {source ? (
+            <>
+              Đang dùng: <b className="break-all">{source.name}</b>
+              {source.kind === "auto" ? " (tự nạp)" : " (lưu trong trình duyệt)"}
+            </>
+          ) : (
+            <>Chưa có file. Ứng dụng không kèm nhạc có bản quyền — hãy tải file của bạn lên; file chỉ nằm trong trình duyệt này.</>
+          )}
+        </p>
+        {error && <p className="text-[11px] font-semibold text-rose-deep">⚠ {error}</p>}
+      </div>
+
+      <Segmented<"loop" | "continue">
+        label="Chế độ phát"
+        size="sm"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "loop", label: "Lặp lại bài này" },
+          { value: "continue", label: "Phát nối tiếp" },
+        ]}
+      />
+
+      <div className="space-y-1">
+        <p className="font-semibold">
+          Danh sách bài ({tracks.length}){idx !== null && pos !== null && <span className="ml-1 font-mono font-normal text-charcoal/55">▸ {formatTimestamp(pos)}</span>}
+        </p>
+        <ol className="max-h-[150px] overflow-y-auto border border-charcoal bg-paper">
+          {tracks.map((t, i) => (
+            <li key={`${t.startSec}-${i}`}>
+              <button
+                type="button"
+                disabled={!source}
+                onClick={() => void setMusic(bgmId(i))}
+                className={cx("flex w-full gap-2 px-2 py-0.5 text-left hover:bg-blush-soft disabled:opacity-60", idx === i && "bg-blush font-semibold")}
+              >
+                <span className="w-12 shrink-0 font-mono text-[10.5px] tabular-nums text-charcoal/60">{formatTimestamp(t.startSec)}</span>
+                <span className="truncate">{t.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <details className="border-t border-hairline pt-2">
+        <summary className="cursor-pointer font-semibold">✎ Sửa mốc thời gian</summary>
+        <p className="mt-1 text-[10.5px] text-charcoal/60">Mỗi dòng một bài: “0:04:46 Tên bài”. Bài cuối kết thúc ở cuối file.</p>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={7}
+          spellCheck={false}
+          aria-label="Mốc thời gian"
+          className="mt-1 w-full resize-y border-[1.5px] border-charcoal bg-paper p-1.5 font-mono text-[11px] leading-snug"
+        />
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            className={tinyBtn}
+            onClick={() => {
+              const { tracks: parsed, errors } = parseTrackList(text);
+              if (!parsed.length) {
+                setNote("Không đọc được mốc nào.");
+                return;
+              }
+              setTracks(parsed);
+              setText(tracksToText(parsed));
+              setNote(errors.length ? `Đã lưu ${parsed.length} bài · bỏ qua dòng ${errors.join(", ")}` : `Đã lưu ${parsed.length} bài.`);
+            }}
+          >
+            Lưu mốc
+          </button>
+          <button
+            type="button"
+            className={tinyBtn}
+            onClick={() => {
+              setTracks(null);
+              setText(tracksToText(DEFAULT_BGM_TRACKS));
+              setNote("Đã khôi phục 19 bài mặc định.");
+            }}
+          >
+            Khôi phục mặc định
+          </button>
+          {note && <span className="text-[10.5px] text-charcoal/60">{note}</span>}
+        </div>
+      </details>
     </div>
   );
 }
@@ -67,14 +264,17 @@ export function UtilityStrip() {
   const recording = useRecorder((s) => s.recording);
   const settingsHydrated = useSettings((s) => s.hydrated);
   const ttsNotice = usePlayer((s) => s.ttsNotice);
-  const [open, setOpen] = useState<"sfx" | "read" | "speak" | null>(null);
+  const [open, setOpen] = useState<"sfx" | "read" | "speak" | "bgm" | null>(null);
+  const bgmSource = useAmbient((s) => s.bgmSource);
+  const custom = useSettings((s) => s.settings.bgmTracks);
+  const bgmTracks = custom ?? DEFAULT_BGM_TRACKS;
   const sfxCount = Object.values(mix.sfx).filter((s) => s.on).length;
 
   useEffect(() => {
     if (settingsHydrated && !useAmbient.getState().playing) hydrateAmbient();
   }, [settingsHydrated, hydrateAmbient]);
 
-  const onOpen = (k: "sfx" | "read" | "speak") => (v: boolean) => setOpen(v ? k : null);
+  const onOpen = (k: "sfx" | "read" | "speak" | "bgm") => (v: boolean) => setOpen(v ? k : null);
 
   return (
     <div
@@ -97,15 +297,39 @@ export function UtilityStrip() {
         aria-label="Nhạc nền"
         value={mix.music ?? "off"}
         onChange={(e) => void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId))}
-        className="h-[26px] min-w-0 max-w-[230px] shrink border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
+        className="h-[26px] min-w-0 max-w-[260px] shrink border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
       >
-        {(Object.keys(MUSIC_LABELS) as MusicTrackId[]).map((k) => (
-          <option key={k} value={k}>
-            {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].vi}
-          </option>
-        ))}
-        <option value="off">✕ Tắt nhạc nền (Music Off)</option>
+        <optgroup label="Nhạc có sẵn">
+          {(Object.keys(MUSIC_LABELS) as SynthTrackId[]).map((k) => (
+            <option key={k} value={k}>
+              {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].vi}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label={bgmSource ? "Nhạc nền của bạn" : "Nhạc nền của bạn (cần tải file)"}>
+          {bgmTracks.map((t, i) => (
+            <option key={`${t.startSec}-${i}`} value={bgmId(i)} disabled={!bgmSource}>
+              {i + 1}. {t.title}
+            </option>
+          ))}
+        </optgroup>
+        <option value="off">✕ Tắt nhạc nền</option>
       </select>
+      <RetroPopup
+        open={open === "bgm"}
+        onOpenChange={onOpen("bgm")}
+        title="Nhạc nền"
+        tone="lavender"
+        align="left"
+        width={380}
+        trigger={(p) => (
+          <button type="button" className={stripBtn} title="Cài đặt nhạc nền" aria-label="Cài đặt nhạc nền" {...p}>
+            🎼
+          </button>
+        )}
+      >
+        <BgmSettings />
+      </RetroPopup>
       <div className="hidden w-[104px] shrink-0 sm:block">
         <Slider label="Âm lượng nhạc" labelWidth="hidden" min={0} max={100} value={mix.musicVolume} onChange={setMusicVolume} format={(v) => `${v}%`} />
       </div>
@@ -115,7 +339,7 @@ export function UtilityStrip() {
         title="Hiệu ứng âm thanh"
         tone="sage"
         align="left"
-        width={410}
+        width={440}
         trigger={(p) => (
           <button type="button" className={stripBtn} {...p}>
             🎧 <span className="hidden lg:inline">Hiệu ứng âm thanh</span>
