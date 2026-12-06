@@ -18,7 +18,30 @@ export interface DataRepository {
   listSaved(): Promise<SavedItem[]>;
   putSaved(item: SavedItem): Promise<void>;
   deleteSaved(id: string): Promise<void>;
+  /** Store an uploaded video for a content item; returns the item's media_url. */
+  putMedia(contentId: string, file: Blob, name: string): Promise<string>;
+  /** A URL the <video> element can play, plus a cleanup callback. */
+  mediaSource(item: ContentItem): Promise<{ url: string; release(): void } | null>;
+  /** The original media bytes (for on-demand clip export). */
+  mediaBlob(item: ContentItem): Promise<Blob | null>;
 }
+
+/** Local media cache shared by both repositories (Supabase also keeps a copy for offline playback). */
+export const localMedia = {
+  async put(contentId: string, blob: Blob, name: string) {
+    await (await userDb()).put("media_blobs", { contentId, blob, name, mime: blob.type, size: blob.size, createdAt: Date.now() });
+  },
+  async get(contentId: string): Promise<Blob | null> {
+    const rec = await (await userDb()).get("media_blobs", contentId);
+    if (!rec) return null;
+    return rec.blob instanceof File ? rec.blob : new File([rec.blob], rec.name, { type: rec.mime });
+  },
+  async delete(contentId: string) {
+    await (await userDb()).delete("media_blobs", contentId);
+  },
+};
+
+export const LOCAL_MEDIA_PREFIX = "idb:";
 
 export class LocalRepository implements DataRepository {
   readonly kind = "local" as const;
@@ -44,6 +67,7 @@ export class LocalRepository implements DataRepository {
     }
     await tx.objectStore("content_items").delete(id);
     await tx.done;
+    await localMedia.delete(id);
   }
   async putSentences(sentences: ContentSentence[]) {
     const db = await userDb();
@@ -73,6 +97,19 @@ export class LocalRepository implements DataRepository {
   }
   async deleteSaved(id: string) {
     await (await userDb()).delete("saved_items", id);
+  }
+  async putMedia(contentId: string, file: Blob, name: string) {
+    await localMedia.put(contentId, file, name);
+    return `${LOCAL_MEDIA_PREFIX}${contentId}`;
+  }
+  async mediaSource(item: ContentItem) {
+    const blob = await localMedia.get(item.id);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    return { url, release: () => URL.revokeObjectURL(url) };
+  }
+  async mediaBlob(item: ContentItem) {
+    return localMedia.get(item.id);
   }
 }
 

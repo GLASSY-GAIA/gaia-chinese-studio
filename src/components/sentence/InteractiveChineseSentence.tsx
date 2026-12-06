@@ -42,6 +42,12 @@ export interface InteractiveChineseSentenceProps {
   onActivate?: () => void;
   onPlay?: () => void;
   playing?: boolean;
+  /** "Câu tiếp theo" in the speaking result card (defaults to the reading player's next sentence). */
+  onNext?: () => void;
+  /** Show the speaking result card under the sentence (off for VIDEO's overlay and transcript copies). */
+  showPractice?: boolean;
+  /** Label for the play button ("▸ Nghe" by default; VIDEO uses "▸ Xem câu"). */
+  playLabel?: string;
 }
 
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
@@ -167,6 +173,9 @@ function InteractiveChineseSentenceImpl({
   onActivate,
   onPlay,
   playing,
+  onNext,
+  showPractice = true,
+  playLabel = "▸ Nghe",
 }: InteractiveChineseSentenceProps) {
   const settings = useSettings((s) => s.settings);
   const pm = pinyinMode ?? settings.pinyinMode;
@@ -216,9 +225,9 @@ function InteractiveChineseSentenceImpl({
     if (practice?.status === "done") for (const w of practice.result?.words ?? []) m.set(w.start, w.status);
     return m;
   }, [practice]);
-  const showResult = Boolean(practice) && (variant !== "book" || active);
+  const showResult = showPractice && Boolean(practice) && (variant !== "book" || active);
   /** The sentence being practised wears the rose frame + practice paper tint. */
-  const practicing = recording || (Boolean(practice) && (variant !== "book" || active));
+  const practicing = recording || (showPractice && Boolean(practice) && (variant !== "book" || active));
 
   const showWordGloss = tm === "word" || tm === "full";
   const showSentenceTr = tm === "sentence" || tm === "full";
@@ -316,7 +325,7 @@ function InteractiveChineseSentenceImpl({
               className="press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2.5 font-semibold text-charcoal hover:bg-lavender"
               aria-label={playing ? "Dừng phát" : "Nghe câu"}
             >
-              {playing ? "◼ Dừng" : "▸ Nghe"}
+              {playing ? "◼ Dừng" : playLabel}
             </button>
           )}
           <button
@@ -358,7 +367,7 @@ function InteractiveChineseSentenceImpl({
           practice={practice}
           onRetry={() => void toggleRec(sentence)}
           onDismiss={() => dismissPractice(sentence.id)}
-          onNext={variant === "book" ? () => usePlayer.getState().next() : undefined}
+          onNext={onNext ?? (variant === "book" ? () => usePlayer.getState().next() : undefined)}
         />
       )}
     </div>

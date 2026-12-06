@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
-import type { DataRepository } from "./repository";
+import { type DataRepository, localMedia } from "./repository";
 
 /**
  * Supabase implementation of DataRepository. Row-Level Security guarantees a
@@ -22,6 +22,9 @@ const toContentRow = (c: ContentItem, userId: string): Row => ({
   sentence_count: c.sentenceCount,
   processed_sentences: c.processedSentences,
   status: c.status,
+  subtitle_format: c.subtitleFormat ?? null,
+  vi_track: c.viTrack ?? null,
+  media_mime: c.mediaMime ?? null,
 });
 
 const fromContentRow = (r: Row): ContentItem => ({
@@ -37,6 +40,9 @@ const fromContentRow = (r: Row): ContentItem => ({
   sentenceCount: (r.sentence_count as number) ?? 0,
   processedSentences: (r.processed_sentences as number) ?? 0,
   status: r.status as ContentItem["status"],
+  subtitleFormat: (r.subtitle_format as ContentItem["subtitleFormat"]) ?? null,
+  viTrack: (r.vi_track as ContentItem["viTrack"]) ?? null,
+  mediaMime: (r.media_mime as string) ?? null,
   createdAt: r.created_at as string,
   updatedAt: r.updated_at as string,
 });
@@ -89,7 +95,9 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   tags: s.tags,
   notes: s.notes,
   mastery_status: s.masteryStatus,
-  context_json: { sourceTitle: s.sourceTitle },
+  pre_roll_ms: s.preRollMs ?? 1500,
+  post_roll_ms: s.postRollMs ?? 2000,
+  context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}) },
 });
 
 const fromSavedRow = (r: Row): SavedItem => ({
@@ -109,6 +117,9 @@ const fromSavedRow = (r: Row): SavedItem => ({
   notes: (r.notes as string) ?? "",
   masteryStatus: r.mastery_status as SavedItem["masteryStatus"],
   sourceTitle: ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
+  preRollMs: (r.pre_roll_ms as number) ?? undefined,
+  postRollMs: (r.post_roll_ms as number) ?? undefined,
+  context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
   createdAt: r.created_at as string,
 });
 
@@ -136,7 +147,10 @@ export class SupabaseRepository implements DataRepository {
     check(await this.sb.from("content_items").upsert(toContentRow(item, this.userId)));
   }
   async deleteContent(id: string) {
+    const item = await this.getContent(id);
     check(await this.sb.from("content_items").delete().eq("id", id));
+    if (item?.type === "video" && item.mediaUrl) await this.sb.storage.from("media").remove([item.mediaUrl]);
+    await localMedia.delete(id).catch(() => undefined);
   }
   async putSentences(sentences: ContentSentence[]) {
     if (sentences.length) check(await this.sb.from("content_sentences").upsert(sentences.map(toSentenceRow)));
@@ -157,5 +171,31 @@ export class SupabaseRepository implements DataRepository {
   }
   async deleteSaved(id: string) {
     check(await this.sb.from("saved_items").delete().eq("id", id));
+  }
+  /** Videos go to the private `media` bucket under the owner's folder (RLS: first path segment = uid). */
+  async putMedia(contentId: string, file: Blob, name: string) {
+    const path = `${this.userId}/${contentId}/${name.replace(/[^\w.-]+/g, "_") || "video"}`;
+    const { error } = await this.sb.storage.from("media").upload(path, file, { contentType: file.type || "video/mp4", upsert: true });
+    if (error) throw new Error(error.message);
+    await localMedia.put(contentId, file, name).catch(() => undefined);
+    return path;
+  }
+  async mediaSource(item: ContentItem) {
+    const local = await localMedia.get(item.id).catch(() => null);
+    if (local) {
+      const url = URL.createObjectURL(local);
+      return { url, release: () => URL.revokeObjectURL(url) };
+    }
+    if (!item.mediaUrl) return null;
+    const { data, error } = await this.sb.storage.from("media").createSignedUrl(item.mediaUrl, 6 * 3600);
+    if (error || !data) return null;
+    return { url: data.signedUrl, release: () => undefined };
+  }
+  async mediaBlob(item: ContentItem) {
+    const local = await localMedia.get(item.id).catch(() => null);
+    if (local) return local;
+    if (!item.mediaUrl) return null;
+    const { data } = await this.sb.storage.from("media").download(item.mediaUrl);
+    return data ?? null;
   }
 }

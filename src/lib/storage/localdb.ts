@@ -16,6 +16,16 @@ export interface TTSAssetRecord {
   createdAt: number;
 }
 
+/** An uploaded video kept in the browser. Saved clips reference it by time range; it is never copied. */
+export interface MediaBlobRecord {
+  contentId: string;
+  blob: Blob;
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: number;
+}
+
 interface UserDB extends DBSchema {
   content_items: { key: string; value: ContentItem; indexes: { updatedAt: string } };
   content_sentences: { key: string; value: ContentSentence; indexes: { contentId: string; byContentSeq: [string, number] } };
@@ -24,6 +34,7 @@ interface UserDB extends DBSchema {
   kv: { key: string; value: unknown };
   speaking_attempts: { key: string; value: SpeakingAttempt; indexes: { dayKey: string; sentenceKey: string } };
   xp_events: { key: string; value: XpEventRecord; indexes: { dayKey: string } };
+  media_blobs: { key: string; value: MediaBlobRecord };
 }
 
 const NAME = "glassy-gaia";
@@ -31,7 +42,7 @@ let dbp: Promise<IDBPDatabase<UserDB>> | null = null;
 
 export function userDb() {
   if (!dbp)
-    dbp = openDB<UserDB>(NAME, 2, {
+    dbp = openDB<UserDB>(NAME, 3, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) createV1(db);
         if (oldVersion < 2) {
@@ -41,6 +52,10 @@ export function userDb() {
           sa.createIndex("sentenceKey", "sentenceKey");
           const xp = db.createObjectStore("xp_events", { keyPath: "id" });
           xp.createIndex("dayKey", "dayKey");
+        }
+        if (oldVersion < 3) {
+          // Phase 3: uploaded videos (one per VIDEO content item).
+          db.createObjectStore("media_blobs", { keyPath: "contentId" });
         }
       },
     });

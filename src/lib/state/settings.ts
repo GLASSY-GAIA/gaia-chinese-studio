@@ -32,6 +32,7 @@ export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSe
     voice: { ...DEFAULT_SETTINGS.voice, ...(stored?.voice ?? {}) },
     assessmentWeights: { ...DEFAULT_SETTINGS.assessmentWeights, ...(stored?.assessmentWeights ?? {}) },
     sfxMute: { ...DEFAULT_SETTINGS.sfxMute, ...(stored?.sfxMute ?? {}) },
+    videoLayers: { ...DEFAULT_SETTINGS.videoLayers, ...(stored?.videoLayers ?? {}) },
     ambient: mergeAmbient(stored?.ambient),
   };
 }

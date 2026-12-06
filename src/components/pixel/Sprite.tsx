@@ -43,6 +43,21 @@ const SPRITES: Record<string, string[]> = {
     "..bbbbbbbb..",
     "...bbbbbb...",
   ],
+  // Film clapperboard with a sprout on top (original, for the VIDEO pane) (13×12)
+  clapper: [
+    "......g......",
+    ".....gsg.....",
+    "......g......",
+    "kkkkkkkkkkkkk",
+    "kwkkwwkkwwkkk",
+    "kkkkkkkkkkkkk",
+    "kllllllllllk.",
+    "klpppppppplk.",
+    "klpkkppppplk.",
+    "klpppprrpplk.",
+    "kllllllllllk.",
+    "kkkkkkkkkkkk.",
+  ],
   heart: [".rr.rr.", "rrrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."],
   flame: ["...y...", "..yry..", ".yrrry.", ".yrrry.", "yrrrrry", ".yrrry.", "..yyy.."],
 };

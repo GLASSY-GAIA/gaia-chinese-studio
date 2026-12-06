@@ -1,5 +1,7 @@
-// Copies the jieba-wasm binary into public/ so the browser fallback segmenter can load it.
-import { copyFileSync, mkdirSync } from "node:fs";
+// Copies browser-side WebAssembly into public/ (git-ignored; regenerated on every install):
+//  - jieba-wasm: the client fallback segmenter
+//  - @ffmpeg/core (ESM build): on-demand video clip export in the VIDEO pane
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 const require = createRequire(import.meta.url);
@@ -7,3 +9,14 @@ const require = createRequire(import.meta.url);
 const src = path.join(path.dirname(require.resolve("jieba-wasm/node")), "../web/jieba_rs_wasm_bg.wasm");
 mkdirSync("public/jieba", { recursive: true });
 copyFileSync(src, "public/jieba/jieba_rs_wasm_bg.wasm");
+
+// require resolves the UMD build; the ESM files (needed by the module worker) sit beside it.
+const core = path.join(path.dirname(require.resolve("@ffmpeg/core")), "../esm");
+mkdirSync("public/ffmpeg", { recursive: true });
+for (const f of ["ffmpeg-core.js", "ffmpeg-core.wasm"]) copyFileSync(path.join(core, f), path.join("public/ffmpeg", f));
+
+// The @ffmpeg/ffmpeg wrapper is served as-is (not bundled): its worker is created with a runtime
+// `new URL(…, import.meta.url)` that bundlers can't resolve, so the browser loads it from /ffmpeg/lib/.
+const lib = path.join(path.dirname(require.resolve("@ffmpeg/ffmpeg")), "../esm");
+mkdirSync("public/ffmpeg/lib", { recursive: true });
+for (const f of readdirSync(lib)) if (f.endsWith(".js")) copyFileSync(path.join(lib, f), path.join("public/ffmpeg/lib", f));
