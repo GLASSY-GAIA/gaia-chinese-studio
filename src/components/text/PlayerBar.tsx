@@ -46,6 +46,7 @@ export function PlayerBar() {
             type="button"
             onClick={() => void toggleRec(sentence ? targetFor(sentence) : null)}
             aria-pressed={recording}
+        data-rec-stop={recording || undefined}
             aria-label={recording ? "Dừng & chấm điểm (M)" : "Luyện nói câu này (M)"}
             className={cx(
               "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A]",

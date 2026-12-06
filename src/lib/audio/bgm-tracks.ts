@@ -30,7 +30,8 @@ export const DEFAULT_BGM_TRACKS: BgmTrack[] = [
 
 /** Where a learner may place their own copy for auto-loading (gitignored; never deployed). */
 /** Files a developer may drop into public/audio/ (both gitignored): the first one found is auto-loaded. */
-export const BGM_AUTO_URLS = ["/audio/bgm.mp3", "/audio/ghibli-bgm.mp3"] as const;
+/** Long BGM files found in public/audio at build time (see next.config.ts); empty when none. */
+export const BGM_AUTO_URLS: string[] = (process.env.NEXT_PUBLIC_BGM_AUTO ?? "").split(",").filter(Boolean);
 
 export const bgmId = (i: number): BgmTrackId => `bgm:${i}`;
 export const bgmIndex = (id: string | null | undefined): number | null => {

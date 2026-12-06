@@ -9,7 +9,7 @@ const body = z.object({
   voice: z.object({
     // Old persona ids (cached clients) are mapped to the new roster.
     personality: z.string().transform((p) => normalizePersonality(p)),
-    speed: z.number().min(0.5).max(1.5).transform(clampSpeed),
+    speed: z.number().min(0.5).max(2).transform(clampSpeed),
     pitch: z.number().min(-30).max(30).optional(),
     emotion: z.enum(["neutral", "happy", "curious", "sad", "excited", "soothing"]),
     style: z.enum(["audiobook", "podcast", "conversational", "news"]),

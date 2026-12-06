@@ -32,8 +32,7 @@ export function CloudSyncCard() {
     return (
       <WindowCard title="Đồng bộ đám mây" tone="cream">
         <p className="p-4 text-xs text-charcoal/55">
-          Đang chạy chế độ cục bộ: mọi dữ liệu nằm trong trình duyệt này. Đặt <code>NEXT_PUBLIC_SUPABASE_URL</code> và{" "}
-          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> để bật đăng nhập và đồng bộ.
+          Mọi dữ liệu đang nằm trong trình duyệt này. Đăng nhập và đồng bộ giữa các máy sẽ có khi trang được kết nối kho đám mây.
         </p>
       </WindowCard>
     );

@@ -88,9 +88,10 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
           </ol>
         </details>
       ))}
-      {g.en.length > 0 && (
+      {/* English glosses only fill in when no Vietnamese sense exists for this reading. */}
+      {g.en.length > 0 && !g.vi.length && (
         <p className="ml-6 text-[11.5px] leading-snug text-charcoal/60">
-          <span className="mr-1 font-mono text-[9.5px] font-bold">EN</span>
+          <span className="mr-1 font-mono text-[9.5px] font-bold">Tiếng Anh</span>
           {g.en.slice(0, 4).join("; ")}
         </p>
       )}

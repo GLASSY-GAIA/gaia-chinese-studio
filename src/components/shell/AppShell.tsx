@@ -210,7 +210,29 @@ function RecordingBadge() {
   const recording = useRecorder((s) => s.recording);
   const stop = useRecorder((s) => s.stop);
   const error = useRecorder((s) => s.error);
+  // The floating pill only shows when no in-page stop control (sentence / player bar) is on screen,
+  // so a learner never sees three stop buttons at once.
+  const [inPageVisible, setInPageVisible] = useState(false);
+  useEffect(() => {
+    if (!recording) return;
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) seen.add(e.target);
+        else seen.delete(e.target);
+      }
+      setInPageVisible(seen.size > 0);
+    });
+    const scan = () => document.querySelectorAll("[data-rec-stop]").forEach((el) => io.observe(el));
+    const raf = requestAnimationFrame(scan);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      setInPageVisible(false);
+    };
+  }, [recording]);
   if (!recording && !error) return null;
+  if (recording && inPageVisible) return null;
   return (
     <button
       type="button"

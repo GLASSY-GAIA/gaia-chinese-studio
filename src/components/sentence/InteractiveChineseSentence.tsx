@@ -439,6 +439,7 @@ function SentenceActions({
           onPractice();
         }}
         aria-pressed={recording}
+        data-rec-stop={recording || undefined}
         title="Luyện nói câu này (M)"
         className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
       >

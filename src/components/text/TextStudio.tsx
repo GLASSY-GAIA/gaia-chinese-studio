@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCoreDictionary } from "@/lib/dictionary";
 import { loadHskData } from "@/lib/nlp/hsk";
 import { ingestText } from "@/lib/pipeline/ingest";
@@ -55,7 +55,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
             {busy ? "Đang xử lý…" : "Tạo bài đọc & luyện nói"}
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
+          <Button variant="outline" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
             Dùng bài mẫu
           </Button>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} ký tự</span>
@@ -78,16 +78,41 @@ function TranslationNotice({ sentences }: { sentences: ContentSentence[] }) {
   );
 }
 
+/**
+ * One reader sentence. Only the active row subscribes to playback (speakingChar ticks many times a
+ * second), so karaoke progress and word lookups re-render one sentence, never the whole article.
+ */
+const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating }: { sentence: ContentSentence; index: number; title: string; translating: boolean }) {
+  const isActive = usePlayer((s) => s.active === index);
+  const speakingChar = usePlayer((s) => (s.active === index ? s.speakingChar : -1));
+  const playing = usePlayer((s) => s.active === index && s.playing);
+  const onActivate = useCallback(() => usePlayer.getState().setActive(index), [index]);
+  const onPlay = useCallback(() => {
+    const p = usePlayer.getState();
+    if (p.active === index && p.playing) p.pause();
+    else void p.play(index, "sentence");
+  }, [index]);
+  return (
+    <InteractiveChineseSentence
+      sentence={sentence}
+      variant="book"
+      sourceTitle={title}
+      active={isActive}
+      translating={translating}
+      speakingChar={speakingChar}
+      playing={playing}
+      onActivate={onActivate}
+      onPlay={onPlay}
+    />
+  );
+});
+
 function ReadingCanvas() {
   const content = usePlayer((s) => s.content);
   const sentences = usePlayer((s) => s.sentences);
   const active = usePlayer((s) => s.active);
-  const playing = usePlayer((s) => s.playing);
-  const speakingChar = usePlayer((s) => s.speakingChar);
-  const setActive = usePlayer((s) => s.setActive);
-  const play = usePlayer((s) => s.play);
-  const pause = usePlayer((s) => s.pause);
   const containerRef = useRef<HTMLDivElement>(null);
+  const indexOf = useMemo(() => new Map(sentences.map((s, i) => [s.id, i])), [sentences]);
 
   // Keep the active sentence in view while playing.
   useEffect(() => {
@@ -132,24 +157,9 @@ function ReadingCanvas() {
         {paragraphs.map((para, pi) =>
           para ? (
             <div key={pi} className="flex flex-col gap-2">
-              {para.map((s) => {
-                const i = sentences.indexOf(s);
-                const isActive = i === active;
-                return (
-                  <InteractiveChineseSentence
-                    key={s.id}
-                    sentence={s}
-                    variant="book"
-                    sourceTitle={content.title}
-                    active={isActive}
-                    translating={processing}
-                    speakingChar={isActive ? speakingChar : -1}
-                    playing={isActive && playing}
-                    onActivate={() => setActive(i)}
-                    onPlay={() => (isActive && playing ? pause() : void play(i, "sentence"))}
-                  />
-                );
-              })}
+              {para.map((s) => (
+                <ReaderRow key={s.id} sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
+              ))}
             </div>
           ) : null,
         )}

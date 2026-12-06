@@ -229,7 +229,7 @@ function Scene({ view, active, onPickNext }: { view: GardenView[]; active: Garde
       }
       overlay={
         <>
-          {!hero && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Khu vườn đang chờ dự án đầu tiên.</div>}
+          {!hero && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.</div>}
           <AnimatePresence>
             {milestone && (
               <>

@@ -355,6 +355,7 @@ export function PracticeView() {
                 type="button"
                 onClick={record}
                 aria-pressed={recording}
+        data-rec-stop={recording || undefined}
                 className={cx(primaryBtn, recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
               >
                 {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
