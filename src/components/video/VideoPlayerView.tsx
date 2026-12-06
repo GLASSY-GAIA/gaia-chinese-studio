@@ -186,7 +186,7 @@ function Transport() {
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-charcoal px-3 py-2.5">
-      <IconButton label="Câu trước (←)" onClick={v.prev}>
+      <IconButton label="Câu trước (A / ←)" onClick={v.prev}>
         ⏮
       </IconButton>
       <button
@@ -225,7 +225,7 @@ function Transport() {
         type="button"
         onClick={v.markAb}
         aria-pressed={Boolean(v.ab)}
-        title="Lặp A–B (phím A): bấm lần 1 đặt A, lần 2 đặt B, lần 3 xoá"
+        title="Lặp A–B (phím B): bấm lần 1 đặt A, lần 2 đặt B, lần 3 xoá"
         className={cx(
           "press inline-flex h-9 min-w-[52px] items-center justify-center rounded-md border-[1.5px] border-charcoal px-2 font-mono text-xs font-bold shadow-[2px_2px_0_#37343A]",
           v.ab ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-blush-soft",
@@ -425,7 +425,7 @@ export function VideoPlayerView() {
       <div className="space-y-4">
         <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
           <header className="titlebar bg-lavender">
-            <h2 className="min-w-0 flex-1 truncate">Trình phát video</h2>
+            <h2 className="min-w-0 flex-1 truncate">TRÌNH PHÁT</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
               {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
               {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}

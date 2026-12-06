@@ -42,28 +42,36 @@ export interface ITTSProvider {
 }
 
 export const VOICES: VoiceInfo[] = [
-  { id: "f_storyteller", labelVi: "Nữ – Kể chuyện ấm áp", labelEn: "Warm Storyteller", gender: "female" },
-  { id: "f_gentle", labelVi: "Nữ – Dịu dàng, tự nhiên", labelEn: "Gentle Conversational", gender: "female" },
-  { id: "f_refined", labelVi: "Nữ – Thanh lịch, chuẩn mực", labelEn: "Refined & Crisp", gender: "female" },
-  { id: "f_bright", labelVi: "Nữ – Trẻ trung, tươi sáng", labelEn: "Bright & Youthful", gender: "female" },
-  { id: "m_narrator", labelVi: "Nam – Trầm ấm, truyền cảm", labelEn: "Deep Narrator", gender: "male" },
-  { id: "m_calm", labelVi: "Nam – Điềm đạm, tự tin", labelEn: "Calm & Articulate", gender: "male" },
-  { id: "m_casual", labelVi: "Nam – Tự nhiên, đời thường", labelEn: "Casual Conversational", gender: "male" },
+  { id: "xiaoxiao", labelVi: "Hiểu Hiểu · Nữ ấm áp kể chuyện", labelEn: "Warm Storyteller", gender: "female" },
+  { id: "xiaoyi", labelVi: "Hiểu Nghệ · Nữ trẻ trung tự nhiên", labelEn: "Bright Conversational Youth", gender: "female" },
+  { id: "xiaomeng", labelVi: "Hiểu Mộng · Nữ dịu dàng podcast", labelEn: "Soft Late-Night Podcast Host", gender: "female" },
+  { id: "xiaorui", labelVi: "Hiểu Duệ · Nữ trầm tĩnh sách nói", labelEn: "Mature Calm Audiobook Narrator", gender: "female" },
+  { id: "yunxi", labelVi: "Vân Hy · Nam thanh niên truyền cảm", labelEn: "Expressive Young Male", gender: "male" },
+  { id: "yunjian", labelVi: "Vân Kiện · Nam trầm ấm điềm đạm", labelEn: "Deep Calm Male Narrator", gender: "male" },
+  { id: "yunyang", labelVi: "Vân Dương · Nam phát thanh viên chuẩn mực", labelEn: "Crisp Broadcast Male", gender: "male" },
+  { id: "yunxia", labelVi: "Vân Hạ · Thiếu niên trong trẻo", labelEn: "Clear Youthful Voice", gender: "male" },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as [VoicePersonality, ...VoicePersonality[]];
 
 const LEGACY: Record<string, VoicePersonality> = {
-  warm_female: "f_storyteller",
-  calm_male: "m_narrator",
-  cheerful_narrator: "f_bright",
-  storyteller: "m_calm",
+  warm_female: "xiaoxiao",
+  calm_male: "yunjian",
+  cheerful_narrator: "xiaoyi",
+  storyteller: "yunxi",
+  f_storyteller: "xiaoxiao",
+  f_gentle: "xiaomeng",
+  f_refined: "xiaorui",
+  f_bright: "xiaoyi",
+  m_narrator: "yunxi",
+  m_calm: "yunjian",
+  m_casual: "yunyang",
 };
 
 /** Any stored persona id (old or new) → a current one. */
 export function normalizePersonality(id: string | undefined): VoicePersonality {
   if (id && (VOICE_IDS as string[]).includes(id)) return id as VoicePersonality;
-  return LEGACY[id ?? ""] ?? "f_storyteller";
+  return LEGACY[id ?? ""] ?? "xiaoxiao";
 }
 
 export const SPEED_MIN = 0.6;

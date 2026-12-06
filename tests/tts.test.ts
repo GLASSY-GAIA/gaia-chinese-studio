@@ -8,7 +8,7 @@ import { FallbackTTSProvider } from "@/lib/providers/registry.server";
 import type { ITTSProvider } from "@/lib/providers/tts/types";
 import { VOICES } from "@/lib/providers/tts/types";
 
-const voice = { personality: "f_storyteller", speed: 1, emotion: "neutral", style: "audiobook" } as const;
+const voice = { personality: "xiaoxiao", speed: 1, emotion: "neutral", style: "audiobook" } as const;
 
 describe("TTS text sanitization", () => {
   it("keeps only Mandarin characters, digits and sentence punctuation", () => {
@@ -27,22 +27,27 @@ describe("voice mapping", () => {
   it("maps emotion/style to express-as styles and prosody, honouring speed", () => {
     const sad = planVoice({ ...voice, emotion: "sad", speed: 0.8 });
     expect(sad.expressAs?.style).toBe("sad");
-    expect(sad.rate).toBe("-32%");
+    expect(sad.rate).toBe("-36%"); // speed −20, storyteller pace −4, sad −8, audiobook −4
     expect(planVoice({ ...voice, emotion: "soothing" }).expressAs?.style).toBe("gentle");
-    expect(planVoice({ ...voice, personality: "m_casual" }).voice).toBe("zh-CN-YunyangNeural");
+    expect(planVoice({ ...voice, personality: "yunyang" }).voice).toBe("zh-CN-YunyangNeural");
+    expect(planVoice({ ...voice, personality: "yunyang", style: "conversational" }).expressAs?.style).toBe("friendly");
+    expect(planVoice({ ...voice, personality: "yunyang" }).expressAs?.style).toBe("narration-professional");
     // Speed is clamped to the 0.6–1.4 range of the settings slider.
-    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+40%");
+    expect(planVoice({ ...voice, speed: 1.5, style: "podcast" }).rate).toBe("+36%");
     expect(planVoice({ ...voice, pitch: 8 }).pitch).toBe("+8%");
   });
   it("gives every persona a distinct studio voice and an Edge fallback", () => {
     const azure = new Set(VOICES.map((v) => planVoice({ ...voice, personality: v.id }).voice));
     expect(azure.size).toBe(VOICES.length);
-    for (const v of VOICES) expect(planVoice({ ...voice, personality: v.id }, "edge").voice).toMatch(/^zh-CN-(Xiaoxiao|Xiaoyi|Yunxi|Yunjian|Yunyang)Neural$/);
-    expect(planVoice({ ...voice, personality: "f_bright" }, "edge").pitch).toBe("+6%");
+    for (const v of VOICES) expect(planVoice({ ...voice, personality: v.id }, "edge").voice).toMatch(/^zh-CN-(Xiaoxiao|Xiaoyi|Yunxi|Yunjian|Yunyang|Yunxia)Neural$/);
+    expect(VOICES).toHaveLength(8);
+    expect(planVoice({ ...voice, personality: "xiaomeng" }, "edge").pitch).toBe("-6%");
+    expect(planVoice({ ...voice, personality: "xiaorui" }).voice).toBe("zh-CN-XiaoruiNeural");
   });
   it("maps legacy persona ids", () => {
-    expect(normalizePersonality("calm_male")).toBe("m_narrator");
-    expect(normalizePersonality("nope")).toBe("f_storyteller");
+    expect(normalizePersonality("calm_male")).toBe("yunjian");
+    expect(normalizePersonality("f_bright")).toBe("xiaoyi");
+    expect(normalizePersonality("nope")).toBe("xiaoxiao");
   });
 });
 

@@ -53,7 +53,7 @@ async function main() {
   const tts = new MockTTSProvider();
   const clips: Int16Array[] = [];
   for (const text of lines) {
-    const r = await tts.synthesize({ text, voice: { personality: "f_storyteller", speed: 0.95, emotion: "soothing", style: "audiobook" } });
+    const r = await tts.synthesize({ text, voice: { personality: "xiaoxiao", speed: 0.95, emotion: "soothing", style: "audiobook" } });
     clips.push(pcmOf(new Uint8Array(r.audio)));
   }
   const cues: Array<{ start: number; end: number }> = [];

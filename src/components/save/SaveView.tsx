@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { hydrateSavedSentences } from "@/lib/pipeline/run";
+import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
 import { SEARCH_FIELD_LABEL, searchSaved } from "@/lib/save/search";
 import { buildQueue, MASTERY_LABEL } from "@/lib/srs/speaking";
@@ -83,6 +85,10 @@ export function SaveView() {
     void Promise.all(contentIds.map((id) => getRepository().getSentences(id))).then((all) => {
       const map = Object.fromEntries(all.flat().map((s) => [s.id, s]));
       setSentences(map);
+      // Saved snippets whose source sentence never got a translation are translated in the background.
+      void hydrateSavedSentences(Object.values(map), getLLMClient()).then((done) => {
+        if (done.length) setSentences((cur) => ({ ...cur, ...Object.fromEntries(done.map((d) => [d.id, d])) }));
+      });
       // Items saved before Phase 4 get their search document once their sentences are known.
       void useSaved.getState().indexMissing(map);
     });

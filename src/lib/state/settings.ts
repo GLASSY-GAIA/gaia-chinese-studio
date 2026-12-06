@@ -33,7 +33,7 @@ const persist = (s: UserSettings) => {
 /** Merge stored settings over defaults (nested objects too) so new fields appear for old users. */
 export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
   // v2 compact reading rhythm: the old loose default (1.9) becomes the new 1.3.
-  const legacy = stored?.readingLineHeight === undefined || stored.readingLineHeight >= 1.85 ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
+  const legacy = stored?.readingLineHeight === undefined || stored.readingLineHeight >= 1.85 || stored.readingLineHeight === 1.3 ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
   return {
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),

@@ -30,7 +30,7 @@ export interface VideoIngestInput {
 export type { IngestCallbacks as VideoIngestCallbacks } from "./run";
 
 const FIRST_CHUNK = 6;
-const CHUNK = 16;
+const CHUNK = 12;
 
 /** Lines → offset spans over the joined transcript. Each cue is its own sentence and paragraph. */
 export function cuesToSpans(cues: SubtitleCue[]): { rawText: string; spans: SentenceSpan[] } {

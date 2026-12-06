@@ -18,13 +18,14 @@ import { clampSpeed, type ITTSProvider, type TTSMark, type TTSRequest, type TTSR
 const SAMPLE_RATE = 22050;
 
 const BASE_F0: Record<VoicePersonality, number> = {
-  f_storyteller: 215,
-  f_gentle: 225,
-  f_refined: 205,
-  f_bright: 245,
-  m_narrator: 110,
-  m_calm: 125,
-  m_casual: 135,
+  xiaoxiao: 215,
+  xiaoyi: 238,
+  xiaomeng: 210,
+  xiaorui: 195,
+  yunxi: 125,
+  yunjian: 108,
+  yunyang: 118,
+  yunxia: 165,
 };
 
 const EMOTION: Record<Emotion, { range: number; tempo: number; energy: number }> = {

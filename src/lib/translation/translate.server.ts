@@ -1,0 +1,78 @@
+import "server-only";
+import { normalizeVi } from "@/lib/dictionary/gloss";
+import { MockLLMProvider } from "@/lib/providers/llm/mock";
+import type { TranslateRequest, TranslateResponse } from "@/lib/providers/llm/types";
+import { getLLMProvider } from "@/lib/providers/registry.server";
+import { googleTranslateMany } from "./google.server";
+
+const LLM_TIMEOUT_MS = 25_000;
+
+/** Status-only error text (never echoes keys or request bodies). */
+export function describeError(err: unknown): string {
+  const e = err as { status?: number; name?: string; message?: string; error?: { error?: { type?: string; message?: string } } };
+  const type = e?.error?.error?.type;
+  const msg = e?.error?.error?.message ?? (e?.name === "TimeoutError" ? e.message : undefined);
+  return [e?.status, e?.name, type, msg?.slice(0, 160)].filter(Boolean).join(" · ") || "unknown error";
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => {
+      const e = new Error(`timed out after ${ms} ms`);
+      e.name = "TimeoutError";
+      reject(e);
+    }, ms);
+    p.then(
+      (v) => (clearTimeout(t), resolve(v)),
+      (e) => (clearTimeout(t), reject(e)),
+    );
+  });
+}
+
+/**
+ * Sentence translation with an automatic fallback chain:
+ *   1. Claude (natural, context-aware Vietnamese) when ANTHROPIC_API_KEY is set
+ *   2. Google Translate (server-side gtx endpoint) when Claude is missing, times out or errors,
+ *      and for any line Claude left empty
+ *   3. the word-gloss mock (the client keeps those sentences "untranslated" and says why)
+ * `reason` tells the UI why Claude did not do the work ("no_api_key" | "llm_error").
+ */
+export async function translateSentences(req: TranslateRequest): Promise<TranslateResponse> {
+  const p = getLLMProvider();
+  let reason: string | undefined;
+  let detail: string | undefined;
+  const got = new Map<string, string>();
+
+  if (p.id === "mock") reason = "no_api_key";
+  else {
+    try {
+      const out = await withTimeout(p.translate({ items: req.items, context: req.context }), LLM_TIMEOUT_MS);
+      for (const t of out.translations) if (t.vi?.trim()) got.set(t.id, normalizeVi(t.vi.trim()));
+      if (got.size === req.items.length) return { translations: req.items.map((i) => ({ id: i.id, vi: got.get(i.id)! })), provider: out.provider };
+    } catch (err) {
+      console.error("[translate] claude failed, falling back to Google", err);
+      reason = "llm_error";
+      detail = describeError(err);
+    }
+  }
+
+  const fromClaude = got.size;
+  const missing = req.items.filter((i) => !got.has(i.id));
+  const google = await googleTranslateMany(missing.map((i) => i.text));
+  missing.forEach((i, k) => {
+    const vi = google[k];
+    if (vi) got.set(i.id, normalizeVi(vi));
+  });
+
+  if (got.size === 0) {
+    const mock = await new MockLLMProvider().translate(req);
+    return { ...mock, reason: reason ?? "llm_error", detail: detail ?? "google translate unavailable" };
+  }
+  const usedGoogle = got.size > fromClaude;
+  return {
+    translations: req.items.filter((i) => got.has(i.id)).map((i) => ({ id: i.id, vi: got.get(i.id)! })),
+    provider: !usedGoogle ? p.id : fromClaude ? "claude+google" : "google",
+    reason,
+    detail,
+  };
+}

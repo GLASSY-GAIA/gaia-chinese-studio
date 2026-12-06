@@ -24,7 +24,7 @@ export function HUD({ className }: { className?: string }) {
       </span>
       <span className={cx(box, "bg-paper")} title="Chuỗi ngày luyện nói">
         <Sprite name="flame" size={2} />
-        <span className="font-mono text-[12px] font-bold tabular-nums">{stats.currentStreak}</span>
+        <span className="font-mono text-[12px] font-bold tabular-nums">Chuỗi {stats.currentStreak} ngày</span>
       </span>
       <span className={cx(box, "hidden bg-paper sm:flex")} title="XP hôm nay">
         <Sprite name="heart" size={2} />

@@ -63,10 +63,10 @@ export interface InteractiveChineseSentenceProps {
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
   // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
-    zh: "font-zh text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
-    py: "mb-[2px] text-[12.5px] leading-[1.1] !text-[#9E5A6B]",
+    zh: "mb-[3px] font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
+    py: "mb-px text-[12px] leading-[1.15] !text-[#9E5A6B]",
     gloss: "text-[0.5em] leading-[1.3]",
-    tr: "mt-[3px] font-vi text-[14px] leading-[1.3] !text-[#5A534E]",
+    tr: "font-vi text-[14px] leading-[1.35] !text-[#5C5560]",
   },
   subtitle: {
     zh: "font-zh text-2xl leading-snug",
@@ -246,7 +246,7 @@ function InteractiveChineseSentenceImpl({
       onClick={onActivate}
       className={cx(
         "group/sentence relative border-2",
-        variant === "book" && "-mx-4 px-4 py-2.5",
+        variant === "book" && "-mx-3.5 px-3.5 py-2.5",
         variant === "card" && "p-1.5",
         variant === "subtitle" && "text-center",
         practicing
@@ -343,11 +343,17 @@ function InteractiveChineseSentenceImpl({
           />
         ) : null;
         if (book)
-          return (
+          return active ? (
             <div className="flex min-h-[18px] items-start gap-2">
               {translation ?? <span className="flex-1" />}
               {actions}
             </div>
+          ) : (
+            <>
+              {/* Inactive rows: the actions float over the row on hover, so they cost no height. */}
+              {translation}
+              {actions && <div className="absolute bottom-1.5 right-3.5 group-hover/sentence:bg-paper/95 group-hover/sentence:shadow-[0_0_0_4px_rgba(255,251,246,0.95)]">{actions}</div>}
+            </>
           );
         return (
           <>
@@ -416,7 +422,7 @@ function SentenceActions({
   onPlay?: () => void;
   onSave: () => void;
 }) {
-  const h = compact ? "h-7 px-2 text-[12px]" : "h-8 px-3 text-[13px]";
+  const h = compact ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-[13px]";
   return (
     <div
       className={cx(

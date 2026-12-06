@@ -3,7 +3,7 @@ import { getAudioEngine } from "../audio/engine";
 import { sanitizeForTts } from "../nlp/text";
 import { useSettings } from "../state/settings";
 import type { UserSettings } from "../types/domain";
-import { devicePitch, deviceVoiceFor } from "./device-voice";
+import { devicePitch, deviceRate, deviceVoiceFor } from "./device-voice";
 import { getSentenceAudio } from "./tts-client";
 
 /** Pronounce a single word/phrase (dictionary 🔊): server zh-CN voice, device zh-CN voice as fallback. */
@@ -17,8 +17,8 @@ export async function speakWord(text: string, override?: Partial<UserSettings["v
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = "zh-CN";
-    u.rate = Math.min(1, settings.voice.speed);
-    u.pitch = devicePitch(settings.voice.pitch);
+    u.rate = Math.min(1, deviceRate(settings.voice.speed, settings.voice));
+    u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const v = deviceVoiceFor(settings.voice);
     if (v) u.voice = v;
     window.speechSynthesis.speak(u);
@@ -48,8 +48,8 @@ export async function previewVoice(): Promise<"provider" | "device"> {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(PREVIEW_LINE);
     u.lang = "zh-CN";
-    u.rate = settings.voice.speed;
-    u.pitch = devicePitch(settings.voice.pitch);
+    u.rate = deviceRate(settings.voice.speed, settings.voice);
+    u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const v = deviceVoiceFor(settings.voice);
     if (v) u.voice = v;
     window.speechSynthesis.speak(u);

@@ -19,24 +19,26 @@ import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
 
 const NAV = [
-  { href: "/text", label: "Đọc & nghe", icon: "📖" },
-  { href: "/video", label: "Video", icon: "🎬" },
-  { href: "/save", label: "Đã lưu", icon: "♡" },
-  { href: "/library", label: "Thư viện", icon: "🌱" },
+  { href: "/text", label: "ĐỌC", sub: "Văn bản", icon: "📖" },
+  { href: "/video", label: "VIDEO", sub: "Phim & clip", icon: "🎬" },
+  { href: "/save", label: "ĐÃ LƯU", sub: "Kho câu & từ", icon: "♡" },
+  { href: "/library", label: "THƯ VIỆN", sub: "Nội dung & Vườn", icon: "🌱" },
 ] as const;
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
-const PRACTICE = { href: "/practice", label: "Luyện nói", icon: "🎙" } as const;
+const PRACTICE = { href: "/practice", label: "LUYỆN NÓI", sub: "Ôn tập SRS", icon: "🎙" } as const;
 
 const SHORTCUTS: Array<[string, string]> = [
-  ["A / ←", "Câu trước"],
-  ["D / →", "Câu tiếp"],
+  ["A / ←", "Câu trước (Đọc · Video · Luyện nói)"],
+  ["D / →", "Câu tiếp (Đọc · Video · Luyện nói)"],
   ["Space", "Nghe câu"],
   ["M", "Bắt đầu / dừng nói"],
   ["R", "Nghe lại câu"],
   ["S", "Lưu câu · Bỏ qua (Luyện nói)"],
   ["[", "Ẩn / hiện thanh trái"],
   ["]", "Ẩn / hiện từ điển"],
+  ["B", "Đặt điểm lặp A–B (Video)"],
+  ["L", "Lặp câu (Video)"],
   ["Esc", "Đóng / bỏ chọn từ"],
 ];
 
@@ -83,7 +85,7 @@ function EdgeToggle({ label, glyph, onClick, shortcut }: { label: string; glyph:
       onClick={onClick}
       aria-label={`${label} (${shortcut})`}
       title={`${label} · phím ${shortcut}`}
-      className="press flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+      className="press flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
     >
       {glyph}
     </button>
@@ -103,7 +105,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       aria-label="Điều hướng chính"
     >
       <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-end")}>
-        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} glyph={collapsed ? "»" : "«"} onClick={toggle} shortcut="[" />
+        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} glyph={collapsed ? "»" : "« Thu gọn"} onClick={toggle} shortcut="[" />
       </div>
       <Link
         href="/text"
@@ -114,7 +116,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
         {!collapsed && (
           <span className="leading-tight">
             <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GLASSY-GAIA</span>
-            <span className="block text-[10.5px] text-charcoal/60">Học tiếng Trung qua ngữ cảnh</span>
+            <span className="block text-[10.5px] text-charcoal/60">Nội dung của bạn · Ngôn ngữ của bạn · Thế giới nhỏ của bạn</span>
           </span>
         )}
       </Link>
@@ -139,7 +141,12 @@ function LeftSidebar({ pathname }: { pathname: string }) {
             )}
           >
             <span className="w-5 text-center">{n.icon}</span>
-            {!collapsed && <span className="tracking-wide">{n.label}</span>}
+            {!collapsed && (
+              <span className="leading-tight">
+                <span className="block font-bold tracking-wide">{n.label}</span>
+                <span className={cx("block text-[10.5px] font-normal", active || practice ? "text-cream/85" : "text-charcoal/55")}>{n.sub}</span>
+              </span>
+            )}
           </Link>
         );
       })}
@@ -162,8 +169,8 @@ function RightSidebar() {
       aria-label="Từ điển"
     >
       <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
-        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} glyph={collapsed ? "«" : "»"} onClick={toggle} shortcut="]" />
-        {!collapsed && <span className="font-pixel text-[12px] tracking-wide">TỪ ĐIỂN</span>}
+        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} glyph={collapsed ? "«" : "Từ điển »"} onClick={toggle} shortcut="]" />
+        {!collapsed && <span className="font-pixel text-[12px] tracking-wide">TỪ ĐIỂN HOA–VIỆT</span>}
       </div>
       {collapsed ? (
         <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label="Mở từ điển">
@@ -185,7 +192,7 @@ function MobileDictionarySheet() {
   return (
     <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label="Từ điển">
       <div className="titlebar bg-blush">
-        <span className="flex-1">TỪ ĐIỂN</span>
+        <span className="flex-1">TỪ ĐIỂN HOA–VIỆT</span>
         <button type="button" onClick={() => close(true)} aria-label="Đóng" className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
           ×
         </button>

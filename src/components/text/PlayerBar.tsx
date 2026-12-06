@@ -42,7 +42,7 @@ export function PlayerBar() {
     <div className="sticky bottom-16 z-20 mt-6 md:bottom-4">
       <div className="mx-auto border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
         <div className="titlebar bg-lavender">
-          <span className="flex-1 tabular-nums">Câu {p.active + 1}/{total}</span>
+          <span className="flex-1 tabular-nums">TRÌNH PHÁT · Câu {p.active + 1}/{total}</span>
           <span className="font-mono text-[10px] tracking-normal">{p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Cả đoạn" : "Một câu"}</span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">

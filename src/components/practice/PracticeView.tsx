@@ -192,7 +192,17 @@ export function PracticeView() {
     [session, currentId],
   );
   const prev = useCallback(() => leave(-1), [leave]);
-  const skip = useCallback(() => leave(1), [leave]);
+  /** Bỏ qua: the card goes to the end of this session's queue; SRS schedule and stats are untouched. */
+  const skip = useCallback(() => {
+    if (!session || !currentId) return;
+    const rec = useRecorder.getState();
+    if (rec.recording) rec.cancel();
+    useSpeaking.getState().dismiss(currentId);
+    const rest = session.queue.filter((_, i) => i !== session.index);
+    const last = session.index >= session.queue.length - 1;
+    setSession({ ...session, queue: last ? session.queue : [...rest, currentId], index: last ? session.index + 1 : session.index });
+    setListened(false);
+  }, [session, currentId]);
 
   const record = useCallback(() => {
     if (target) void toggleRec(target);
@@ -365,7 +375,7 @@ export function PracticeView() {
               <button type="button" onClick={prev} disabled={!session || session.index === 0} title="Câu trước (A / ←)" className={cx(softBtn, "disabled:opacity-40")}>
                 ← Câu trước <Kbd>A</Kbd>
               </button>
-              <button type="button" onClick={skip} title="Bỏ qua, không tính vào lịch ôn (S)" className={softBtn}>
+              <button type="button" onClick={skip} title="Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)" className={softBtn}>
                 Bỏ qua <Kbd>S</Kbd>
               </button>
               <button type="button" onClick={next} title="Câu tiếp (D / →)" className={cx(softBtn, "bg-lavender hover:bg-blush")}>

@@ -17,7 +17,7 @@ import { type IngestCallbacks, runIngestion } from "./run";
 export type { IngestCallbacks };
 
 const FIRST_CHUNK = 3;
-const CHUNK = 24;
+const CHUNK = 12;
 
 export function defaultDeps(): PipelineDeps {
   return { segmenter: getClientSegmenter(), lexicon: getDictionaryLookup(), llm: getLLMClient() };

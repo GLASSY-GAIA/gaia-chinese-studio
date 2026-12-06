@@ -13,6 +13,10 @@ import { clampPitch, clampSpeed, normalizePersonality } from "./types";
 export interface Persona {
   azure: string;
   edge: string;
+  /** Prosody that gives the persona its own character on every engine (percent). */
+  base: { pitchPct: number; ratePct: number };
+  /** Azure speaking style used when neither the emotion nor the reading style asks for one. */
+  azureStyle?: string;
   /** Extra prosody when Edge borrows another voice (percent). */
   edgeTweak?: { pitchPct?: number; ratePct?: number };
   gemini: string;
@@ -23,62 +27,84 @@ export interface Persona {
 }
 
 export const PERSONAS: Record<VoicePersonality, Persona> = {
-  f_storyteller: {
+  xiaoxiao: {
     azure: "zh-CN-XiaoxiaoNeural",
     edge: "zh-CN-XiaoxiaoNeural",
+    base: { pitchPct: 0, ratePct: -4 },
+    azureStyle: "gentle",
     gemini: "Sulafat",
     geminiStyle: "warm, unhurried storyteller",
     device: /xiaoxiao|tingting|natural/i,
     female: true,
   },
-  f_gentle: {
+  xiaoyi: {
     azure: "zh-CN-XiaoyiNeural",
     edge: "zh-CN-XiaoyiNeural",
-    gemini: "Leda",
-    geminiStyle: "gentle, natural and conversational",
+    base: { pitchPct: 3, ratePct: 4 },
+    gemini: "Aoede",
+    geminiStyle: "bright, youthful and conversational",
     device: /xiaoyi|meijia|sinji/i,
     female: true,
   },
-  f_refined: {
-    azure: "zh-CN-XiaohanNeural",
-    edge: "zh-CN-XiaoxiaoNeural",
-    edgeTweak: { pitchPct: -4, ratePct: -3 },
-    gemini: "Kore",
-    geminiStyle: "refined, crisp standard Mandarin",
-    device: /xiaohan|xiaoxiao|tingting/i,
-    female: true,
-  },
-  f_bright: {
+  xiaomeng: {
     azure: "zh-CN-XiaomengNeural",
-    edge: "zh-CN-XiaoyiNeural",
-    edgeTweak: { pitchPct: 6, ratePct: 4 },
-    gemini: "Aoede",
-    geminiStyle: "bright, youthful and cheerful",
-    device: /xiaomeng|xiaoyi|meijia/i,
+    edge: "zh-CN-XiaoxiaoNeural",
+    base: { pitchPct: -2, ratePct: -7 },
+    azureStyle: "chat",
+    edgeTweak: { pitchPct: -4, ratePct: -3 },
+    gemini: "Leda",
+    geminiStyle: "soft, intimate late-night podcast host",
+    device: /xiaomeng|xiaoxiao|tingting/i,
     female: true,
   },
-  m_narrator: {
+  xiaorui: {
+    azure: "zh-CN-XiaoruiNeural",
+    edge: "zh-CN-XiaoxiaoNeural",
+    base: { pitchPct: -6, ratePct: -9 },
+    azureStyle: "calm",
+    edgeTweak: { pitchPct: -6, ratePct: -2 },
+    gemini: "Kore",
+    geminiStyle: "mature, calm audiobook narrator",
+    device: /xiaorui|xiaoxiao|tingting/i,
+    female: true,
+  },
+  yunxi: {
     azure: "zh-CN-YunxiNeural",
     edge: "zh-CN-YunxiNeural",
-    gemini: "Charon",
-    geminiStyle: "deep, warm and expressive narrator",
+    base: { pitchPct: 2, ratePct: 0 },
+    azureStyle: "narration-relaxed",
+    gemini: "Puck",
+    geminiStyle: "expressive young man, lively and warm",
     device: /yunxi|kangkang|male/i,
     female: false,
   },
-  m_calm: {
+  yunjian: {
     azure: "zh-CN-YunjianNeural",
     edge: "zh-CN-YunjianNeural",
-    gemini: "Fenrir",
-    geminiStyle: "calm, articulate and confident",
+    base: { pitchPct: -5, ratePct: -6 },
+    azureStyle: "narration-relaxed",
+    gemini: "Charon",
+    geminiStyle: "deep, calm and warm male narrator",
     device: /yunjian|yunxi|male/i,
     female: false,
   },
-  m_casual: {
+  yunyang: {
     azure: "zh-CN-YunyangNeural",
     edge: "zh-CN-YunyangNeural",
-    gemini: "Puck",
-    geminiStyle: "relaxed, everyday conversational",
+    base: { pitchPct: 0, ratePct: 2 },
+    azureStyle: "narration-professional",
+    gemini: "Orus",
+    geminiStyle: "crisp, standard broadcast announcer",
     device: /yunyang|yunxi|male/i,
+    female: false,
+  },
+  yunxia: {
+    azure: "zh-CN-YunxiaNeural",
+    edge: "zh-CN-YunxiaNeural",
+    base: { pitchPct: 5, ratePct: 3 },
+    gemini: "Fenrir",
+    geminiStyle: "clear, youthful teenage voice",
+    device: /yunxia|yunxi|male/i,
     female: false,
   },
 };
@@ -117,11 +143,11 @@ export function planVoice(v: VoiceConfig, engine: "azure" | "edge" = "azure"): V
   const rs = READING_STYLE[v.style] ?? READING_STYLE.audiobook;
   const speed = clampSpeed(v.speed);
   const tweak = engine === "edge" ? (persona.edgeTweak ?? {}) : {};
-  const style = emo.style ?? rs.style;
+  const style = emo.style ?? rs.style ?? persona.azureStyle;
   return {
     voice: engine === "edge" ? persona.edge : persona.azure,
-    rate: pct((speed - 1) * 100 + emo.ratePct + rs.ratePct + (tweak.ratePct ?? 0)),
-    pitch: pct(emo.pitchPct + clampPitch(v.pitch) + (tweak.pitchPct ?? 0)),
+    rate: pct((speed - 1) * 100 + persona.base.ratePct + emo.ratePct + rs.ratePct + (tweak.ratePct ?? 0)),
+    pitch: pct(persona.base.pitchPct + emo.pitchPct + clampPitch(v.pitch) + (tweak.pitchPct ?? 0)),
     expressAs: style ? { style, degree: emo.degree } : undefined,
   };
 }

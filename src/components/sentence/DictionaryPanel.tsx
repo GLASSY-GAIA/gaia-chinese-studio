@@ -173,7 +173,7 @@ function EmptyState() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
       <span lang="zh-Hans" aria-hidden className="font-zh-serif text-[44px] leading-none text-charcoal/15">字</span>
-      <p className="text-[13px] leading-snug text-charcoal/60">Nhấn vào từ bất kỳ trong bài để tra nghĩa</p>
+      <p className="text-[13px] leading-snug text-charcoal/60">Nhấn vào từ tiếng Trung bất kỳ để xem nghĩa, Pinyin và ví dụ</p>
     </div>
   );
 }

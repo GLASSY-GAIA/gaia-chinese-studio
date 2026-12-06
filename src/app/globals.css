@@ -86,8 +86,8 @@
 
 :root {
   color-scheme: light;
-  --reading-size: 22px;
-  --reading-line: 1.3;
+  --reading-size: 21px;
+  --reading-line: 1.45;
   --reading-tracking: 0.02em;
 }
 

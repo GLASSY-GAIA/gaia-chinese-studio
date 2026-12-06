@@ -40,7 +40,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   return (
-    <WindowCard title="Bài mới" tone="blush">
+    <WindowCard title="BÀI ĐỌC MỚI" tone="blush">
       <div className="space-y-3 p-4">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
         <textarea
@@ -155,7 +155,7 @@ function ReadingCanvas() {
       <div className="space-y-2 px-5 py-3 md:px-8 md:py-5">
         {paragraphs.map((para, pi) =>
           para ? (
-            <div key={pi} className="flex flex-col gap-1.5">
+            <div key={pi} className="flex flex-col gap-2">
               {para.map((s) => {
                 const i = sentences.indexOf(s);
                 const isActive = i === active;

@@ -37,7 +37,7 @@ export function reportTranslation(res: { provider: string; reason?: string; deta
 }
 
 export const ISSUE_TEXT: Record<TranslationIssue, string> = {
-  no_api_key: "Máy chủ chưa có ANTHROPIC_API_KEY nên chưa dịch được câu. Vẫn tra từng từ bình thường, hoặc bấm ✎ để tự dịch.",
-  llm_error: "Máy chủ có khóa Claude nhưng gọi dịch bị lỗi. Kiểm tra khóa / hạn mức trong Anthropic Console.",
+  no_api_key: "Chưa dịch được câu: máy chủ chưa có ANTHROPIC_API_KEY và Google Dịch không phản hồi. Vẫn tra từng từ bình thường, hoặc bấm ✎ để tự dịch.",
+  llm_error: "Chưa dịch được câu: Claude báo lỗi và Google Dịch không phản hồi. Thử lại sau, hoặc bấm ✎ để tự dịch.",
   network: "Không kết nối được máy chủ dịch. Câu sẽ được dịch khi có mạng.",
 };

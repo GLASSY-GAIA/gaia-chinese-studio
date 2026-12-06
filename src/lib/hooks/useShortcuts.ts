@@ -107,15 +107,19 @@ export function useGlobalShortcuts() {
             void useRecorder.getState().toggle(line ? targetFor(line) : null);
             return;
           case "ArrowLeft":
+          case "a":
+          case "A":
             e.preventDefault();
             v.prev();
             return;
           case "ArrowRight":
+          case "d":
+          case "D":
             e.preventDefault();
             v.next();
             return;
-          case "a":
-          case "A":
+          case "b":
+          case "B":
             v.markAb();
             return;
           case "l":

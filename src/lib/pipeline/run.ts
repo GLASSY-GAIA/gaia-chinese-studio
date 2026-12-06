@@ -102,20 +102,7 @@ export async function resumeTranslations(item: ContentItem, sentences: ContentSe
   active.add(item.id);
   const repo = getRepository();
   try {
-    for (const s of todo) attempted.add(s.id);
-    const limit = createLimiter(6);
-    await Promise.all(
-      Array.from({ length: Math.ceil(todo.length / 8) }, (_, g) =>
-        limit(async () => {
-          const group = todo.slice(g * 8, g * 8 + 8).map((sentence) => ({ sentence, ambiguous: [] }));
-          const updated = (await enrichSentences(group, llm, { translate: true, context: item.title })).filter((s) => !missing(s));
-          if (updated.length) {
-            await repo.putSentences(updated);
-            emit(item.id);
-          }
-        }),
-      ),
-    );
+    await hydrateTranslations(todo, llm, item.title);
     if (item.status === "processing") {
       await repo.putContent({ ...item, status: "ready", updatedAt: new Date().toISOString() });
       emit(item.id);
@@ -124,6 +111,47 @@ export async function resumeTranslations(item: ContentItem, sentences: ContentSe
     console.warn("[ingest] resume failed", err);
   } finally {
     active.delete(item.id);
+  }
+}
+
+const TRANSLATE_BATCH = 12;
+
+/**
+ * Background translation for sentences that are already stored (articles, subtitles, saved
+ * snippets). Batches of 12, six in flight; each finished batch is saved and announced at once.
+ * Returns the sentences that received a translation.
+ */
+export async function hydrateTranslations(sentences: ContentSentence[], llm: PipelineDeps["llm"], context?: string): Promise<ContentSentence[]> {
+  const todo = sentences.filter((s) => missing(s));
+  for (const s of todo) attempted.add(s.id);
+  if (!todo.length) return [];
+  const repo = getRepository();
+  const limit = createLimiter(6);
+  const done: ContentSentence[] = [];
+  await Promise.all(
+    Array.from({ length: Math.ceil(todo.length / TRANSLATE_BATCH) }, (_, g) =>
+      limit(async () => {
+        const group = todo.slice(g * TRANSLATE_BATCH, (g + 1) * TRANSLATE_BATCH).map((sentence) => ({ sentence, ambiguous: [] }));
+        const updated = (await enrichSentences(group, llm, { translate: true, context })).filter((s) => !missing(s));
+        if (!updated.length) return;
+        await repo.putSentences(updated);
+        done.push(...updated);
+        for (const id of new Set(updated.map((s) => s.contentId))) emit(id);
+      }),
+    ),
+  );
+  return done;
+}
+
+/** Saved snippets: translate the source sentences of saved items that still have none (once per tab). */
+export async function hydrateSavedSentences(sentences: ContentSentence[], llm: PipelineDeps["llm"]): Promise<ContentSentence[]> {
+  const todo = sentences.filter((s) => missing(s) && !attempted.has(s.id));
+  if (!todo.length) return [];
+  try {
+    return await hydrateTranslations(todo, llm);
+  } catch (err) {
+    console.warn("[ingest] saved hydration failed", err);
+    return [];
   }
 }
 

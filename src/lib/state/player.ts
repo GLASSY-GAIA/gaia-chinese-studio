@@ -5,7 +5,7 @@ import { sanitizeForTts } from "../nlp/text";
 import { getSentenceAudio } from "../services/tts-client";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
-import { devicePitch, deviceVoiceFor } from "../services/device-voice";
+import { devicePitch, deviceRate, deviceVoiceFor } from "../services/device-voice";
 import { useSettings } from "./settings";
 
 /**
@@ -69,8 +69,8 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     if (!text) return resolve();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
-    u.rate = settings.voice.speed;
-    u.pitch = devicePitch(settings.voice.pitch);
+    u.rate = deviceRate(settings.voice.speed, settings.voice);
+    u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const zh = deviceVoiceFor(settings.voice);
     if (zh) u.voice = zh;
     // Boundary offsets refer to the sanitized text; map back to the raw sentence by character.
