@@ -23,7 +23,11 @@ export type XpSource =
   | "ten_sentences"
   | "daily_goal"
   | "streak_7"
-  | "streak_milestone";
+  | "streak_milestone"
+  /** Speaking combo bonus (consecutive takes ≥ 80): +2 at ×2, +4 from ×3. */
+  | "combo"
+  /** A claimed daily quest (NHIỆM VỤ HÔM NAY). */
+  | "quest";
 
 export const XP_RULES: Record<XpSource, number> = {
   sentence_practiced: 5,
@@ -36,6 +40,8 @@ export const XP_RULES: Record<XpSource, number> = {
   streak_7: 30,
   /** Placeholder: the actual amount depends on the milestone (STREAK_MILESTONE_XP). */
   streak_milestone: 5,
+  combo: 2,
+  quest: 15,
 };
 
 /** Streak lengths that get a celebration card; 7 is paid by streak_7, the rest by streak_milestone. */
@@ -63,6 +69,8 @@ export const XP_SOURCE_LABEL_VI: Record<XpSource, string> = {
   daily_goal: "Đạt mục tiêu ngày",
   streak_7: "Chuỗi 7 ngày",
   streak_milestone: "Mốc chuỗi ngày",
+  combo: "Combo",
+  quest: "Nhiệm vụ hôm nay",
 };
 
 const ATTEMPT_SOURCES = new Set<XpSource>(["sentence_practiced", "score_60_79", "score_80_89", "score_90_100", "personal_best"]);

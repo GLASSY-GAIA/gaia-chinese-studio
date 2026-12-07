@@ -1,6 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { playChime } from "@/lib/audio/chimes";
+import { PixelBurst } from "../garden/Particles";
 import { statusColors } from "@/lib/design/tokens";
 import type { AssessmentResult } from "@/lib/providers/assessment/types";
 import { DEFAULT_WEIGHTS, statusForScore } from "@/lib/speech/scoring";
@@ -129,6 +131,26 @@ function XpReceipt({ awards, completeness, compact }: { awards: XpAward[]; compl
   );
 }
 
+/** 🔥 Combo ×N: consecutive takes scored ≥ 80 (shown from ×2). */
+function ComboBadge({ n }: { n?: number }) {
+  if (!n || n < 2) return null;
+  return (
+    <span
+      data-testid="combo-badge"
+      title={`${n} câu liên tiếp đạt ≥ 80 điểm · thưởng +${n >= 3 ? 4 : 2} XP`}
+      className="inline-flex items-center gap-0.5 border-[1.5px] border-charcoal bg-[#FFD9A8] px-1.5 py-px font-pixel text-[11px] leading-tight text-charcoal shadow-[2px_2px_0_#37343A]"
+    >
+      🔥 Combo ×{n}
+    </span>
+  );
+}
+
+/** A new personal best: pixel sparkles from the score stamp and one chime. */
+function Celebrate() {
+  useEffect(() => playChime("milestone"), []);
+  return <PixelBurst count={16} spread={70} seed={7} />;
+}
+
 /** "+N XP ♥" rising 36px and fading over 950ms above the score stamp. */
 function XpFloat({ xp, id }: { xp: number; id: number }) {
   if (xp <= 0) return null;
@@ -203,11 +225,12 @@ export function SpeakingResultCard({
             <span className="relative">
               <ScoreStamp score={r.overallScore} small />
               <XpFloat xp={gained} id={practice.at} />
+              {isBest && <Celebrate key={practice.at} />}
             </span>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="truncate text-[13.5px] font-bold leading-tight text-charcoal">
                 {verdict(r.overallScore)}
-                {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục</span>}
+                {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục mới</span>}
                 {r.provider !== "azure" && (
                   <span className="ml-1.5 text-[10.5px] font-normal text-charcoal/55" title="Điểm ước lượng offline. Cấu hình Azure Speech để chấm phát âm và thanh điệu thật.">
                     · ước lượng
@@ -215,6 +238,7 @@ export function SpeakingResultCard({
                 )}
               </p>
               <div className="flex flex-wrap items-center gap-1">
+                <ComboBadge n={practice.combo} />
                 <XpReceipt awards={awards} completeness={r.completenessScore} compact />
                 {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
               </div>
@@ -257,12 +281,14 @@ export function SpeakingResultCard({
             <span className="relative">
               <ScoreStamp score={r.overallScore} />
               <XpFloat xp={gained} id={practice.at} />
+              {isBest && <Celebrate key={practice.at} />}
             </span>
             <p className="text-[14px] font-bold leading-tight text-charcoal">
               {verdict(r.overallScore)}
-              {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục</span>}
+              {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục mới</span>}
             </p>
             <div className="flex flex-wrap gap-1">
+              <ComboBadge n={practice.combo} />
               <XpReceipt awards={awards} completeness={r.completenessScore} />
             </div>
             {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
@@ -319,6 +345,7 @@ export function SpeakingResultCard({
           <span className="relative">
               <ScoreStamp score={r.overallScore} />
               <XpFloat xp={gained} id={practice.at} />
+              {isBest && <Celebrate key={practice.at} />}
             </span>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-[15px] font-bold leading-tight text-charcoal">
@@ -334,6 +361,7 @@ export function SpeakingResultCard({
               )}
             </p>
             <div className="flex flex-wrap gap-1">
+              <ComboBadge n={practice.combo} />
               <XpReceipt awards={awards} completeness={r.completenessScore} />
               {practice.srsLabel && (
                 <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>

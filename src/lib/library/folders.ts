@@ -11,13 +11,26 @@ import type { ContentItem } from "../types/domain";
  * `folderId` (null = Chưa phân loại). Deleting a folder never deletes content.
  */
 
-export type FolderColor = "blush" | "mint" | "lavender" | "cream" | "sky";
+export type FolderColor = "blush" | "mint" | "lavender" | "cream" | "sky" | "peach";
+export type FolderIcon = "general" | "film" | "book" | "podcast" | "exam" | "star";
 export interface ContentFolder {
   id: string;
   name: string;
   color: FolderColor;
+  /** Pixel icon on the folder card (older folders have none: 📁 Chung). */
+  icon?: FolderIcon;
   createdAt: string;
 }
+
+export const FOLDER_ICONS: Array<{ id: FolderIcon; glyph: string; name: string }> = [
+  { id: "general", glyph: "📁", name: "Chung" },
+  { id: "film", glyph: "🎬", name: "Phim & Video" },
+  { id: "book", glyph: "📖", name: "Truyện & Sách" },
+  { id: "podcast", glyph: "🎙", name: "Podcast" },
+  { id: "exam", glyph: "🎓", name: "Ôn thi HSK" },
+  { id: "star", glyph: "⭐", name: "Yêu thích" },
+];
+export const folderGlyph = (i: FolderIcon | undefined) => FOLDER_ICONS.find((x) => x.id === i)?.glyph ?? "📁";
 
 export const FOLDER_COLORS: Array<{ id: FolderColor; name: string; hex: string }> = [
   { id: "blush", name: "Hồng phấn", hex: "#F5D5DD" },
@@ -25,6 +38,7 @@ export const FOLDER_COLORS: Array<{ id: FolderColor; name: string; hex: string }
   { id: "lavender", name: "Oải hương", hex: "#DDD5F1" },
   { id: "cream", name: "Vàng kem", hex: "#F6E7B4" },
   { id: "sky", name: "Xanh trời", hex: "#CFE6F5" },
+  { id: "peach", name: "Đào nhạt", hex: "#F9D9C4" },
 ];
 export const folderHex = (c: FolderColor | undefined) => FOLDER_COLORS.find((x) => x.id === c)?.hex ?? FOLDER_COLORS[0].hex;
 
@@ -58,8 +72,10 @@ interface FolderState {
   hydrate(): void;
   /** Re-read after a cloud merge. */
   reload(): void;
-  create(name: string, color: FolderColor): ContentFolder | null;
+  create(name: string, color: FolderColor, icon?: FolderIcon): ContentFolder | null;
   rename(id: string, name: string): void;
+  /** Rename, recolour and re-icon in one go (✎ on a folder card). */
+  edit(id: string, patch: { name?: string; color?: FolderColor; icon?: FolderIcon }): void;
   recolor(id: string, color: FolderColor): void;
   /** Delete a folder; its items move to Chưa phân loại (nothing is deleted). */
   remove(id: string): Promise<void>;
@@ -75,12 +91,12 @@ export const useFolders = create<FolderState>((set, get) => ({
   reload() {
     set({ folders: readFolders(), hydrated: true });
   },
-  create(name, color) {
+  create(name, color, icon = "general") {
     const n = cleanFolderName(name);
     if (!n) return null;
     const existing = get().folders.find((f) => f.name.toLowerCase() === n.toLowerCase());
     if (existing) return existing;
-    const f: ContentFolder = { id: newFolderId(), name: n, color, createdAt: new Date().toISOString() };
+    const f: ContentFolder = { id: newFolderId(), name: n, color, icon, createdAt: new Date().toISOString() };
     const folders = [...get().folders, f];
     set({ folders });
     writeFolders(folders);
@@ -90,6 +106,12 @@ export const useFolders = create<FolderState>((set, get) => ({
     const n = cleanFolderName(name);
     if (!n) return;
     const folders = get().folders.map((f) => (f.id === id ? { ...f, name: n } : f));
+    set({ folders });
+    writeFolders(folders);
+  },
+  edit(id, patch) {
+    const name = patch.name === undefined ? undefined : cleanFolderName(patch.name);
+    const folders = get().folders.map((f) => (f.id === id ? { ...f, ...(name ? { name } : {}), ...(patch.color ? { color: patch.color } : {}), ...(patch.icon ? { icon: patch.icon } : {}) } : f));
     set({ folders });
     writeFolders(folders);
   },

@@ -4,6 +4,7 @@ import { sentencesPractisedToday } from "@/lib/xp/today";
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
 import { CompanionWidget } from "../companion/CompanionWidget";
+import { RankChip } from "../gamify/Gamify";
 import { PixelIcon } from "../ui/PixelIcon";
 import { GoalPicker } from "../speaking/GoalPicker";
 import { cx, Meter, RetroPopup } from "../ui/primitives";
@@ -57,6 +58,7 @@ export function HUD({ className }: { className?: string }) {
         <PixelIcon name="heart" />
         <span className="font-mono text-[12px] tabular-nums">+{stats.dailyXp} XP</span>
       </span>
+      <RankChip className="hidden md:flex" />
       <CompanionWidget />
     </div>
   );

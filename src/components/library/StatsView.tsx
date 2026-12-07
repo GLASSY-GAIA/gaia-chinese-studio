@@ -10,6 +10,7 @@ import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { Button, cx, Meter, Tag, WindowCard } from "../ui/primitives";
 import { ScoreChart } from "./ScoreChart";
+import { BadgeShelf } from "../gamify/Gamify";
 
 /*
  * STAT — two questions, kept apart:
@@ -178,10 +179,14 @@ export function StatsView() {
   const vocab = useMemo(() => (data ? analyzeVocab(data.sentences, data.attempts, saved) : null), [data, saved]);
   const titles = useMemo(() => new Map((data?.content ?? []).map((c) => [c.id, c.title])), [data]);
 
+  const counted = (data?.attempts ?? []).filter((a) => a.completenessScore >= 50 && a.durationMs >= 800);
+  const shelf = <BadgeShelf takes={counted.length} bestScore={counted.reduce((m, a) => Math.max(m, a.overallScore), 0)} />;
   if (!data || !report || !tones || !vocab) return <div className="h-72 animate-pulse border-[1.5px] border-charcoal bg-paper" />;
 
   if (!report.activity.attempts)
     return (
+      <div className="space-y-6">
+      {shelf}
       <WindowCard title="Thống kê" tone="lavender">
         <div className="space-y-3 p-6 text-center">
           <p className="text-sm text-charcoal/70">Chưa có lượt luyện nói nào. Thống kê, phân tích thanh điệu và từ vựng sẽ xuất hiện sau lượt đầu tiên.</p>
@@ -190,11 +195,13 @@ export function StatsView() {
           </Link>
         </div>
       </WindowCard>
+      </div>
     );
 
   const { xp, activity, performance: perf } = report;
   return (
     <div className="space-y-8">
+      {shelf}
       <Section title="XP" hint="XP chỉ đến từ luyện nói và không bao giờ bị trừ.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Tile label="XP trọn đời" value={xp.lifetime} tone="lavender" />
