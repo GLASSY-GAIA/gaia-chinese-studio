@@ -2,6 +2,7 @@
 import { L } from "@/i18n/messages";
 import { useMemo } from "react";
 import { playerUnit, usePlayer } from "@/lib/state/player";
+import { mergedLineOffsets } from "@/lib/video/merge";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { savedFor, useSaved } from "@/lib/state/saved";
 import { useSpeaking } from "@/lib/state/speaking";
@@ -29,6 +30,9 @@ export function PlayerBar() {
   const toggleSave = useSaved((s) => s.toggleSentence);
   const recording = useRecorder((s) => s.recording);
   const toggleRec = useRecorder((s) => s.toggle);
+  // The same spoken word as the reader row, shifted into the merged chunk's text when lines are merged.
+  const lineOffsets = useMemo(() => (p.range ? mergedLineOffsets(p.sentences.slice(p.range.start, p.range.end + 1)) : [0]), [p.sentences, p.range]);
+  const chunkChar = p.speakingChar < 0 ? -1 : p.speakingChar + (lineOffsets[p.active - first] ?? 0);
   if (!p.content) return null;
   const total = p.content.sentenceCount || p.sentences.length;
   const pct = total ? ((p.active + 1) / total) * 100 : 0;
@@ -56,7 +60,7 @@ export function PlayerBar() {
           <div className="flex items-center gap-2 border-b-[1.5px] border-charcoal bg-paper px-2 py-1.5" data-testid="reader-chunk">
             <EdgeControls side="left" onAdd={p.extendStart} addDisabled={first <= 0} onRemove={p.shrinkStart} removeDisabled={first >= last} />
             <div className="max-h-[132px] min-w-0 flex-1 overflow-y-auto" aria-live="polite">
-              <InteractiveChineseSentence key={sentence.id} sentence={sentence} variant="subtitle" showActions={false} showPractice={false} active sourceTitle={p.content.title} />
+              <InteractiveChineseSentence key={sentence.id} sentence={sentence} variant="subtitle" showActions={false} showPractice={false} active sourceTitle={p.content.title} speakingChar={chunkChar} />
             </div>
             <EdgeControls side="right" onAdd={p.extendEnd} addDisabled={last >= p.sentences.length - 1} onRemove={p.shrinkEnd} removeDisabled={first >= last} />
           </div>

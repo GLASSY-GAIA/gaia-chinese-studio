@@ -20,6 +20,21 @@ export function stableUuid(input: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+/** Where each line's text starts inside mergeSentences(lines).rawText, minus its leading whitespace. */
+export function mergedLineOffsets(lines: ContentSentence[]): number[] {
+  if (lines.length === 1) return [0];
+  const out: number[] = [];
+  let len = 0;
+  lines.forEach((l, i) => {
+    const text = l.rawText.trim();
+    const lead = l.rawText.length - l.rawText.trimStart().length;
+    out.push(len - lead);
+    len += text.length;
+    if (i < lines.length - 1 && !ENDS.test(text)) len += 1;
+  });
+  return out;
+}
+
 export function mergeSentences(lines: ContentSentence[]): ContentSentence {
   if (lines.length === 1) return lines[0];
   const first = lines[0];

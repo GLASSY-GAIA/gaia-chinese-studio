@@ -153,7 +153,9 @@ function TokenView({
       className={cx(
         "zh-token group/token relative cursor-pointer px-[1px]",
         "hover:bg-blush hover:shadow-[inset_0_-1.5px_0_#37343A]",
-        speaking && "bg-lavender shadow-[inset_0_-2px_0_#37343A]",
+        // Spoken word: a soft tint only (no underline, border, padding or weight change, so nothing shifts).
+        "transition-colors duration-75",
+        speaking && "rounded-none bg-[#F5D5DD] text-[#37343A] hover:shadow-none",
         selected && "bg-blush shadow-[inset_0_-2px_0_#D66885]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
