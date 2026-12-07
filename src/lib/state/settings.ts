@@ -67,10 +67,20 @@ export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSe
   // rev 2 → 3: an untouched old default goal (20 min in rev 1, 2 min in rev 2) becomes the 5-minute default.
   const oldDefault = (rev < 2 && stored?.dailySpeakingGoalMin === 20) || (rev === 2 && stored?.dailySpeakingGoalMin === 2);
   const goal = stored && oldDefault ? { dailySpeakingGoalMin: DEFAULT_SETTINGS.dailySpeakingGoalMin } : {};
+  // rev 5: the sentence pause defaults to 0s (seamless reading); an untouched old 600ms / 200ms default moves too.
+  const oldPause = stored?.sentencePauseMs === undefined || (rev < 5 && (stored.sentencePauseMs === 600 || stored.sentencePauseMs === 200));
+  const pause = { sentencePauseMs: oldPause ? DEFAULT_SETTINGS.sentencePauseMs : Math.min(2000, Math.max(0, stored?.sentencePauseMs ?? 0)) };
+  const num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const gaps = {
+    pinyinGapPx: num(stored?.pinyinGapPx, DEFAULT_SETTINGS.pinyinGapPx, 0, 8),
+    translationGapPx: num(stored?.translationGapPx, DEFAULT_SETTINGS.translationGapPx, 0, 16),
+  };
   return {
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),
     ...legacy,
+    ...pause,
+    ...gaps,
     ...size,
     ...goal,
     settingsRev: DEFAULT_SETTINGS.settingsRev,

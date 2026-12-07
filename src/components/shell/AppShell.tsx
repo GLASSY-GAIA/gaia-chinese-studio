@@ -293,6 +293,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           "--reading-size": `${settings.readingFontSize}px`,
           "--reading-line": settings.readingLineHeight,
           "--reading-tracking": `${settings.readingLetterSpacing}em`,
+          "--gaia-pinyin-gap": `${settings.pinyinGapPx ?? 1}px`,
+          "--gaia-translation-gap": `${settings.translationGapPx ?? 4}px`,
         } as React.CSSProperties
       }
     >

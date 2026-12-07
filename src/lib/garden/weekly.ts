@@ -21,6 +21,14 @@ export interface GardenSnap {
   completed: boolean;
 }
 
+/** The scenery a week was decorated with (🎨 Đổi cảnh nền saves to the week being viewed). */
+export interface WeekScene {
+  backgroundId: string;
+  light?: "day" | "dusk" | "night";
+  fx?: "off" | "petals" | "fireflies" | "bubbles";
+  updatedAt: string;
+}
+
 export interface WeekRecord {
   week: string;
   /** Per local day: that day's speaking seconds and XP (latest totals reported by the ledger). */
@@ -28,6 +36,8 @@ export interface WeekRecord {
   sentences: number;
   bestStreak: number;
   garden: GardenSnap[];
+  /** Background (+ light / weather) for this week; weeks without one inherit the last earlier one. */
+  scene?: WeekScene;
   updatedAt: string;
 }
 
@@ -130,4 +140,39 @@ export function snapshotGarden(garden: GardenSnap[]) {
   const cur = weeks[isoWeekKey(dayKey())];
   if (cur && JSON.stringify(cur.garden) === JSON.stringify(garden)) return;
   save(foldGarden(weeks, garden));
+}
+
+/** The scene to show for a week: its own, else the latest earlier week's. */
+export function sceneForWeek(weeks: Record<string, WeekRecord>, week: string): WeekScene | undefined {
+  if (weeks[week]?.scene) return weeks[week].scene;
+  const earlier = Object.keys(weeks)
+    .filter((w) => w < week && weeks[w].scene)
+    .sort();
+  return earlier.length ? weeks[earlier[earlier.length - 1]].scene : undefined;
+}
+
+const sameScene = (a: WeekScene | undefined, b: Omit<WeekScene, "updatedAt">) => Boolean(a) && a!.backgroundId === b.backgroundId && a!.light === b.light && a!.fx === b.fx;
+
+/** Pure: set a week's scene (the record's own updatedAt is left alone; the scene carries its own). */
+export function foldScene(weeks: Record<string, WeekRecord>, week: string, scene: Omit<WeekScene, "updatedAt">, at = new Date().toISOString()): Record<string, WeekRecord> {
+  const cur = weeks[week] ?? blank(week);
+  if (sameScene(cur.scene, scene)) return weeks;
+  return { ...weeks, [week]: { ...cur, scene: { ...scene, updatedAt: at } } };
+}
+
+export function setWeekScene(week: string, scene: Omit<WeekScene, "updatedAt">) {
+  const weeks = loadWeeks();
+  const next = foldScene(weeks, week, scene);
+  if (next !== weeks) save(next);
+}
+
+/**
+ * What the learner achieved in a week: plants and companions that are new since the previous
+ * week's snapshot, or that grew a stage.
+ */
+export function weekAchievements(rec: WeekRecord | undefined, prev: WeekRecord | undefined): { plants: GardenSnap[]; companions: GardenSnap[] } {
+  const before = new Map<string, number>();
+  for (const g of prev?.garden ?? []) before.set(g.catalogId, Math.max(before.get(g.catalogId) ?? -1, g.stage));
+  const got = (rec?.garden ?? []).filter((g) => (before.get(g.catalogId) ?? -1) < g.stage && (g.xp > 0 || g.stage > 0 || !before.has(g.catalogId)));
+  return { plants: got.filter((g) => g.type === "tree"), companions: got.filter((g) => g.type === "animal") };
 }

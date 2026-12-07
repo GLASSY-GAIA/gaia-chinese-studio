@@ -8,6 +8,8 @@ import { cx, Meter } from "../ui/primitives";
 import { AmbientFx, LightTint, PhotoOverlay } from "./Atmosphere";
 import { GardenBackdrop } from "./GardenBackgrounds";
 import { GardenSprite, PixelArt } from "./PixelArt";
+import { playGardenSfx } from "@/lib/audio/chimes";
+import { chirpFor, reactionKind, reactionLine, type ReactionKind } from "@/lib/garden/reactions";
 import { GardenProps, Terrain } from "./Terrain";
 
 /*
@@ -100,7 +102,7 @@ function Tip({ e }: { e: DioramaEntity }) {
 }
 
 /** Growth + zone card shown when a plant or companion is clicked. */
-function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void; left?: number }) {
+function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void; left?: number; bubble?: ReactNode }) {
   const band = stageBand(e.xp, e.type);
   return (
     <div
@@ -115,6 +117,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zo
       onPointerDown={(ev) => ev.stopPropagation()}
       onClick={(ev) => ev.stopPropagation()}
     >
+      {bubble}
       <div className="flex items-start justify-between gap-2">
         <b className="text-[12.5px]">{e.name}</b>
         <button type="button" onClick={onClose} aria-label="Đóng" className="press -mr-0.5 -mt-0.5 rounded-md px-1 text-[13px] font-bold leading-none hover:bg-blush-soft">
@@ -170,6 +173,55 @@ function Shadow({ width }: { width: number }) {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Mature plants (stage 3–4): two petals drift down and a sparkle twinkles, on staggered loops. */
+function Bloom({ seed }: { seed: number }) {
+  const bits = [
+    { left: "28%", top: "30%", dx: "-6px", delay: -(seed % 4) * 0.9, petal: true },
+    { left: "66%", top: "22%", dx: "7px", delay: -((seed + 2) % 4) * 0.9 - 1.6, petal: true },
+    { left: "50%", top: "8%", dx: "0px", delay: -(seed % 3) * 0.7, petal: false },
+  ];
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0">
+      {bits.map((b, i) =>
+        b.petal ? (
+          <span key={i} className="gaia-petal absolute block h-[3px] w-[3px] bg-[#F5B8C8] shadow-[1px_1px_0_#D77992]" style={{ left: b.left, top: b.top, animationDelay: `${b.delay}s`, ["--dx" as string]: b.dx }} />
+        ) : (
+          <span key={i} className="gaia-twinkle absolute text-[9px] leading-none text-[#E9B949]" style={{ left: b.left, top: b.top, animationDelay: `${b.delay}s` }}>
+            ✦
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** One click's particles: ♥ rising off companions, golden ✦ off eggs, leaves falling from plants. */
+function ReactionFx({ kind, n }: { kind: ReactionKind; n: number }) {
+  const count = 2 + (n % 2);
+  const spots = [-14, 2, 15].slice(0, count);
+  return (
+    <span aria-hidden data-testid="garden-reaction-fx" className="pointer-events-none absolute inset-x-0 top-0 h-full">
+      {spots.map((x, i) =>
+        kind === "plant" ? (
+          <span
+            key={i}
+            className="gaia-fx-fall absolute block h-[4px] w-[4px] bg-[#8FB289] shadow-[1px_1px_0_#4F7A4A]"
+            style={{ left: `calc(50% + ${x}px)`, top: `${22 + i * 8}%`, animationDelay: `${i * 0.09}s`, ["--dx" as string]: `${x > 0 ? 5 : -5}px` }}
+          />
+        ) : (
+          <span
+            key={i}
+            className={cx("gaia-fx-rise absolute text-[14px] font-bold leading-none [text-shadow:1px_1px_0_#37343A]", kind === "animal" ? "text-[#D77992]" : "text-[#E9B949]")}
+            style={{ left: `calc(50% + ${x}px)`, top: `${4 + (i % 2) * 8}%`, animationDelay: `${i * 0.08}s`, ["--dx" as string]: `${Math.sign(x) * 3}px` }}
+          >
+            {kind === "animal" ? "♥" : "✦"}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
 function Entity({
   e,
   left,
@@ -191,9 +243,24 @@ function Entity({
   children?: ReactNode;
   open: boolean;
   onToggle: () => void;
-  card: ReactNode;
+  /** The inspect card; the click bubble rides on top of it while it is open. */
+  card: (bubble: ReactNode) => ReactNode;
 }) {
   const reduce = useReducedMotion();
+  // Click reactions: n counts clicks (re-keys the motion + particles); the bubble fades after 1.6s.
+  const [react, setReact] = useState<{ n: number; kind: ReactionKind; line: string | null } | null>(null);
+  useEffect(() => {
+    if (!react) return;
+    const t = setTimeout(() => setReact(null), 1600);
+    return () => clearTimeout(t);
+  }, [react]);
+  const kind = reactionKind(e);
+  const poke = () => {
+    const n = (react?.n ?? seed) + 1;
+    playGardenSfx(kind, kind === "animal" ? chirpFor(e.catalogId) : undefined);
+    // The active companion answers with its own chat bubble (GaiaWorld), so it skips this one.
+    setReact({ n, kind, line: e.active && e.onClick ? null : reactionLine(e, n) });
+  };
   const aquatic = AQUATIC.has(e.catalogId);
   const swim = SWIMMERS.has(e.catalogId);
   const seed = e.key.length + e.catalogId.length;
@@ -201,14 +268,20 @@ function Entity({
   const dragged = useRef(false);
   const [live, setLive] = useState<[number, number] | null>(null);
   const [l, b] = live ?? [left, bottom];
-  const idle =
-    reduce || live
-      ? undefined
-      : swim
-        ? { x: [0, 14, 0, -14, 0] }
-        : e.type === "animal"
-          ? { y: [0, -3, 0, 0, -2, 0] }
-          : { rotate: [0, 1.2, 0, -1.2, 0] };
+  // Swimmers glide across the pond; everyone else idles in whole-pixel CSS steps (see globals.css).
+  const idle = reduce || live || !swim ? undefined : { x: [0, 14, 0, -14, 0] };
+  const idleCls = live || swim ? undefined : kind === "plant" ? "gaia-sway" : kind === "animal" ? "gaia-bob" : undefined;
+  const reactCls = react ? (kind === "animal" ? "gaia-react-hop" : kind === "egg" ? "gaia-react-wiggle" : "gaia-react-rustle") : undefined;
+  const bubble = react?.line ? (
+    <span
+      key={react.n}
+      role="status"
+      data-testid="garden-reaction-bubble"
+      className="gaia-bubble pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[220px] border-[1.5px] border-charcoal bg-[#FFFDF9] px-2 py-0.5 text-[11.5px] font-semibold leading-snug text-charcoal shadow-[2px_2px_0_#37343A]"
+    >
+      {react.line}
+    </span>
+  ) : null;
 
   // Drag only starts after a 4px move, so a plain click still pets / resumes.
   const down = (ev: ReactPointerEvent<HTMLDivElement>) => {
@@ -260,19 +333,28 @@ function Entity({
         onClick={() => {
           // The hero is petted on every click; for everyone else the action lives in the card.
           if (e.active && e.onClick && !open) e.onClick();
+          poke();
           onToggle();
         }}
         aria-expanded={open}
         aria-label={`${e.name} · ${STAGE_NAME_VI[e.type][e.stage]} · ${e.xp} XP`}
         className={cx("press relative block origin-bottom", e.paused && "opacity-80 hover:opacity-100", live && "scale-105")}
         animate={idle}
-        transition={{ repeat: Infinity, duration: swim ? 7 + (seed % 4) : 2.6 + (seed % 5) * 0.4, ease: "easeInOut", delay: (seed % 7) * 0.2 }}
+        transition={{ repeat: Infinity, duration: 7 + (seed % 4), ease: "easeInOut", delay: (seed % 7) * 0.2 }}
+        data-reaction={react ? kind : undefined}
       >
-        <GardenSprite catalogId={e.catalogId} stage={e.stage} scale={scale} />
+        <span className={cx("block", idleCls)} style={idleCls ? { animationDelay: `${-((seed * 0.37) % 2.6).toFixed(2)}s` } : undefined}>
+          <span key={react?.n ?? 0} className={cx("block", reactCls)}>
+            <GardenSprite catalogId={e.catalogId} stage={e.stage} scale={scale} />
+          </span>
+        </span>
         {aquatic && swim && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-[#8FC1E3]/55" />}
+        {kind === "plant" && e.stage >= 3 && !reduce && <Bloom seed={seed} />}
+        {react && !reduce && <ReactionFx key={react.n} kind={kind} n={react.n} />}
       </motion.button>
-      {!open && <Tip e={e} />}
-      {open && card}
+      {!open && !react?.line && <Tip e={e} />}
+      {!open && bubble}
+      {open && card(bubble)}
       {children}
     </div>
   );
@@ -388,9 +470,10 @@ export function GardenDiorama({
   const posOf = new Map(placed.map((p) => [p.e.key, p.l]));
   const heroSpot = hero ? at(hero, HERO_SPOT[heroZone]) : ([50, 14] as [number, number]);
   if (hero) posOf.set(hero.key, heroSpot[0]);
-  const card = (e: DioramaEntity) => (
+  const card = (e: DioramaEntity, bubble: ReactNode) => (
     <Inspect
       e={e}
+      bubble={bubble}
       left={(posOf.get(e.key) ?? 50) + 100 - pan * 100}
       zone={e === hero ? heroZone : zoneOf(e)}
       onZone={
@@ -474,7 +557,7 @@ export function GardenDiorama({
                 onMove={(pos) => place(bgId, e.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
                 open={inspecting === e.key}
                 onToggle={() => toggle(e.key)}
-                card={card(e)}
+                card={(b) => card(e, b)}
               />
             ))}
             {hero && (
@@ -487,7 +570,7 @@ export function GardenDiorama({
                 onMove={(pos) => place(bgId, hero.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
                 open={inspecting === hero.key}
                 onToggle={() => toggle(hero.key)}
-                card={card(hero)}
+                card={(b) => card(hero, b)}
               >
                 {heroSlot}
               </Entity>

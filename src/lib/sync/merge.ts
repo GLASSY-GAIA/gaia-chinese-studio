@@ -147,7 +147,9 @@ export function mergeWeeks(local: Record<string, WeekRecord>, cloud: Record<stri
       days[d] = cv ? { seconds: Math.max(v.seconds, cv.seconds), xp: Math.max(v.xp, cv.xp) } : v;
     }
     const newer = l.updatedAt >= c.updatedAt ? l : c;
-    out[k] = { week: k, days, sentences: Math.max(l.sentences, c.sentences), bestStreak: Math.max(l.bestStreak, c.bestStreak), garden: newer.garden, updatedAt: newer.updatedAt };
+    // The scene carries its own timestamp: the newer pick wins, whichever side it is on.
+    const scene = !l.scene ? c.scene : !c.scene ? l.scene : l.scene.updatedAt >= c.scene.updatedAt ? l.scene : c.scene;
+    out[k] = { week: k, days, sentences: Math.max(l.sentences, c.sentences), bestStreak: Math.max(l.bestStreak, c.bestStreak), garden: newer.garden, ...(scene ? { scene } : {}), updatedAt: newer.updatedAt };
   }
   return out;
 }

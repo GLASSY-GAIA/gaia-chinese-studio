@@ -79,12 +79,12 @@
     50% { transform: translateY(-4px); }
   }
   /* Trứng: a gentle wobble every few seconds, pivoting on the egg's base. */
-  --animate-egg-wobble: egg-wobble 2.8s ease-in-out infinite;
+  --animate-egg-wobble: egg-wobble 2.8s steps(1, end) infinite;
   @keyframes egg-wobble {
     0%, 62%, 100% { transform: rotate(0deg); }
     70% { transform: rotate(-3deg); }
     80% { transform: rotate(3deg); }
-    90% { transform: rotate(-1deg); }
+    90% { transform: rotate(0deg); }
   }
   --animate-blink: blink 1s steps(2, jump-none) infinite;
   @keyframes blink {
@@ -97,6 +97,8 @@
   --reading-size: 18px;
   --reading-line: 1.55;
   --reading-tracking: 0.02em;
+  --gaia-pinyin-gap: 1px;
+  --gaia-translation-gap: 4px;
 }
 
 html, body {
@@ -289,7 +291,77 @@ input[type="checkbox"].gaia-check:checked::after {
   outline-offset: 2px;
 }
 
+/*
+ * Khu vườn sống động. Idle motion moves in whole pixels (steps, never tweens) so the pixel art stays
+ * crisp: plants sway 1px sideways, companions breathe 1px up. Click reactions: hop / wiggle / rustle
+ * on the sprite, plus hearts, sparkles or leaves that float off and fade.
+ */
+.gaia-sway { animation: gaia-sway 2.6s steps(1, end) infinite; }
+@keyframes gaia-sway {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(1px); }
+}
+.gaia-bob { animation: gaia-bob 1.8s steps(1, end) infinite; }
+@keyframes gaia-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+.gaia-react-hop { animation: gaia-hop 0.56s steps(1, end) 1; }
+@keyframes gaia-hop {
+  0%, 50%, 100% { transform: translateY(0); }
+  12%, 37%, 62%, 87% { transform: translateY(-2px); }
+  25%, 75% { transform: translateY(-4px); }
+}
+.gaia-react-wiggle { transform-origin: 50% 90%; animation: gaia-wiggle 0.5s steps(1, end) 1; }
+@keyframes gaia-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(3deg); }
+}
+.gaia-react-rustle { transform-origin: 50% 100%; animation: gaia-rustle 0.48s steps(1, end) 1; }
+@keyframes gaia-rustle {
+  0%, 100% { transform: translateX(0); }
+  16%, 50% { transform: translateX(-1px) rotate(-1deg); }
+  33%, 66% { transform: translateX(1px) rotate(1deg); }
+  83% { transform: translateX(-1px); }
+}
+/* Particles: --dx sets the sideways drift. */
+.gaia-fx-rise { animation: gaia-fx-rise 0.75s steps(8, end) both; }
+@keyframes gaia-fx-rise {
+  from { opacity: 1; transform: translate(0, 0); }
+  to { opacity: 0; transform: translate(var(--dx, 0px), -20px); }
+}
+.gaia-fx-fall { animation: gaia-fx-fall 0.9s steps(9, end) both; }
+@keyframes gaia-fx-fall {
+  from { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  to { opacity: 0; transform: translate(var(--dx, 0px), 22px) rotate(90deg); }
+}
+.gaia-bubble { animation: gaia-bubble 1.6s steps(1, end) both; }
+@keyframes gaia-bubble {
+  0% { opacity: 0; transform: translate(-50%, 2px); }
+  6% { opacity: 1; transform: translate(-50%, 0); }
+  90% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+/* Stage 3–4 plants: a petal or a sparkle drifts down / twinkles now and then. */
+.gaia-petal { animation: gaia-petal 4.2s steps(14, end) infinite; }
+@keyframes gaia-petal {
+  0%, 30% { opacity: 0; transform: translate(0, 0); }
+  35% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 6px), 26px); }
+}
+.gaia-twinkle { animation: gaia-twinkle 2.4s steps(1, end) infinite; }
+@keyframes gaia-twinkle {
+  0%, 55%, 100% { opacity: 0; }
+  60%, 75% { opacity: 1; }
+  67% { opacity: 0.4; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .gaia-sway, .gaia-bob, .gaia-petal, .gaia-twinkle { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 

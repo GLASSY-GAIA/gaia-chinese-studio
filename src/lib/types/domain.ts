@@ -260,6 +260,10 @@ export interface UserSettings {
   showHanViet: boolean;
   readingFontSize: number; // px
   readingLineHeight: number;
+  /** Gap (px) between the pinyin line and the Hán characters below it. */
+  pinyinGapPx: number;
+  /** Gap (px) between a Chinese line and its Vietnamese translation. */
+  translationGapPx: number;
   readingLetterSpacing: number; // em
   ambientPresets: AmbientPreset[];
   /** Last ambient mix (restored on load; playback still needs a click). */
@@ -329,19 +333,21 @@ export const DEFAULT_SETTINGS: UserSettings = {
   uiLanguage: "vi",
   voice: { personality: "xiaoxiao", speed: 1, pitch: 0, emotion: "neutral", style: "audiobook" },
   ttsEngine: "provider",
-  sentencePauseMs: 600,
+  sentencePauseMs: 0,
   pinyinMode: "hover",
   translationMode: "sentence",
   showHanViet: false,
   readingFontSize: 18,
   readingLineHeight: 1.55,
+  pinyinGapPx: 1,
+  translationGapPx: 4,
   readingLetterSpacing: 0.02,
   ambientPresets: [],
   ambient: DEFAULT_AMBIENT,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
   dailySpeakingGoalMin: 5,
-  settingsRev: 4,
+  settingsRev: 5,
   assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
   autoStopOnSilence: true,
   clipPreRollMs: 1500,
