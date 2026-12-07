@@ -41,8 +41,12 @@ export interface CaptionTrack {
   name: string;
   /** "asr" = auto-generated speech recognition. */
   kind: "manual" | "asr";
-  /** Vietnamese label for the picker. */
+  /** Label for the picker, in the workspace language. */
   label: string;
+  /** Chinese tracks: which script the lines are in (auto = auto-generated, usually Simplified). */
+  script?: "simplified" | "traditional" | "auto";
+  /** YouTube's vssId (".zh-Hans", "a.zh"…), when known. */
+  vssId?: string;
 }
 
 export interface CaptionsInfo {
@@ -65,7 +69,24 @@ export interface CaptionsInfo {
 
 const CHINESE_ORDER = ["zh-hans", "zh-cn", "zh-sg", "zh", "zh-hant", "zh-tw", "zh-hk", "yue"];
 
-export const isChineseLang = (lang: string) => /^(zh|cmn|yue)(-|$)/i.test(lang);
+export const isChineseLang = (lang: string) => /^(zh|cmn|yue)([-_]|$)/i.test(lang);
+
+const CHINESE_NAME = /中文|汉语|漢語|華語|华语|普通话|普通話|國語|国语|简体|簡體|繁體|繁体|chinese|mandarin|tiếng trung|中国語|중국어|chinois/i;
+
+/** A Chinese track by language code, vssId (.zh / a.zh / .cmn) or display name (中文, 繁體, Chinese…). */
+export function isChineseTrack(t: { lang: string; vssId?: string; name?: string }): boolean {
+  if (isChineseLang(t.lang)) return true;
+  if (t.vssId && /(^|\.)(a\.)?(zh|cmn)([-_.]|$)/i.test(t.vssId)) return true;
+  return Boolean(t.name && CHINESE_NAME.test(t.name));
+}
+
+const TRAD = /^(zh|cmn|yue)[-_](hant|tw|hk|mo)\b|hant/i;
+/** simplified | traditional | auto (auto-generated captions, which YouTube writes in Simplified). */
+export function chineseScript(t: { lang: string; kind: "manual" | "asr"; name?: string }): "simplified" | "traditional" | "auto" {
+  if (t.kind === "asr") return "auto";
+  if (TRAD.test(t.lang) || (t.name && /繁|traditional|phồn thể|繁体字|번체|traditionnel/i.test(t.name))) return "traditional";
+  return "simplified";
+}
 
 const TRACK_LABELS = {
   vi: { hans: "Tiếng Trung giản thể", hant: "Tiếng Trung phồn thể", hk: "Tiếng Trung phồn thể (Hồng Kông)", yue: "Tiếng Quảng Đông", zh: "Tiếng Trung", vi: "Tiếng Việt", en: "Tiếng Anh", asr: "tự động" },
@@ -101,15 +122,23 @@ export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws
   return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
+const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié" } as const;
+/** "Traditional Chinese (zh-Hant) · auto-converted to Simplified". */
+export function traditionalLabel(base: string, lang: string, ws: Ws = "vi"): string {
+  return `${base} (${lang}) · ${TO_SIMPLIFIED[ws]}`;
+}
+
+/** Chinese tracks, best first: creator Simplified, creator Traditional, then auto-generated; Cantonese last in each group. */
 export function sortChinese(tracks: CaptionTrack[]): CaptionTrack[] {
   const rank = (t: CaptionTrack) => {
     const i = CHINESE_ORDER.indexOf(t.lang.toLowerCase());
-    return (t.kind === "asr" ? 100 : 0) + (i < 0 ? 50 : i);
+    const script = chineseScript(t);
+    return (t.kind === "asr" ? 200 : script === "traditional" ? 100 : 0) + (/^yue/i.test(t.lang) ? 60 : 0) + (i < 0 ? 50 : i);
   };
-  return tracks.filter((t) => isChineseLang(t.lang)).sort((a, b) => rank(a) - rank(b));
+  return tracks.filter(isChineseTrack).sort((a, b) => rank(a) - rank(b));
 }
 
-type RawTrack = { baseUrl?: string; languageCode?: string; name?: { simpleText?: string; runs?: Array<{ text?: string }> }; kind?: string };
+type RawTrack = { baseUrl?: string; languageCode?: string; vssId?: string; name?: { simpleText?: string; runs?: Array<{ text?: string }> }; kind?: string };
 export interface PlayerResponse {
   playabilityStatus?: { status?: string; reason?: string; playableInEmbed?: boolean };
   videoDetails?: { videoId?: string; title?: string; author?: string; lengthSeconds?: string };
@@ -122,8 +151,13 @@ export function tracksFromPlayer(p: PlayerResponse, ws: Ws = "vi"): Array<Captio
   return raw.flatMap((r) => {
     if (!r.baseUrl || !r.languageCode) return [];
     const name = r.name?.simpleText ?? r.name?.runs?.map((x) => x.text ?? "").join("") ?? r.languageCode;
-    const kind = r.kind === "asr" ? ("asr" as const) : ("manual" as const);
-    return [{ lang: r.languageCode, name, kind, label: trackLabelVi({ lang: r.languageCode, kind, name }, ws), baseUrl: r.baseUrl }];
+    const kind = r.kind === "asr" || /^a\./.test(r.vssId ?? "") ? ("asr" as const) : ("manual" as const);
+    const t = { lang: r.languageCode, name, kind, vssId: r.vssId };
+    if (!isChineseTrack(t)) return [{ ...t, label: trackLabelVi(t, ws), baseUrl: r.baseUrl }];
+    const script = chineseScript(t);
+    // A Chinese track YouTube labels oddly (lang "und", name "中文"): label it as Chinese.
+    const label = isChineseLang(t.lang) ? trackLabelVi(t, ws) : trackLabelVi({ ...t, lang: script === "traditional" ? "zh-Hant" : "zh" }, ws);
+    return [{ ...t, script, label: script === "traditional" ? traditionalLabel(label, t.lang, ws) : label, baseUrl: r.baseUrl }];
   });
 }
 
@@ -239,12 +273,43 @@ export function parseTimedTextXml(xml: string): SubtitleCue[] {
   return cues;
 }
 
-const SENTENCE_END = /[。！？!?…」』”.)]$/;
+/** YouTube's srv3 XML: `<p t="startMs" d="durMs">text<s>…</s></p>` (word spans joined). */
+export function parseSrv3(xml: string): SubtitleCue[] {
+  const cues: SubtitleCue[] = [];
+  for (const m of xml.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)) {
+    const t = Number(/\bt="(\d+)"/.exec(m[1])?.[1]);
+    const d = Number(/\bd="(\d+)"/.exec(m[1])?.[1] ?? "2000");
+    if (!Number.isFinite(t)) continue;
+    const text = decodeEntities(decodeEntities(m[2].replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")))
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+    if (!text) continue;
+    const prev = cues[cues.length - 1];
+    if (prev && prev.endMs > t) prev.endMs = Math.max(prev.startMs + 200, t);
+    cues.push({ startMs: t, endMs: t + (Number.isFinite(d) ? d : 2000), text });
+  }
+  return cues;
+}
+
+/** `<transcript_list>`/`<track lang_code="zh-Hans" kind="asr" name="…">` from the legacy timedtext list endpoint. */
+export function parseTimedTextList(xml: string): Array<{ lang: string; kind: "manual" | "asr"; name: string }> {
+  const out: Array<{ lang: string; kind: "manual" | "asr"; name: string }> = [];
+  for (const m of xml.matchAll(/<track\b([^>]*)\/?>/g)) {
+    const lang = /lang_code="([^"]+)"/.exec(m[1])?.[1];
+    if (!lang) continue;
+    out.push({ lang, kind: /kind="asr"/.test(m[1]) ? "asr" : "manual", name: decodeEntities(/\bname="([^"]*)"/.exec(m[1])?.[1] ?? "") });
+  }
+  return out;
+}
+
+const SENTENCE_END = /[。！？!?…；;」』”.)]$/;
 const han = (s: string) => [...s].filter((c) => /\p{Script=Han}/u.test(c)).length;
 
 /**
  * Join caption fragments into natural lines: a cue that doesn't end a sentence is merged with the
- * next one when they are close in time (≤ 400 ms apart) and the result stays short (≤ 28 Han
+ * next one when they are close in time (< 450 ms apart) and the result stays short (≤ 28 Han
  * characters, ≤ 9 s). Lines that already end with 。！？ are left alone.
  */
 export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
@@ -256,7 +321,7 @@ export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
     if (
       prev &&
       !SENTENCE_END.test(prev.text) &&
-      c.startMs - prev.endMs <= 400 &&
+      c.startMs - prev.endMs < 450 &&
       han(prev.text) + han(text) <= 28 &&
       c.endMs - prev.startMs <= 9000
     ) {

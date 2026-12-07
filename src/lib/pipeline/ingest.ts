@@ -1,4 +1,5 @@
 import { getDictionaryLookup } from "../dictionary";
+import { autoSimplify, toSimplified } from "../chinese/t2sConverter";
 import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
 import { splitSentences } from "../nlp/text";
@@ -31,13 +32,18 @@ export async function ingestText(
 ): Promise<ContentItem> {
   await loadHskData();
   const repo = getRepository();
+  // Traditional Chinese is converted to Simplified before segmentation, lookup, pinyin and HSK tags;
+  // the original is kept so the reader can show it (繁 → 简).
+  const original = rawText;
+  const simplified = autoSimplify(rawText);
+  rawText = simplified.text;
   const spans = splitSentences(rawText);
   const now = new Date().toISOString();
   const item: ContentItem = {
     id: newId(),
     userId: null,
     type: "text",
-    title: title.trim() || rawText.slice(0, 24),
+    title: (simplified.converted ? toSimplified(title.trim()) : title.trim()) || rawText.slice(0, 24),
     rawText,
     mediaUrl: null,
     durationMs: null,
@@ -46,6 +52,7 @@ export async function ingestText(
     sentenceCount: spans.length,
     status: "processing",
     processedSentences: 0,
+    ...(simplified.converted ? { originalText: original } : {}),
     createdAt: now,
     updatedAt: now,
   };

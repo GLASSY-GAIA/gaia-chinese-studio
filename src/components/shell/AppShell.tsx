@@ -1,4 +1,5 @@
 "use client";
+import { installStudyDucking } from "@/lib/audio/study-duck";
 import { seedStarter } from "@/lib/workspace/seed";
 import { L, t } from "@/i18n/messages";
 import { activeWorkspace, isWorkspace, readWorkspace, rememberWorkspace, setRenderWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
@@ -296,6 +297,8 @@ export function AppShell({ children, workspace = "vi" }: { children: ReactNode; 
     rememberWorkspace(stored);
     if (workspace === "vi" && stored !== "vi") window.location.reload();
   }, [workspace]);
+  // Ambient music glides to 25% whenever Mandarin is spoken (sentences, passages, word audio, device voice).
+  useEffect(() => installStudyDucking(), []);
   if (workspace !== "vi" || (typeof window !== "undefined" && activeWorkspace() !== "vi")) {
     return mounted ? (
       <WorkspaceProvider value={activeWorkspace()}>

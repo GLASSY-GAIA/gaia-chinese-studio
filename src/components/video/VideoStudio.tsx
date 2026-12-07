@@ -1,6 +1,6 @@
 "use client";
 import { FilePicker } from "../ui/FilePicker";
-import { L } from "@/i18n/messages";
+import { L, t } from "@/i18n/messages";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
@@ -11,6 +11,7 @@ import { ingestVideo, probeDuration } from "@/lib/pipeline/ingest-video";
 import { useVideo } from "@/lib/state/video";
 import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
+import { cleanCues, guessLang, prepareChineseCues } from "@/lib/video/clean";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue, type SubtitleFormat } from "@/lib/video/subtitles";
 import { Sprite } from "../pixel/Sprite";
 import { Button, cx, inputClass, WindowCard } from "../ui/primitives";
@@ -27,11 +28,18 @@ interface ParsedTrack {
   format: SubtitleFormat;
   cues: SubtitleCue[];
   chinese: boolean;
+  /** Traditional characters converted to Simplified. */
+  converted?: boolean;
+  /** Stacked bilingual file: the other language's lines (a candidate translation). */
+  secondary?: SubtitleCue[] | null;
 }
 
 async function readTrack(file: File): Promise<ParsedTrack> {
   const { format, cues } = parseSubtitles(await file.text(), file.name);
-  return { name: file.name, format, cues, chinese: looksChinese(cues) };
+  if (!looksChinese(cues)) return { name: file.name, format, cues: cleanCues(cues), chinese: false };
+  // Chinese: formatting and sound effects out, stacked translations split off, Traditional → Simplified.
+  const p = prepareChineseCues(cues);
+  return { name: file.name, format, cues: p.cues, chinese: true, converted: p.converted, secondary: p.secondary };
 }
 
 function FilePick({ label, hint, accept, onPick, picked }: { label: string; hint: string; accept: string; onPick: (f: File | null) => void; picked: React.ReactNode }) {
@@ -77,7 +85,16 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
       setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
       let navigated = false;
       await ingestVideo(
-        { title: input.title, media: input.media, mediaName: input.mediaName, durationMs, cues: input.zh.cues, format: input.zh.format, viCues: input.vi?.cues ?? null },
+        {
+          title: input.title,
+          media: input.media,
+          mediaName: input.mediaName,
+          durationMs,
+          cues: input.zh.cues,
+          format: input.zh.format,
+          // No translation file: a stacked bilingual file's second language, when it is the workspace language.
+          viCues: input.vi?.cues ?? (input.zh.secondary && guessLang(input.zh.secondary) === activeWorkspace() ? input.zh.secondary : null),
+        },
         {
           onChunk: (_s, item) => {
             if (!navigated) {
@@ -121,6 +138,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
     t ? (
       <>
         ✓ {t.cues.length} {L("dòng", "lines")} · {t.format.toUpperCase()} · {formatClock(t.cues[0].startMs)}–{formatClock(t.cues[t.cues.length - 1].endMs)}
+        {t.converted && <span className="ml-2 inline-block border-[1.5px] border-charcoal bg-lavender px-1 text-[10px] font-bold">繁 → 简</span>}
         {wantChinese && !t.chinese && <b className="ml-2 text-rose-deep">{L("⚠ Có vẻ không phải phụ đề tiếng Trung", "⚠ This doesn't look like Chinese subtitles")}</b>}
         {!wantChinese && t.chinese && <b className="ml-2 text-rose-deep">{L("⚠ Đây có vẻ là phụ đề tiếng Trung", "⚠ These look like Chinese subtitles")}</b>}
       </>
@@ -162,7 +180,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
         />
         <FilePick label={L("2. Phụ đề tiếng Trung", "2. Chinese subtitles")} hint={L("SRT · VTT · ASS (bắt buộc)", "SRT · VTT · ASS (required)")} accept={SUB_ACCEPT} onPick={(f) => void pickTrack(setZh)(f)} picked={trackInfo(zh, true)} />
         <FilePick
-          label={L("3. Phụ đề tiếng Việt", "3. English subtitles")}
+          label={`3. ${t("link.ownTrack")}`}
           hint={L("Tuỳ chọn — bỏ trống thì Gaia tự dịch", "Optional; leave empty and Gaia translates")}
           accept={SUB_ACCEPT}
           onPick={(f) => void pickTrack(setVi)(f)}

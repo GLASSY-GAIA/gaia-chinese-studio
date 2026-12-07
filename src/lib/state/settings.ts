@@ -4,11 +4,11 @@ import { clampSpeed, normalizePersonality } from "../providers/tts/types";
 import { kv, KV_SETTINGS } from "../storage/localdb";
 import { LS } from "../storage/migrate";
 import { markDirty } from "../sync/hooks";
-import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, type UserSettings } from "../types/domain";
+import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, SYNTH_TRACK_IDS, type UserSettings } from "../types/domain";
 
 function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
   const music =
-    a?.music && (a.music in { ghibli_piano: 1, ghibli_musicbox: 1, rainy_lofi: 1, kyoto_lofi: 1 })
+    a?.music && SYNTH_TRACK_IDS.includes(a.music)
       ? a.music
       : a?.music === null
         ? null

@@ -1,14 +1,14 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
-import { MUSIC_LABELS } from "@/lib/audio/ambient/layers";
+import { MUSIC_GROUPS, MUSIC_LABELS } from "@/lib/audio/ambientEngine";
 import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
 import { getUserAudio, onUserAudioChange } from "@/lib/audio/user-audio";
 import { useAmbient } from "@/lib/state/ambient";
 import { usePlayer } from "@/lib/state/player";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSettings } from "@/lib/state/settings";
-import type { CustomSfxId, MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
+import type { CustomSfxId, MusicTrackId, SfxTrackId } from "@/lib/types/domain";
 import { cx, RetroPopup, Slider } from "../ui/primitives";
 import { PixelIcon } from "../ui/PixelIcon";
 
@@ -150,7 +150,7 @@ function SfxMixer() {
       {SFX_ORDER.map((id) => (
         <SfxRow key={id} id={id} emoji={SFX_SLOTS[id].emoji} label={SFX_SLOTS[id].vi} mine={mine[id]} />
       ))}
-      {customList.length > 0 && <p className="px-1 pt-1 font-mono text-[10px] font-bold text-charcoal/55">HIỆU ỨNG CỦA BẠN</p>}
+      {customList.length > 0 && <p className="px-1 pt-1 font-mono text-[10px] font-bold text-charcoal/55">{L("HIỆU ỨNG CỦA BẠN", "YOUR SOUNDS")}</p>}
       {customList.map((c) => (
         <SfxRow key={c.id} id={c.id} emoji="🎧" label={c.name} custom />
       ))}
@@ -165,7 +165,7 @@ function SfxMixer() {
             void add(f).finally(() => setAdding(false));
           }}
         />
-        <span className="text-[10.5px] leading-snug text-charcoal/60">{ducked ? L("🎙 Đang ghi âm — âm thanh nền tạm tắt.", "🎙 Recording — ambience muted.") : L("Bật nhiều lớp cùng lúc.", "Layer several sounds at once.")}</span>
+        <span className="text-[10.5px] leading-snug text-charcoal/60">{ducked ? L("🔉 Đang nói / ghi âm — nhạc nền giảm còn 25%.", "🔉 Speech or recording — ambience lowered to 25%.") : L("Bật nhiều lớp cùng lúc.", "Layer several sounds at once.")}</span>
       </div>
     </div>
   );
@@ -215,10 +215,14 @@ export function UtilityStrip() {
         onChange={(e) => void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId))}
         className="h-[26px] min-w-[150px] max-w-[260px] flex-1 border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
       >
-        {(Object.keys(MUSIC_LABELS) as SynthTrackId[]).map((k) => (
-          <option key={k} value={k}>
-            {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].vi}
-          </option>
+        {MUSIC_GROUPS.map((g) => (
+          <optgroup key={g.id} label={g.label()}>
+            {g.tracks.map((k) => (
+              <option key={k} value={k}>
+                {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].label()}
+              </option>
+            ))}
+          </optgroup>
         ))}
         <option value="off">{L("✕ Tắt nhạc nền", "✕ Music off")}</option>
       </select>
@@ -241,11 +245,15 @@ export function UtilityStrip() {
       >
         <SfxMixer />
       </RetroPopup>
-      {(ducked || recording) && (
+      {recording ? (
         <span className="stamp hidden shrink-0 animate-blink bg-rose text-cream xl:inline-flex" role="status">
           {L("● REC · nền đã giảm", "● REC · ambience lowered")}
         </span>
-      )}
+      ) : ducked && playing ? (
+        <span className="stamp hidden shrink-0 bg-cream xl:inline-flex" role="status" data-testid="duck-badge">
+          {L("🔉 nhạc nền 25%", "🔉 music at 25%")}
+        </span>
+      ) : null}
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {ttsNotice && (

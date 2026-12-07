@@ -1,5 +1,5 @@
 import { L } from "@/i18n/messages";
-import type { BuiltinSfxId, SynthTrackId } from "../../types/domain";
+import type { BuiltinSfxId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 
 /**
@@ -16,7 +16,7 @@ export type Factory = (e: AudioEngine, out: AudioNode) => AmbientLayer;
 // ---------------------------------------------------------------- helpers
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-function makeReverb(e: AudioEngine, seconds = 2.5, decay = 3): ConvolverNode {
+export function makeReverb(e: AudioEngine, seconds = 2.5, decay = 3): ConvolverNode {
   const ctx = e.ctx;
   const len = Math.floor(ctx.sampleRate * seconds);
   const ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -54,7 +54,7 @@ export function stage(e: AudioEngine, out: AudioNode, fadeInMs = 1500) {
   };
 }
 
-function loopNoise(e: AudioEngine, kind: "white" | "pink" | "brown", dest: AudioNode) {
+export function loopNoise(e: AudioEngine, kind: "white" | "pink" | "brown", dest: AudioNode) {
   const src = e.ctx.createBufferSource();
   src.buffer = e.noise(kind);
   src.loop = true;
@@ -64,7 +64,7 @@ function loopNoise(e: AudioEngine, kind: "white" | "pink" | "brown", dest: Audio
   return src;
 }
 
-function lfo(e: AudioEngine, freq: number, depth: number, target: AudioParam) {
+export function lfo(e: AudioEngine, freq: number, depth: number, target: AudioParam) {
   const o = e.ctx.createOscillator();
   o.frequency.value = freq;
   const g = e.ctx.createGain();
@@ -74,7 +74,7 @@ function lfo(e: AudioEngine, freq: number, depth: number, target: AudioParam) {
   return o;
 }
 
-function filter(e: AudioEngine, type: BiquadFilterType, freq: number, q = 0.7) {
+export function filter(e: AudioEngine, type: BiquadFilterType, freq: number, q = 0.7) {
   const f = e.ctx.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
@@ -83,7 +83,7 @@ function filter(e: AudioEngine, type: BiquadFilterType, freq: number, q = 0.7) {
 }
 
 /** Fire `fn` at random intervals (Poisson-ish) until stopped. */
-function randomly(minMs: number, maxMs: number, fn: () => void) {
+export function randomly(minMs: number, maxMs: number, fn: () => void) {
   let alive = true;
   let timer: ReturnType<typeof setTimeout>;
   const tick = () => {
@@ -98,7 +98,7 @@ function randomly(minMs: number, maxMs: number, fn: () => void) {
   };
 }
 
-function noiseBurst(e: AudioEngine, dest: AudioNode, opts: { dur: number; gain: number; hp?: number; lp?: number; at?: number }) {
+export function noiseBurst(e: AudioEngine, dest: AudioNode, opts: { dur: number; gain: number; hp?: number; lp?: number; at?: number }) {
   const t = opts.at ?? e.ctx.currentTime;
   const src = e.ctx.createBufferSource();
   src.buffer = e.noise("white");
@@ -121,7 +121,7 @@ function noiseBurst(e: AudioEngine, dest: AudioNode, opts: { dur: number; gain: 
  */
 
 /** Small deterministic PRNG so each track has its own recognisable-but-varying phrasing. */
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -131,362 +131,6 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-function panned(e: AudioEngine, dest: AudioNode, pan: number) {
-  const p = e.ctx.createStereoPanner();
-  p.pan.value = Math.max(-1, Math.min(1, pan));
-  p.connect(dest);
-  return p;
-}
-
-/** Felt piano: soft hammer, warm low-pass, register-dependent decay. */
-function felt(e: AudioEngine, dest: AudioNode, n: number, t: number, vel = 0.5, pan = 0) {
-  const f = midi(n);
-  const out = panned(e, dest, pan);
-  const lp = filter(e, "lowpass", 1400 + vel * 1800, 0.4);
-  lp.connect(out);
-  const env = e.ctx.createGain();
-  const decay = Math.max(0.9, 3.2 - (n - 48) * 0.05);
-  env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(0.11 * vel, t + 0.008);
-  env.gain.setTargetAtTime(0.045 * vel, t + 0.01, 0.18);
-  env.gain.setTargetAtTime(0, t + 0.25, decay / 3);
-  env.connect(lp);
-  const parts: Array<[OscillatorType, number, number]> = [
-    ["sine", 1, 1],
-    ["triangle", 2, 0.16],
-    ["sine", 3, 0.05],
-  ];
-  for (const [type, mult, g] of parts) {
-    const o = e.ctx.createOscillator();
-    o.type = type;
-    o.frequency.value = f * mult;
-    o.detune.value = (Math.random() - 0.5) * 4;
-    const gg = e.ctx.createGain();
-    gg.gain.value = g;
-    o.connect(gg).connect(env);
-    o.start(t);
-    o.stop(t + 0.3 + decay * 1.6);
-  }
-}
-
-/** Music-box tine: bright inharmonic partials with a long, delicate decay. */
-function tine(e: AudioEngine, dest: AudioNode, n: number, t: number, vel = 0.5, pan = 0) {
-  const f = midi(n);
-  const out = panned(e, dest, pan);
-  const parts: Array<[number, number, number]> = [
-    [1, 1, 2.6],
-    [3.01, 0.22, 0.9],
-    [5.43, 0.08, 0.35],
-  ];
-  for (const [mult, g, decay] of parts) {
-    const o = e.ctx.createOscillator();
-    o.frequency.value = f * mult;
-    const env = e.ctx.createGain();
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(0.07 * vel * g, t + 0.003);
-    env.gain.setTargetAtTime(0, t + 0.004, decay / 3);
-    o.connect(env).connect(out);
-    o.start(t);
-    o.stop(t + decay * 1.8);
-  }
-}
-
-/** Rhodes-style electric piano chord with tremolo. */
-function rhodes(e: AudioEngine, dest: AudioNode, chord: number[], t: number, dur: number, vel = 0.5) {
-  const lp = filter(e, "lowpass", 1500, 0.5);
-  const trem = e.ctx.createGain();
-  trem.gain.value = 1;
-  const l = e.ctx.createOscillator();
-  l.frequency.value = 4.3;
-  const lg = e.ctx.createGain();
-  lg.gain.value = 0.18;
-  l.connect(lg).connect(trem.gain);
-  l.start(t);
-  l.stop(t + dur + 2);
-  trem.connect(lp).connect(dest);
-  chord.forEach((n, i) => {
-    const env = e.ctx.createGain();
-    const at = t + i * 0.014;
-    env.gain.setValueAtTime(0, at);
-    env.gain.linearRampToValueAtTime(0.05 * vel, at + 0.012);
-    env.gain.setTargetAtTime(0.025 * vel, at + 0.02, 0.3);
-    env.gain.setTargetAtTime(0, at + dur, 0.35);
-    env.connect(trem);
-    for (const [mult, g] of [
-      [1, 1],
-      [2, 0.18],
-      [4, 0.03],
-    ] as const) {
-      const o = e.ctx.createOscillator();
-      o.frequency.value = midi(n) * mult;
-      const gg = e.ctx.createGain();
-      gg.gain.value = g;
-      o.connect(gg).connect(env);
-      o.start(at);
-      o.stop(at + dur + 1.6);
-    }
-  });
-}
-
-/** Koto-like pluck: triangle with a small downward pitch bend and a fast decay. */
-function pluck(e: AudioEngine, dest: AudioNode, n: number, t: number, vel = 0.5, pan = 0) {
-  const out = panned(e, dest, pan);
-  const bp = filter(e, "bandpass", midi(n) * 2.2, 0.9);
-  const o = e.ctx.createOscillator();
-  o.type = "triangle";
-  o.frequency.setValueAtTime(midi(n) * 1.012, t);
-  o.frequency.exponentialRampToValueAtTime(midi(n), t + 0.09);
-  const env = e.ctx.createGain();
-  env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(0.12 * vel, t + 0.004);
-  env.gain.setTargetAtTime(0, t + 0.005, 0.35);
-  o.connect(bp).connect(env).connect(out);
-  const dry = e.ctx.createGain();
-  dry.gain.value = 0.35;
-  o.connect(dry).connect(env);
-  o.start(t);
-  o.stop(t + 1.6);
-}
-
-const kick = (e: AudioEngine, dest: AudioNode, t: number, gain = 0.35) => {
-  const o = e.ctx.createOscillator();
-  const g = e.ctx.createGain();
-  o.frequency.setValueAtTime(110, t);
-  o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-  o.connect(g).connect(dest);
-  o.start(t);
-  o.stop(t + 0.4);
-};
-
-interface Clock {
-  e: AudioEngine;
-  dest: AudioNode;
-  t: number;
-  step: number;
-  bar: number;
-  chord: number[];
-  stepDur: number;
-}
-
-/** Look-ahead scheduler with a mixing bus feeding dry + stereo reverb. */
-function scheduler(spec: { bpm: number; stepsPerBar: number; stepsPerBeat: number; swing: number; chords: number[][]; reverb: number; pattern: (c: Clock) => void; extra?: (e: AudioEngine, out: AudioNode) => () => void }): Factory {
-  return (e, out) => {
-    const st = stage(e, out, 2500);
-    const rev = makeReverb(e, 3.4, 2.4);
-    const revGain = e.ctx.createGain();
-    revGain.gain.value = spec.reverb;
-    rev.connect(revGain).connect(st.node);
-    const dry = e.ctx.createGain();
-    dry.gain.value = 0.85;
-    dry.connect(st.node);
-    const bus = e.ctx.createGain();
-    bus.connect(dry);
-    bus.connect(rev);
-    const stepDur = 60 / spec.bpm / spec.stepsPerBeat;
-    let step = 0;
-    let next = e.ctx.currentTime + 0.12;
-    const timer = setInterval(() => {
-      while (next < e.ctx.currentTime + 0.3) {
-        const bar = Math.floor(step / spec.stepsPerBar);
-        const s = step % spec.stepsPerBar;
-        const swing = s % 2 === 1 ? spec.swing * stepDur : 0;
-        spec.pattern({ e, dest: bus, t: next + swing, step: s, bar, chord: spec.chords[bar % spec.chords.length], stepDur });
-        next += stepDur;
-        step++;
-      }
-    }, 60);
-    st.onStop(() => clearInterval(timer));
-    const stopExtra = spec.extra?.(e, st.node);
-    if (stopExtra) st.onStop(stopExtra);
-    return st;
-  };
-}
-
-/** Pick a melody note near `prev` from `scale` (strong beats prefer chord tones). */
-function walk(r: () => number, prev: number, scale: number[], chord: number[], strong: boolean, lo: number, hi: number) {
-  const pool: number[] = [];
-  for (let o = -24; o <= 24; o += 12)
-    for (const d of strong ? chord.map((c) => c % 12) : scale) {
-      const n = (lo - (lo % 12)) + o + d;
-      if (n >= lo && n <= hi) pool.push(n);
-    }
-  pool.sort((a, b) => Math.abs(a - prev) - Math.abs(b - prev));
-  const near = pool.slice(0, 4);
-  return near[Math.floor(r() * near.length)] ?? prev;
-}
-
-const F_LYDIAN = [5, 7, 9, 11, 0, 2, 4];
-const D_MAJOR_PENTA = [2, 4, 6, 9, 11];
-const A_IN = [9, 10, 2, 4, 5]; // Japanese "in" colour on A (A B♭ D E F)
-const C_PENTA = [0, 2, 4, 7, 9];
-
-function crackle(e: AudioEngine, out: AudioNode) {
-  const g = e.ctx.createGain();
-  g.gain.value = 0.5;
-  g.connect(out);
-  const stop = randomly(40, 260, () => noiseBurst(e, g, { dur: 0.008, gain: 0.035 * Math.random(), hp: 2500 }));
-  return () => {
-    stop();
-    setTimeout(() => g.disconnect(), 1500);
-  };
-}
-
-const lofiDrums = (c: Clock, hatGain = 0.016) => {
-  const { e, dest, t, step } = c;
-  if (step === 0 || step === 5) kick(e, dest, t, 0.26);
-  if (step === 4) noiseBurst(e, dest, { at: t, dur: 0.16, gain: 0.045, hp: 1300, lp: 5200 });
-  if (step % 2 === 0 || Math.random() < 0.25) noiseBurst(e, dest, { at: t, dur: 0.035, gain: hatGain, hp: 7000 });
-};
-
-function ghibliPiano(): Factory {
-  const r = rng(7);
-  let prev = 72;
-  // 3/4 waltz in F Lydian: Fmaj7 · G/F · Am7 · Em7 · Dm7 · G · Cmaj7/E · Fmaj7(#11)
-  const chords = [
-    [41, 53, 57, 60, 64],
-    [41, 55, 59, 62, 67],
-    [45, 52, 55, 60, 64],
-    [40, 52, 55, 59, 62],
-    [38, 50, 53, 57, 60],
-    [43, 50, 55, 59, 62],
-    [40, 52, 55, 59, 64],
-    [41, 53, 57, 59, 64],
-  ];
-  return scheduler({
-    bpm: 80,
-    stepsPerBar: 6,
-    stepsPerBeat: 2,
-    swing: 0.04,
-    reverb: 0.45,
-    chords,
-    pattern: ({ e, dest, t, step, chord, bar }) => {
-      // Left hand: low root, then a rolling broken chord.
-      const lh = [chord[0], chord[2], chord[3], chord[4], chord[3], chord[2]];
-      felt(e, dest, step === 0 ? chord[0] : lh[step], t, step === 0 ? 0.55 : 0.32, -0.25);
-      // Right hand: phrase of 2 bars, rests at the end of every 4th bar to breathe.
-      const resting = bar % 4 === 3 && step >= 3;
-      const onBeat = step % 2 === 0;
-      if (!resting && (onBeat ? r() < 0.8 : r() < 0.28)) {
-        prev = walk(r, prev, F_LYDIAN, chord, onBeat, 67, 86);
-        felt(e, dest, prev, t, onBeat ? 0.55 : 0.4, 0.25);
-      }
-    },
-  });
-}
-
-function ghibliMusicBox(): Factory {
-  const r = rng(23);
-  let prev = 81;
-  // Dmaj7 · Bm7 · Gmaj7 · A(sus4) — slow dusk tempo, music-box ostinato over a soft pad of tines.
-  const chords = [
-    [62, 66, 69, 73],
-    [59, 62, 66, 69],
-    [55, 59, 62, 66],
-    [57, 62, 64, 69],
-  ];
-  return scheduler({
-    bpm: 64,
-    stepsPerBar: 8,
-    stepsPerBeat: 2,
-    swing: 0,
-    reverb: 0.6,
-    chords,
-    pattern: ({ e, dest, t, step, chord, bar }) => {
-      const up = [0, 1, 2, 3, 2, 1, 2, 3];
-      const jitter = (r() - 0.5) * 0.012;
-      tine(e, dest, chord[up[step]] + 12, t + jitter, 0.35, (step % 2 ? 0.3 : -0.3));
-      if (step === 0) tine(e, dest, chord[0] - 12, t, 0.45, 0);
-      if ((step === 0 || step === 4 || (step === 6 && r() < 0.4)) && !(bar % 4 === 3 && step > 2)) {
-        prev = walk(r, prev, D_MAJOR_PENTA, chord, step !== 6, 74, 93);
-        tine(e, dest, prev, t + 0.01, 0.7, 0.1);
-      }
-    },
-  });
-}
-
-function rainyLofi(): Factory {
-  const r = rng(41);
-  let prev = 72;
-  // Fmaj9 · Em7 · Dm9 · Cmaj9
-  const chords = [
-    [53, 57, 60, 64, 67],
-    [52, 55, 59, 62],
-    [50, 53, 57, 60, 64],
-    [48, 52, 55, 59, 62],
-  ];
-  return scheduler({
-    bpm: 70,
-    stepsPerBar: 8,
-    stepsPerBeat: 2,
-    swing: 0.2,
-    reverb: 0.3,
-    chords,
-    pattern: (c) => {
-      const { e, dest, t, step, chord, stepDur } = c;
-      if (step === 0) rhodes(e, dest, chord, t, stepDur * 6, 0.55);
-      if (step === 6 && r() < 0.5) rhodes(e, dest, chord.slice(1), t, stepDur * 1.5, 0.35);
-      if (step === 0 || step === 4) felt(e, dest, chord[0] - 12, t, step === 0 ? 0.6 : 0.4, 0);
-      lofiDrums(c);
-      if (r() < 0.16) {
-        prev = walk(r, prev, C_PENTA, chord, step % 2 === 0, 67, 84);
-        felt(e, dest, prev, t, 0.35, 0.2);
-      }
-    },
-    extra: crackle,
-  });
-}
-
-function kyotoLofi(): Factory {
-  const r = rng(77);
-  let prev = 69;
-  // Am9 · Fmaj7 · G6 · Em7, koto-like plucks in an "in" colour, wood block accents.
-  const chords = [
-    [45, 55, 59, 60, 64],
-    [41, 53, 57, 60, 64],
-    [43, 55, 59, 62, 64],
-    [40, 52, 55, 59, 62],
-  ];
-  return scheduler({
-    bpm: 78,
-    stepsPerBar: 8,
-    stepsPerBeat: 2,
-    swing: 0.16,
-    reverb: 0.35,
-    chords,
-    pattern: (c) => {
-      const { e, dest, t, step, chord, stepDur, bar } = c;
-      if (step === 0) rhodes(e, dest, chord.slice(1), t, stepDur * 7, 0.45);
-      if (step === 0 || step === 3) felt(e, dest, chord[0] - 12, t, 0.5, 0);
-      lofiDrums(c, 0.012);
-      if (step === 7 && r() < 0.3) {
-        const o = e.ctx.createOscillator();
-        const g = e.ctx.createGain();
-        o.frequency.value = 820;
-        g.gain.setValueAtTime(0.06, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-        o.connect(g).connect(dest);
-        o.start(t);
-        o.stop(t + 0.08);
-      }
-      const phrase = bar % 2 === 0;
-      if (phrase && (step % 2 === 0 ? r() < 0.55 : r() < 0.2)) {
-        prev = walk(r, prev, A_IN, chord, false, 62, 81);
-        pluck(e, dest, prev, t, 0.6, 0.35);
-        if (r() < 0.2) pluck(e, dest, prev + 12, t + stepDur * 0.5, 0.35, 0.4);
-      }
-    },
-  });
-}
-
-export const MUSIC: Record<SynthTrackId, Factory> = {
-  ghibli_piano: ghibliPiano(),
-  ghibli_musicbox: ghibliMusicBox(),
-  rainy_lofi: rainyLofi(),
-  kyoto_lofi: kyotoLofi(),
-};
 
 // ---------------------------------------------------------------- SFX
 /** Procedural layers: the built-in sounds, and the fallback when a bundled file can't load. */
@@ -774,11 +418,4 @@ export const SYNTH_SFX: Partial<Record<BuiltinSfxId, Factory>> = {
     });
     return st;
   },
-};
-
-export const MUSIC_LABELS: Record<SynthTrackId, { vi: string; emoji: string }> = {
-  ghibli_piano: { vi: L("Piano đồng quê", "Country piano"), emoji: "🎹" },
-  ghibli_musicbox: { vi: L("Hộp nhạc hoàng hôn", "Sunset music box"), emoji: "🎐" },
-  rainy_lofi: { vi: L("Lofi đêm mưa", "Rainy-night lofi"), emoji: "🌧" },
-  kyoto_lofi: { vi: L("Lofi sân vườn", "Garden lofi"), emoji: "⛩" },
 };

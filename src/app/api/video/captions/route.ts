@@ -1,5 +1,6 @@
 import { GET as youtubeCaptions } from "../../youtube/captions/route";
-import { parseYouTubeUrl } from "@/lib/video/youtube";
+import { mergeFragments, parseYouTubeUrl } from "@/lib/video/youtube";
+import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 import {
   type BilibiliPlayer,
   type BilibiliView,
@@ -137,9 +138,12 @@ export async function GET(req: Request) {
     const track = info.tracks.find((t) => t.lan === lan);
     if (!track?.url || !isBilibiliHost(track.url)) return Response.json({ error: MSG.noSubs[ws] }, { status: 404 });
     const json = await getJson<{ body?: Array<{ from?: number; to?: number; content?: string }> }>(track.url);
-    const cues = json ? parseBilibiliSubtitle(json, track.lang === "zh") : [];
+    const raw = json ? parseBilibiliSubtitle(json, false) : [];
+    // Chinese: cleaned, stacked translations split off, Traditional → Simplified, fragments merged.
+    const prepared = track.lang === "zh" ? prepareChineseCues(raw, { traditional: /hant|tw|hk|mo/i.test(track.lan) }) : { cues: mergeFragments(cleanCues(raw)), converted: false, secondary: null };
+    const cues = prepared.cues;
     if (!cues.length) return Response.json({ error: MSG.noSubs[ws] }, { status: 422 });
-    return Response.json({ lan: track.lan, kind: track.kind, cues }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+    return Response.json({ lan: track.lan, kind: track.kind, cues, converted: prepared.converted, secondary: prepared.secondary }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
   }
 
   const raw = q.get("url") ?? q.get("videoId") ?? "";
