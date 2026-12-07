@@ -19,10 +19,13 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
-/** The bundled dictionary of each workspace: zh-vi-core (vi) and the Yomitan CC-CEDICT build (en). */
+/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr). */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
+  ja: { id: "zh-ja-yomitan", baseUrl: "/dictionaries/zh-ja-yomitan", remote: "/api/dict?ws=ja" },
+  ko: { id: "zh-ko-yomitan", baseUrl: "/dictionaries/zh-ko-yomitan", remote: "/api/dict?ws=ko" },
+  fr: { id: "zh-fr-yomitan", baseUrl: "/dictionaries/zh-fr-yomitan", remote: "/api/dict?ws=fr" },
 };
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
@@ -100,9 +103,42 @@ export function posLabelEn(code: string): string {
   return POS_EN[code] ?? POS_EN[code[0]] ?? code;
 }
 
+const POS_LOCAL: Record<"ja" | "ko" | "fr", Record<string, string>> = {
+  ja: {
+    noun: "名詞", "person name": "人名", "place name": "地名", organization: "組織名", "proper noun": "固有名詞",
+    verb: "動詞", "verbal noun": "動名詞", "intransitive verb": "自動詞", adjective: "形容詞", adverb: "副詞",
+    numeral: "数詞", "numeral-classifier": "数量詞", classifier: "量詞", pronoun: "代名詞", preposition: "介詞",
+    conjunction: "接続詞", particle: "助詞", "modal particle": "語気助詞", interjection: "感動詞", onomatopoeia: "擬声語",
+    idiom: "成語", "set phrase": "慣用句", "time word": "時間詞", locative: "方位詞", "place word": "場所詞",
+    "distinguishing word": "区別詞", "descriptive word": "状態詞", abbreviation: "略語", suffix: "接尾辞", prefix: "接頭辞",
+    morpheme: "形態素", other: "その他",
+  },
+  ko: {
+    noun: "명사", "person name": "인명", "place name": "지명", organization: "기관명", "proper noun": "고유명사",
+    verb: "동사", "verbal noun": "동명사", "intransitive verb": "자동사", adjective: "형용사", adverb: "부사",
+    numeral: "수사", "numeral-classifier": "수량사", classifier: "양사", pronoun: "대명사", preposition: "개사",
+    conjunction: "접속사", particle: "조사", "modal particle": "어기조사", interjection: "감탄사", onomatopoeia: "의성어",
+    idiom: "성어", "set phrase": "관용구", "time word": "시간사", locative: "방위사", "place word": "장소사",
+    "distinguishing word": "구별사", "descriptive word": "상태사", abbreviation: "약어", suffix: "접미사", prefix: "접두사",
+    morpheme: "형태소", other: "기타",
+  },
+  fr: {
+    noun: "nom", "person name": "nom de personne", "place name": "nom de lieu", organization: "organisation", "proper noun": "nom propre",
+    verb: "verbe", "verbal noun": "nom verbal", "intransitive verb": "verbe intransitif", adjective: "adjectif", adverb: "adverbe",
+    numeral: "numéral", "numeral-classifier": "numéral-classificateur", classifier: "classificateur", pronoun: "pronom", preposition: "préposition",
+    conjunction: "conjonction", particle: "particule", "modal particle": "particule modale", interjection: "interjection", onomatopoeia: "onomatopée",
+    idiom: "chengyu", "set phrase": "expression figée", "time word": "mot de temps", locative: "locatif", "place word": "mot de lieu",
+    "distinguishing word": "mot distinctif", "descriptive word": "mot descriptif", abbreviation: "abréviation", suffix: "suffixe", prefix: "préfixe",
+    morpheme: "morphème", other: "autre",
+  },
+};
+
 /** Part-of-speech label in the active workspace's language. */
 export function posLabel(code: string): string {
-  return activeWorkspace() === "en" ? posLabelEn(code) : posLabelVi(code);
+  const ws = activeWorkspace();
+  if (ws === "vi") return posLabelVi(code);
+  const en = posLabelEn(code);
+  return ws === "en" ? en : (POS_LOCAL[ws][en] ?? en);
 }
 
 export function coreDictId(sourceId: string) {
@@ -373,7 +409,7 @@ export class CoreDictionary {
       glossLanguage: s.glossLanguage,
       priority: startPriority + i,
       enabled: true,
-      termCount: m.counts.perSource[s.id] ?? 0,
+      termCount: m.counts.perSource?.[s.id] ?? 0,
       metaCount: 0,
       tagCount: 0,
       importedAt: m.builtAt,

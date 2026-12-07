@@ -14,32 +14,66 @@ import { StatusLegend } from "./StatusLegend";
 
 /*
  * SPEAKING_EVAL.EXE — compact, three rows:
- *   1. score stamp · verdict · XP · next SRS review · [Thử lại M] [Câu tiếp theo →]
+ *   1. score card (87 / 100 · tier · meter · XP · next review) · combo · [Thử lại M] [Câu tiếp theo →]
  *   2. four weighted sub-score bars + the colour key for the underlines on the sentence above
  *   3. CHẨN ĐOÁN: the actionable pronunciation / tone tip
  * Word-by-word results live on the sentence itself (coloured underlines), not in a tile grid here.
  */
 
-function verdict(score: number) {
-  if (score >= 90) return L("Xuất sắc!", "Excellent!");
-  if (score >= 80) return L("Tốt lắm!", "Great job!");
-  if (score >= 60) return L("Khá rồi, luyện thêm chút nữa", "Not bad, a little more practice");
-  if (score > 0) return L("Cố lên, thử lại nhé", "Keep going, try again");
-  return L("Chưa nghe thấy giọng bạn", "We couldn't hear you");
+/** Score tiers: fill colour of the score card, colour of its meter, and the label. */
+export function scoreTier(score: number): { fill: string; bar: string; label: string } {
+  if (score >= 90) return { fill: "#E5F1E3", bar: "#7DB87A", label: L("Xuất sắc!", "Excellent!") };
+  if (score >= 75) return { fill: "#E4EEF9", bar: "#7FA8D9", label: L("Tốt lắm!", "Great job!") };
+  if (score >= 60) return { fill: "#FAF0D1", bar: "#E3BE52", label: L("Khá ổn", "Good effort") };
+  return { fill: "#F9E3E8", bar: "#E08AA0", label: L("Thử lại nhé", "Try again") };
 }
 
-/** Rubber-stamp score: "80 / 100" in a square, tilted, double-ruled frame. */
-function ScoreStamp({ score, small }: { score: number; small?: boolean }) {
-  const color = statusColors[statusForScore(score)];
+/**
+ * The score card: big "87 / 100", the tier label, an 8px meter, then +XP · ★ new best · next review.
+ * Flat (no tilt), sharp corners, filled with the tier colour.
+ */
+function ScoreCard({ practice, r, gained, isBest }: { practice: SentencePractice; r: AssessmentResult; gained: number; isBest: boolean }) {
+  const score = Math.round(r.overallScore);
+  const tier = scoreTier(score);
   return (
     <div
-      className={cx(small ? "h-[44px] w-[62px]" : "h-[60px] w-[84px]", "flex shrink-0 -rotate-3 flex-col items-center justify-center border-2 border-charcoal outline outline-1 outline-offset-2 outline-charcoal")}
-      style={{ background: color }}
-      role="img"
+      data-testid="score-card"
+      className="relative w-[185px] shrink-0 rounded-none border-[1.5px] border-[#37343A] px-3 py-2.5 shadow-[2px_2px_0_#37343A]"
+      style={{ background: tier.fill }}
+      role="group"
       aria-label={L(`${score} trên 100 điểm`, `${score} out of 100`)}
     >
-      <span className={cx("font-pixel leading-none tabular-nums text-charcoal", small ? "text-[20px]" : "text-[26px]")}>{score}</span>
-      <span className="font-mono text-[10px] font-bold tracking-widest text-charcoal">/ 100</span>
+      <XpFloat xp={gained} id={practice.at} />
+      {isBest && <Celebrate key={practice.at} />}
+      <p className="flex items-baseline gap-1">
+        <span className="text-[38px] font-black leading-none tracking-tight text-[#37343A] tabular-nums">{score}</span>
+        <span className="text-base font-bold text-[#6E6875]">/ 100</span>
+      </p>
+      <p className="mt-1 text-[13px] font-bold leading-tight text-[#37343A]">{tier.label}</p>
+      <div className="mt-1.5 h-2 w-full rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9]" aria-hidden>
+        <div className="h-full rounded-none" style={{ width: `${Math.max(0, Math.min(100, score))}%`, background: tier.bar }} />
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+        {gained > 0 && <Tag className="bg-lavender font-bold">+{gained} XP</Tag>}
+        {isBest && <span className="text-[11px] font-semibold text-rose-deep">{L("★ Kỷ lục mới", "★ New best")}</span>}
+      </div>
+      {practice.srsLabel && <p className="mt-1 text-[11px] font-semibold leading-tight text-[#6E6875]">⟳ {practice.srsLabel}</p>}
+    </div>
+  );
+}
+
+/** The take was too noisy (or almost silent) to score fairly: a gentle tip instead of a low score. */
+function NoisyTip({ practice, onRetry }: { practice: SentencePractice; onRetry: () => void }) {
+  return (
+    <div data-testid="noisy-tip" className="mt-2 flex flex-wrap items-center gap-3 rounded-none border-[1.5px] border-[#37343A] bg-[#FAF0D1] px-3 py-2.5 text-[13px] text-[#37343A]" role="status">
+      <span aria-hidden>🎧</span>
+      <span className="min-w-0 flex-1">
+        {L("Môi trường hơi ồn — hãy đưa mic lại gần hơn để chấm chuẩn nhất", "It's a little noisy here. Bring the mic closer for the most accurate score")}
+        {practice.snrDb !== undefined && practice.snrDb > 0 && <span className="ml-1.5 font-mono text-[10.5px] text-[#6E6875]">SNR {practice.snrDb.toFixed(0)} dB</span>}
+      </span>
+      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-rose px-3 py-1 text-xs font-bold text-cream shadow-[2px_2px_0_#37343A]">
+        🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
+      </button>
     </div>
   );
 }
@@ -200,6 +234,7 @@ export function SpeakingResultCard({
         <Meter value={70} segments={8} className="h-3 w-32 animate-pulse" color="bg-lavender-deep" />
       </div>
     );
+  if (practice.status === "noisy") return <NoisyTip practice={practice} onRetry={onRetry} />;
   if (practice.status === "error" || !practice.result)
     return (
       <div className="mt-2 flex items-center gap-3 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2.5 text-sm text-charcoal" role="alert">
@@ -222,27 +257,23 @@ export function SpeakingResultCard({
       <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
         <TitleBar title={L("KẾT QUẢ LUYỆN NÓI", "SPEAKING RESULT")} tone="blush" onClose={onDismiss} />
         <div className="space-y-1.5 px-3 py-2">
-          <div className="flex items-center gap-3">
-            <span className="relative">
-              <ScoreStamp score={r.overallScore} small />
-              <XpFloat xp={gained} id={practice.at} />
-              {isBest && <Celebrate key={practice.at} />}
-            </span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="truncate text-[13.5px] font-bold leading-tight text-charcoal">
-                {verdict(r.overallScore)}
-                {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">{L("★ Kỷ lục mới", "★ New best")}</span>}
-                {r.provider !== "azure" && (
-                  <span className="ml-1.5 text-[10.5px] font-normal text-charcoal/55" title={L("Điểm ước lượng offline. Cấu hình Azure Speech để chấm phát âm và thanh điệu thật.", "Offline estimate. Configure Azure Speech for real pronunciation and tone scoring.")}>
-                    {L("· ước lượng", "· estimate")}
-                  </span>
-                )}
-              </p>
+          <div className="flex items-start gap-3">
+            <ScoreCard practice={practice} r={r} gained={gained} isBest={isBest} />
+            <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1">
                 <ComboBadge n={practice.combo} />
-                <XpReceipt awards={awards} completeness={r.completenessScore} compact />
-                {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
+                {gained === 0 && <XpReceipt awards={awards} completeness={r.completenessScore} compact />}
+                {r.provider !== "azure" && (
+                  <span className="text-[10.5px] text-charcoal/55" title={L("Điểm ước lượng offline. Cấu hình Azure Speech để chấm phát âm và thanh điệu thật.", "Offline estimate. Configure Azure Speech for real pronunciation and tone scoring.")}>
+                    {L("(điểm ước lượng)", "(estimated score)")}
+                  </span>
+                )}
               </div>
+              <MiniBars r={r} w={w} />
+              <p className="line-clamp-2 text-[12px] leading-snug text-charcoal/85" title={tip}>
+                <span className="mr-1.5 font-mono text-[10px] font-bold text-rose-deep">{L("CHẨN ĐOÁN ▸", "DIAGNOSIS ▸")}</span>
+                {tip ?? L("Không có lỗi nổi bật. Giữ nhịp này nhé!", "No major issues. Keep this pace!")}
+              </p>
             </div>
             {practice.takeUrl && (
               <>
@@ -264,11 +295,6 @@ export function SpeakingResultCard({
               </>
             )}
           </div>
-          <MiniBars r={r} w={w} />
-          <p className="line-clamp-2 text-[12px] leading-snug text-charcoal/85" title={tip}>
-            <span className="mr-1.5 font-mono text-[10px] font-bold text-rose-deep">{L("CHẨN ĐOÁN ▸", "DIAGNOSIS ▸")}</span>
-            {tip ?? L("Không có lỗi nổi bật. Giữ nhịp này nhé!", "No major issues. Keep this pace!")}
-          </p>
         </div>
       </section>
     );
@@ -278,21 +304,12 @@ export function SpeakingResultCard({
       <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
         <TitleBar title={L("KẾT QUẢ LUYỆN NÓI", "SPEAKING RESULT")} tone="blush" onClose={onDismiss} />
         <div className="flex gap-4 px-3.5 py-2.5">
-          <div className="flex w-[170px] shrink-0 flex-col items-start gap-1.5">
-            <span className="relative">
-              <ScoreStamp score={r.overallScore} />
-              <XpFloat xp={gained} id={practice.at} />
-              {isBest && <Celebrate key={practice.at} />}
-            </span>
-            <p className="text-[14px] font-bold leading-tight text-charcoal">
-              {verdict(r.overallScore)}
-              {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">{L("★ Kỷ lục mới", "★ New best")}</span>}
-            </p>
+          <div className="flex w-[185px] shrink-0 flex-col items-start gap-1.5">
+            <ScoreCard practice={practice} r={r} gained={gained} isBest={isBest} />
             <div className="flex flex-wrap gap-1">
               <ComboBadge n={practice.combo} />
-              <XpReceipt awards={awards} completeness={r.completenessScore} />
+              {gained === 0 && <XpReceipt awards={awards} completeness={r.completenessScore} />}
             </div>
-            {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <Breakdown r={r} w={w} cols="grid-cols-2" />
@@ -343,29 +360,18 @@ export function SpeakingResultCard({
       <div className="divide-y divide-hairline">
         {/* Row 1: score, verdict, XP, SRS, actions */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-          <span className="relative">
-              <ScoreStamp score={r.overallScore} />
-              <XpFloat xp={gained} id={practice.at} />
-              {isBest && <Celebrate key={practice.at} />}
-            </span>
+          <ScoreCard practice={practice} r={r} gained={gained} isBest={isBest} />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-[15px] font-bold leading-tight text-charcoal">
-              {verdict(r.overallScore)}
-              {isBest && <span className="ml-2 text-xs font-semibold text-rose-deep">{L("★ Kỷ lục mới", "★ New best")}</span>}
+            <div className="flex flex-wrap items-center gap-1">
+              <ComboBadge n={practice.combo} />
+              {gained === 0 && <XpReceipt awards={awards} completeness={r.completenessScore} />}
               {r.provider !== "azure" && (
                 <span
-                  className="ml-2 align-middle text-[11px] font-normal text-charcoal/55"
+                  className="text-[11px] text-charcoal/55"
                   title={L("Điểm này là ước lượng offline (chỉ nghe độ to và nhịp). Cấu hình Azure Speech để chấm phát âm và thanh điệu thật.", "This score is an offline estimate (volume and rhythm only). Configure Azure Speech for real pronunciation and tone scoring.")}
                 >
-                  {L("· ước lượng", "· estimate")}
+                  {L("(điểm ước lượng)", "(estimated score)")}
                 </span>
-              )}
-            </p>
-            <div className="flex flex-wrap gap-1">
-              <ComboBadge n={practice.combo} />
-              <XpReceipt awards={awards} completeness={r.completenessScore} />
-              {practice.srsLabel && (
-                <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>
               )}
             </div>
           </div>

@@ -20,7 +20,7 @@ export interface TranslateItem {
 }
 
 /** Language translations are written in: the workspace language. */
-export type TargetLang = "vi" | "en";
+export type TargetLang = "vi" | "en" | "ja" | "ko" | "fr";
 
 export interface TranslateRequest {
   items: TranslateItem[];

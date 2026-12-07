@@ -1,4 +1,5 @@
 "use client";
+import { finalizeAssessment } from "@/lib/speech/assess";
 import { L } from "@/i18n/messages";
 import type { AssessmentResult } from "../providers/assessment/types";
 import type { ContentSentence, UserSettings, UserStats } from "../types/domain";
@@ -33,5 +34,8 @@ export async function requestAssessment(
   // XP is always recorded by the on-device ledger (guest-first); signed-in learners sync it to the cloud.
   const res = await fetch("/api/assess", { method: "POST", body: form });
   if (!res.ok) throw new Error(L(`Chấm điểm thất bại (${res.status})`, `Scoring failed (${res.status})`));
-  return res.json();
+  const out = (await res.json()) as AssessResponse;
+  // The server writes coaching tips in Vietnamese; re-derive them here in the workspace language
+  // (finalizeAssessment is idempotent, so the scores are unchanged).
+  return out.result ? { ...out, result: finalizeAssessment(out.result, out.result.weights) } : out;
 }

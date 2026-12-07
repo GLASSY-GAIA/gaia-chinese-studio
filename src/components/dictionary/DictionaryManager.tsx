@@ -6,6 +6,10 @@ import type { ImportProgress } from "@/lib/dictionary/store";
 import type { DictionaryInfo, DictionaryRole } from "@/lib/dictionary/types";
 import { YomitanImportError } from "@/lib/dictionary/yomitan/parser";
 import { Button, cx, Tag, Select, WindowCard } from "../ui/primitives";
+import { activeWorkspace } from "@/lib/workspace/workspace";
+
+/** Gloss language names, each written in its own language. */
+const GLOSS_NAME: Record<string, string> = { vi: "Tiếng Việt", en: "English", ja: "日本語", ko: "한국어", fr: "Français" };
 
 const ROLE_LABEL: Record<DictionaryRole, string> = {
   lexicon: L("Từ vựng (tách từ + âm đọc)", "Vocabulary (segmentation + readings)"),
@@ -120,7 +124,7 @@ export function DictionaryManager() {
                     <span className="font-bold">{d.title}</span>
                     <Tag className="bg-cream">{d.revision}</Tag>
                     {d.builtin && <Tag className="bg-rose text-cream">{L("Tích hợp sẵn", "Built-in")}</Tag>}
-                    <Tag className={d.glossLanguage === "vi" ? "bg-sage" : "bg-lavender"}>{d.glossLanguage === "vi" ? L("Tiếng Việt", "Vietnamese") : d.glossLanguage === "en" ? "English" : L("Khác", "Other")}</Tag>
+                    <Tag className={d.glossLanguage === activeWorkspace() ? "bg-sage" : "bg-lavender"}>{GLOSS_NAME[d.glossLanguage] ?? L("Khác", "Other")}</Tag>
                   </div>
                   <div className="text-xs text-charcoal/45">
                     {d.termCount.toLocaleString()} {L("mục", "entries")}{d.metaCount ? ` · ${d.metaCount.toLocaleString()} ${L("tần suất", "frequency")}` : ""}

@@ -57,7 +57,7 @@ export interface CaptionsInfo {
   /** Best Vietnamese track, if any. */
   vietnamese: CaptionTrack | null;
   english: CaptionTrack | null;
-  /** The track used as ready-made translations in the requesting workspace (vi → Vietnamese, en → English). */
+  /** The track used as ready-made translations in the requesting workspace (a track in its language; none → GAIA translates). */
   translationTrack: CaptionTrack | null;
   /** True when the video can be embedded (playableInEmbed). */
   embeddable: boolean;
@@ -70,11 +70,16 @@ export const isChineseLang = (lang: string) => /^(zh|cmn|yue)(-|$)/i.test(lang);
 const TRACK_LABELS = {
   vi: { hans: "Tiếng Trung giản thể", hant: "Tiếng Trung phồn thể", hk: "Tiếng Trung phồn thể (Hồng Kông)", yue: "Tiếng Quảng Đông", zh: "Tiếng Trung", vi: "Tiếng Việt", en: "Tiếng Anh", asr: "tự động" },
   en: { hans: "Chinese (Simplified)", hant: "Chinese (Traditional)", hk: "Chinese (Traditional, Hong Kong)", yue: "Cantonese", zh: "Chinese", vi: "Vietnamese", en: "English", asr: "auto-generated" },
+  ja: { hans: "中国語（簡体字）", hant: "中国語（繁体字）", hk: "中国語（繁体字・香港）", yue: "広東語", zh: "中国語", vi: "ベトナム語", en: "英語", ja: "日本語", asr: "自動生成" },
+  ko: { hans: "중국어(간체)", hant: "중국어(번체)", hk: "중국어(번체, 홍콩)", yue: "광둥어", zh: "중국어", vi: "베트남어", en: "영어", ko: "한국어", asr: "자동 생성" },
+  fr: { hans: "chinois (simplifié)", hant: "chinois (traditionnel)", hk: "chinois (traditionnel, Hong Kong)", yue: "cantonais", zh: "chinois", vi: "vietnamien", en: "anglais", fr: "français", asr: "généré automatiquement" },
 } as const;
 
-export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws: "vi" | "en" = "vi"): string {
+type Ws = keyof typeof TRACK_LABELS;
+
+export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws: Ws = "vi"): string {
   const l = t.lang.toLowerCase();
-  const n = TRACK_LABELS[ws];
+  const n: { [k: string]: string } = TRACK_LABELS[ws];
   const base =
     l === "zh-hans" || l === "zh-cn" || l === "zh-sg"
       ? n.hans
@@ -88,9 +93,11 @@ export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws
               ? n.zh
               : l.startsWith("vi")
                 ? n.vi
-                : l.startsWith("en") && ws === "en"
+                : l.startsWith("en") && ws !== "vi"
                   ? n.en
-                  : t.name || t.lang;
+                  : n[l.slice(0, 2)] && l.startsWith(ws)
+                    ? n[l.slice(0, 2)]
+                    : t.name || t.lang;
   return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
@@ -110,7 +117,7 @@ export interface PlayerResponse {
 }
 
 /** Caption tracks (with their signed base URLs) from an innertube / ytInitialPlayerResponse object. */
-export function tracksFromPlayer(p: PlayerResponse, ws: "vi" | "en" = "vi"): Array<CaptionTrack & { baseUrl: string }> {
+export function tracksFromPlayer(p: PlayerResponse, ws: Ws = "vi"): Array<CaptionTrack & { baseUrl: string }> {
   const raw = p.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
   return raw.flatMap((r) => {
     if (!r.baseUrl || !r.languageCode) return [];
@@ -120,15 +127,16 @@ export function tracksFromPlayer(p: PlayerResponse, ws: "vi" | "en" = "vi"): Arr
   });
 }
 
-export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?: string, ws: "vi" | "en" = "vi"): CaptionsInfo {
+export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?: string, ws: Ws = "vi"): CaptionsInfo {
   const tracks = tracksFromPlayer(p, ws).map(({ baseUrl: _u, ...t }) => (void _u, t));
   const byLang = (code: string) => tracks.filter((t) => t.lang.toLowerCase().startsWith(code)).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
   const vi = byLang("vi");
   const en = byLang("en");
+  const own = byLang(ws);
   const secs = Number(p.videoDetails?.lengthSeconds);
   return {
     videoId,
-    title: p.videoDetails?.title || fallbackTitle || (ws === "en" ? "YouTube video" : "Video YouTube"),
+    title: p.videoDetails?.title || fallbackTitle || (ws === "vi" ? "Video YouTube" : ws === "ja" ? "YouTube動画" : ws === "ko" ? "YouTube 영상" : ws === "fr" ? "Vidéo YouTube" : "YouTube video"),
     author: p.videoDetails?.author ?? null,
     durationMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : null,
     thumbnail: youTubeThumbnail(videoId),
@@ -136,7 +144,7 @@ export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?:
     chinese: sortChinese(tracks),
     vietnamese: vi[0] ?? null,
     english: en[0] ?? null,
-    translationTrack: (ws === "en" ? en[0] : vi[0]) ?? null,
+    translationTrack: own[0] ?? null,
     embeddable: p.playabilityStatus?.playableInEmbed !== false,
   };
 }

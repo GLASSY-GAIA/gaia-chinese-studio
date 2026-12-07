@@ -18,7 +18,8 @@ describe("workspaces", () => {
     expect(scoped("gaia_studio_user", "vi")).toBe("gaia_studio_user");
     expect(scoped("gaia_studio_user", "en")).toBe("gaia_studio_en_user");
     expect(scoped("other-db", "en")).toBe("en:other-db");
-    expect(isWorkspace("en") && isWorkspace("vi") && !isWorkspace("fr")).toBe(true);
+    expect(["vi", "en", "ja", "ko", "fr"].every(isWorkspace) && !isWorkspace("de")).toBe(true);
+    expect(scoped("gaia_studio_saved_items", "ja")).toBe("gaia_studio_ja_saved_items");
     expect(WORKSPACE_LABEL.en.name).toBe("Chinese – English");
   });
 

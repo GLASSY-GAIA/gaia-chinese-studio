@@ -8,8 +8,9 @@ import { loadHskData } from "@/lib/nlp/hsk";
 import { ingestText } from "@/lib/pipeline/ingest";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
-import { SAMPLE_EN_LAMP_TEXT, SAMPLE_EN_LAMP_TITLE, SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
-import { isEn } from "@/i18n/messages";
+import { SAMPLE_EN_LAMP_TEXT, SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
+import { STARTER_TITLES } from "@/lib/workspace/seed";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
 import { DATA_SYNCED_EVENT } from "@/lib/sync/reload";
@@ -58,7 +59,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
             {busy ? L("Đang xử lý…", "Processing…") : L("Tạo bài đọc & luyện nói", "Create reading & practice")}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={() => void (isEn() ? start(SAMPLE_EN_LAMP_TITLE, SAMPLE_EN_LAMP_TEXT) : start(SAMPLE_TITLE, SAMPLE_TEXT))}>
+          <Button variant="outline" disabled={busy} onClick={() => { const ws = activeWorkspace(); void (ws === "vi" ? start(SAMPLE_TITLE, SAMPLE_TEXT) : start(STARTER_TITLES[ws].lamp, SAMPLE_EN_LAMP_TEXT)); }}>
             {L("Dùng bài mẫu", "Load Sample Story")}
           </Button>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} {L("ký tự", "characters")}</span>

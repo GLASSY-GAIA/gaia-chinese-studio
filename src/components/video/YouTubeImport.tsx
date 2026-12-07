@@ -61,8 +61,10 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
       const cues = ownZh?.cues ?? (track ? await fetchTrack(info.videoId, track) : null);
       if (!cues?.length) throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
       let viCues: SubtitleCue[] | null = null;
-      // The workspace-language track (Vietnamese or English) becomes the ready-made translations.
-      const pair = info.translationTrack ?? (activeWorkspace() === "en" ? info.english : info.vietnamese);
+      // The workspace-language track becomes the ready-made translations.
+      // ja/ko/fr without a track in their language: GAIA translates each line instead.
+      const ws = activeWorkspace();
+      const pair = info.translationTrack ?? (ws === "en" ? info.english : ws === "vi" ? info.vietnamese : null);
       if (pair) {
         setBusy(t("yt.loadingTranslationTrack"));
         viCues = await fetchTrack(info.videoId, pair).catch(() => null);

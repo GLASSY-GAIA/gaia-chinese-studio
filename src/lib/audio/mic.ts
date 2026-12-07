@@ -1,15 +1,18 @@
 "use client";
+import { cleanTake } from "./denoise";
 import { blockLevel } from "./features";
 import { encodeWav, resample } from "./wav";
 
 /**
  * Web Audio microphone capture for speaking practice.
  *
- *   getUserMedia (echo cancel / noise suppress / AGC)
- *     └─ MediaStreamSource ─ AudioWorklet "gaia-capture" ─► Float32 blocks on the main thread
+ *   getUserMedia (echo cancel / noise suppress / AGC, mono, 16 kHz where the device allows)
+ *     └─ MediaStreamSource ─ highpass 85 Hz ─ lowpass 7.5 kHz ─ compressor (−28 dB, 4:1)
+ *          └─ AudioWorklet "gaia-capture" ─► Float32 blocks on the main thread
  *                                                           ├─ level meter (0–1)
  *                                                           ├─ silence auto-stop (energy VAD)
- *                                                           └─ 16 kHz mono 16-bit WAV on stop
+ *                                                           └─ on stop: 16 kHz mono, soft noise gate +
+ *                                                              trim + SNR (denoise.ts), 16-bit WAV
  *
  * WAV/16 kHz is what speech-assessment APIs expect, so the take can go to any provider untouched.
  * Falls back to a ScriptProcessorNode where AudioWorklet isn't available.
@@ -30,8 +33,32 @@ registerProcessor("gaia-capture", GaiaCapture);
 
 export interface MicTake {
   wav: Blob;
-  samples: Float32Array; // 16 kHz mono
+  samples: Float32Array; // 16 kHz mono, gated and trimmed
   durationMs: number;
+  /** Speech-to-noise ratio of the take (dB). */
+  snrDb: number;
+  /** Too noisy or too quiet to score fairly. */
+  noisy: boolean;
+}
+
+/** Web Audio clean-up before capture: rumble and hiss filters, then gentle compression. */
+export function buildCleanupChain(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode } {
+  const hp = ctx.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 85;
+  hp.Q.value = 0.7;
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = Math.min(7500, ctx.sampleRate / 2 - 100);
+  lp.Q.value = 0.7;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -28;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.005;
+  comp.release.value = 0.15;
+  hp.connect(lp);
+  lp.connect(comp);
+  return { input: hp, output: comp };
 }
 
 export interface MicOptions {
@@ -52,6 +79,7 @@ export class MicCapture {
   private stream: MediaStream | null = null;
   private node: AudioNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
+  private chain: { input: AudioNode; output: AudioNode } | null = null;
   private blocks: Float32Array[] = [];
   private startedAt = 0;
   private heardSpeech = false;
@@ -66,13 +94,16 @@ export class MicCapture {
 
   async start(): Promise<void> {
     this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 16_000 },
     });
     const Ctor: typeof AudioContext =
       window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new Ctor({ latencyHint: "interactive" });
     if (this.ctx.state !== "running") await this.ctx.resume();
     this.source = this.ctx.createMediaStreamSource(this.stream);
+    this.chain = buildCleanupChain(this.ctx);
+    this.source.connect(this.chain.input);
+    const tail = this.chain.output;
     const onBlock = (block: Float32Array) => this.onBlock(block);
     if (this.ctx.audioWorklet) {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
@@ -83,12 +114,12 @@ export class MicCapture {
       }
       const node = new AudioWorkletNode(this.ctx, "gaia-capture", { numberOfInputs: 1, numberOfOutputs: 0 });
       node.port.onmessage = (ev: MessageEvent<Float32Array>) => onBlock(ev.data);
-      this.source.connect(node);
+      tail.connect(node);
       this.node = node;
     } else {
       const sp = this.ctx.createScriptProcessor(2048, 1, 1);
       sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
-      this.source.connect(sp);
+      tail.connect(sp);
       sp.connect(this.ctx.destination); // ScriptProcessor only runs when connected
       this.node = sp;
     }
@@ -140,6 +171,7 @@ export class MicCapture {
   async stop(): Promise<MicTake> {
     const rate = this.ctx?.sampleRate ?? ASSESSMENT_SAMPLE_RATE;
     this.source?.disconnect();
+    this.chain?.output.disconnect();
     this.node?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
     await this.ctx?.close().catch(() => undefined);
@@ -152,17 +184,22 @@ export class MicCapture {
       o += b.length;
     }
     this.blocks = [];
-    const samples = resample(all, rate, ASSESSMENT_SAMPLE_RATE);
+    const raw = resample(all, rate, ASSESSMENT_SAMPLE_RATE);
+    const clean = cleanTake(raw, ASSESSMENT_SAMPLE_RATE);
     return {
-      samples,
-      wav: new Blob([encodeWav(samples, ASSESSMENT_SAMPLE_RATE)], { type: "audio/wav" }),
-      durationMs: (samples.length / ASSESSMENT_SAMPLE_RATE) * 1000,
+      samples: clean.samples,
+      wav: new Blob([encodeWav(clean.samples, ASSESSMENT_SAMPLE_RATE)], { type: "audio/wav" }),
+      // Practice time counts the whole take, not just the trimmed speech.
+      durationMs: (raw.length / ASSESSMENT_SAMPLE_RATE) * 1000,
+      snrDb: clean.snrDb,
+      noisy: clean.noisy,
     };
   }
 
   /** Abort without producing a take (e.g. permission revoked, navigation). */
   cancel() {
     this.source?.disconnect();
+    this.chain?.output.disconnect();
     this.node?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
     void this.ctx?.close().catch(() => undefined);

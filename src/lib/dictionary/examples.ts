@@ -84,9 +84,11 @@ function flatTranslations(x: unknown): ApiSentence[] {
 
 /**
  * Parse a Tatoeba search response (api.tatoeba.org/v1 `data` or tatoeba.org api_v0 `results`)
- * into Chinese sentences with their translations in `lang` (vie or eng).
+ * into Chinese sentences with their translations in `lang` (vie, eng, jpn, kor or fra).
  */
-export function parseTatoebaSearch(json: unknown, lang: "vie" | "eng"): Array<{ id: string; zh: string; tr: string }> {
+export type TatoebaLang = "vie" | "eng" | "jpn" | "kor" | "fra";
+
+export function parseTatoebaSearch(json: unknown, lang: TatoebaLang): Array<{ id: string; zh: string; tr: string }> {
   const root = (json ?? {}) as { data?: unknown; results?: unknown };
   const rows = (Array.isArray(root.data) ? root.data : Array.isArray(root.results) ? root.results : []) as Array<ApiSentence & { translations?: unknown }>;
   const out: Array<{ id: string; zh: string; tr: string }> = [];

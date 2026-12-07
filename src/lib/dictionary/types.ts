@@ -12,7 +12,7 @@ export type DictionaryRole =
   | "character";
 
 /** Language of the glosses. */
-export type GlossLanguage = "vi" | "en" | "other";
+export type GlossLanguage = "vi" | "en" | "ja" | "ko" | "fr" | "other";
 
 export interface DictionaryInfo {
   /** Stable id: `${title}::${revision}`. */
