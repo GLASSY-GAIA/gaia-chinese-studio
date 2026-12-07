@@ -4,17 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { savedFor, useSaved } from "@/lib/state/saved";
+import { useSpeaking } from "@/lib/state/speaking";
 import { useSettings } from "@/lib/state/settings";
 import { selectedUnit, useVideo } from "@/lib/state/video";
 import { getRepository } from "@/lib/storage/repository";
-import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
-import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
+import { cx, IconButton, Kbd, Meter, WindowCard } from "../ui/primitives";
 import { SaveHeartButton } from "../ui/SaveHeart";
 import { PixelIcon } from "../ui/PixelIcon";
-import { ClipExportButton } from "./ClipExportButton";
+import { EdgeControls } from "../ui/ChunkEdge";
+import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { YouTubeFrame } from "./YouTubeFrame";
 
 /** The picture + interactive subtitle band. */
@@ -284,106 +285,40 @@ function Transport() {
 
 const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
 
-/** Previous / current / next lines with the full sentence toolset on the current line or merged range. */
-/** "+" / "−" pair on one edge of the subtitle strip: grow or trim the merged chunk on that side. */
-function EdgeControls({ side, onAdd, addDisabled, onRemove, removeDisabled }: { side: "left" | "right"; onAdd: () => void; addDisabled: boolean; onRemove: () => void; removeDisabled: boolean }) {
-  const left = side === "left";
-  const addLabel = left ? "Thêm 1 câu trước" : "Thêm 1 câu sau";
-  const removeLabel = left ? "Bớt 1 câu đầu" : "Bớt 1 câu cuối";
-  return (
-    <div className="flex shrink-0 flex-col items-center justify-center gap-1" role="group" aria-label={left ? "Đầu đoạn" : "Cuối đoạn"}>
-      <button type="button" className={edgeBtn} onClick={onAdd} disabled={addDisabled} title={addLabel} aria-label={addLabel}>
-        <PixelIcon name="plus" />
-      </button>
-      <button type="button" className={edgeBtn} onClick={onRemove} disabled={removeDisabled} title={removeLabel} aria-label={removeLabel}>
-        <PixelIcon name="minus" />
-      </button>
-    </div>
+/**
+ * The slot under the transport bar stays empty while watching. After a take (🎙 Luyện nói / M) it
+ * shows KẾT QUẢ LUYỆN NÓI for the line or merged chunk that was practised, until [×] closes it.
+ */
+function SpeakingSlot() {
+  const [key, setKey] = useState<string | null>(null);
+  useEffect(
+    () =>
+      useRecorder.subscribe((s, prev) => {
+        if (s.recording && !prev.recording && s.targetKey) setKey(s.targetKey);
+      }),
+    [],
   );
-}
-
-const edgeBtn =
-  "press flex h-6 w-7 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#37343A] hover:bg-lavender active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none disabled:hover:bg-paper";
-
-function FocusPanel() {
-  const content = useVideo((s) => s.content);
-  const sentences = useVideo((s) => s.sentences);
-  const active = useVideo((s) => s.active);
-  const range = useVideo((s) => s.range);
-  const stopAtMs = useVideo((s) => s.stopAtMs);
-  const playRange = useVideo((s) => s.playRange);
-  const pause = useVideo((s) => s.pause);
+  const practice = useSpeaking((s) => (key ? s.byKey[key] : undefined));
+  const dismiss = useSpeaking((s) => s.dismiss);
+  const toggleRec = useRecorder((s) => s.toggle);
   const next = useVideo((s) => s.next);
-  const seekToLine = useVideo((s) => s.seekToLine);
-  const unit = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
-  const savedItem = useSaved((s) => (unit ? savedFor(s, unit) : undefined));
-  const durationMs = useVideo((s) => s.durationMs);
-  const first = range?.start ?? active;
-  const last = range?.end ?? active;
-  const prev = sentences[first - 1];
-  const nxt = sentences[last + 1];
-
-  if (!unit)
-    return (
-      <WindowCard title="CÂU HIỆN TẠI" tone="blush" raised>
-        <p className="p-4 text-sm text-charcoal/60">Bấm ▶ hoặc chọn một dòng trong bản ghi để bắt đầu.</p>
-      </WindowCard>
-    );
-
-  const clip = savedItem?.clipStartMs != null && savedItem.clipEndMs != null ? savedItem : null;
-  const win = clip ? clipWindow({ startMs: clip.clipStartMs!, endMs: clip.clipEndMs!, preRollMs: clip.preRollMs ?? 1500, postRollMs: clip.postRollMs ?? 2000 }, durationMs || null) : null;
-  const total = content?.sentenceCount ?? sentences.length;
-  const merged = range !== null;
-
+  if (!key || !practice) return null;
   return (
-    <WindowCard
-      title={`${merged ? `GỘP CÂU ${first + 1}–${last + 1}` : `CÂU ${active + 1}`}/${total} · ${formatClock(unit.startMs ?? 0)}–${formatClock(unit.endMs ?? 0)}`}
-      tone="blush"
-      raised
-    >
-      <div className="space-y-2 p-3 md:p-4">
-        {prev && (
-          <button type="button" onClick={() => seekToLine(first - 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
-            ↑ {prev.rawText}
-          </button>
-        )}
-        <div>
-          <div className="min-w-0 flex-1">
-            <InteractiveChineseSentence
-              key={unit.id}
-              sentence={unit}
-              variant="subtitle"
-              active
-              sourceTitle={content?.title}
-              playing={stopAtMs !== null}
-              playLabel={merged ? "▸ Xem đoạn" : "▸ Xem câu"}
-              onPlay={() => (stopAtMs !== null ? pause() : playRange())}
-              onNext={next}
-            />
-          </div>
-        </div>
-        {nxt && (
-          <button type="button" onClick={() => seekToLine(last + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
-            ↓ {nxt.rawText}
-          </button>
-        )}
-        {clip && win && content && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 text-[11px] text-charcoal/70">
-            <Tag className="bg-sage">✂ CLIP {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-            <span>chỉ lưu mốc thời gian, không sao chép video</span>
-            {content.sourceType !== "youtube" && <span className="ml-auto">
-              <ClipExportButton
-                contentId={content.id}
-                startMs={clip.clipStartMs!}
-                endMs={clip.clipEndMs!}
-                preRollMs={clip.preRollMs ?? 1500}
-                postRollMs={clip.postRollMs ?? 2000}
-              />
-            </span>}
-          </div>
-        )}
-      </div>
-    </WindowCard>
+    <div data-testid="video-speaking-slot">
+      <SpeakingResultCard
+        practice={practice}
+        layout="wide"
+        onRetry={() => {
+          const line = selectedUnit(useVideo.getState());
+          void toggleRec(line ? targetFor(line) : null);
+        }}
+        onDismiss={() => {
+          dismiss(key);
+          setKey(null);
+        }}
+        onNext={next}
+      />
+    </div>
   );
 }
 
@@ -515,7 +450,7 @@ export function VideoPlayerView() {
             color="bg-lavender-deep"
           />
         </section>
-        <FocusPanel />
+        <SpeakingSlot />
         <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">
           Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu
         </p>

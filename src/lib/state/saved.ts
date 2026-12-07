@@ -75,7 +75,8 @@ export const useSaved = create<SavedState>((set, get) => ({
       userId: null,
       itemType: timed ? "video_snippet" : "sentence",
       contentId: s.contentId,
-      sentenceId: merged ? null : s.id,
+      // Merged ĐỌC passages keep their stable merged id (no clip range to find them by).
+      sentenceId: merged && timed ? null : s.id,
       headword: null,
       rawText: s.rawText,
       // Every saved line keeps its pinyin, even a cue that reached the screen before annotation.
@@ -216,7 +217,7 @@ async function indexMissingNow(sentences: Record<string, ContentSentence>) {
 
 /** The saved item for a sentence — a line by its id, a merged VIDEO range by its clip range. */
 export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: ContentSentence): SavedItem | undefined {
-  if (s.mergedLineIds?.length)
+  if (s.mergedLineIds?.length && s.startMs != null && s.endMs != null)
     return st.items.find((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === s.contentId && i.clipStartMs === s.startMs && i.clipEndMs === s.endMs);
   const id = st.bySentence[s.id];
   return id ? st.items.find((i) => i.id === id) : undefined;

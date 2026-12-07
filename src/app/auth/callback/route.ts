@@ -1,11 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { readPublicAuthEnv } from "@/lib/auth/public-env";
 
 /**
  * GET /auth/callback?code=…&next=/text — Google OAuth (PKCE) lands here: exchange the code for a
  * Supabase session (cookies), then go back to the page the learner signed in from.
- * Without Supabase env vars it redirects with ?auth_error=config instead of crashing.
+ * Runs on the Node.js runtime (OpenNext on Cloudflare Workers with nodejs_compat; OpenNext does
+ * not support `runtime = "edge"` routes). Without Supabase variables it redirects with ?auth_error=config instead of crashing.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -15,8 +17,7 @@ export async function GET(req: Request) {
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/text";
   const back = (q?: string) => NextResponse.redirect(new URL(q ? `${next}${next.includes("?") ? "&" : "?"}${q}` : next, url.origin));
 
-  const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { supabaseUrl: supaUrl, supabaseAnonKey: key } = readPublicAuthEnv();
   if (!supaUrl || !key) return back("auth_error=config");
   if (url.searchParams.get("error") || !code) return back("auth_error=oauth");
 

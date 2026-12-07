@@ -5,6 +5,7 @@ import { sanitizeForTts } from "../nlp/text";
 import { getSentenceAudio } from "../services/tts-client";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
+import { mergeSentences } from "../video/merge";
 import { devicePitch, deviceRate, deviceVoiceFor } from "../services/device-voice";
 import { useSettings } from "./settings";
 
@@ -14,7 +15,7 @@ import { useSettings } from "./settings";
  * highlighting from TTS marks, and auto-resume from the saved cursor.
  */
 
-export type PlayMode = "sentence" | "paragraph" | "article";
+export type PlayMode = "sentence" | "paragraph" | "article" | "range";
 
 interface PlayerState {
   content: ContentItem | null;
@@ -28,6 +29,15 @@ interface PlayerState {
   speakingChar: number;
   /** Non-blocking status, e.g. "server TTS unavailable → device voice". */
   ttsNotice: string | null;
+  /** Merged chunk [start..end] (TRÌNH PHÁT +/−); null = just the active sentence. */
+  range: { start: number; end: number } | null;
+  /** Click on a reader row: that sentence alone becomes the chunk. */
+  selectLine(i: number): void;
+  extendStart(): void;
+  shrinkStart(): void;
+  extendEnd(): void;
+  shrinkEnd(): void;
+  clearRange(): void;
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   setActive(i: number): void;
@@ -43,6 +53,24 @@ interface PlayerState {
 }
 
 let current: { stop(): void } | null = null;
+
+/** Set the merged chunk (a single line collapses back to "no chunk"); the cursor goes to its start. */
+function setChunk(start: number, end: number) {
+  const st = usePlayer.getState();
+  if (st.playing) st.pause();
+  usePlayer.setState({ range: start === end ? null : { start, end }, active: start, speakingChar: -1 });
+}
+
+/** The sentence or merged passage TRÌNH PHÁT acts on (▶, 🎙 M, ♥ S). */
+export function playerLines(st: Pick<PlayerState, "sentences" | "active" | "range"> = usePlayer.getState()): ContentSentence[] {
+  const { sentences, active, range } = st;
+  if (!range) return sentences[active] ? [sentences[active]] : [];
+  return sentences.slice(range.start, range.end + 1);
+}
+export function playerUnit(st?: Pick<PlayerState, "sentences" | "active" | "range">): ContentSentence | undefined {
+  const lines = playerLines(st);
+  return lines.length ? mergeSentences(lines) : undefined;
+}
 let token = 0; // invalidates stale async playback chains
 let pauseTimer: ReturnType<typeof setTimeout> | null = null;
 let cursorTimer: ReturnType<typeof setTimeout> | null = null;
@@ -170,12 +198,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   loopSentence: false,
   speakingChar: -1,
   ttsNotice: null,
+  range: null,
 
   open(content, sentences) {
     stopCurrent();
     token++;
     const active = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
-    set({ content, sentences, active, playing: false, speakingChar: -1 });
+    set({ content, sentences, active, playing: false, speakingChar: -1, range: null });
     // Warm the audio for where the learner is, so the first ▸ starts without a network wait.
     prefetch(sentences, active);
   },
@@ -191,9 +220,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
   },
   setActive(i) {
-    const { sentences, content } = get();
+    const { sentences, content, range } = get();
     if (i < 0 || i >= sentences.length) return;
-    set({ active: i, speakingChar: -1 });
+    // Moving outside the merged chunk (⏮ ⏭, playback) drops it.
+    set({ active: i, speakingChar: -1, ...(range && (i < range.start || i > range.end) ? { range: null } : {}) });
     if (content) saveCursor(content.id, i);
     if (!get().playing) prefetch(sentences, i);
   },
@@ -203,8 +233,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!st.sentences.length) return;
     stopCurrent();
     const myToken = ++token;
-    const start = index ?? st.active;
-    const playMode = mode ?? st.mode;
+    // ▶ on a merged chunk reads the whole passage, start to end.
+    const chunk = index === undefined && !mode && st.range ? st.range : null;
+    const start = chunk ? chunk.start : (index ?? st.active);
+    const playMode = chunk ? "range" : (mode ?? (st.mode === "range" ? "article" : st.mode));
     set({ playing: true, mode: playMode });
     const startParagraph = st.sentences[start]?.paragraphIndex;
 
@@ -225,7 +257,11 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       }
       if (myToken !== token) return;
       set({ speakingChar: -1, loading: false });
-      if (loopSentence) {
+      if (playMode === "range" && chunk) {
+        if (i < chunk.end) i++;
+        else if (loopSentence) i = chunk.start;
+        else break;
+      } else if (loopSentence) {
         /* replay same index */
       } else if (playMode === "sentence") break;
       else {
@@ -278,11 +314,43 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const first = sentences.findIndex((s) => s.paragraphIndex === p);
     await get().play(first >= 0 ? first : active, "paragraph");
   },
+  selectLine(i) {
+    set({ range: null });
+    get().setActive(i);
+  },
+  extendStart() {
+    const { range, active } = get();
+    const first = range?.start ?? active;
+    const last = range?.end ?? active;
+    if (first <= 0) return;
+    setChunk(first - 1, last);
+  },
+  shrinkStart() {
+    const { range } = get();
+    if (!range || range.start >= range.end) return;
+    setChunk(range.start + 1, range.end);
+  },
+  extendEnd() {
+    const { range, active, sentences } = get();
+    const first = range?.start ?? active;
+    const last = range?.end ?? active;
+    if (last >= sentences.length - 1) return;
+    setChunk(first, last + 1);
+  },
+  shrinkEnd() {
+    const { range } = get();
+    if (!range || range.start >= range.end) return;
+    setChunk(range.start, range.end - 1);
+  },
+  clearRange() {
+    const { range, active } = get();
+    set({ range: null, active: range ? range.start : active });
+  },
   setLoop(v) {
     set({ loopSentence: v });
   },
   close() {
     get().pause();
-    set({ content: null, sentences: [], active: 0 });
+    set({ content: null, sentences: [], active: 0, range: null });
   },
 }));

@@ -86,7 +86,13 @@ const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating 
   const isActive = usePlayer((s) => s.active === index);
   const speakingChar = usePlayer((s) => (s.active === index ? s.speakingChar : -1));
   const playing = usePlayer((s) => s.active === index && s.playing);
-  const onActivate = useCallback(() => usePlayer.getState().setActive(index), [index]);
+  const inChunk = usePlayer((s) => Boolean(s.range && index >= s.range.start && index <= s.range.end));
+  const onActivate = useCallback(() => {
+    // A click inside the merged chunk keeps it; anywhere else that row becomes the chunk.
+    const p = usePlayer.getState();
+    if (p.range && index >= p.range.start && index <= p.range.end) return;
+    p.selectLine(index);
+  }, [index]);
   const onPlay = useCallback(() => {
     const p = usePlayer.getState();
     if (p.active === index && p.playing) p.pause();
@@ -98,6 +104,7 @@ const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating 
       variant="book"
       sourceTitle={title}
       active={isActive}
+      inChunk={inChunk}
       translating={translating}
       speakingChar={speakingChar}
       playing={playing}

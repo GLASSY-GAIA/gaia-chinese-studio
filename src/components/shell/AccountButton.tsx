@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { initGis } from "@/lib/auth/gis";
 import { currentAccount, useAuth } from "@/lib/auth/session";
 import { downloadBackup, restoreBackup } from "@/lib/backup";
 import { useSync } from "@/lib/sync/CloudSyncEngine";
@@ -8,7 +9,8 @@ import { syncNow } from "./CloudSync";
 
 /**
  * Right end of the global top bar. Guests see a retro "Đăng nhập Google" button (nothing is ever
- * locked behind it). With Supabase configured it starts Google OAuth; without it, it opens the
+ * locked behind it). With Supabase configured it starts Google OAuth; with only a Google client ID it
+ * uses Google Identity Services (One Tap + Google's button); with neither it opens the
  * TÀI KHOẢN & ĐỒNG BỘ dialog: a local profile on this device, JSON backup / restore, and a folded
  * note on connecting Google Cloud Sync. Signed in, it is a compact account pill with a sync dot.
  */
@@ -97,9 +99,63 @@ function BackupButtons({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Google's own "Sign in with Google" button (Google Identity Services, no Supabase). */
+function GisButton({ clientId }: { clientId: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void initGis(clientId, (c) => void useAuth.getState().signInWithGoogleCredential(c))
+      .then((g) => {
+        if (alive && box.current) g.renderButton(box.current, { type: "standard", theme: "outline", size: "large", text: "signin_with", shape: "rectangular", locale: "vi", width: 300 });
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [clientId]);
+  return (
+    <div className="flex min-h-[44px] flex-col items-center justify-center gap-1" data-testid="gis-button">
+      <div ref={box} />
+      {failed && <p className="text-[11.5px] text-charcoal/60">Không tải được nút Google. Kiểm tra mạng rồi mở lại hộp này.</p>}
+    </div>
+  );
+}
+
+/** Folded owner guide: Google sign-in on Cloudflare Workers (OpenNext). */
+function CloudSetupGuide({ gisOnly }: { gisOnly: boolean }) {
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://glassy-gaia.<tài-khoản>.workers.dev";
+  const code = "block break-all bg-cream px-1.5 py-1 font-mono text-[10.5px]";
+  return (
+    <details className="border-[1.5px] border-charcoal bg-paper">
+      <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">Kết nối Google Cloud Sync</summary>
+      {gisOnly && <p className="border-t-[1.5px] border-charcoal px-2 pt-2 text-[11.5px] leading-snug text-charcoal/75">Đăng nhập Google đã bật (lưu trên máy). Thêm Supabase để đồng bộ giữa nhiều máy:</p>}
+      <ol className={cx("list-decimal space-y-2 py-2 pl-6 pr-2 text-[11.5px] leading-snug text-charcoal/75", !gisOnly && "border-t-[1.5px] border-charcoal")}>
+        <li>
+          <b>Google Cloud Console → APIs &amp; Services → Credentials</b> → Create OAuth client ID (Web). Authorized JavaScript origins:
+          <code className={code}>{origin}</code>
+          <code className={code}>http://localhost:3000</code>
+          Authorized redirect URIs (khi dùng Supabase):
+          <code className={code}>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>
+        </li>
+        <li>
+          <b>Supabase → Authentication → Sign In / Providers → Google</b>: dán Client ID + Client Secret. <b>URL Configuration</b>: Site URL = trang này, Redirect URLs thêm
+          <code className={code}>{origin}/auth/callback</code>
+        </li>
+        <li>
+          <b>Cloudflare → Workers &amp; Pages → glassy-gaia → Settings → Variables and Secrets</b>, thêm rồi bấm Deploy:
+          <code className={code}>NEXT_PUBLIC_SUPABASE_URL</code>
+          <code className={code}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
+          hoặc chỉ <code className="bg-cream px-1 font-mono text-[10.5px]">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> để đăng nhập Google không cần Supabase. Trang đọc các biến này khi chạy, không cần build lại.
+        </li>
+      </ol>
+    </details>
+  );
+}
+
 /** "TÀI KHOẢN & ĐỒNG BỘ" dialog. */
 export function AccountDialog() {
-  const { dialogOpen, openDialog, configured, error, signInLocal, signInWithGoogle, local } = useAuth();
+  const { dialogOpen, openDialog, configured, googleClientId, error, signInLocal, signInWithGoogle, local } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   if (!dialogOpen) return null;
@@ -111,11 +167,17 @@ export function AccountDialog() {
             {error && <p className="border-[1.5px] border-charcoal bg-cream px-2 py-1.5 text-[12px] leading-snug">{error}</p>}
             <p className="leading-snug text-charcoal/70">Không cần tài khoản để học: mọi tính năng đều dùng được ngay, dữ liệu lưu trong trình duyệt này.</p>
 
-            {configured && (
+            {configured ? (
               <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void signInWithGoogle()}>
                 <PixelGoogleG /> Đăng nhập Google (đồng bộ nhiều máy)
               </button>
-            )}
+            ) : googleClientId && local?.mode !== "gis" ? (
+              <section className="space-y-1.5">
+                <h3 className="font-pixel text-[11px] text-rose-deep">Đăng nhập bằng Google</h3>
+                <GisButton clientId={googleClientId} />
+                <p className="text-[11px] leading-snug text-charcoal/55">Tài khoản Google giữ tên và ảnh của bạn trên máy này; dùng sao lưu JSON để chuyển máy.</p>
+              </section>
+            ) : null}
 
             <section className="space-y-2">
               <h3 className="font-pixel text-[11px] text-rose-deep">Đăng nhập nhanh trên máy này</h3>
@@ -150,17 +212,7 @@ export function AccountDialog() {
               <BackupButtons />
             </section>
 
-            {!configured && (
-              <details className="border-[1.5px] border-charcoal bg-paper">
-                <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">Kết nối Google Cloud Sync</summary>
-                <div className="space-y-1.5 border-t-[1.5px] border-charcoal px-2 py-2 text-[11.5px] leading-snug text-charcoal/75">
-                  <p>Để đăng nhập Google và đồng bộ giữa nhiều máy, chủ trang thêm 2 biến môi trường rồi triển khai lại:</p>
-                  <code className="block bg-cream px-1.5 py-1 font-mono text-[11px]">NEXT_PUBLIC_SUPABASE_URL</code>
-                  <code className="block bg-cream px-1.5 py-1 font-mono text-[11px]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
-                  <p>Lấy ở Supabase → Project Settings → API; bật Google ở Authentication → Providers.</p>
-                </div>
-              </details>
-            )}
+            {!configured && <CloudSetupGuide gisOnly={Boolean(googleClientId)} />}
           </div>
         </WindowCard>
       </div>
@@ -235,6 +287,7 @@ export function AccountButton() {
           </button>
         )}
         <BackupButtons compact />
+        {account.mode === "gis" && <p className="text-[11px] text-charcoal/55">Đăng nhập Google · dữ liệu lưu trên máy này</p>}
         {!cloud && auth.configured && (
           <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void auth.signInWithGoogle()}>
             <PixelGoogleG /> Đăng nhập Google để đồng bộ
