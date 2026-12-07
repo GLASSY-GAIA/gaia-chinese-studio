@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { playChime } from "@/lib/audio/chimes";
-import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, MAX_PROJECT_XP, STAGE_NAME_VI, stageBand, stageSteps } from "@/lib/garden/catalog";
+import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, isUnlocked, MAX_PROJECT_XP, STAGE_NAME_VI, stageBand, stageSteps, tierFor } from "@/lib/garden/catalog";
 import { type GardenSnap, isoWeekKey, loadWeeks, onWeeksChange, previousWeek, type WeekRecord, weekLabel, weekMinutes, weekXp } from "@/lib/garden/weekly";
 import { SoundEffectsEngine } from "@/lib/audio/chiptune";
 import { celebrateOnce } from "@/lib/celebrations";
@@ -74,8 +74,15 @@ function SoundToggles() {
   );
 }
 
-function Picker({ onPick, carry, onCancel }: { onPick: (id: GardenCatalogId) => void; carry: number; onCancel?: () => void }) {
+function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCatalogId) => void; carry: number; lifetime: number; onCancel?: () => void }) {
   const [type, setType] = useState<GardenEntityType>("tree");
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const list = GARDEN_CATALOG.filter((c) => c.type === type).sort((a, b) => a.unlockXp - b.unlockXp);
   return (
     <WindowCard title="Chọn dự án mới" tone="sage" onClose={onCancel}>
       <div className="space-y-4 p-4">
@@ -90,27 +97,54 @@ function Picker({ onPick, carry, onCancel }: { onPick: (id: GardenCatalogId) => 
             ]}
           />
           <p className="text-xs text-charcoal/60">
-            Mỗi lần chỉ một dự án. {carry > 0 ? <b>{carry} XP chưa dùng sẽ chuyển vào ngay.</b> : "Luyện nói để nó lớn lên."}
+            Mỗi lần chỉ một dự án. {carry > 0 ? <b>{carry} XP chưa dùng sẽ chuyển vào ngay.</b> : "Luyện nói để nó lớn lên."} Bạn đang có <b className="tabular-nums">{lifetime} XP</b>.
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {GARDEN_CATALOG.filter((c) => c.type === type).map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => onPick(c.id)}
-                className="press flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-paper p-3 text-center shadow-[2px_2px_0_#37343A] hover:bg-sage/40"
-              >
-                <span className="flex h-28 items-end">
-                  <GardenSprite catalogId={c.id} stage={4} scale={c.type === "tree" ? 3 : 4} />
-                </span>
-                <span className="text-sm font-bold">{c.nameVi}</span>
-                <span className="text-[11px] leading-snug text-charcoal/60">{c.blurbVi}</span>
-              </button>
-            </li>
-          ))}
+          {list.map((c) => {
+            const open = isUnlocked(c, lifetime);
+            const tier = tierFor(c.unlockXp);
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  aria-disabled={!open}
+                  data-locked={!open || undefined}
+                  title={open ? undefined : `Cần ${c.unlockXp} XP luyện nói`}
+                  onClick={() => (open ? onPick(c.id) : setToast(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`))}
+                  className={cx(
+                    "press relative flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] bg-paper p-3 pt-7 text-center",
+                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_#DDD0D6] hover:bg-cream",
+                  )}
+                >
+                  <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">Hạng {tier.tier} · {tier.name}</span>
+                  <span className={cx("stamp absolute right-2 top-1.5 text-[10.5px]", open ? "bg-sage" : "bg-cream")}>
+                    {open ? (c.unlockXp === 0 ? "✓ Mở sẵn · 0 XP" : `✓ Đã mở · ${c.unlockXp} XP`) : `🔒 ${c.unlockXp} XP`}
+                  </span>
+                  <span className="flex h-28 items-end">
+                    <GardenSprite catalogId={c.id} stage={4} scale={c.type === "tree" ? 3 : 4} />
+                  </span>
+                  <span className={cx("text-sm font-bold", !open && "text-charcoal/75")}>{c.nameVi}</span>
+                  <span className="text-[11px] leading-snug text-charcoal/60">{c.blurbVi}</span>
+                  {!open && (
+                    <span className="mt-auto w-full space-y-1 pt-1">
+                      <Meter value={(lifetime / c.unlockXp) * 100} segments={10} className="h-2" color="bg-lavender-deep" />
+                      <span className="block font-mono text-[10.5px] tabular-nums text-charcoal/65">
+                        {lifetime} / {c.unlockXp} XP · còn thiếu {c.unlockXp - lifetime} XP
+                      </span>
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
+      {toast && (
+        <div role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 border-[1.5px] border-charcoal bg-paper px-3 py-2 text-[13px] font-semibold shadow-[3px_3px_0_#37343A] md:bottom-8">
+          🔒 {toast}
+        </div>
+      )}
     </WindowCard>
   );
 }
@@ -428,7 +462,7 @@ export function GaiaWorld() {
           </div>
         )}
       </WindowCard>
-      {showPicker && <Picker onPick={pick} carry={carry} onCancel={active || picking ? () => setPicking(false) : undefined} />}
+      {showPicker && <Picker onPick={pick} carry={carry} lifetime={lifetime} onCancel={active || picking ? () => setPicking(false) : undefined} />}
     </div>
   );
 }

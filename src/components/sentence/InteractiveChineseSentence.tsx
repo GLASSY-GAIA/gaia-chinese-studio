@@ -37,6 +37,8 @@ export interface InteractiveChineseSentenceProps {
   sourceTitle?: string | null;
   sourceHref?: string;
   active?: boolean;
+  /** ĐỌC: part of the merged TRÌNH PHÁT chunk (soft blush, like the active row). */
+  inChunk?: boolean;
   /** Char offset (relative to the sentence) currently being spoken. */
   speakingChar?: number;
   pinyinMode?: PinyinMode;
@@ -45,6 +47,8 @@ export interface InteractiveChineseSentenceProps {
   translating?: boolean;
   showHanViet?: boolean;
   showActions?: boolean;
+  /** [HSK X] pills under card / list rows (ĐÃ LƯU shows them in the card header instead). */
+  showHsk?: boolean;
   onActivate?: () => void;
   onPlay?: () => void;
   playing?: boolean;
@@ -193,12 +197,14 @@ function InteractiveChineseSentenceImpl({
   sourceTitle = null,
   sourceHref,
   active = false,
+  inChunk = false,
   speakingChar = -1,
   pinyinMode,
   translationMode,
   translating,
   showHanViet,
   showActions = true,
+  showHsk = true,
   onActivate,
   onPlay,
   playing,
@@ -270,7 +276,9 @@ function InteractiveChineseSentenceImpl({
           ? "border-rose bg-practice"
           : active && variant === "book"
             ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_#D77992]"
-            : "border-transparent",
+            : inChunk && variant === "book"
+              ? "border-transparent bg-[#FFF5F7] shadow-[inset_3px_0_0_#EBA9BA]"
+              : "border-transparent",
       )}
     >
       <p
@@ -371,7 +379,7 @@ function InteractiveChineseSentenceImpl({
           <>
             {translation}
             {actions && <div className="pt-1.5">{actions}</div>}
-            {(variant === "card" || variant === "list") && (
+            {showHsk && (variant === "card" || variant === "list") && (
               <span className={cx("hidden gap-1 sm:flex", variant === "list" ? "mt-0.5 [&>*]:text-[9.5px]" : "mt-1")}>
                 {[...new Set(sentence.tokens.map((t) => t.hsk).filter(Boolean))]
                   .sort()

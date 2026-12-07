@@ -44,9 +44,55 @@ export interface GardenCatalogEntry {
   nameEn: string;
   /** One-line flavour text (Vietnamese). */
   blurbVi: string;
+  /** Lifetime XP needed before it can be chosen in "Chọn dự án mới". */
+  unlockXp: number;
 }
 
-export const GARDEN_CATALOG: GardenCatalogEntry[] = [
+/** The 4 unlock tiers (by lifetime speaking XP). */
+export const UNLOCK_TIERS = [
+  { tier: 1, name: "Khởi đầu", from: 0 },
+  { tier: 2, name: "Tinh tế", from: 200 },
+  { tier: 3, name: "Quý hiếm", from: 500 },
+  { tier: 4, name: "Huyền thoại", from: 1200 },
+] as const;
+export const tierFor = (unlockXp: number) => [...UNLOCK_TIERS].reverse().find((t) => unlockXp >= t.from)!;
+
+const UNLOCK_XP: Record<GardenCatalogId, number> = {
+  // Trees & flowers
+  pine: 0,
+  sakura: 0,
+  lily: 0,
+  oak: 200,
+  golden_flower: 250,
+  sunflower: 300,
+  cactus: 350,
+  bamboo: 500,
+  rose: 650,
+  autumn_maple: 800,
+  tropical_palm: 900,
+  lotus: 1200,
+  // Companions
+  milo_dog: 0,
+  mimi_bunny: 0,
+  pipi_duck: 0,
+  mochi_cat: 200,
+  hatde_hamster: 250,
+  chip_bird: 300,
+  bongbong_fish: 300,
+  tihon_mouse: 350,
+  songnho_otter: 500,
+  gomuc_beaver: 600,
+  bobo_bear: 750,
+  perry_platypus: 900,
+  xanh_dolphin: 1200,
+  leo_sealion: 1400,
+  maytrang_whale: 1700,
+  luna_unicorn: 2000,
+};
+
+export const isUnlocked = (c: Pick<GardenCatalogEntry, "unlockXp">, lifetimeXp: number) => lifetimeXp >= c.unlockXp;
+
+const CATALOG_BASE: Array<Omit<GardenCatalogEntry, "unlockXp">> = [
   { id: "sakura", type: "tree", nameVi: "Hoa Anh Đào", nameEn: "Sakura", blurbVi: "Nở hồng rực rỡ khi bạn nói đều mỗi ngày." },
   { id: "oak", type: "tree", nameVi: "Cây Sồi", nameEn: "Oak", blurbVi: "Chậm mà chắc, tán rộng che cả khu vườn." },
   { id: "pine", type: "tree", nameVi: "Cây Thông", nameEn: "Pine", blurbVi: "Xanh quanh năm, như chuỗi ngày luyện tập." },
@@ -76,6 +122,8 @@ export const GARDEN_CATALOG: GardenCatalogEntry[] = [
   { id: "perry_platypus", type: "animal", nameVi: "Thú mỏ vịt Perry", nameEn: "Perry the Platypus", blurbVi: "Mỏ vịt, đuôi hải ly, luôn làm bạn bất ngờ." },
   { id: "leo_sealion", type: "animal", nameVi: "Sư tử biển Leo", nameEn: "Leo the Sea Lion", blurbVi: "Vỗ vây tán thưởng mỗi câu bạn nói tròn vành." },
 ];
+
+export const GARDEN_CATALOG: GardenCatalogEntry[] = CATALOG_BASE.map((c) => ({ ...c, unlockXp: UNLOCK_XP[c.id] }));
 
 export const catalogEntry = (id: string) => GARDEN_CATALOG.find((c) => c.id === id);
 

@@ -6,7 +6,9 @@ import { useEffect, useMemo, useState } from "react";
 import { hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
+import { type HskFilter, hskLabel, itemHskLevels, matchesHsk } from "@/lib/save/hsk";
 import { SEARCH_FIELD_LABEL, searchSaved } from "@/lib/save/search";
+import { hskPill } from "@/lib/design/tokens";
 import { buildQueue, MASTERY_LABEL } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -78,6 +80,7 @@ export function SaveView() {
   const [filter, setFilter] = useState<Filter>("all");
   const [mastery, setMastery] = useState<MasteryFilter>("any");
   const [query, setQuery] = useState("");
+  const [hsk, setHsk] = useState<HskFilter>("any");
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
   const [loadedSentences, setLoadedSentences] = useState(false);
   /** The single card that may record; `M` acts on it alone. */
@@ -129,14 +132,26 @@ export function SaveView() {
   const hits = useMemo(
     () =>
       searchSaved(
-        items.filter((i) => (filter === "all" || i.itemType === filter) && (mastery === "any" || i.masteryStatus === mastery)),
+        items.filter(
+          (i) =>
+            (filter === "all" || i.itemType === filter) &&
+            (mastery === "any" || i.masteryStatus === mastery) &&
+            matchesHsk(itemHskLevels(i, itemSentence(i, sentences)), hsk),
+        ),
         query,
         sentences,
       ),
-    [items, filter, mastery, query, sentences],
+    [items, filter, mastery, hsk, query, sentences],
   );
   const shown = useMemo(() => hits.map((h) => h.item), [hits]);
   const matchField = useMemo(() => Object.fromEntries(hits.map((h) => [h.item.id, h.field])), [hits]);
+  const filtered = Boolean(query) || filter !== "all" || mastery !== "any" || hsk !== "any";
+  const resetFilters = () => {
+    setQuery("");
+    setFilter("all");
+    setMastery("any");
+    setHsk("any");
+  };
   const count = (t: SavedItemType) => items.filter((i) => i.itemType === t).length;
   const dueCount = useMemo(() => buildQueue(items, "due").length, [items]);
   const practiceable = useMemo(() => buildQueue(items, "all").length, [items]);
@@ -198,18 +213,20 @@ export function SaveView() {
                 { value: "strong", label: `${MASTERY_LABEL.strong} ★` },
               ]}
             />
-            {(query || filter !== "all" || mastery !== "any") && (
+            <Select<HskFilter>
+              label="Cấp HSK"
+              value={hsk}
+              onChange={setHsk}
+              options={[
+                { value: "any", label: "Mọi HSK" },
+                ...(["1", "2", "3", "4", "5", "6"] as const).map((h) => ({ value: h, label: `HSK ${h}` })),
+                { value: "none", label: "Chưa gắn HSK" },
+              ]}
+            />
+            {filtered && (
               <span className="text-xs text-charcoal/60">
                 {shown.length} kết quả ·{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setFilter("all");
-                    setMastery("any");
-                  }}
-                  className="underline decoration-dotted hover:text-charcoal"
-                >
+                <button type="button" onClick={resetFilters} className="underline decoration-dotted hover:text-charcoal">
                   xoá bộ lọc
                 </button>
               </span>
@@ -219,9 +236,20 @@ export function SaveView() {
       )}
 
       {items.length > 0 && shown.length === 0 && (
-        <p className="border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65">
-          Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ.
-        </p>
+        <div className="space-y-3 border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65" data-testid="saved-empty-filter">
+          <p>
+            {hsk !== "any" && !query
+              ? `Chưa có mục nào ${hsk === "none" ? "chưa gắn HSK" : `cấp HSK ${hsk}`} khớp bộ lọc này.`
+              : "Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ."}
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+          >
+            Xóa bộ lọc
+          </button>
+        </div>
       )}
 
       {items.length === 0 && (
@@ -242,10 +270,20 @@ export function SaveView() {
           const isVocab = it.itemType === "vocab";
           const isVideo = it.itemType === "video_snippet" && it.clipStartMs != null && it.clipEndMs != null && !!it.contentId;
           const isActiveTarget = activePracticeId === it.id;
+          const levels = itemHskLevels(it, s);
           return (
             <WindowCard
               key={it.id}
-              title={isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
+              title={
+                <span className="flex items-center gap-1.5">
+                  {isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
+                  {levels.map((h) => (
+                    <Tag key={h} className={cx("font-sans tracking-normal", hskPill[h as keyof typeof hskPill] ?? "bg-lavender")}>
+                      [{hskLabel(h)}]
+                    </Tag>
+                  ))}
+                </span>
+              }
               tone={isVocab ? "lavender" : "blush"}
               raised={isActiveTarget}
               actions={
@@ -271,7 +309,6 @@ export function SaveView() {
                   <div className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
                     <SnippetMedia item={it} />
                     <div className="min-w-0 space-y-2">
-                      {it.context?.prev && <p lang="zh-Hans" className="min-w-0 truncate font-zh text-xs text-charcoal/45">↑ {it.context.prev}</p>}
                       {s ? (
                         <div>
                           <InteractiveChineseSentence
@@ -280,6 +317,7 @@ export function SaveView() {
                             sourceTitle={it.sourceTitle}
                             sourceHref={`/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}`}
                             showActions
+                            showHsk={false}
                             showPractice
                             practiceTarget={targetFor(s, it.id)}
                             onPracticeFocus={() => choose(it.id)}
@@ -292,9 +330,6 @@ export function SaveView() {
                           <SavedToggle id={it.id} />
                         </div>
                       )}
-                      {it.context?.next && (
-                        <p lang="zh-Hans" className="truncate font-zh text-xs text-charcoal/45">↓ {it.context.next}</p>
-                      )}
                     </div>
                   </div>
                 ) : s ? (
@@ -306,6 +341,7 @@ export function SaveView() {
                     translationMode={isVocab ? "hidden" : undefined}
                     // Vocab cards show their sentence as context only; the word row above has the actions.
                     showActions={!isVocab}
+                    showHsk={false}
                     showPractice={!isVocab}
                     practiceTarget={isVocab ? undefined : targetFor(s, it.id)}
                     onPracticeFocus={() => choose(it.id)}

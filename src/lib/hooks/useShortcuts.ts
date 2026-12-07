@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { usePlayer } from "../state/player";
+import { playerUnit, usePlayer } from "../state/player";
 import { useLayout } from "../state/layout";
 import { usePopover } from "../state/popover";
 import { usePracticeFocus } from "../state/practice-focus";
@@ -134,7 +134,8 @@ export function useGlobalShortcuts() {
       }
       if (!path.startsWith("/text") && e.key !== "Escape") return;
       const player = usePlayer.getState();
-      const sentence = player.sentences[player.active];
+      // The active sentence, or the whole merged TRÌNH PHÁT chunk.
+      const sentence = playerUnit(player);
       switch (e.key) {
         case " ":
           if (!player.sentences.length) return;

@@ -2,11 +2,16 @@
 import type { User } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { LS } from "../storage/migrate";
-import { getSupabase, isSupabaseConfigured } from "../supabase/client";
+import { configureSupabase, getSupabase, isSupabaseConfigured } from "../supabase/client";
+import type { GoogleProfile } from "./google-token";
+import { initGis } from "./gis";
 
 /*
  * Accounts, guest-first. Everything works signed out (local-first IndexedDB / localStorage).
  *  - Google (Supabase Auth) when the site has NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY: adds cloud sync.
+ *  - Google Identity Services when only NEXT_PUBLIC_GOOGLE_CLIENT_ID is set: a real Google sign-in
+ *    (token verified by /api/auth/google), with data kept on this device + JSON backup.
+ *  The values come from the build or, on Cloudflare Workers, from /api/auth/config at runtime.
  *  - Local profile ("Đăng nhập nhanh trên máy này") otherwise: a name on this device, with JSON
  *    backup / restore for moving data, no server involved.
  */
@@ -16,8 +21,11 @@ export interface AccountInfo {
   name: string;
   email: string | null;
   avatarUrl: string | null;
-  mode: "google" | "local";
+  /** google = Supabase account with cloud sync · gis = Google account on this device · local = local profile. */
+  mode: "google" | "gis" | "local";
 }
+
+const GIS_KEY = "gaia_studio_google_profile";
 
 export interface LocalProfile {
   id: string;
@@ -28,7 +36,10 @@ export interface LocalProfile {
 
 interface AuthState {
   ready: boolean;
+  /** Supabase (Google + cloud sync) is available. */
   configured: boolean;
+  /** Google Identity Services client ID (Google sign-in without Supabase). */
+  googleClientId: string | null;
   /** Signed-in Google account (cloud sync runs only for this one). */
   user: AccountInfo | null;
   /** Local profile on this device (used when there is no Google account). */
@@ -39,6 +50,8 @@ interface AuthState {
   init(): void;
   openDialog(open: boolean): void;
   signInWithGoogle(): Promise<void>;
+  /** Google Identity Services: verify an ID token and keep the profile on this device. */
+  signInWithGoogleCredential(credential: string): Promise<void>;
   signInLocal(name: string, email?: string | null): void;
   signOut(): Promise<void>;
 }
@@ -63,6 +76,22 @@ export function localAccount(p: LocalProfile | null): AccountInfo | null {
   return p ? { id: p.id, name: shortName(p.name), email: p.email, avatarUrl: null, mode: "local" } : null;
 }
 
+export function gisAccount(p: GoogleProfile | null): AccountInfo | null {
+  return p ? { id: `google:${p.sub}`, name: shortName(p.name), email: p.email, avatarUrl: p.picture, mode: "gis" } : null;
+}
+
+function readGis(): GoogleProfile | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(GIS_KEY) ?? "null") as GoogleProfile | null;
+    return p?.sub ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The device account: a Google (GIS) profile first, then the local profile. */
+const deviceAccount = () => gisAccount(readGis()) ?? localAccount(readProfile());
+
 function readProfile(): LocalProfile | null {
   try {
     const p = JSON.parse(localStorage.getItem(LS.profile) ?? "null") as LocalProfile | null;
@@ -77,6 +106,7 @@ let started = false;
 export const useAuth = create<AuthState>((set, get) => ({
   ready: false,
   configured: isSupabaseConfigured(),
+  googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || null,
   user: null,
   local: null,
   error: null,
@@ -84,20 +114,44 @@ export const useAuth = create<AuthState>((set, get) => ({
   init() {
     if (started) return;
     started = true;
-    set({ local: localAccount(readProfile()) });
-    const sb = getSupabase();
+    set({ local: deviceAccount() });
     // /auth/callback redirects back with ?auth_error=… when the exchange failed.
     const err = new URL(window.location.href).searchParams.get("auth_error");
     if (err) set({ error: err === "config" ? "Trang chưa kết nối Google Cloud Sync." : "Đăng nhập Google chưa thành công, thử lại nhé.", dialogOpen: true });
-    if (!sb) return set({ ready: true });
-    void sb.auth.getSession().then(({ data }) => set({ user: accountFrom(data.session?.user), ready: true }));
-    sb.auth.onAuthStateChange((_event, session) => set({ user: accountFrom(session?.user), ready: true }));
+    const attach = () => {
+      const sb = getSupabase();
+      set({ configured: isSupabaseConfigured() });
+      if (!sb) return set({ ready: true });
+      void sb.auth.getSession().then(({ data }) => set({ user: accountFrom(data.session?.user), ready: true }));
+      sb.auth.onAuthStateChange((_event, session) => set({ user: accountFrom(session?.user), ready: true }));
+    };
+    // Built with the variables: start right away. Otherwise ask the Worker (runtime variables).
+    if (isSupabaseConfigured()) return attach();
+    void fetch("/api/auth/config", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ supabaseUrl: string | null; supabaseAnonKey: string | null; googleClientId: string | null }>) : null))
+      .catch(() => null)
+      .then((cfg) => {
+        if (cfg) {
+          configureSupabase(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          if (cfg.googleClientId && !get().googleClientId) set({ googleClientId: cfg.googleClientId });
+        }
+        attach();
+      });
   },
   openDialog(open) {
     set({ dialogOpen: open, ...(open ? {} : { error: null }) });
   },
   async signInWithGoogle() {
     const sb = getSupabase();
+    // Google without Supabase: One Tap / FedCM prompt, and the dialog with Google's own button.
+    const gid = get().googleClientId;
+    if (!sb && gid) {
+      set({ dialogOpen: true });
+      void initGis(gid, (c) => void get().signInWithGoogleCredential(c))
+        .then((g) => g.prompt())
+        .catch(() => set({ error: "Không tải được Google Sign-In. Kiểm tra kết nối mạng rồi thử lại." }));
+      return;
+    }
     // Not configured yet: the account dialog (local profile + setup note), never a raw error.
     if (!sb) return set({ dialogOpen: true });
     const next = window.location.pathname + window.location.search;
@@ -109,6 +163,17 @@ export const useAuth = create<AuthState>((set, get) => ({
       },
     });
     if (error) set({ error: "Không mở được trang đăng nhập Google. Thử lại sau ít phút.", dialogOpen: true });
+  },
+  async signInWithGoogleCredential(credential) {
+    const res = await fetch("/api/auth/google", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ credential }) }).catch(() => null);
+    if (!res?.ok) return set({ error: "Google chưa xác minh được tài khoản này, thử lại nhé.", dialogOpen: true });
+    const p = (await res.json()) as GoogleProfile;
+    try {
+      localStorage.setItem(GIS_KEY, JSON.stringify({ ...p, verifiedAt: new Date().toISOString() }));
+    } catch {
+      /* private mode */
+    }
+    set({ local: gisAccount(p), dialogOpen: false, error: null });
   },
   signInLocal(name, email) {
     const p: LocalProfile = {
@@ -130,11 +195,13 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ user: null });
       return;
     }
+    const wasGis = get().local?.mode === "gis";
     try {
-      localStorage.removeItem(LS.profile);
+      localStorage.removeItem(wasGis ? GIS_KEY : LS.profile);
     } catch {
       /* ignore */
     }
-    set({ local: null });
+    if (wasGis) window.google?.accounts?.id?.disableAutoSelect();
+    set({ local: deviceAccount() });
   },
 }));
