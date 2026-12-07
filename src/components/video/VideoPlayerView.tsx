@@ -454,7 +454,7 @@ function Transcript() {
                   selectTo(i);
                 }}
                 className={cx(
-                  "group/row flex gap-2 px-2 py-1.5",
+                  "group/row flex gap-2 px-2.5 py-2",
                   inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
                   inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
                 )}
@@ -473,7 +473,7 @@ function Transcript() {
                 <div className="min-w-0 flex-1">
                   <InteractiveChineseSentence
                     sentence={s}
-                    variant="card"
+                    variant="list"
                     showActions={false}
                     showPractice={false}
                     sourceTitle={content?.title}

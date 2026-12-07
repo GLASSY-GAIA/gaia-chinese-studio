@@ -116,7 +116,7 @@ export function ReadingSettings() {
 
         <div className="space-y-2">
           <Slider label="Nghỉ giữa câu" min={0} max={2000} step={100} value={s.sentencePauseMs} onChange={(v) => update({ sentencePauseMs: v })} format={(v) => `${(v / 1000).toFixed(1)}s`} />
-          <Slider label="Cỡ chữ" min={16} max={32} value={s.readingFontSize} onChange={(v) => update({ readingFontSize: v })} format={(v) => `${v}px`} />
+          <Slider label="Cỡ chữ" min={15} max={24} value={s.readingFontSize} onChange={(v) => update({ readingFontSize: v })} format={(v) => `${v}px`} />
           <Slider label="Giãn dòng" min={1.2} max={2.2} step={0.05} value={s.readingLineHeight} onChange={(v) => update({ readingLineHeight: v })} format={(v) => v.toFixed(2)} />
           <Slider label="Giãn chữ" min={0} max={0.12} step={0.01} value={s.readingLetterSpacing} onChange={(v) => update({ readingLetterSpacing: v })} format={(v) => `${v.toFixed(2)}em`} />
         </div>

@@ -19,7 +19,7 @@ import { GardenSync } from "../garden/GardenSync";
 import { cx, Kbd, RetroPopup } from "../ui/primitives";
 import { PixelIcon, type PixelIconName } from "../ui/PixelIcon";
 import { useCloudSync } from "./CloudSync";
-import { AccountButton } from "./AccountButton";
+import { AccountButton, AccountDialog } from "./AccountButton";
 import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 
@@ -299,12 +299,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <LeftSidebar pathname={pathname} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[49px] items-center gap-3 border-b-[1.5px] border-charcoal bg-cream px-4 md:px-8">
+        <header className="@container sticky top-0 z-30 flex h-[49px] min-w-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-cream px-3 md:px-4">
           <Link href="/text" className="flex items-center gap-2 md:hidden">
             <Sprite name="mochi" size={2} />
             <span className="font-pixel text-[11px] text-rose">GAIA</span>
           </Link>
-          <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5">
             <GlobalSettings />
             <HUD />
             <AccountButton />
@@ -330,6 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileDictionarySheet />
       <RecordingBadge />
       <XpToasts />
+      <AccountDialog />
       <Celebrations />
       <Suspense fallback={null}>
         <GardenSync />

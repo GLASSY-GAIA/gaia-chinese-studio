@@ -126,7 +126,7 @@ describe("sync change ledger", () => {
 
 describe("Google account", () => {
   it("shows the first name and the Google avatar", () => {
-    expect(accountFrom({ id: "u", email: "a@b.c", user_metadata: { full_name: "Susan Nguyen", avatar_url: "https://x/y.png" } })).toEqual({ id: "u", name: "Susan", email: "a@b.c", avatarUrl: "https://x/y.png" });
+    expect(accountFrom({ id: "u", email: "a@b.c", user_metadata: { full_name: "Susan Nguyen", avatar_url: "https://x/y.png" } })).toEqual({ id: "u", name: "Susan", email: "a@b.c", avatarUrl: "https://x/y.png", mode: "google" });
     expect(accountFrom(null)).toBeNull();
   });
 
@@ -140,5 +140,29 @@ describe("Google account", () => {
     const evil = await GET(new Request("https://gaia.test/auth/callback?code=abc&next=//evil.com"));
     expect(new URL(evil.headers.get("location")!).origin).toBe("https://gaia.test");
     vi.unstubAllEnvs();
+  });
+});
+
+describe("local profile + backup", () => {
+  it("short names: Vietnamese given name, otherwise the first word", async () => {
+    const { localAccount } = await import("../src/lib/auth/session");
+    expect(localAccount({ id: "1", name: "Nguyễn Thị Lan", email: null, createdAt: "" })?.name).toBe("Lan");
+    expect(localAccount({ id: "1", name: "Susan Pham", email: null, createdAt: "" })).toMatchObject({ name: "Susan", mode: "local" });
+  });
+  it("rejects files that are not a GAIA STUDIO backup", async () => {
+    const { parseBackup } = await import("../src/lib/backup");
+    expect(() => parseBackup('{"hello":1}')).toThrow();
+    expect(() => parseBackup('{"kind":"other","content":[]}')).toThrow();
+    expect(parseBackup('{"kind":"gaia-studio-backup","version":1,"content":[],"saved":[]}').saved).toEqual([]);
+  });
+});
+
+describe("type scale", () => {
+  it("defaults to 18px / 1.55 and moves the old untouched default", async () => {
+    const { mergeSettings } = await import("../src/lib/state/settings");
+    expect(mergeSettings(undefined).readingFontSize).toBe(18);
+    expect(mergeSettings({ readingFontSize: 21, readingLineHeight: 1.45, settingsRev: 3 })).toMatchObject({ readingFontSize: 18, readingLineHeight: 1.55 });
+    expect(mergeSettings({ readingFontSize: 23, settingsRev: 3 }).readingFontSize).toBe(23);
+    expect(mergeSettings({ readingFontSize: 30, settingsRev: 4 }).readingFontSize).toBe(24);
   });
 });
