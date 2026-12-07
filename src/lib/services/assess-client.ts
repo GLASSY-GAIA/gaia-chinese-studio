@@ -1,6 +1,5 @@
 "use client";
 import type { AssessmentResult } from "../providers/assessment/types";
-import { getSupabase } from "../supabase/client";
 import type { ContentSentence, UserSettings, UserStats } from "../types/domain";
 import type { XpAward } from "../xp/rules";
 
@@ -30,11 +29,8 @@ export async function requestAssessment(
       tzOffsetMinutes: -new Date().getTimezoneOffset(),
     }),
   );
-  const headers: Record<string, string> = {};
-  const session = await getSupabase()?.auth.getSession();
-  const token = session?.data.session?.access_token;
-  if (token) headers.authorization = `Bearer ${token}`;
-  const res = await fetch("/api/assess", { method: "POST", body: form, headers });
+  // XP is always recorded by the on-device ledger (guest-first); signed-in learners sync it to the cloud.
+  const res = await fetch("/api/assess", { method: "POST", body: form });
   if (!res.ok) throw new Error(`Chấm điểm thất bại (${res.status})`);
   return res.json();
 }

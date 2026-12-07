@@ -356,8 +356,9 @@ export function RetroPopup({
   align?: "left" | "right";
   /** Open below (default) or above the trigger (flips automatically when there is no room). */
   side?: "top" | "bottom";
-  /** "right": beside the trigger, anchored to the bottom of the window (narrow sidebars). */
-  placement?: "right";
+  /** "right": beside the trigger, anchored to the bottom of the window (narrow sidebars).
+   *  "topbar": hangs just below the global top bar (top 52px) and scrolls inside 100vh − 68px. */
+  placement?: "right" | "topbar";
   width?: number;
   children: ReactNode;
 }) {
@@ -376,6 +377,11 @@ export function RetroPopup({
       const vh = window.innerHeight;
       const w = Math.min(width, vw - 16);
       const cap = vh - 96;
+      if (placement === "topbar") {
+        const left = Math.min(Math.max(8, align === "right" ? r.right - w : r.left), vw - w - 8);
+        setPos({ left, top: 52, width: w, maxH: vh - 68 });
+        return;
+      }
       if (placement === "right") {
         const left = Math.min(Math.max(8, r.right + 8), vw - w - 8);
         setPos({ left, bottom: 12, width: w, maxH: cap });
@@ -406,7 +412,7 @@ export function RetroPopup({
         createPortal(
           <div ref={panel} role="dialog" aria-label={typeof title === "string" ? title : undefined} className="fixed z-50" style={style}>
             <WindowCard title={title} tone={tone} raised onClose={() => onOpenChange(false)}>
-              <div className="overflow-y-auto overscroll-contain" style={{ maxHeight: Math.max(160, maxH - 30) }}>
+              <div className={cx("overflow-y-auto overscroll-contain", placement === "topbar" && "pb-4")} style={{ maxHeight: Math.max(160, maxH - 34) }}>
                 {children}
               </div>
             </WindowCard>

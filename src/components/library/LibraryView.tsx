@@ -8,6 +8,7 @@ import type { ContentItem } from "@/lib/types/domain";
 import { DictionaryManager } from "../dictionary/DictionaryManager";
 import { GaiaWorld } from "../garden/GaiaWorld";
 import { CloudSyncCard } from "../shell/CloudSync";
+import { DATA_SYNCED_EVENT } from "@/lib/sync/reload";
 import { Button, cx, inputClass, Meter, RetroPopup, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 import { AutoCollections } from "./AutoCollections";
 import { PrivacyCard } from "./PrivacyCard";
@@ -193,6 +194,10 @@ function ContentTab() {
   const [items, setItems] = useState<ContentItem[]>([]);
   const refresh = useCallback(() => void getRepository().listContent({ includeArchived: true }).then(setItems), []);
   useEffect(refresh, [refresh]);
+  useEffect(() => {
+    window.addEventListener(DATA_SYNCED_EVENT, refresh);
+    return () => window.removeEventListener(DATA_SYNCED_EVENT, refresh);
+  }, [refresh]);
   return (
     <>
       <AutoCollections content={items} />

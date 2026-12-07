@@ -1,4 +1,5 @@
 "use client";
+import { markDirty } from "../sync/hooks";
 import { LS } from "../storage/migrate";
 import { create } from "zustand";
 import { kv, userDb } from "../storage/localdb";
@@ -120,6 +121,7 @@ function writePrefs(p: Prefs) {
   } catch {
     /* private mode / quota */
   }
+  markDirty({ kind: "prefs" });
 }
 
 interface GardenBgState extends Prefs {

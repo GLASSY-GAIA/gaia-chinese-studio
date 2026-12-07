@@ -3,7 +3,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePinyinToggle, useSettings } from "@/lib/state/settings";
 import type { PinyinMode, TranslationMode } from "@/lib/types/domain";
-import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { stripBtn } from "../text/UtilityStrip";
 import { cx, Field, RetroPopup, Segmented, Slider } from "../ui/primitives";
 
@@ -89,8 +88,8 @@ function SubtitleSettings() {
 /** The 38px strip above the video, matching TEXT's utility strip. */
 export function VideoToolbar({ title }: { title?: string }) {
   const router = useRouter();
-  const [open, setOpen] = useState<"subs" | "speak" | null>(null);
-  const onOpen = (k: "subs" | "speak") => (v: boolean) => setOpen(v ? k : null);
+  const [open, setOpen] = useState<"subs" | null>(null);
+  const onOpen = (k: "subs") => (v: boolean) => setOpen(v ? k : null);
   return (
     <div className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6]">
       {title ? (
@@ -117,20 +116,6 @@ export function VideoToolbar({ title }: { title?: string }) {
           )}
         >
           <SubtitleSettings />
-        </RetroPopup>
-        <RetroPopup
-          open={open === "speak"}
-          onOpenChange={onOpen("speak")}
-          title="Cài đặt luyện nói"
-          tone="blush"
-          width={340}
-          trigger={(p) => (
-            <button type="button" className={cx(stripBtn, "bg-blush")} {...p}>
-              🎙 <span className="hidden sm:inline">Cài đặt luyện nói</span>
-            </button>
-          )}
-        >
-          <SpeakingSettings />
         </RetroPopup>
       </div>
     </div>

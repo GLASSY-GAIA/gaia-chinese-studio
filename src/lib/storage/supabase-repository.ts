@@ -12,7 +12,7 @@ import { type DataRepository, localMedia } from "./repository";
 
 type Row = Record<string, unknown>;
 
-const toContentRow = (c: ContentItem, userId: string): Row => ({
+export const toContentRow = (c: ContentItem, userId: string): Row => ({
   id: c.id,
   user_id: userId,
   type: c.type,
@@ -32,9 +32,11 @@ const toContentRow = (c: ContentItem, userId: string): Row => ({
   youtube_video_id: c.youtubeVideoId ?? null,
   folder: c.folder ?? null,
   archived_at: c.archivedAt ?? null,
+  ...(c.createdAt ? { created_at: c.createdAt } : {}),
+  ...(c.updatedAt ? { updated_at: c.updatedAt } : {}),
 });
 
-const fromContentRow = (r: Row): ContentItem => ({
+export const fromContentRow = (r: Row): ContentItem => ({
   id: r.id as string,
   userId: r.user_id as string,
   type: r.type as ContentItem["type"],
@@ -58,7 +60,7 @@ const fromContentRow = (r: Row): ContentItem => ({
   updatedAt: r.updated_at as string,
 });
 
-const toSentenceRow = (s: ContentSentence): Row => ({
+export const toSentenceRow = (s: ContentSentence): Row => ({
   id: s.id,
   content_id: s.contentId,
   seq_index: s.seqIndex,
@@ -74,7 +76,7 @@ const toSentenceRow = (s: ContentSentence): Row => ({
   vi_translation_source: s.viTranslationSource ?? null,
 });
 
-const fromSentenceRow = (r: Row): ContentSentence => ({
+export const fromSentenceRow = (r: Row): ContentSentence => ({
   id: r.id as string,
   contentId: r.content_id as string,
   seqIndex: r.seq_index as number,
@@ -90,7 +92,7 @@ const fromSentenceRow = (r: Row): ContentSentence => ({
   viTranslationSource: (r.vi_translation_source as string) ?? undefined,
 });
 
-const toSavedRow = (s: SavedItem, userId: string): Row => ({
+export const toSavedRow = (s: SavedItem, userId: string): Row => ({
   id: s.id,
   user_id: userId,
   item_type: s.itemType,
@@ -111,9 +113,15 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}), ...(s.youtubeVideoId ? { youtubeVideoId: s.youtubeVideoId } : {}) },
   srs_schedule: s.srs ?? null,
   next_review_at: s.srs?.nextReviewAt ?? null,
+  source_type: s.sourceType ?? (s.itemType === "video_snippet" ? "upload" : "text"),
+  youtube_video_id: s.youtubeVideoId ?? null,
+  source_title: s.sourceTitle ?? null,
+  tokens_json: s.search?.tokens ?? null,
+  created_at: s.createdAt,
+  updated_at: s.updatedAt ?? s.createdAt,
 });
 
-const fromSavedRow = (r: Row): SavedItem => ({
+export const fromSavedRow = (r: Row): SavedItem => ({
   id: r.id as string,
   userId: r.user_id as string,
   itemType: r.item_type as SavedItem["itemType"],
@@ -129,19 +137,22 @@ const fromSavedRow = (r: Row): SavedItem => ({
   tags: (r.tags as string[]) ?? [],
   notes: (r.notes as string) ?? "",
   masteryStatus: r.mastery_status as SavedItem["masteryStatus"],
-  sourceTitle: ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
+  sourceTitle: (r.source_title as string) ?? ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
   preRollMs: (r.pre_roll_ms as number) ?? undefined,
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
-  ...((r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId
-    ? { sourceType: "youtube" as const, youtubeVideoId: (r.context_json as { youtubeVideoId: string }).youtubeVideoId }
-    : {}),
+  ...(((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId)
+    ? { sourceType: "youtube" as const, youtubeVideoId: ((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId: string }).youtubeVideoId) }
+    : r.source_type === "upload"
+      ? { sourceType: "upload" as const }
+      : {}),
   srs: (r.srs_schedule as SavedItem["srs"]) ?? null,
   search: fromSearchRow(Array.isArray(r.saved_item_search) ? (r.saved_item_search[0] as Row) : (r.saved_item_search as Row | null)),
   createdAt: r.created_at as string,
+  updatedAt: (r.updated_at as string) ?? undefined,
 });
 
-const toSearchRow = (s: SavedItem, userId: string): Row | null =>
+export const toSearchRow = (s: SavedItem, userId: string): Row | null =>
   s.search
     ? {
         saved_item_id: s.id,

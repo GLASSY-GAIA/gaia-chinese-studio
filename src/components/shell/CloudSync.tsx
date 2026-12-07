@@ -1,70 +1,66 @@
 "use client";
-import { useEffect, useState } from "react";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
-import { LocalRepository, setRepository } from "@/lib/storage/repository";
-import { SupabaseRepository } from "@/lib/storage/supabase-repository";
+import { useEffect } from "react";
+import { useAuth } from "@/lib/auth/session";
+import { getSupabase } from "@/lib/supabase/client";
+import { CloudSyncEngine, useSync } from "@/lib/sync/CloudSyncEngine";
 import { Button, WindowCard } from "../ui/primitives";
 
 /**
- * Switches the data repository to Supabase when configured and signed in.
- * Without Supabase env vars the app stays fully local-first (IndexedDB).
+ * Guest-first cloud sync. The app always reads and writes the on-device store; when the learner
+ * signs in with Google, a CloudSyncEngine merges guest data into the account and keeps mirroring
+ * every change. Signing out stops syncing and leaves the device copy in place.
  */
-export function useCloudRepository() {
+let engine: CloudSyncEngine | null = null;
+export const syncNow = () => engine?.syncNow();
+
+export function useCloudSync() {
+  const init = useAuth((s) => s.init);
+  const userId = useAuth((s) => s.user?.id ?? null);
+  useEffect(init, [init]);
   useEffect(() => {
     const sb = getSupabase();
-    if (!sb) return;
-    const apply = (userId: string | null) => setRepository(userId ? new SupabaseRepository(sb, userId) : new LocalRepository());
-    void sb.auth.getUser().then(({ data }) => apply(data.user?.id ?? null));
-    const { data } = sb.auth.onAuthStateChange((_e, session) => apply(session?.user.id ?? null));
-    return () => data.subscription.unsubscribe();
-  }, []);
+    if (!sb || !userId) return;
+    engine = new CloudSyncEngine(sb, userId);
+    engine.start();
+    return () => {
+      engine?.stop();
+      engine = null;
+    };
+  }, [userId]);
 }
 
+/** THƯ VIỆN card: same account controls as the top bar, with a line on what syncs. */
 export function CloudSyncCard() {
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sent" | "error">("idle");
-  const [user, setUser] = useState<string | null>(null);
-  useEffect(() => {
-    void getSupabase()?.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
-  }, []);
-
-  if (!isSupabaseConfigured())
-    return (
-      <WindowCard title="Đồng bộ đám mây" tone="cream">
-        <p className="p-4 text-xs text-charcoal/55">
-          Mọi dữ liệu đang nằm trong trình duyệt này. Đăng nhập và đồng bộ giữa các máy sẽ có khi trang được kết nối kho đám mây.
-        </p>
-      </WindowCard>
-    );
-
+  const { user, configured, signInWithGoogle, signOut } = useAuth();
+  const { status, lastSyncedAt } = useSync();
   return (
     <WindowCard title="Đồng bộ đám mây" tone="cream">
       <div className="space-y-2 p-4 text-sm">
-        {user ? (
-          <div className="flex items-center gap-2">
-            <span className="flex-1">Đã đăng nhập: {user}</span>
-            <Button size="sm" variant="ghost" onClick={() => void getSupabase()?.auth.signOut().then(() => setUser(null))}>
-              Đăng xuất
-            </Button>
-          </div>
-        ) : state === "sent" ? (
-          <p>Kiểm tra email để nhận liên kết đăng nhập ✉️</p>
+        {!configured ? (
+          <p className="text-xs text-charcoal/55">Mọi dữ liệu đang nằm trong trình duyệt này. Đăng nhập Google sẽ bật khi trang được kết nối kho đám mây.</p>
+        ) : user ? (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate">Đã đăng nhập: {user.email ?? user.name}</span>
+              <Button size="sm" variant="ghost" onClick={() => void syncNow()}>
+                Đồng bộ ngay
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void signOut()}>
+                Đăng xuất
+              </Button>
+            </div>
+            <p className="text-xs text-charcoal/55">
+              {status === "error" ? "Lần đồng bộ gần nhất bị lỗi, bấm Đồng bộ ngay để thử lại." : lastSyncedAt ? `Đã lưu lên đám mây lúc ${new Date(lastSyncedAt).toLocaleTimeString("vi-VN")}.` : "Đang đồng bộ…"}
+            </p>
+          </>
         ) : (
-          <form
-            className="flex gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const { error } = (await getSupabase()?.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })) ?? {};
-              setState(error ? "error" : "sent");
-            }}
-          >
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@vidu.vn" className="h-9 flex-1 border-[1.5px] border-charcoal bg-paper px-2.5" />
-            <Button size="sm" variant="primary" type="submit">
-              Gửi liên kết
+          <>
+            <p className="text-xs text-charcoal/55">Bạn đang dùng chế độ khách: mọi thứ được lưu trong trình duyệt này. Đăng nhập để giữ dữ liệu khi đổi máy.</p>
+            <Button size="sm" variant="primary" onClick={() => void signInWithGoogle()}>
+              Đăng nhập Google
             </Button>
-          </form>
+          </>
         )}
-        {state === "error" && <p className="text-xs text-rose-deep">Không gửi được email, thử lại sau.</p>}
       </div>
     </WindowCard>
   );

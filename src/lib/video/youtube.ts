@@ -188,3 +188,61 @@ export function parseJson3(json: Json3): SubtitleCue[] {
   }
   return cues;
 }
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'" };
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+/** YouTube's classic timedtext XML: `<text start="1.2" dur="2.5">…</text>` (entities may be double-encoded). */
+export function parseTimedTextXml(xml: string): SubtitleCue[] {
+  const cues: SubtitleCue[] = [];
+  for (const m of xml.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+    const start = Number(/start="([\d.]+)"/.exec(m[1])?.[1]);
+    const dur = Number(/dur="([\d.]+)"/.exec(m[1])?.[1] ?? "2");
+    const text = decodeEntities(decodeEntities(m[2]))
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s*\n\s*/g, " ")
+      .trim();
+    if (!text || !Number.isFinite(start)) continue;
+    cues.push({ startMs: Math.round(start * 1000), endMs: Math.round((start + (Number.isFinite(dur) ? dur : 2)) * 1000), text });
+  }
+  return cues;
+}
+
+const SENTENCE_END = /[。！？!?…」』”.)]$/;
+const han = (s: string) => [...s].filter((c) => /\p{Script=Han}/u.test(c)).length;
+
+/**
+ * Join caption fragments into natural lines: a cue that doesn't end a sentence is merged with the
+ * next one when they are close in time (≤ 400 ms apart) and the result stays short (≤ 28 Han
+ * characters, ≤ 9 s). Lines that already end with 。！？ are left alone.
+ */
+export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
+  const out: SubtitleCue[] = [];
+  for (const c of cues) {
+    const text = decodeEntities(c.text).trim();
+    if (!text) continue;
+    const prev = out[out.length - 1];
+    if (
+      prev &&
+      !SENTENCE_END.test(prev.text) &&
+      c.startMs - prev.endMs <= 400 &&
+      han(prev.text) + han(text) <= 28 &&
+      c.endMs - prev.startMs <= 9000
+    ) {
+      const cjk = /\p{Script=Han}$/u.test(prev.text) || /^\p{Script=Han}/u.test(text) || /[，、]$/.test(prev.text);
+      prev.text = cjk ? prev.text + text : `${prev.text} ${text}`;
+      prev.endMs = Math.max(prev.endMs, c.endMs);
+      continue;
+    }
+    out.push({ ...c, text });
+  }
+  return out;
+}

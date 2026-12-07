@@ -155,6 +155,8 @@ export interface SavedItem {
   /** Multi-field search document (Phase 4), derived from the item + its source sentence. */
   search?: SavedSearchDoc | null;
   createdAt: string;
+  /** Last local edit (cloud sync: newer copy wins). */
+  updatedAt?: string;
 }
 
 /** Speaking spaced-repetition record for one saved snippet (see lib/srs/speaking.ts). */

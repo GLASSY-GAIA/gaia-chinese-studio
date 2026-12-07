@@ -39,7 +39,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     setOwnZh(null);
     try {
       const res = await fetch(`/api/youtube/captions?videoId=${videoId}`);
-      const body = (await res.json().catch(() => ({}))) as CaptionsInfo & { error?: string };
+      const body = (await res.json().catch(() => ({}))) as CaptionsInfo & { error?: string; notice?: string | null };
       if (!res.ok) throw new Error(body.error ?? "Không kiểm tra được video này.");
       setInfo(body);
       setChoice(body.chinese[0] ? key(body.chinese[0]) : "");
@@ -141,7 +141,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
               </label>
             ) : (
               <p role="status" className="border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]">
-                Video này chưa có phụ đề tiếng Trung trên YouTube. Bạn có thể tải file phụ đề tiếng Trung của video (SRT · VTT · ASS) bên dưới, hoặc thử video khác.
+                Video này không có sẵn phụ đề CC tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.
               </p>
             )}
             <p className="text-[11px] text-charcoal/70">{info.vietnamese ? `✓ Có phụ đề ${info.vietnamese.label.toLowerCase()}: dùng làm bản dịch.` : "Không có phụ đề tiếng Việt: GAIA sẽ tự dịch từng câu."}</p>
