@@ -1,4 +1,5 @@
 import { LS } from "../storage/migrate";
+import { markDirty } from "../sync/hooks";
 import type { UserStats } from "../types/domain";
 import type { XpAward } from "../xp/rules";
 import { dayKey } from "../xp/rules";
@@ -104,14 +105,20 @@ export const onWeeksChange = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
-function save(weeks: Record<string, WeekRecord>) {
+function save(weeks: Record<string, WeekRecord>, local = true) {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(WEEKLY_KEY, JSON.stringify(weeks));
   } catch {
     /* storage full: the archive is a nicety */
   }
+  if (local) markDirty({ kind: "weeks" });
   listeners.forEach((f) => f());
+}
+
+/** Replace the archive with a merged copy from the cloud (not marked for upload again). */
+export function replaceWeeks(weeks: Record<string, WeekRecord>) {
+  save(weeks, false);
 }
 
 export function recordWeek(stats: UserStats, awards: ReadonlyArray<XpAward>) {

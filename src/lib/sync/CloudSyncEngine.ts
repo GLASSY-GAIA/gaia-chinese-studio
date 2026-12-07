@@ -1,0 +1,396 @@
+"use client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { create } from "zustand";
+import type { GardenProject } from "../garden/engine";
+import { loadWeeks, replaceWeeks, type WeekRecord } from "../garden/weekly";
+import { kv, KV_STATS, userDb } from "../storage/localdb";
+import { LS } from "../storage/migrate";
+import { KV_GARDEN } from "../storage/repository";
+import { fromContentRow, fromSavedRow, fromSentenceRow, toContentRow, toSavedRow, toSearchRow, toSentenceRow } from "../storage/supabase-repository";
+import { settingsUpdatedAt, useSettings } from "../state/settings";
+import { DEFAULT_STATS, type ContentItem, type SavedItem, type SpeakingAttempt, type UserSettings, type UserStats, type XpEventRecord } from "../types/domain";
+import { dayKey } from "../xp/rules";
+import { onChange, readLedger, updateLedger, type BlobKind } from "./hooks";
+import { mergeContent, mergeGarden, mergeSaved, mergeStats, mergeWeeks, unionById } from "./merge";
+import { reloadStores } from "./reload";
+
+/**
+ * Local-first cloud sync. The browser (IndexedDB + localStorage) stays the source of truth for
+ * everything the learner does, signed in or not. While signed in, every local write is queued and
+ * pushed to Supabase after a 600 ms pause (retrying when the connection comes back), and signing
+ * in runs `reconcileGuestAndCloudData`, which merges guest work into the account without losing
+ * anything on either side.
+ */
+
+export type SyncStatus = "off" | "idle" | "syncing" | "error";
+
+interface SyncState {
+  status: SyncStatus;
+  lastSyncedAt: string | null;
+  error: string | null;
+  set(p: Partial<Omit<SyncState, "set">>): void;
+}
+
+export const useSync = create<SyncState>((set) => ({
+  status: "off",
+  lastSyncedAt: null,
+  error: null,
+  set: (p) => set(p),
+}));
+
+type Row = Record<string, unknown>;
+const BATCH = 400;
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+async function upsertAll(sb: SupabaseClient, table: string, rows: Row[], onConflict?: string) {
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const chunk = rows.slice(i, i + BATCH);
+    const res = await sb.from(table).upsert(chunk, onConflict ? { onConflict } : undefined);
+    if (!res.error) continue;
+    // One bad row must not block the rest: retry the chunk row by row and skip what the server refuses.
+    if (chunk.length === 1) {
+      console.warn(`[sync] ${table} row skipped:`, res.error.message);
+      continue;
+    }
+    for (const r of chunk) await upsertAll(sb, table, [r], onConflict);
+  }
+}
+
+async function selectAll(sb: SupabaseClient, table: string, columns = "*", within?: { column: string; values: string[] }): Promise<Row[]> {
+  const out: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const base = sb.from(table).select(columns);
+    const q = within ? base.in(within.column, within.values) : base;
+    const rows = check(await q.range(from, from + 999)) as unknown as Row[];
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+}
+
+const readJson = <T,>(key: string): T | null => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+};
+
+const toWeekRow = (w: WeekRecord, userId: string): Row => {
+  const seconds = Object.values(w.days).reduce((s, d) => s + d.seconds, 0);
+  const xp = Object.values(w.days).reduce((s, d) => s + d.xp, 0);
+  return { user_id: userId, week_key: w.week, speaking_minutes: Math.floor(seconds / 60), sentences: w.sentences, xp, best_streak: w.bestStreak, garden: w.garden, days: w.days, updated_at: w.updatedAt };
+};
+const fromWeekRow = (r: Row): WeekRecord => ({
+  week: r.week_key as string,
+  days: (r.days as WeekRecord["days"]) ?? {},
+  sentences: Number(r.sentences ?? 0),
+  bestStreak: Number(r.best_streak ?? 0),
+  garden: (r.garden as WeekRecord["garden"]) ?? [],
+  updatedAt: r.updated_at as string,
+});
+
+const toStatsRow = (s: UserStats, userId: string, totalSeconds: number): Row => ({
+  user_id: userId,
+  lifetime_xp: Math.max(0, Math.round(s.lifetimeXp)),
+  daily_xp: Math.max(0, Math.round(s.dailyXp)),
+  daily_xp_date: s.lastActiveDate ?? dayKey(),
+  daily_speaking_seconds: Math.max(0, Math.round(s.dailySpeakingSeconds)),
+  total_speaking_seconds: Math.max(0, Math.round(totalSeconds)),
+  current_streak: s.currentStreak,
+  longest_streak: s.longestStreak,
+  last_active_date: s.lastActiveDate,
+  current_hsk: s.currentHsk,
+});
+
+const record = (userId: string, kind: string, id: string, payload: unknown, updatedAt?: string): Row => ({ user_id: userId, kind, id, payload, ...(updatedAt ? { updated_at: updatedAt } : {}) });
+
+export class CloudSyncEngine {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private running: Promise<void> | null = null;
+  private again = false;
+  private offChange: (() => void) | null = null;
+  private lastPull = 0;
+  /** Content ids known to exist in the cloud (saved items may only reference those). */
+  private cloudContent = new Set<string>();
+
+  constructor(
+    private readonly sb: SupabaseClient,
+    readonly userId: string,
+  ) {}
+
+  start() {
+    this.offChange = onChange(() => this.schedule());
+    window.addEventListener("online", this.onOnline);
+    window.addEventListener("focus", this.onFocus);
+    void this.reconcileGuestAndCloudData();
+  }
+
+  stop() {
+    this.offChange?.();
+    window.removeEventListener("online", this.onOnline);
+    window.removeEventListener("focus", this.onFocus);
+    if (this.timer) clearTimeout(this.timer);
+    useSync.getState().set({ status: "off", error: null });
+  }
+
+  private onOnline = () => this.schedule(0);
+  private onFocus = () => {
+    // Pick up changes from the learner's other devices, at most once a minute.
+    if (Date.now() - this.lastPull > 60_000) void this.reconcileGuestAndCloudData();
+  };
+
+  /** Debounced push of everything marked dirty. */
+  schedule(ms = 600) {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.run(() => this.flush()), ms);
+  }
+
+  /** "Đồng bộ ngay": full pull + merge + push. */
+  syncNow() {
+    return this.reconcileGuestAndCloudData();
+  }
+
+  private async run(job: () => Promise<void>) {
+    if (this.running) {
+      this.again = true;
+      return this.running;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      useSync.getState().set({ status: "error", error: "Đang ngoại tuyến. Sẽ tự đồng bộ khi có mạng." });
+      return;
+    }
+    useSync.getState().set({ status: "syncing", error: null });
+    this.running = (async () => {
+      try {
+        await job();
+        const at = new Date().toISOString();
+        updateLedger((l) => {
+          l.lastSyncedAt = at;
+          l.userId = this.userId;
+        });
+        useSync.getState().set({ status: "idle", lastSyncedAt: at, error: null });
+      } catch (err) {
+        console.warn("[sync] failed", err);
+        useSync.getState().set({ status: "error", error: err instanceof Error ? err.message : "Lỗi đồng bộ" });
+      } finally {
+        this.running = null;
+      }
+    })();
+    await this.running;
+    if (this.again) {
+      this.again = false;
+      this.schedule(0);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reconcile (sign-in, focus, "Đồng bộ ngay")
+  // ---------------------------------------------------------------------------
+
+  reconcileGuestAndCloudData(userId = this.userId): Promise<void> {
+    if (userId !== this.userId) return Promise.resolve();
+    this.lastPull = Date.now();
+    return this.run(() => this.reconcile());
+  }
+
+  private async reconcile() {
+    const { sb, userId } = this;
+    const db = await userDb();
+    const ledger = readLedger();
+
+    // Deletions made on this device win over the cloud copy.
+    if (ledger.tombstones.saved.length) check(await sb.from("saved_items").delete().in("id", ledger.tombstones.saved));
+    if (ledger.tombstones.content.length) check(await sb.from("content_items").delete().in("id", ledger.tombstones.content));
+    updateLedger((l) => {
+      l.tombstones = { content: [], saved: [] };
+    });
+
+    const [contentRows, savedRows, weekRows, settingsRow, recordRows] = await Promise.all([
+      selectAll(sb, "content_items"),
+      selectAll(sb, "saved_items", "*, saved_item_search(*)"),
+      selectAll(sb, "weekly_gardens"),
+      sb.from("user_settings").select("settings_json, settings_updated_at").eq("user_id", userId).maybeSingle(),
+      selectAll(sb, "user_sync_records"),
+    ]);
+
+    // --- content + sentences -------------------------------------------------
+    const cloudContent = contentRows.map(fromContentRow);
+    this.cloudContent = new Set(cloudContent.map((c) => c.id));
+    const localContent = await db.getAll("content_items");
+    const content = mergeContent(localContent, cloudContent);
+    if (content.pull.length) {
+      const sentenceRows: Row[] = [];
+      const ids = content.pull.map((c) => c.id);
+      for (let i = 0; i < ids.length; i += 50) {
+        sentenceRows.push(...(await selectAll(sb, "content_sentences", "*", { column: "content_id", values: ids.slice(i, i + 50) })));
+      }
+      const tx = db.transaction(["content_items", "content_sentences"], "readwrite");
+      for (const c of content.pull) void tx.objectStore("content_items").put({ ...c, userId: null });
+      for (const r of sentenceRows) void tx.objectStore("content_sentences").put(fromSentenceRow(r));
+      await tx.done;
+    }
+    await this.pushContent(content.push.map((c) => c.id), content.push.map((c) => c.id));
+
+    // --- saved items (dedupe by text + source + clip start) ---------------------
+    const merged = mergeSaved(await db.getAll("saved_items"), savedRows.map(fromSavedRow));
+    {
+      const tx = db.transaction("saved_items", "readwrite");
+      for (const id of merged.dropLocal) void tx.store.delete(id);
+      for (const s of merged.items) void tx.store.put({ ...s, userId: null });
+      await tx.done;
+    }
+    await this.pushSaved(merged.push);
+
+    // --- garden, stats, attempts, XP events, background prefs -----------------
+    const recs = (kind: string) => recordRows.filter((r) => r.kind === kind);
+    const cloudGarden = (recs("garden")[0]?.payload as GardenProject[] | undefined) ?? [];
+    const garden = mergeGarden((await kv.get<GardenProject[]>(KV_GARDEN)) ?? [], cloudGarden);
+    await kv.set(KV_GARDEN, garden);
+
+    const attempts = unionById(await db.getAll("speaking_attempts"), recs("attempt").map((r) => r.payload as SpeakingAttempt));
+    const events = unionById(await db.getAll("xp_events"), recs("xp_event").map((r) => r.payload as XpEventRecord));
+    {
+      const tx = db.transaction(["speaking_attempts", "xp_events"], "readwrite");
+      for (const a of attempts.onlyB) void tx.objectStore("speaking_attempts").put(a);
+      for (const e of events.onlyB) void tx.objectStore("xp_events").put(e);
+      await tx.done;
+    }
+    const localStats = { ...DEFAULT_STATS, ...((await kv.get<UserStats>(KV_STATS)) ?? {}) };
+    const cloudStats = (recs("stats")[0]?.payload as UserStats | undefined) ?? null;
+    const stats = mergeStats(localStats, cloudStats, events.all.reduce((s, e) => s + e.xp, 0));
+    await kv.set(KV_STATS, stats);
+
+    const cloudPrefs = recs("garden_prefs")[0];
+    const prefsAt = ledger.stamps.prefs ?? "";
+    let pushPrefs: boolean = Boolean(readJson(LS.gardenBg)) && !cloudPrefs;
+    if (cloudPrefs && (cloudPrefs.updated_at as string) > prefsAt) localStorage.setItem(LS.gardenBg, JSON.stringify(cloudPrefs.payload));
+    else if (cloudPrefs && prefsAt > (cloudPrefs.updated_at as string)) pushPrefs = true;
+
+    // --- weekly gardens --------------------------------------------------------
+    const cloudWeeks = Object.fromEntries(weekRows.map((r) => [r.week_key as string, fromWeekRow(r)]));
+    const weeks = mergeWeeks(loadWeeks(), cloudWeeks);
+    replaceWeeks(weeks);
+
+    // --- settings (newer edit wins) ---------------------------------------------
+    const cs = (settingsRow.data as Row | null) ?? null;
+    const localAt = settingsUpdatedAt() ?? "";
+    const cloudAt = (cs?.settings_updated_at as string | null) ?? "";
+    let pushSettings = !cs?.settings_json;
+    if (cs?.settings_json && cloudAt > localAt) useSettings.getState().replaceFromCloud(cs.settings_json as Partial<UserSettings>, cloudAt);
+    else if (localAt > cloudAt) pushSettings = true;
+
+    // --- push the merged state ---------------------------------------------------
+    const totalSeconds = attempts.all.reduce((s, a) => s + (a.durationMs ?? 0), 0) / 1000;
+    const rows: Row[] = [
+      record(userId, "garden", "main", garden),
+      record(userId, "stats", "main", stats),
+      ...attempts.onlyA.map((a) => record(userId, "attempt", a.id, a, a.createdAt)),
+      ...events.onlyA.map((e) => record(userId, "xp_event", e.id, e, e.createdAt)),
+    ];
+    if (pushPrefs) rows.push(record(userId, "garden_prefs", "main", readJson(LS.gardenBg), prefsAt || new Date().toISOString()));
+    await upsertAll(sb, "user_sync_records", rows, "user_id,kind,id");
+    await upsertAll(sb, "user_stats", [toStatsRow(stats, userId, totalSeconds)], "user_id");
+    await upsertAll(sb, "weekly_gardens", Object.values(weeks).map((w) => toWeekRow(w, userId)), "user_id,week_key");
+    if (pushSettings) await this.pushSettings();
+
+    updateLedger((l) => {
+      l.dirty = { content: [], sentences: [], saved: [], blobs: [] };
+    });
+    await reloadStores();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Incremental push (600 ms after each local change)
+  // ---------------------------------------------------------------------------
+
+  private async flush() {
+    const l = readLedger();
+    // Clear first: changes made while this push runs are queued again, never lost.
+    updateLedger((x) => {
+      x.dirty = { content: [], sentences: [], saved: [], blobs: [] };
+      x.tombstones = { content: [], saved: [] };
+    });
+    try {
+      const { sb } = this;
+      if (l.tombstones.saved.length) check(await sb.from("saved_items").delete().in("id", l.tombstones.saved));
+      if (l.tombstones.content.length) {
+        check(await sb.from("content_items").delete().in("id", l.tombstones.content));
+        for (const id of l.tombstones.content) this.cloudContent.delete(id);
+      }
+      await this.pushContent(l.dirty.content, l.dirty.sentences);
+      if (l.dirty.saved.length) {
+        const db = await userDb();
+        const items = (await Promise.all(l.dirty.saved.map((id) => db.get("saved_items", id)))).filter((x): x is SavedItem => Boolean(x));
+        await this.pushSaved(items);
+      }
+      await this.pushBlobs(l.dirty.blobs);
+    } catch (err) {
+      // Put everything back so the next attempt (online / next change / Đồng bộ ngay) retries it.
+      updateLedger((x) => {
+        for (const k of ["content", "sentences", "saved"] as const) x.dirty[k] = [...new Set([...x.dirty[k], ...l.dirty[k]])];
+        x.dirty.blobs = [...new Set([...x.dirty.blobs, ...l.dirty.blobs])];
+        x.tombstones.saved = [...new Set([...x.tombstones.saved, ...l.tombstones.saved])];
+        x.tombstones.content = [...new Set([...x.tombstones.content, ...l.tombstones.content])];
+      });
+      throw err;
+    }
+  }
+
+  private async pushContent(contentIds: string[], sentenceContentIds: string[]) {
+    if (!contentIds.length && !sentenceContentIds.length) return;
+    const db = await userDb();
+    const ids = [...new Set([...contentIds, ...sentenceContentIds])];
+    const items = (await Promise.all(ids.map((id) => db.get("content_items", id)))).filter((x): x is ContentItem => Boolean(x));
+    await upsertAll(this.sb, "content_items", items.map((c) => toContentRow(c, this.userId)));
+    for (const c of items) this.cloudContent.add(c.id);
+    const withSentences = items.filter((c) => sentenceContentIds.includes(c.id));
+    for (const c of withSentences) {
+      const sentences = await db.getAllFromIndex("content_sentences", "byContentSeq", IDBKeyRange.bound([c.id, 0], [c.id, Number.MAX_SAFE_INTEGER]));
+      await upsertAll(this.sb, "content_sentences", sentences.map(toSentenceRow));
+    }
+  }
+
+  private async pushSaved(items: SavedItem[]) {
+    if (!items.length) return;
+    // A saved line whose source text isn't in the cloud keeps its own copy of everything it needs.
+    const rows = items.map((s) => {
+      const known = s.contentId != null && this.cloudContent.has(s.contentId);
+      return toSavedRow({ ...s, contentId: known ? s.contentId : null, sentenceId: known ? s.sentenceId : null }, this.userId);
+    });
+    await upsertAll(this.sb, "saved_items", rows);
+    const search = items.map((s) => toSearchRow(s, this.userId)).filter((r): r is Row => Boolean(r));
+    await upsertAll(this.sb, "saved_item_search", search);
+  }
+
+  private async pushSettings() {
+    const at = settingsUpdatedAt() ?? new Date().toISOString();
+    await upsertAll(this.sb, "user_settings", [{ user_id: this.userId, settings_json: useSettings.getState().settings, settings_updated_at: at }], "user_id");
+  }
+
+  private async pushBlobs(blobs: BlobKind[]) {
+    if (!blobs.length) return;
+    const { sb, userId } = this;
+    const rows: Row[] = [];
+    if (blobs.includes("garden")) rows.push(record(userId, "garden", "main", (await kv.get<GardenProject[]>(KV_GARDEN)) ?? []));
+    if (blobs.includes("prefs")) rows.push(record(userId, "garden_prefs", "main", readJson(LS.gardenBg), readLedger().stamps.prefs));
+    if (blobs.includes("stats") || blobs.includes("attempts")) {
+      const db = await userDb();
+      const stats = { ...DEFAULT_STATS, ...((await kv.get<UserStats>(KV_STATS)) ?? {}) };
+      rows.push(record(userId, "stats", "main", stats));
+      // Attempts / XP events are append-only: send the recent ones (the upsert is idempotent).
+      const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
+      const attempts = (await db.getAll("speaking_attempts")).filter((a) => a.createdAt >= since);
+      const events = (await db.getAll("xp_events")).filter((e) => e.createdAt >= since);
+      rows.push(...attempts.map((a) => record(userId, "attempt", a.id, a, a.createdAt)), ...events.map((e) => record(userId, "xp_event", e.id, e, e.createdAt)));
+      const all = await db.getAll("speaking_attempts");
+      await upsertAll(sb, "user_stats", [toStatsRow(stats, userId, all.reduce((s, a) => s + (a.durationMs ?? 0), 0) / 1000)], "user_id");
+    }
+    if (rows.length) await upsertAll(sb, "user_sync_records", rows, "user_id,kind,id");
+    if (blobs.includes("weeks")) await upsertAll(sb, "weekly_gardens", Object.values(loadWeeks()).map((w) => toWeekRow(w, userId)), "user_id,week_key");
+    if (blobs.includes("settings")) await this.pushSettings();
+  }
+}

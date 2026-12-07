@@ -53,3 +53,70 @@ describe("YouTube links and captions", () => {
     expect(playerFromWatchHtml("<html></html>")).toBeNull();
   });
 });
+
+import { afterEach, vi } from "vitest";
+import { mergeFragments, parseTimedTextXml } from "@/lib/video/youtube";
+
+describe("caption fallbacks", () => {
+  it("parses timedtext XML with (double) entities", () => {
+    const xml = `<?xml version="1.0"?><transcript><text start="0.5" dur="1.5">你好&amp;amp;再见</text><text start="2" dur="1">&lt;b&gt;我们&lt;/b&gt;走吧&#39;</text></transcript>`;
+    expect(parseTimedTextXml(xml)).toEqual([
+      { startMs: 500, endMs: 2000, text: "你好&再见" },
+      { startMs: 2000, endMs: 3000, text: "我们走吧'" },
+    ]);
+  });
+  it("merges fragments into sentences but keeps finished lines apart", () => {
+    const out = mergeFragments([
+      { startMs: 0, endMs: 1000, text: "今天我们" },
+      { startMs: 1100, endMs: 2000, text: "一起学习中文。" },
+      { startMs: 2100, endMs: 3000, text: "你准备好了吗？" },
+      { startMs: 5000, endMs: 6000, text: "好的" },
+    ]);
+    expect(out.map((c) => c.text)).toEqual(["今天我们一起学习中文。", "你准备好了吗？", "好的"]);
+    expect(out[0]).toMatchObject({ startMs: 0, endMs: 2000 });
+  });
+});
+
+describe("/api/youtube/captions without login", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("skips bot-walled clients, never shows YouTube's bot text, and returns Chinese tracks", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.includes("oembed")) return Response.json({ title: "Bài học", author_name: "Kênh" });
+      if (url.includes("/player")) {
+        const client = JSON.parse(String(init?.body)).context.client.clientName as string;
+        calls.push(client);
+        if (client === "IOS") return Response.json({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm you're not a bot" } });
+        return Response.json({
+          playabilityStatus: { status: "OK" },
+          videoDetails: { title: "每天学中文", lengthSeconds: "60" },
+          captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ baseUrl: "https://www.youtube.com/api/timedtext?v=x&lang=zh-Hans", languageCode: "zh-Hans", name: { simpleText: "Chinese" } }] } },
+        });
+      }
+      if (url.includes("timedtext")) return new Response(JSON.stringify({ events: [{ tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: "你好。" }] }] }));
+      return new Response("", { status: 404 });
+    });
+    const { GET } = await import("@/app/api/youtube/captions/route");
+    const info = await (await GET(new Request("http://x/api/youtube/captions?videoId=https://youtu.be/GFPOvOvFgQI"))).json();
+    expect(calls.slice(0, 2)).toEqual(["IOS", "IOS"]);
+    expect(info.chinese.map((t: { label: string }) => t.label)).toEqual(["Tiếng Trung giản thể"]);
+    expect(info.notice).toBeNull();
+    expect(JSON.stringify(info)).not.toMatch(/not a bot|robot/i);
+    const track = await (await GET(new Request("http://x/api/youtube/captions?videoId=GFPOvOvFgQI&lang=zh-Hans"))).json();
+    expect(track.cues).toEqual([{ startMs: 0, endMs: 1000, text: "你好。" }]);
+  });
+  it("answers with the Vietnamese notice when every client is walled", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("oembed")) return Response.json({ title: "Bài học" });
+      if (url.includes("/player")) return Response.json({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm you're not a bot" } });
+      return new Response("<html>Đăng nhập để xác nhận bạn không phải là robot</html>");
+    });
+    const { GET } = await import("@/app/api/youtube/captions/route");
+    const res = await GET(new Request("http://x/api/youtube/captions?videoId=GFPOvOvFgQI"));
+    const info = await res.json();
+    expect(res.status).toBe(200);
+    expect(info.title).toBe("Bài học");
+    expect(info.notice).toMatch(/Tải file từ máy/);
+    expect(JSON.stringify(info)).not.toMatch(/not a bot|robot/i);
+  });
+});

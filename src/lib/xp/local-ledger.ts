@@ -1,5 +1,6 @@
 import { kv, KV_STATS, userDb } from "../storage/localdb";
 import { newId } from "../storage/repository";
+import { markDirty } from "../sync/hooks";
 import { DEFAULT_STATS, type SpeakingAttempt, type UserStats, type XpEventRecord } from "../types/domain";
 import { dayKey, evaluateAttempt, nextStreak, totalXp, type XpAward, type XpEvaluation } from "./rules";
 
@@ -90,6 +91,8 @@ export async function recordAttemptLocally(
   for (const e of events) void tx.objectStore("xp_events").put(e);
   void tx.objectStore("kv").put(persisted, KV_STATS);
   await tx.done;
+  markDirty({ kind: "attempts" });
+  markDirty({ kind: "stats" });
   return { awards: evaluation.awards, evaluation, stats: statsForToday(persisted, today), attempt };
 }
 

@@ -2,6 +2,8 @@
 import { create } from "zustand";
 import { clampSpeed, normalizePersonality } from "../providers/tts/types";
 import { kv, KV_SETTINGS } from "../storage/localdb";
+import { LS } from "../storage/migrate";
+import { markDirty } from "../sync/hooks";
 import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, type UserSettings } from "../types/domain";
 
 function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
@@ -24,13 +26,34 @@ interface SettingsState {
   hydrate(): Promise<void>;
   update(patch: Partial<UserSettings>): void;
   updateVoice(patch: Partial<UserSettings["voice"]>): void;
+  /** Apply settings pulled from the cloud (keeps their timestamp). */
+  replaceFromCloud(stored: Partial<UserSettings>, at: string): void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
-const persist = (s: UserSettings) => {
+/** One universal settings record: localStorage (instant on boot) + IndexedDB, stamped for cloud sync. */
+const persist = (s: UserSettings, at = new Date().toISOString()) => {
+  try {
+    localStorage.setItem(LS.settings, JSON.stringify({ settings: s, updatedAt: at }));
+  } catch {
+    /* private mode / quota */
+  }
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void kv.set(KV_SETTINGS, s), 250);
 };
+
+function readLocalMirror(): { settings: Partial<UserSettings>; updatedAt: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem(LS.settings) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+/** When settings last changed on this device (ISO), for last-writer-wins cloud sync. */
+export function settingsUpdatedAt(): string | null {
+  return typeof localStorage === "undefined" ? null : (readLocalMirror()?.updatedAt ?? null);
+}
 
 /** Merge stored settings over defaults (nested objects too) so new fields appear for old users. */
 export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
@@ -65,17 +88,25 @@ export const useSettings = create<SettingsState>((set, get) => ({
   hydrated: false,
   async hydrate() {
     if (get().hydrated) return;
-    set({ settings: mergeSettings(await kv.get<Partial<UserSettings>>(KV_SETTINGS)), hydrated: true });
+    const mirror = typeof localStorage === "undefined" ? null : readLocalMirror();
+    set({ settings: mergeSettings(mirror?.settings ?? (await kv.get<Partial<UserSettings>>(KV_SETTINGS))), hydrated: true });
+  },
+  replaceFromCloud(stored, at) {
+    const settings = mergeSettings(stored);
+    set({ settings, hydrated: true });
+    persist(settings, at);
   },
   update(patch) {
     const settings = { ...get().settings, ...patch };
     set({ settings });
     persist(settings);
+    markDirty({ kind: "settings" });
   },
   updateVoice(patch) {
     const settings = { ...get().settings, voice: { ...get().settings.voice, ...patch } };
     set({ settings });
     persist(settings);
+    markDirty({ kind: "settings" });
   },
 }));
 

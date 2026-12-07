@@ -1,5 +1,6 @@
 import type { GardenProject } from "../garden/engine";
 import type { ContentItem, ContentSentence, SavedItem, SpeakingAttempt, UserStats, XpEventRecord } from "../types/domain";
+import { markDirty } from "../sync/hooks";
 import { kv, userDb } from "./localdb";
 
 /**
@@ -68,6 +69,7 @@ export class LocalRepository implements DataRepository {
   }
   async putContent(item: ContentItem) {
     await (await userDb()).put("content_items", item);
+    markDirty({ kind: "content", id: item.id });
   }
   async deleteContent(id: string) {
     const db = await userDb();
@@ -81,12 +83,14 @@ export class LocalRepository implements DataRepository {
     await tx.objectStore("content_items").delete(id);
     await tx.done;
     await localMedia.delete(id);
+    markDirty({ kind: "deleteContent", id });
   }
   async putSentences(sentences: ContentSentence[]) {
     const db = await userDb();
     const tx = db.transaction("content_sentences", "readwrite");
     for (const s of sentences) void tx.store.put(s);
     await tx.done;
+    for (const id of new Set(sentences.map((s) => s.contentId))) markDirty({ kind: "sentences", id });
   }
   async getSentences(contentId: string) {
     const db = await userDb();
@@ -100,16 +104,19 @@ export class LocalRepository implements DataRepository {
     const db = await userDb();
     const item = await db.get("content_items", contentId);
     if (item) await db.put("content_items", { ...item, progressCursor: cursor, updatedAt: new Date().toISOString() });
+    if (item) markDirty({ kind: "content", id: contentId });
   }
   async listSaved() {
     const all = await (await userDb()).getAll("saved_items");
     return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   async putSaved(item: SavedItem) {
-    await (await userDb()).put("saved_items", item);
+    await (await userDb()).put("saved_items", { ...item, updatedAt: new Date().toISOString() });
+    markDirty({ kind: "saved", id: item.id });
   }
   async deleteSaved(id: string) {
     await (await userDb()).delete("saved_items", id);
+    markDirty({ kind: "deleteSaved", id });
   }
   async putMedia(contentId: string, file: Blob, name: string) {
     await localMedia.put(contentId, file, name);
@@ -140,6 +147,7 @@ export class LocalRepository implements DataRepository {
   }
   async saveGarden(projects: GardenProject[]) {
     await kv.set(KV_GARDEN, projects);
+    markDirty({ kind: "garden" });
   }
 }
 

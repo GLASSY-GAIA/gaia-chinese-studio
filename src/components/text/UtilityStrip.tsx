@@ -8,14 +8,12 @@ import { usePlayer } from "@/lib/state/player";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSettings } from "@/lib/state/settings";
 import type { CustomSfxId, MusicTrackId, SfxTrackId, SynthTrackId } from "@/lib/types/domain";
-import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { cx, RetroPopup, Slider } from "../ui/primitives";
 import { PixelIcon } from "../ui/PixelIcon";
-import { ReadingSettings } from "./ReadingSettings";
 
 /*
  * The single 38px row above the reading sheet:
- *   [▶] [track ▾] [vol ▬▬] [🎧 Hiệu ứng âm thanh [N]]          [⚙ Đọc & Giọng đọc] [🎙 Cài đặt luyện nói]
+ *   [▶] [track ▾] [vol ▬▬] [🎧 Hiệu ứng âm thanh [N]]   (reading / speaking settings live in the global top bar)
  * It replaces the old right-hand settings column.
  */
 
@@ -183,14 +181,14 @@ export function UtilityStrip() {
   const recording = useRecorder((s) => s.recording);
   const settingsHydrated = useSettings((s) => s.hydrated);
   const ttsNotice = usePlayer((s) => s.ttsNotice);
-  const [open, setOpen] = useState<"sfx" | "read" | "speak" | null>(null);
+  const [open, setOpen] = useState<"sfx" | null>(null);
   const sfxCount = Object.values(mix.sfx).filter((s) => s?.on).length;
 
   useEffect(() => {
     if (settingsHydrated && !useAmbient.getState().playing) hydrateAmbient();
   }, [settingsHydrated, hydrateAmbient]);
 
-  const onOpen = (k: "sfx" | "read" | "speak") => (v: boolean) => setOpen(v ? k : null);
+  const onOpen = (k: "sfx") => (v: boolean) => setOpen(v ? k : null);
 
   return (
     <div
@@ -254,34 +252,6 @@ export function UtilityStrip() {
             ⚠ Giọng thiết bị
           </span>
         )}
-        <RetroPopup
-          open={open === "read"}
-          onOpenChange={onOpen("read")}
-          title="Đọc & Giọng đọc"
-          tone="lavender"
-          width={360}
-          trigger={(p) => (
-            <button type="button" className={stripBtn} title="Đọc & Giọng đọc" aria-label="Đọc & Giọng đọc" {...p}>
-              <PixelIcon name="gear" /> <span className="hidden 2xl:inline">Đọc &amp; Giọng đọc</span>
-            </button>
-          )}
-        >
-          <ReadingSettings />
-        </RetroPopup>
-        <RetroPopup
-          open={open === "speak"}
-          onOpenChange={onOpen("speak")}
-          title="Cài đặt luyện nói"
-          tone="blush"
-          width={340}
-          trigger={(p) => (
-            <button type="button" className={cx(stripBtn, "bg-blush")} title="Cài đặt luyện nói" aria-label="Cài đặt luyện nói" {...p}>
-              <PixelIcon name="sliders" /> <span className="hidden 2xl:inline">Cài đặt luyện nói</span>
-            </button>
-          )}
-        >
-          <SpeakingSettings />
-        </RetroPopup>
       </div>
     </div>
   );

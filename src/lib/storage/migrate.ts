@@ -32,6 +32,10 @@ export const LS = {
   practiceVi: "gaia_studio_practice_vi",
   celebrated: "gaia_studio_celebrated",
   goalCelebrated: "gaia_studio_goal_celebrated",
+  /** Universal reading / voice / speaking settings (mirror of IndexedDB kv "settings"). */
+  settings: "gaia_studio_settings",
+  /** Cloud sync bookkeeping (last pull, pending deletes). */
+  sync: "gaia_studio_sync",
 } as const;
 
 const LEGACY_LS: Record<string, string[]> = {

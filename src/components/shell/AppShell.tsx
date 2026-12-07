@@ -18,7 +18,9 @@ import { Celebrations } from "../speaking/Celebrations";
 import { GardenSync } from "../garden/GardenSync";
 import { cx, Kbd, RetroPopup } from "../ui/primitives";
 import { PixelIcon, type PixelIconName } from "../ui/PixelIcon";
-import { useCloudRepository } from "./CloudSync";
+import { useCloudSync } from "./CloudSync";
+import { AccountButton } from "./AccountButton";
+import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 
 const NAV = [
@@ -268,7 +270,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hydrateLayout = useLayout((s) => s.hydrate);
   const pickNonce = usePopover((s) => s.nonce);
   useGlobalShortcuts();
-  useCloudRepository();
+  useCloudSync();
   useEffect(hydrateLayout, [hydrateLayout]);
   // Picking a word opens the docked dictionary if it was collapsed.
   useEffect(() => {
@@ -302,7 +304,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Sprite name="mochi" size={2} />
             <span className="font-pixel text-[11px] text-rose">GAIA</span>
           </Link>
-          <HUD className="ml-auto" />
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <GlobalSettings />
+            <HUD />
+            <AccountButton />
+          </div>
         </header>
         <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-10">{children}</main>
       </div>
