@@ -85,22 +85,32 @@ export const MAX_PROJECT_XP = 1000;
 
 export type GardenStage = 0 | 1 | 2 | 3 | 4;
 
-export function stageFor(xp: number): GardenStage {
+/**
+ * Stage for an XP total. Animals have no 100 XP step: they hatch from Trứng (0–299 XP, stage 0)
+ * straight to Con non at 300, so an animal never reports stage 1.
+ */
+export function stageFor(xp: number, type: GardenEntityType = "tree"): GardenStage {
   let s = 0;
   for (const t of STAGE_THRESHOLDS) if (xp >= t) s++;
+  if (type === "animal" && s === 1) s = 0;
   return s as GardenStage;
 }
 
+/** The XP milestones a project type goes through (animals skip 100). */
+export const stageSteps = (type: GardenEntityType): Array<{ xp: number; stage: GardenStage }> =>
+  STAGE_THRESHOLDS.map((xp, i) => ({ xp, stage: (i + 1) as GardenStage })).filter((s) => type === "tree" || s.stage !== 1);
+
 export const STAGE_NAME_VI: Record<GardenEntityType, Record<GardenStage, string>> = {
   tree: { 0: "Hạt giống", 1: "Mầm", 2: "Cây non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
-  animal: { 0: "Tổ ấm", 1: "Trứng", 2: "Con non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
+  animal: { 0: "Trứng", 1: "Trứng", 2: "Con non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
 };
 
-/** XP band of the current stage: [from, to). At stage 4 the band is complete. */
-export function stageBand(xp: number): { stage: GardenStage; from: number; to: number; pct: number } {
-  const stage = stageFor(xp);
+/** XP band of the current stage: [from, to) and the stage that comes next. At stage 4 the band is complete. */
+export function stageBand(xp: number, type: GardenEntityType = "tree"): { stage: GardenStage; next: GardenStage; from: number; to: number; pct: number } {
+  const stage = stageFor(xp, type);
   const from = stage === 0 ? 0 : STAGE_THRESHOLDS[stage - 1];
-  const to = stage >= 4 ? MAX_PROJECT_XP : STAGE_THRESHOLDS[stage];
+  const next = (type === "animal" && stage === 0 ? 2 : Math.min(4, stage + 1)) as GardenStage;
+  const to = stage >= 4 ? MAX_PROJECT_XP : STAGE_THRESHOLDS[next - 1];
   const pct = stage >= 4 ? 100 : Math.round(((xp - from) / (to - from)) * 100);
-  return { stage, from, to, pct };
+  return { stage, next, from, to, pct };
 }

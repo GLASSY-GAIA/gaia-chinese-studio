@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { GardenCatalogId, GardenStage } from "@/lib/garden/catalog";
+import { catalogEntry, type GardenCatalogId, type GardenStage } from "@/lib/garden/catalog";
 import { GARDEN_PALETTE, type Grid, gardenSprite } from "@/lib/garden/sprites";
 
 /** Crisp SVG pixel art. Horizontal runs of one colour become one <rect> to keep the DOM small. */
@@ -51,6 +51,24 @@ export const PixelArt = memo(function PixelArt({
  * A garden species on its 64×64 grid. `scale` keeps its historic meaning (pixels per cell of the
  * old ~32-cell art), so the 64-cell grid renders at scale / 2.
  */
-export function GardenSprite({ catalogId, stage, scale = 4, title, className }: { catalogId: GardenCatalogId; stage: GardenStage; scale?: number; title?: string; className?: string }) {
-  return <PixelArt grid={gardenSprite(catalogId, stage)} scale={scale / 2} title={title} className={className} />;
+export function GardenSprite({
+  catalogId,
+  stage,
+  scale = 4,
+  title,
+  className,
+  still,
+}: {
+  catalogId: GardenCatalogId;
+  stage: GardenStage;
+  scale?: number;
+  title?: string;
+  className?: string;
+  /** No egg wobble (stage-up "before → after" pairs). */
+  still?: boolean;
+}) {
+  // Animals start as an egg (Trứng), which wobbles gently on its base.
+  const isEgg = stage <= 1 && catalogEntry(catalogId)?.type === "animal";
+  const cls = isEgg && !still ? `origin-[50%_86%] motion-safe:animate-egg-wobble ${className ?? ""}` : className;
+  return <PixelArt grid={gardenSprite(catalogId, stage)} scale={scale / 2} title={title} className={cls} />;
 }

@@ -29,7 +29,7 @@ export function XpToasts() {
             {active && (
               <span className="mt-0.5 flex items-center gap-1 text-charcoal/75">
                 <GardenSprite catalogId={active.catalogId} stage={active.stage} scale={1} />
-                {active.nickname || catalogEntry(active.catalogId)?.nameVi} {active.liveXp}/{stageBand(active.liveXp).to} XP
+                {active.nickname || catalogEntry(active.catalogId)?.nameVi} {active.liveXp}/{stageBand(active.liveXp, active.type).to} XP
               </span>
             )}
           </span>

@@ -84,6 +84,20 @@ function saveCursor(contentId: string, i: number) {
   cursorTimer = setTimeout(() => void getRepository().updateProgress(contentId, i), 800);
 }
 
+/** True while a speaking take is being recorded (set by the recorder): the chunk stays put. */
+let practiceLocked = false;
+/** +/− changed the chunk: replay it from its first line (keeps playing / paused as it was). */
+function seekToChunk(start: number) {
+  const st = useVideo.getState();
+  const s = st.sentences[start];
+  if (!s || s.startMs == null) return;
+  autoPausedAt = -1;
+  st.seek(Math.max(0, s.startMs - LEAD_MS));
+}
+export function setPracticeLock(v: boolean) {
+  practiceLocked = v;
+}
+
 function loop() {
   useVideo.getState().sync();
   raf = el && !el.paused ? requestAnimationFrame(loop) : 0;
@@ -210,6 +224,9 @@ export const useVideo = create<VideoState>((set, get) => ({
     if (Math.abs(ms - get().currentMs) >= 40) patch.currentMs = ms;
     if (i !== active && !(loopSentence && playing && !inRange)) {
       patch.active = i;
+      // Normal playback (no "Lặp đoạn", not recording): once the video leaves a merged chunk, the
+      // chunk is done and the subtitle under the player follows the line being spoken again.
+      if (range && i >= 0 && (i < range.start || i > range.end) && !loopSentence && !practiceLocked) patch.range = null;
       if (i !== autoPausedAt) autoPausedAt = -1;
       if (content && i >= 0) saveCursor(content.id, i);
     }
@@ -278,26 +295,34 @@ export const useVideo = create<VideoState>((set, get) => ({
     if (active < 0) return;
     const start = range?.start ?? active;
     const end = Math.min(sentences.length - 1, (range?.end ?? active) + 1);
-    if (end > start) set({ range: { start, end }, active: Math.max(start, Math.min(active, end)) });
+    if (end > start) {
+      set({ range: { start, end }, active: start });
+      seekToChunk(start);
+    }
   },
   shrinkRange() {
     const { range } = get();
     if (!range) return;
     const end = range.end - 1;
-    set({ range: end > range.start ? { start: range.start, end } : null, active: Math.min(get().active, Math.max(range.start, end)) });
+    set({ range: end > range.start ? { start: range.start, end } : null, active: range.start });
+    seekToChunk(range.start);
   },
   extendStart() {
     const { active, range } = get();
     if (active < 0) return;
     const end = range?.end ?? active;
     const start = Math.max(0, (range?.start ?? active) - 1);
-    if (end > start) set({ range: { start, end }, active: start });
+    if (end > start) {
+      set({ range: { start, end }, active: start });
+      seekToChunk(start);
+    }
   },
   shrinkStart() {
     const { range } = get();
     if (!range) return;
     const start = range.start + 1;
-    set({ range: range.end > start ? { start, end: range.end } : null, active: Math.min(range.end, Math.max(get().active, start)) });
+    set({ range: range.end > start ? { start, end: range.end } : null, active: start });
+    seekToChunk(start);
   },
   clearRange() {
     const { range } = get();

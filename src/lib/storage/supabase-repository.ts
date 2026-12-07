@@ -352,7 +352,7 @@ export class SupabaseRepository implements DataRepository {
       entity_type: p.type,
       nickname: p.nickname,
       current_xp: Math.max(0, Math.round(p.xp)),
-      current_stage: stageFor(p.xp),
+      current_stage: stageFor(p.xp, p.type),
       seen_stage: p.seenStage,
       is_active: p.isActive,
       started_at: p.startedAt,

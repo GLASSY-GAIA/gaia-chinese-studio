@@ -6,6 +6,9 @@ import { useCompanion } from "@/lib/state/companion";
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
 import { GardenBgPicker } from "../garden/GardenBackgrounds";
+import { catalogEntry } from "@/lib/garden/catalog";
+import { crop, gardenSprite } from "@/lib/garden/sprites";
+import { useActiveProject } from "@/lib/state/garden";
 import { PixelArt } from "../garden/PixelArt";
 import { cx, RetroPopup, Segmented } from "../ui/primitives";
 
@@ -55,6 +58,9 @@ export function CompanionWidget() {
   const minutes = useProgress((s) => Math.floor(s.stats.dailySpeakingSeconds / 60));
   const goal = useSettings((s) => s.settings.dailySpeakingGoalMin);
   const growth = plantGrowth(minutes, goal);
+  // While the active garden animal is still a Trứng, the badge shows its egg in the garden slot.
+  const active = useActiveProject();
+  const egg = active && active.type === "animal" && active.stage <= 1 ? active : null;
 
   useEffect(() => void hydrate(), [hydrate]);
 
@@ -72,7 +78,7 @@ export function CompanionWidget() {
         <button
           type="button"
           {...p}
-          title={`${petName} · ${plantName} (${GROWTH_VI[growth]})`}
+          title={egg ? `${petName} · Trứng ${egg.nickname || catalogEntry(egg.catalogId)?.nameVi} (${egg.liveXp}/300 XP)` : `${petName} · ${plantName} (${GROWTH_VI[growth]})`}
           aria-label="Chọn thú cưng và cây"
           className={triggerBtn}
         >
@@ -80,7 +86,13 @@ export function CompanionWidget() {
           <span key={dailyXp} className={cx(dailyXp > 0 && "animate-hop")}>
             <PixelArt grid={petSprite(pet)} scale={1.5} palette={COMPANION_PALETTE} />
           </span>
-          <PixelArt grid={plantSprite(plant, growth)} scale={1} palette={COMPANION_PALETTE} />
+          {egg ? (
+            <span data-testid="hud-egg" className="flex items-end">
+              <PixelArt grid={crop(gardenSprite(egg.catalogId, 0))} scale={0.75} className="origin-[50%_88%] motion-safe:animate-egg-wobble" />
+            </span>
+          ) : (
+            <PixelArt grid={plantSprite(plant, growth)} scale={1} palette={COMPANION_PALETTE} />
+          )}
         </button>
       )}
     >

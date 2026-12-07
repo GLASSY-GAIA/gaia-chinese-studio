@@ -1,6 +1,6 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
-import { memo, type ReactNode, useEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ACCEPTED_BG_TYPES,
   GARDEN_PRESETS,
@@ -16,6 +16,7 @@ import {
   useGardenBg,
 } from "@/lib/garden/backgrounds";
 import { SCENE_H, SCENE_W, sceneRects } from "@/lib/garden/scenes";
+import { sceneDataUrl, type Scene320Id } from "@/lib/garden/scenes320";
 import { Button, cx, RetroPopup, Segmented } from "../ui/primitives";
 import { Terrain } from "./Terrain";
 
@@ -40,6 +41,28 @@ const SceneSvg = memo(function SceneSvg({ scene, focus, render }: { scene: strin
   );
 });
 
+const noSubscribe = () => () => {};
+
+/** One of the 8 detailed 320×160 scenes, drawn once into a PNG on the client and scaled with crisp pixels. */
+const ArtScene = memo(function ArtScene({ scene, focus, render }: { scene: Scene320Id; focus: GardenFocus; render: GardenRender }) {
+  // Painted on the client only (cached per scene), so the server HTML has the plain colour.
+  const url = useSyncExternalStore(noSubscribe, () => sceneDataUrl(scene), () => null);
+  return (
+    <div
+      aria-hidden
+      data-scene={scene}
+      className="absolute inset-0"
+      style={{
+        backgroundColor: "#CFE3D4",
+        backgroundImage: url ? `url("${url}")` : undefined,
+        backgroundSize: "cover",
+        backgroundPosition: POS[focus],
+        imageRendering: render === "pixel" ? "pixelated" : "auto",
+      }}
+    />
+  );
+});
+
 /** Full-bleed background layer for a non-meadow background (image or procedural scene). */
 export function GardenBackdrop({ id, focus, render }: { id: GardenBgId; focus: GardenFocus; render: GardenRender }) {
   const urls = useGardenBg((s) => s.urls);
@@ -53,6 +76,7 @@ export function GardenBackdrop({ id, focus, render }: { id: GardenBgId; focus: G
         style={{ backgroundImage: `url("${bg.url}")`, backgroundSize: "cover", backgroundPosition: POS[focus], imageRendering: render === "pixel" ? "pixelated" : "auto" }}
       />
     );
+  if (bg.kind === "art") return <ArtScene scene={bg.scene} focus={focus} render={render} />;
   if (bg.kind === "scene") return <SceneSvg scene={bg.scene} focus={focus} render={render} />;
   return null;
 }
@@ -88,7 +112,14 @@ function Tile({ id, name, desc, selected, onPick, onRemove }: { id: GardenBgId; 
           selected ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
         )}
       >
-        <Thumb id={id} />
+        <span className="relative block">
+          <Thumb id={id} />
+          {selected && (
+            <span aria-hidden className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center border-[1.5px] border-charcoal bg-sage text-[10px] font-black leading-none text-charcoal">
+              ✓
+            </span>
+          )}
+        </span>
         <span className="vi-safe truncate text-charcoal">{name}</span>
       </button>
       {onRemove && (
@@ -102,42 +133,6 @@ function Tile({ id, name, desc, selected, onPick, onRemove }: { id: GardenBgId; 
           ×
         </button>
       )}
-    </div>
-  );
-}
-
-/** "🎨 Cảnh nền vườn": the 5 headline themes as a strip above the garden. */
-export function GardenThemeBar() {
-  const active = useGardenBg((s) => s.active);
-  const choose = useGardenBg((s) => s.choose);
-  const hydrate = useGardenBg((s) => s.hydrate);
-  useEffect(() => void hydrate(), [hydrate]);
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b-[1.5px] border-charcoal bg-paper px-3 py-2" role="radiogroup" aria-label="Cảnh nền vườn">
-      <span className="shrink-0 whitespace-nowrap text-[12px] font-bold">🎨 Cảnh nền vườn</span>
-      {GARDEN_PRESETS.filter((p) => p.featured).map((p) => {
-        const id = `preset:${p.id}` as const;
-        const on = active === id;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            title={p.desc}
-            onClick={() => choose(id)}
-            className={cx(
-              "press flex shrink-0 items-center gap-1.5 rounded-md border-[1.5px] py-0.5 pl-0.5 pr-2 text-[11.5px] font-semibold",
-              on ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-hairline hover:border-charcoal hover:bg-blush-soft",
-            )}
-          >
-            <span className="block w-10">
-              <Thumb id={id} />
-            </span>
-            <span className="vi-safe whitespace-nowrap">{p.name}</span>
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -351,13 +346,134 @@ export function GardenBgButton() {
   );
 }
 
-/** Compact picker (companion widget): the 5 themes, then the full customisation panel. */
+/** "CẢNH NỀN KHU VƯỜN": the 8 pixel scenes, your own uploads, lighting and effects. */
+export function GardenScenePanel() {
+  const active = useGardenBg((s) => s.active);
+  const customs = useGardenBg((s) => s.customs);
+  const light = useGardenBg((s) => s.light);
+  const fx = useGardenBg((s) => s.fx);
+  const { choose, upload, removeCustom, hydrate, setLight, setFx } = useGardenBg.getState();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void hydrate(), [hydrate]);
+  return (
+    <div className="space-y-3 p-3">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="Cảnh nền khu vườn">
+        {GARDEN_PRESETS.filter((p) => p.featured).map((p) => (
+          <Tile key={p.id} id={`preset:${p.id}`} name={p.name} desc={p.desc} selected={active === `preset:${p.id}`} onPick={() => choose(`preset:${p.id}`)} />
+        ))}
+      </div>
+      <section className="space-y-1.5 border-t border-hairline pt-2.5">
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPTED_BG_TYPES.join(",")}
+          className="hidden"
+          data-testid="garden-scene-upload"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setError(null);
+            setBusy(true);
+            try {
+              await upload(f);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Không lưu được ảnh này.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
+            📂 Tải ảnh nền riêng
+          </Button>
+          <span className="text-[10.5px] leading-snug text-charcoal/55">PNG, JPG, WebP hoặc GIF. Ảnh chỉ lưu trên máy này.</span>
+        </div>
+        {error && (
+          <p role="alert" className="text-[11px] font-semibold text-rose-deep">
+            {error}
+          </p>
+        )}
+        {customs.length > 0 && (
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {customs.map((c) => (
+              <Tile
+                key={c.slot}
+                id={`custom:${c.slot}`}
+                name={c.name.replace(/\.[a-z0-9]+$/i, "")}
+                selected={active === `custom:${c.slot}`}
+                onPick={() => choose(`custom:${c.slot}`)}
+                onRemove={() => void removeCustom(c.slot)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 border-t border-hairline pt-2.5 text-[11px] font-semibold">
+        <Row label="Ánh sáng">
+          <Segmented<GardenLight>
+            label="Ánh sáng"
+            size="sm"
+            value={light}
+            onChange={setLight}
+            options={[
+              { value: "day", label: "☀ Ban ngày" },
+              { value: "dusk", label: "🌇 Hoàng hôn" },
+              { value: "night", label: "🌙 Ban đêm" },
+            ]}
+          />
+        </Row>
+        <Row label="Hiệu ứng">
+          <Segmented<GardenFx>
+            label="Hiệu ứng"
+            size="sm"
+            value={fx}
+            onChange={setFx}
+            options={[
+              { value: "off", label: "Tắt" },
+              { value: "petals", label: "Cánh hoa" },
+              { value: "fireflies", label: "Đom đóm" },
+              { value: "bubbles", label: "Bong bóng" },
+            ]}
+          />
+        </Row>
+      </div>
+    </div>
+  );
+}
+
+/** "🎨 Đổi cảnh nền" button + the CẢNH NỀN KHU VƯỜN pop-up (Esc or a click outside closes it). */
+export function GardenSceneButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <RetroPopup
+      open={open}
+      onOpenChange={setOpen}
+      title="CẢNH NỀN KHU VƯỜN"
+      tone="sage"
+      width={560}
+      align="left"
+      trigger={(p) => (
+        <Button size="sm" variant="ghost" className="whitespace-nowrap" {...p}>
+          🎨 Đổi cảnh nền
+        </Button>
+      )}
+    >
+      <GardenScenePanel />
+    </RetroPopup>
+  );
+}
+
+/** Compact picker (companion widget): the 8 scenes, then the full customisation panel. */
 export function GardenBgPicker() {
   const active = useGardenBg((s) => s.active);
   const choose = useGardenBg((s) => s.choose);
   return (
     <div>
-      <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
+      <div className="grid grid-cols-4 gap-1.5 px-3 pt-3">
         {GARDEN_PRESETS.filter((p) => p.featured).map((p) => (
           <Tile key={p.id} id={`preset:${p.id}`} name={p.name} desc={p.desc} selected={active === `preset:${p.id}`} onPick={() => choose(`preset:${p.id}`)} />
         ))}

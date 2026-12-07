@@ -3,7 +3,8 @@ import { buildAutoCollections } from "@/lib/analytics/collections";
 import { buildStats, countSessions } from "@/lib/analytics/stats";
 import { analyzeTones } from "@/lib/analytics/tones";
 import { analyzeVocab } from "@/lib/analytics/vocab";
-import { GARDEN_CATALOG, stageBand, stageFor } from "@/lib/garden/catalog";
+import { GARDEN_CATALOG, STAGE_NAME_VI, stageBand, stageFor, stageSteps } from "@/lib/garden/catalog";
+import { sprite64 } from "@/lib/garden/art64";
 import { markSeen, pendingMilestones, resumeProject, settle, startProject, unallocatedXp, viewGarden } from "@/lib/garden/engine";
 import { GARDEN_PALETTE, gardenSprite } from "@/lib/garden/sprites";
 import type { SyllableResult, WordResult } from "@/lib/providers/assessment/types";
@@ -13,8 +14,35 @@ const NOW = new Date("2026-12-06T10:00:00Z");
 
 describe("Gaia World growth engine", () => {
   it("stages follow the 100/300/600/1000 milestones", () => {
-    expect([0, 99, 100, 299, 300, 600, 999, 1000, 5000].map(stageFor)).toEqual([0, 0, 1, 1, 2, 3, 3, 4, 4]);
+    expect([0, 99, 100, 299, 300, 600, 999, 1000, 5000].map((x) => stageFor(x))).toEqual([0, 0, 1, 1, 2, 3, 3, 4, 4]);
     expect(stageBand(450)).toMatchObject({ stage: 2, from: 300, to: 600, pct: 50 });
+  });
+
+  it("animals start as Trứng (0–299 XP) with no Tổ ấm stage, then hatch at 300", () => {
+    expect([0, 99, 100, 299, 300, 600, 1000].map((x) => stageFor(x, "animal"))).toEqual([0, 0, 0, 0, 2, 3, 4]);
+    expect(STAGE_NAME_VI.animal[stageFor(150, "animal")]).toBe("Trứng");
+    expect(Object.values(STAGE_NAME_VI.animal)).not.toContain("Tổ ấm");
+    expect(stageBand(150, "animal")).toMatchObject({ stage: 0, next: 2, from: 0, to: 300, pct: 50 });
+    expect(stageBand(150)).toMatchObject({ stage: 1, next: 2, from: 100, to: 300 });
+    expect(stageSteps("animal").map((s) => s.xp)).toEqual([300, 600, 1000]);
+  });
+
+  it("draws every animal's egg on the 64×64 grid with a shell, its pattern and a grass tuft", () => {
+    for (const c of GARDEN_CATALOG.filter((x) => x.type === "animal")) {
+      const g = sprite64(c.id, 0);
+      expect(g).toHaveLength(64);
+      expect(g.every((r) => r.length === 64)).toBe(true);
+      const flat = g.join("");
+      expect(flat.includes("E") || flat.includes("I"), c.id).toBe(true);
+      expect(g.slice(56, 59).join("")).toMatch(/[gs]/);
+      // ~26–27 wide and 32 tall, standing on the ground strip.
+      const shellRows = g.map((r, y) => (/[EFZIJK]/.test(r) ? y : -1)).filter((y) => y >= 0);
+      expect(shellRows[0]).toBeGreaterThanOrEqual(23);
+      expect(shellRows.at(-1)).toBeLessThanOrEqual(55);
+      expect(sprite64(c.id, 1)).toEqual(g);
+    }
+    expect(sprite64("luna_unicorn", 0).join("")).toMatch(/[lv]/);
+    expect(sprite64("pipi_duck", 0).join("")).toMatch(/J/);
   });
 
   it("derives the active project's XP from lifetime XP, one active at a time", () => {

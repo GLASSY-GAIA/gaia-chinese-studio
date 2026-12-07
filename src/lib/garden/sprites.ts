@@ -47,6 +47,17 @@ export const GARDEN_PALETTE: Record<string, string> = {
   N: "#7D7684",
   t: "#E07A5F", // terracotta
   T: "#B85C45",
+  // Egg stage (Trứng)
+  E: "#FFFDF9", // shell highlight
+  F: "#F5ECE0", // shell base
+  Z: "#DFD0BE", // shell shadow
+  I: "#FFF6C9", // sunny shell highlight
+  J: "#F9DE77", // sunny shell
+  K: "#E6BC4A", // sunny shell shadow
+  C: "#C98A52", // caramel spots
+  W: "#8ED8D2", // aqua waves
+  M: "#A9DEC2", // mint speckles
+  Q: "#79BFA0", // mint speckles (shadow side)
 };
 
 export type Grid = string[];
