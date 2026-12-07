@@ -1,4 +1,6 @@
 "use client";
+import { deviceUnitMs, SpokenWordTracker } from "../audio/spokenWordTracker";
+import { alignOffsets } from "../providers/tts/align";
 import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { getAudioEngine } from "../audio/engine";
@@ -102,25 +104,49 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const zh = deviceVoiceFor(settings.voice);
     if (zh) u.voice = zh;
-    // Boundary offsets refer to the sanitized text; map back to the raw sentence by character.
-    u.onboundary = (ev) => {
-      const ch = text[ev.charIndex];
-      onChar(ch ? s.rawText.indexOf(ch) : -1);
+    // Boundary offsets refer to the sanitized text: map them back position by position (never by
+    // searching for the character, which always found the first 一 of a sentence).
+    const map = alignOffsets(s.rawText, text);
+    const tracker = new SpokenWordTracker(s.tokens);
+    const unitMs = deviceUnitMs(u.rate);
+    // Between (or without) boundary events a weighted timer walks the words; each boundary re-anchors it.
+    let anchor = { at: 0, unit: 0 };
+    let raf = 0;
+    const tick = () => {
+      if (anchor.at) onChar(tracker.atUnit(anchor.unit + (performance.now() - anchor.at) / unitMs));
+      raf = requestAnimationFrame(tick);
     };
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    current = { stop: () => window.speechSynthesis.cancel() };
+    u.onstart = () => {
+      anchor = { at: performance.now(), unit: 0 };
+      onChar(tracker.atUnit(0));
+    };
+    u.onboundary = (ev) => {
+      if (ev.name && ev.name !== "word") return;
+      const raw = map[ev.charIndex];
+      if (raw === undefined) return;
+      const c = tracker.atChar(raw);
+      const i = tracker.cursor;
+      if (i >= 0) anchor = { at: performance.now(), unit: tracker.startUnit(i) };
+      onChar(c);
+    };
+    const done = () => {
+      cancelAnimationFrame(raf);
+      onChar(-1);
+      resolve();
+    };
+    u.onend = done;
+    u.onerror = done;
+    current = {
+      stop: () => {
+        cancelAnimationFrame(raf);
+        window.speechSynthesis.cancel();
+      },
+    };
     window.speechSynthesis.speak(u);
+    raf = requestAnimationFrame(tick);
   });
 }
 
-/** Evenly spread highlight marks over the Han characters when the provider gave none. */
-function estimatedMarks(raw: string, durationMs: number) {
-  const idx: number[] = [];
-  for (let i = 0; i < raw.length; i++) if (/\p{Script=Han}/u.test(raw[i])) idx.push(i);
-  const usable = Math.max(1, durationMs - 300);
-  return idx.map((charIndex, k) => ({ charIndex, timeMs: 150 + (usable * k) / Math.max(1, idx.length) }));
-}
 
 /** Play one sentence; resolves when it ends (or rejects if superseded). */
 async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void): Promise<void> {
@@ -145,7 +171,10 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
   }
   if (myToken !== token) throw new Error("superseded");
   if (usePlayer.getState().ttsNotice) usePlayer.setState({ ttsNotice: null });
-  const marks = audio.marks.length ? audio.marks : estimatedMarks(s.rawText, buffer.duration * 1000);
+  // Provider word marks when there are any, else Mandarin-weighted timing; both forward-only.
+  const marks = audio.marks;
+  const tracker = new SpokenWordTracker(s.tokens);
+  const durationMs = buffer.duration * 1000;
   return new Promise((resolve) => {
     const src = e.ctx.createBufferSource();
     src.buffer = buffer;
@@ -154,13 +183,18 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
     let raf = 0;
     const tick = () => {
       const ms = (e.ctx.currentTime - startAt) * 1000;
-      let c = -1;
-      for (const m of marks) if (m.timeMs <= ms) c = m.charIndex;
-      onChar(c);
+      if (ms >= 0) {
+        if (marks.length) {
+          let c = -1;
+          for (const m of marks) if (m.timeMs <= ms) c = m.charIndex;
+          onChar(c < 0 ? -1 : tracker.atChar(c));
+        } else onChar(tracker.atTime(ms, durationMs));
+      }
       raf = requestAnimationFrame(tick);
     };
     src.onended = () => {
       cancelAnimationFrame(raf);
+      onChar(-1);
       resolve();
     };
     current = {
