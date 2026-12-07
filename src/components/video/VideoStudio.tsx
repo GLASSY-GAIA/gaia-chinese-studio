@@ -1,4 +1,5 @@
 "use client";
+import { FilePicker } from "../ui/FilePicker";
 import { L } from "@/i18n/messages";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,14 +36,14 @@ async function readTrack(file: File): Promise<ParsedTrack> {
 
 function FilePick({ label, hint, accept, onPick, picked }: { label: string; hint: string; accept: string; onPick: (f: File | null) => void; picked: React.ReactNode }) {
   return (
-    <label className="flex flex-wrap items-center gap-3 border-[1.5px] border-dashed border-charcoal bg-cream px-3 py-2.5 hover:bg-blush-soft">
+    <div className="flex flex-wrap items-center gap-3 border-[1.5px] border-dashed border-charcoal bg-cream px-3 py-2.5 hover:bg-blush-soft">
       <span className="w-40 shrink-0">
         <span className="block text-sm font-semibold text-charcoal">{label}</span>
         <span className="block text-[11px] text-charcoal/55">{hint}</span>
       </span>
-      <input type="file" accept={accept} onChange={(e) => onPick(e.target.files?.[0] ?? null)} className="min-w-0 flex-1 text-xs file:mr-2 file:border-[1.5px] file:border-charcoal file:bg-paper file:px-2 file:py-1 file:text-xs file:font-semibold" />
+      <FilePicker accept={accept} onPick={onPick} label={label} className="flex-1" />
       <span className="basis-full text-[11px] text-charcoal/70 empty:hidden">{picked}</span>
-    </label>
+    </div>
   );
 }
 
@@ -126,11 +127,11 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
     ) : null;
 
   return (
-    <WindowCard title={L("NEW_VIDEO — Video mới", "NEW_VIDEO — New video")} tone="blush">
+    <WindowCard title={L("VIDEO MỚI", "NEW VIDEO")} tone="blush">
       <div role="tablist" aria-label={L("Nguồn video", "Video source")} className="flex border-b-[1.5px] border-charcoal bg-paper">
         {(
           [
-            ["youtube", L("🔗 Dán link YouTube", "🔗 Paste a YouTube link")],
+            ["youtube", L("🔗 Dán link YouTube / Bilibili", "🔗 Paste YouTube / Bilibili link")],
             ["file", L("📁 Tải file từ máy", "📁 Upload from device")],
           ] as const
         ).map(([id, label]) => (
@@ -153,7 +154,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
         ) : (
         <>
         <FilePick
-          label="1. Video"
+          label={L("1. Video", "1. Video file")}
           hint="MP4 · WebM · MOV"
           accept={VIDEO_ACCEPT}
           onPick={(f) => setVideo(f)}
@@ -162,7 +163,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
         <FilePick label={L("2. Phụ đề tiếng Trung", "2. Chinese subtitles")} hint={L("SRT · VTT · ASS (bắt buộc)", "SRT · VTT · ASS (required)")} accept={SUB_ACCEPT} onPick={(f) => void pickTrack(setZh)(f)} picked={trackInfo(zh, true)} />
         <FilePick
           label={L("3. Phụ đề tiếng Việt", "3. English subtitles")}
-          hint={L("Tuỳ chọn — bỏ trống thì GAIA tự dịch", "Optional; leave empty and GAIA translates")}
+          hint={L("Tuỳ chọn — bỏ trống thì Gaia tự dịch", "Optional; leave empty and Gaia translates")}
           accept={SUB_ACCEPT}
           onPick={(f) => void pickTrack(setVi)(f)}
           picked={trackInfo(vi, false)}

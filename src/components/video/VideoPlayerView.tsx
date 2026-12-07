@@ -19,6 +19,7 @@ import { PixelIcon } from "../ui/PixelIcon";
 import { EdgeControls } from "../ui/ChunkEdge";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { YouTubeFrame } from "./YouTubeFrame";
+import { BilibiliFrame } from "./BilibiliFrame";
 
 /** Practice key whose KẾT QUẢ LUYỆN NÓI is open under the transport bar (the video shrinks meanwhile). */
 const useSlot = create<{ key: string | null; setKey(k: string | null): void }>((set) => ({ key: null, setKey: (key) => set({ key }) }));
@@ -40,7 +41,10 @@ function Screen() {
   const [missing, setMissing] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
 
-  const youtube = content?.sourceType === "youtube" && content.youtubeVideoId ? content.youtubeVideoId : null;
+  const yt = content?.sourceType === "youtube" && content.youtubeVideoId ? content.youtubeVideoId : null;
+  const bili = content?.sourceType === "bilibili" && content.bilibiliBvid ? content.bilibiliBvid : null;
+  /** A link video (YouTube or Bilibili): played by the site's own player, never loaded from storage. */
+  const youtube = yt ?? bili;
   const resumeAt = useMemo(() => {
     const s = content ? useVideo.getState().sentences[content.progressCursor] : undefined;
     return s?.startMs ? Math.max(0, s.startMs - 80) / 1000 : undefined;
@@ -90,11 +94,17 @@ function Screen() {
     <div className="relative bg-charcoal">
       {/* 16:9 capped at 235px tall (168px while KẾT QUẢ LUYỆN NÓI is open), so the room fits one screen. */}
       <div className={cx("relative mx-auto w-full transition-[max-width] duration-300", compact ? "max-w-[299px]" : "max-w-[418px]")} data-testid="video-frame">
-        {youtube ? (
-          <YouTubeFrame videoId={youtube} start={resumeAt} onMedia={attach} title={content?.title} />
+        {bili ? (
+          <>
+            <BilibiliFrame bvid={bili} cid={content?.bilibiliCid ?? null} page={content?.bilibiliPage ?? 1} start={resumeAt} durationMs={content?.durationMs} onMedia={attach} title={content?.title} />
+            {/* Clicks on the picture go through the app's clock; Bilibili's own bar (volume, fullscreen) stays reachable below. */}
+            {playing && <button type="button" aria-label={L("Tạm dừng (Space)", "Pause (Space)")} onClick={() => void toggle()} className="absolute inset-x-0 top-0 bottom-11 z-[5] cursor-pointer bg-transparent" data-testid="bilibili-shield" />}
+          </>
+        ) : yt ? (
+          <YouTubeFrame videoId={yt} start={resumeAt} onMedia={attach} title={content?.title} />
         ) : missing ? (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
-            <span className="font-pixel text-xs">MEDIA_NOT_FOUND</span>
+            <span className="font-pixel text-xs">{L("KHÔNG TÌM THẤY VIDEO", "VIDEO NOT FOUND")}</span>
             {L("Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.", "The original video isn't on this device. The transcript below still works.")}
           </div>
         ) : (

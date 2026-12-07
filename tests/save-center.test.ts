@@ -172,7 +172,7 @@ describe("Anki export", () => {
     const [col] = db.exec("select ver, models, decks from col")[0].values;
     expect(col[0]).toBe(11);
     expect(Object.values(JSON.parse(col[1] as string) as Record<string, { flds: unknown[] }>)[0].flds).toHaveLength(7);
-    expect(Object.values(JSON.parse(col[2] as string) as Record<string, { name: string }>).map((d) => d.name)).toContain("GAIA STUDIO");
+    expect(Object.values(JSON.parse(col[2] as string) as Record<string, { name: string }>).map((d) => d.name)).toContain("Gaia Chinese Studio");
     const notes = db.exec("select guid, flds, sfld, csum from notes order by id")[0].values;
     expect(notes.map((n) => n[0])).toEqual(["quiet", "rain", "word"]);
     expect(String(notes[2][1]).split("\x1f")[3]).toBe("[sound:gaia-word.mp3]");

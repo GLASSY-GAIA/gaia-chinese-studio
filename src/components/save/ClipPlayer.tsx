@@ -2,8 +2,9 @@
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { YouTubeMedia } from "@/lib/video/youtube-player";
+import type { MediaLike } from "@/lib/video/youtube-player";
 import { YouTubeFrame } from "../video/YouTubeFrame";
+import { BilibiliFrame } from "../video/BilibiliFrame";
 import { useRecorder } from "@/lib/state/recorder";
 import { getRepository } from "@/lib/storage/repository";
 import { PixelIcon } from "../ui/PixelIcon";
@@ -33,9 +34,12 @@ export function ClipPlayer({
   handle,
   className,
   youtubeVideoId,
+  bilibili,
 }: {
   /** Set for a clip saved from a YouTube video: it plays start → end in the IFrame player. */
   youtubeVideoId?: string | null;
+  /** Set for a clip saved from a Bilibili video: it plays start → end in Bilibili's embed player. */
+  bilibili?: { bvid: string; cid: number | null; page: number | null } | null;
   contentId: string;
   startMs: number;
   endMs: number;
@@ -46,8 +50,10 @@ export function ClipPlayer({
   handle?: RefObject<ClipHandle | null>;
   className?: string;
 }) {
+  if (bilibili?.bvid)
+    return <LinkClip source={{ kind: "bilibili", ...bilibili }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
   if (youtubeVideoId)
-    return <YouTubeClip videoId={youtubeVideoId} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+    return <LinkClip source={{ kind: "youtube", videoId: youtubeVideoId }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
   return <FileClip contentId={contentId} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
 }
 
@@ -61,10 +67,12 @@ interface ClipProps {
   className?: string;
 }
 
-/** A YouTube clip: the IFrame player parked at the clip start, stopping (and re-parking) at the end. */
-function YouTubeClip({ videoId, startMs, endMs, thumbnail, title, autoPlay, handle, className }: ClipProps & { videoId: string }) {
+type LinkSource = { kind: "youtube"; videoId: string } | { kind: "bilibili"; bvid: string; cid: number | null; page: number | null };
+
+/** A YouTube / Bilibili clip: the site's player parked at the clip start, stopping (and re-parking) at the end. */
+function LinkClip({ source, startMs, endMs, thumbnail, title, autoPlay, handle, className }: ClipProps & { source: LinkSource }) {
   const box = useRef<HTMLDivElement>(null);
-  const media = useRef<YouTubeMedia | null>(null);
+  const media = useRef<MediaLike | null>(null);
   const [near, setNear] = useState(false);
   const [playing, setPlaying] = useState(false);
   const start = Math.max(0, startMs - LEAD_MS) / 1000;
@@ -99,7 +107,7 @@ function YouTubeClip({ videoId, startMs, endMs, thumbnail, title, autoPlay, hand
   );
 
   const onMedia = useCallback(
-    (m: YouTubeMedia | null) => {
+    (m: (MediaLike & EventTarget) | null) => {
       media.current = m;
       if (!m) return;
       m.addEventListener("play", () => setPlaying(true));
@@ -118,12 +126,14 @@ function YouTubeClip({ videoId, startMs, endMs, thumbnail, title, autoPlay, hand
   );
 
   return (
-    <div ref={box} className={cx("relative aspect-video w-full overflow-hidden border-[1.5px] border-charcoal bg-charcoal", className)} data-clip-source="youtube">
-      {near ? (
-        <YouTubeFrame videoId={videoId} start={start} onMedia={onMedia} title={title} className="absolute inset-0 !aspect-auto h-full" />
+    <div ref={box} className={cx("relative aspect-video w-full overflow-hidden border-[1.5px] border-charcoal bg-charcoal", className)} data-clip-source={source.kind}>
+      {near && source.kind === "bilibili" ? (
+        <BilibiliFrame bvid={source.bvid} cid={source.cid} page={source.page} start={start} onMedia={onMedia} title={title} showLink={false} className="absolute inset-0 !aspect-auto h-full" />
+      ) : near && source.kind === "youtube" ? (
+        <YouTubeFrame videoId={source.videoId} start={start} onMedia={onMedia} title={title} className="absolute inset-0 !aspect-auto h-full" />
       ) : thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+        <img src={thumbnail} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-80" />
       ) : null}
       {near && !playing && (
         <button
@@ -231,7 +241,7 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
         <>
           {thumbnail ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+            <img src={thumbnail} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-80" />
           ) : null}
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-cream">
             {missing ? (
@@ -242,7 +252,7 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
                 </Link>
               </>
             ) : (
-              <span className="animate-pulse font-pixel text-[10px]">▶ CLIP</span>
+              <span className="animate-pulse font-pixel text-[10px]">{L("▶ CLIP", "▶ CLIP")}</span>
             )}
           </div>
         </>

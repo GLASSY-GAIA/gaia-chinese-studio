@@ -22,8 +22,8 @@ export async function googleTranslateOne(text: string, tl: Tl = "vi"): Promise<s
 }
 
 /** Translates many sentences (batched, line-verified, per-sentence retry). Failed lines come back as null. */
-export async function googleTranslateMany(texts: string[], tl: Tl = "vi"): Promise<Array<string | null>> {
-  const out = await translateBatchViaMirrors(texts, serverFetch, undefined, tl);
+export async function googleTranslateMany(texts: string[], tl: Tl = "vi", paragraphs?: number[]): Promise<Array<string | null>> {
+  const out = await translateBatchViaMirrors(texts, serverFetch, undefined, tl, paragraphs);
   if (texts.length && out.every((x) => x === null)) console.warn("[translate] all Google mirrors failed");
   return out;
 }

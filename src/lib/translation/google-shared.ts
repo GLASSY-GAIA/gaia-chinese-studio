@@ -1,3 +1,5 @@
+import { translateParagraphs } from "../translate/paragraphTranslator";
+
 /**
  * Keyless Google Translate cascade, shared by the server route and the browser fallback.
  *
@@ -5,9 +7,8 @@
  *   Mirror 2  clients5.google.com/translate_a/t?client=dict-chrome-ex   (JSON, several shapes)
  *   Mirror 3  translate.google.com/m                                    (HTML, <div class="result-container">)
  *
- * Sentences go in small batches joined by "\n"; when the line count that comes back doesn't match,
- * every sentence of that batch is retried on its own (3 at a time), so each line maps to its own
- * translation or to null — never to a neighbour's.
+ * Sentences go as numbered paragraph blocks (one request per block) and are split back by their
+ * [n] markers; misaligned lines are retried in smaller numbered pieces.
  */
 
 export type Mirror = "gtx" | "clients5" | "mobile";
@@ -84,43 +85,17 @@ export async function translateViaMirrors(text: string, fetcher: Fetcher, mirror
   return null;
 }
 
-async function pool<T, R>(items: T[], n: number, fn: (t: T, i: number) => Promise<R>): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i], i);
-      }
-    }),
-  );
-  return out;
-}
-
-export const BATCH_SIZE = 6;
+export const BATCH_SIZE = 10;
 
 /**
- * Many sentences: batches of 6 joined by "\n" (one request per batch), line-count verified; a
- * mismatched or failed batch falls back to one request per sentence (concurrency 3).
+ * Many sentences, paragraph by paragraph (see lib/translate/paragraphTranslator): blocks of 5–10
+ * sentences numbered `[1] …\n[2] …` go to Google as ONE multi-line request, the markers are parsed
+ * back, and misaligned lines are retried in 2–3-sentence sub-blocks, then one by one. Each line maps
+ * to its own translation or to null — never to a neighbour's.
  */
-export async function translateBatchViaMirrors(texts: string[], fetcher: Fetcher, mirrors?: Mirror[], tl: Tl = "vi"): Promise<Array<string | null>> {
-  const clean = texts.map((t) => t.replace(/\s*\n+\s*/g, " ").trim());
-  const batches: number[][] = [];
-  for (let i = 0; i < clean.length; i += BATCH_SIZE) batches.push(Array.from({ length: Math.min(BATCH_SIZE, clean.length - i) }, (_, k) => i + k));
-  const out: Array<string | null> = clean.map(() => null);
-  await pool(batches, 3, async (idx) => {
-    if (idx.length > 1) {
-      const joined = await translateViaMirrors(idx.map((i) => clean[i]).join("\n"), fetcher, mirrors, tl);
-      const lines = joined?.split("\n").map((l) => l.trim()) ?? [];
-      if (lines.length === idx.length && lines.every(Boolean)) {
-        idx.forEach((i, k) => (out[i] = lines[k]));
-        return;
-      }
-    }
-    await pool(idx, 3, async (i) => {
-      out[i] = clean[i] ? await translateViaMirrors(clean[i], fetcher, mirrors, tl) : null;
-    });
-  });
-  return out;
+export async function translateBatchViaMirrors(texts: string[], fetcher: Fetcher, mirrors?: Mirror[], tl: Tl = "vi", paragraphs?: number[]): Promise<Array<string | null>> {
+  return translateParagraphs(
+    texts.map((text, i) => ({ text, paragraph: paragraphs?.[i] })),
+    (block) => translateViaMirrors(block, fetcher, mirrors, tl),
+  );
 }

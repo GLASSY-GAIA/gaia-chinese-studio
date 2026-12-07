@@ -119,13 +119,13 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       </div>
       <Link
         href="/text"
-        title="GAIA STUDIO"
+        title="Gaia Chinese Studio"
         className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
           <span className="leading-tight">
-            <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GAIA STUDIO</span>
+            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">Gaia Chinese Studio</span>
             <span className="block text-[10.5px] text-charcoal/60">{t("brand.tagline")}</span>
           </span>
         )}
@@ -271,13 +271,13 @@ const noopSubscribe = () => () => {};
 
 /** Pages outside the vi workspace (or before the browser has chosen one) wait for the browser: their copy is client-side. */
 const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
-  en: "GAIA STUDIO — Learn Chinese in context",
-  ja: "GAIA STUDIO — 文脈で学ぶ中国語",
-  ko: "GAIA STUDIO — 맥락으로 배우는 중국어",
-  fr: "GAIA STUDIO — Apprendre le chinois en contexte",
+  en: "Gaia Chinese Studio — Learn Chinese in context",
+  ja: "Gaia Chinese Studio — 文脈で学ぶ中国語",
+  ko: "Gaia Chinese Studio — 맥락으로 배우는 중국어",
+  fr: "Gaia Chinese Studio — Apprendre le chinois en contexte",
 };
 
-export function WorkspaceLoading({ label = "GAIA STUDIO" }: { label?: string }) {
+export function WorkspaceLoading({ label = "Gaia Chinese Studio" }: { label?: string }) {
   return (
     <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
       <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[3px_3px_0_#37343A]">{label}</span>
@@ -363,7 +363,7 @@ function Shell({ children }: { children: ReactNode }) {
         <header className="@container sticky top-0 z-30 flex h-[49px] min-w-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-cream px-3 md:px-4">
           <Link href="/text" className="flex items-center gap-2 md:hidden">
             <Sprite name="mochi" size={2} />
-            <span className="font-pixel text-[11px] text-rose">GAIA</span>
+            <span className="font-pixel text-[11px] text-rose">Gaia</span>
           </Link>
           <div className="ml-auto flex min-w-0 items-center gap-1.5">
             {/* Phones have no sidebar: the same picker as a badge. */}

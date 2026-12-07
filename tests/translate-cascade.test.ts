@@ -26,23 +26,24 @@ describe("Google Translate cascade (no API key)", () => {
     expect(seen).toEqual(["translate.googleapis.com", "clients5.google.com", "translate.google.com"]);
   });
 
-  it("retries a batch sentence by sentence when the line count doesn't match", async () => {
+  it("retries a block line by line when its [n] markers don't come back", async () => {
     const fetcher = vi.fn<Fetcher>(async (url) => {
       const text = q(url);
-      if (text.includes("\n")) return ok([[["Một câu gộp duy nhất", text]]]); // 1 line for 3 sentences
-      return ok([[[`vi:${text}`, text]]]);
+      if (text.includes("\n")) return ok([[["Một câu gộp duy nhất", text]]]); // markers lost
+      return ok([[[text.replace(/^\[1\] /, "[1] vi:"), text]]]);
     });
     const out = await translateBatchViaMirrors(["一。", "二。", "三。"], fetcher, ["gtx"]);
     expect(out).toEqual(["vi:一。", "vi:二。", "vi:三。"]);
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
-  it("sends 6 sentences per request and keeps each line with its sentence", async () => {
-    const fetcher = vi.fn<Fetcher>(async (url) => ok([[[q(url).split("\n").map((l) => `vi:${l}`).join("\n"), ""]]]));
+  it("sends numbered paragraph blocks of up to 10 sentences and keeps each line with its sentence", async () => {
+    const fetcher = vi.fn<Fetcher>(async (url) => ok([[[q(url).split("\n").map((l) => l.replace(/^(\[\d+\]) /, "$1 vi:")).join("\n"), ""]]]));
     const texts = Array.from({ length: 14 }, (_, i) => `句${i}`);
     const out = await translateBatchViaMirrors(texts, fetcher, ["gtx"]);
     expect(out).toEqual(texts.map((t) => `vi:${t}`));
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(q(fetcher.mock.calls[0][0])).toMatch(/^\[1\] 句0\n\[2\] 句1\n/);
   });
 
   it("returns null for a sentence every mirror refuses", async () => {
@@ -54,7 +55,7 @@ describe("browser fallback", () => {
   it("translates in the browser what the server could not", async () => {
     const { withBrowserFallback } = await import("../src/lib/services/llm-client");
     const req = { items: [{ id: "0", text: "你好", tokens: [] }, { id: "1", text: "谢谢", tokens: [] }] };
-    const fetcher: Fetcher = async (url) => ok([[[q(url).split("\n").map((l) => (l === "你好" ? "Xin chào" : "Cảm ơn")).join("\n"), ""]]]);
+    const fetcher: Fetcher = async (url) => ok([[[q(url).split("\n").map((l) => l.replace(/你好$/, "Xin chào").replace(/谢谢$/, "Cảm ơn")).join("\n"), ""]]]);
     const res = await withBrowserFallback(req, { translations: [{ id: "0", vi: "x" }], provider: "mock", reason: "no_api_key" }, fetcher);
     expect(res.provider).toBe("google-browser");
     expect(res.translations).toEqual([

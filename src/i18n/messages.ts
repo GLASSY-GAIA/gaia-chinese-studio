@@ -51,6 +51,11 @@ const vi = {
   "common.all": "Tất cả",
   "common.loading": "Đang tải…",
   "yt.loadingTranslationTrack": "Đang tải phụ đề tiếng Việt…",
+  "link.autoTranslate": "Gaia tự dịch (Tiếng Việt)",
+  "link.ownTrack": "Phụ đề tiếng Việt",
+  "file.choose": "Chọn tệp",
+  "file.none": "Chưa chọn tệp",
+  "rank.lv": "Cấp {n}",
 } as const;
 
 export type MessageKey = keyof typeof vi;
@@ -95,6 +100,11 @@ const en: Record<MessageKey, string> = {
   "common.all": "All",
   "common.loading": "Loading…",
   "yt.loadingTranslationTrack": "Loading English subtitles…",
+  "link.autoTranslate": "Auto-translate with Gaia (English)",
+  "link.ownTrack": "English subtitles",
+  "file.choose": "Choose File",
+  "file.none": "No file chosen",
+  "rank.lv": "Lv.{n}",
 };
 
 const ja: Record<MessageKey, string> = {
@@ -137,6 +147,11 @@ const ja: Record<MessageKey, string> = {
   "common.all": "すべて",
   "common.loading": "読み込み中…",
   "yt.loadingTranslationTrack": "日本語字幕を読み込み中…",
+  "link.autoTranslate": "Gaia で自動翻訳（日本語）",
+  "link.ownTrack": "日本語字幕",
+  "file.choose": "ファイルを選択",
+  "file.none": "未選択",
+  "rank.lv": "Lv.{n}",
 };
 
 const ko: Record<MessageKey, string> = {
@@ -179,6 +194,11 @@ const ko: Record<MessageKey, string> = {
   "common.all": "전체",
   "common.loading": "불러오는 중…",
   "yt.loadingTranslationTrack": "한국어 자막 불러오는 중…",
+  "link.autoTranslate": "Gaia 자동 번역 (한국어)",
+  "link.ownTrack": "한국어 자막",
+  "file.choose": "파일 선택",
+  "file.none": "선택된 파일 없음",
+  "rank.lv": "Lv.{n}",
 };
 
 const fr: Record<MessageKey, string> = {
@@ -221,6 +241,11 @@ const fr: Record<MessageKey, string> = {
   "common.all": "Tout",
   "common.loading": "Chargement…",
   "yt.loadingTranslationTrack": "Chargement des sous-titres français…",
+  "link.autoTranslate": "Traduction automatique par Gaia (français)",
+  "link.ownTrack": "Sous-titres en français",
+  "file.choose": "Choisir un fichier",
+  "file.none": "Aucun fichier choisi",
+  "rank.lv": "Niv. {n}",
 };
 
 export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr };

@@ -29,8 +29,19 @@ const zhSerif = Noto_Serif_SC({ variable: "--font-zh-serif-face", weight: ["400"
 const pixel = Tiny5({ variable: "--font-pixel-face", weight: ["400"], subsets: ["latin", "vietnamese"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "GAIA STUDIO — Học tiếng Trung qua ngữ cảnh",
-  description: "Không gian đắm chìm tiếng Trung cho người Việt: đọc, nghe, tra từ Yomitan và luyện nói.",
+  applicationName: "Gaia Chinese Studio",
+  title: "Gaia Chinese Studio — Học tiếng Trung qua ngữ cảnh",
+  description: "Gaia Chinese Studio: learn Chinese in context. Read, watch, look up words and practise speaking, in English, Tiếng Việt, 日本語, 한국어 or Français.",
+  openGraph: { siteName: "Gaia Chinese Studio", title: "Gaia Chinese Studio", type: "website" },
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: "/icon-32.png",
+    apple: { url: "/apple-icon.png", sizes: "180x180" },
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#FFF9F1" };

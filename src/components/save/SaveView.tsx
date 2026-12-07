@@ -39,6 +39,7 @@ function SnippetMedia({ item }: { item: SavedItem }) {
       <ClipPlayer
         contentId={item.contentId}
         youtubeVideoId={item.youtubeVideoId}
+        bilibili={item.sourceType === "bilibili" && item.bilibiliBvid ? { bvid: item.bilibiliBvid, cid: item.bilibiliCid ?? null, page: item.bilibiliPage ?? 1 } : null}
         startMs={item.clipStartMs}
         endMs={item.clipEndMs}
         thumbnail={item.thumbnailUrl ?? null}
@@ -46,7 +47,9 @@ function SnippetMedia({ item }: { item: SavedItem }) {
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-        {item.youtubeVideoId ? (
+        {item.sourceType === "bilibili" && item.bilibiliBvid ? (
+          <Tag className="bg-lavender">▶ Bilibili</Tag>
+        ) : item.youtubeVideoId ? (
           <Tag className="bg-blush">▶ YouTube</Tag>
         ) : (
           <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />

@@ -1,5 +1,5 @@
 "use client";
-import { L } from "@/i18n/messages";
+import { L, t } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -44,10 +44,10 @@ export function RankChip({ className }: { className?: string }) {
     <Link
       href="/library"
       className={cx("flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6] hover:bg-blush-soft", className)}
-      title={`Lv.${r.level} ${r.title} · ${xp} XP${r.next ? L(` · còn ${r.toNext} XP lên Lv.${r.nextLevel}`, ` · ${r.toNext} XP to Lv.${r.nextLevel}`) : ""}`}
+      title={`${t("rank.lv", { n: r.level })} ${r.title} · ${xp} XP${r.next ? L(` · còn ${r.toNext} XP lên Lv.${r.nextLevel}`, ` · ${r.toNext} XP to Lv.${r.nextLevel}`) : ""}`}
       data-testid="hud-rank"
     >
-      <span className="font-pixel text-[11px] leading-none">Lv.{r.level}</span>
+      <span className="font-pixel text-[11px] leading-none">{t("rank.lv", { n: r.level })}</span>
     </Link>
   );
 }
@@ -85,7 +85,7 @@ function ProfileEditor({ onDone }: { onDone: () => void }) {
       <label className="block font-semibold text-charcoal/70" htmlFor="profile-name">
         {L("Biệt danh", "Nickname")}
       </label>
-      <input id="profile-name" autoFocus maxLength={24} className={cx(inputClass, "h-8 text-xs")} value={name} placeholder="vd. Lan Anh" onChange={(e) => setName(e.target.value)} />
+      <input id="profile-name" autoFocus maxLength={24} className={cx(inputClass, "h-8 text-xs")} value={name} placeholder={L("vd. Lan Anh", "e.g. Alex")} onChange={(e) => setName(e.target.value)} />
       <label className="block font-semibold text-charcoal/70" htmlFor="profile-motto">
         {L("Mục tiêu học tập", "Learning goal")}
       </label>
@@ -137,13 +137,13 @@ export function ProfileBanner() {
         </RetroPopup>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
-        <span className="relative shrink-0" title={`Lv.${r.level}`}>
+        <span className="relative shrink-0" title={t("rank.lv", { n: r.level })}>
           <PixelArt grid={CREST} palette={CREST_PAL[r.level]} scale={4} />
           <span className="absolute inset-x-0 top-[9px] text-center font-pixel text-[13px] leading-none">{r.level}</span>
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold leading-tight">
-            {name || L("Bạn học Gaia", "Gaia Learner")} <span className="ml-1 font-pixel text-[11px] text-rose-deep">Lv.{r.level} {r.title}</span>
+            {name || L("Bạn học Gaia", "Gaia Learner")} <span className="ml-1 font-pixel text-[11px] text-rose-deep">{t("rank.lv", { n: r.level })} {r.title}</span>
           </p>
           <p className="truncate text-[12px] italic text-charcoal/65">{motto ? `“${motto}”` : L("Bấm ✎ để đặt biệt danh và mục tiêu học tập của bạn.", "Click ✎ to set your nickname and learning goal.")}</p>
         </div>

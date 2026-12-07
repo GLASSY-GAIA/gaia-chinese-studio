@@ -277,7 +277,7 @@ export function PracticeView() {
 
   const kindTag =
     item?.itemType === "video_snippet" ? (
-      <Tag className="bg-sage">🎬 Video</Tag>
+      <Tag className="bg-sage">🎬 {L("Video", "Video")}</Tag>
     ) : item?.itemType === "vocab" ? (
       <Tag className="bg-lavender">{L("Từ vựng", "Vocabulary")}</Tag>
     ) : (
@@ -393,6 +393,7 @@ export function PracticeView() {
                     autoPlay
                     contentId={item.contentId!}
                     youtubeVideoId={item.youtubeVideoId}
+                    bilibili={item.sourceType === "bilibili" && item.bilibiliBvid ? { bvid: item.bilibiliBvid, cid: item.bilibiliCid ?? null, page: item.bilibiliPage ?? 1 } : null}
                     startMs={item.clipStartMs!}
                     endMs={item.clipEndMs!}
                     thumbnail={item.thumbnailUrl ?? null}

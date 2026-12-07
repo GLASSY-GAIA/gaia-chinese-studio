@@ -145,6 +145,7 @@ export async function enrichSentences(
             items: toTranslate.map(({ a, i }) => ({
               id: String(i),
               text: a.sentence.rawText,
+              paragraph: a.sentence.paragraphIndex,
               tokens: a.sentence.tokens.map((t: Token) => ({ text: t.text, pinyin: t.pinyin.join(" "), gloss: t.viGloss })),
             })),
           })

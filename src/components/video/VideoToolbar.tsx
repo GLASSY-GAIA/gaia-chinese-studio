@@ -1,5 +1,5 @@
 "use client";
-import { L } from "@/i18n/messages";
+import { L, t } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePinyinToggle, useSettings } from "@/lib/state/settings";
@@ -101,7 +101,7 @@ export function VideoToolbar({ title }: { title?: string }) {
           <span className="vi-safe min-w-0 truncate font-mixed text-[13px] font-semibold text-charcoal">{title}</span>
         </>
       ) : (
-        <span className="font-pixel text-[11px] tracking-wide text-charcoal">VIDEO</span>
+        <span className="font-pixel text-[11px] tracking-wide text-charcoal">{t("nav.video")}</span>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <RetroPopup

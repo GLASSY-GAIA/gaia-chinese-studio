@@ -1,3 +1,4 @@
+import { decodeBilibiliMedia, encodeBilibiliMedia } from "../video/bilibili";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GardenProject } from "../garden/engine";
 import { type GardenStage, stageFor } from "../garden/catalog";
@@ -28,8 +29,10 @@ export const toContentRow = (c: ContentItem, userId: string): Row => ({
   subtitle_format: c.subtitleFormat ?? null,
   vi_track: c.viTrack ?? null,
   media_mime: c.mediaMime ?? null,
-  source_type: c.sourceType ?? "upload",
+  // Bilibili rows ride on existing columns (no schema change): source_type "upload" + a "bilibili:" media_url.
+  source_type: c.sourceType === "bilibili" ? "upload" : (c.sourceType ?? "upload"),
   youtube_video_id: c.youtubeVideoId ?? null,
+  ...(c.sourceType === "bilibili" && c.bilibiliBvid ? { media_url: encodeBilibiliMedia({ bvid: c.bilibiliBvid, cid: c.bilibiliCid ?? null, page: c.bilibiliPage ?? 1, cover: c.coverUrl }) } : {}),
   folder: c.folder ?? null,
   folder_id: c.folderId ?? null,
   archived_at: c.archivedAt ?? null,
@@ -37,7 +40,13 @@ export const toContentRow = (c: ContentItem, userId: string): Row => ({
   ...(c.updatedAt ? { updated_at: c.updatedAt } : {}),
 });
 
-export const fromContentRow = (r: Row): ContentItem => ({
+export const fromContentRow = (r: Row): ContentItem => {
+  const item = fromContentRowBase(r);
+  const b = decodeBilibiliMedia(item.mediaUrl);
+  return b ? { ...item, mediaUrl: null, sourceType: "bilibili", bilibiliBvid: b.bvid, bilibiliCid: b.cid, bilibiliPage: b.page, coverUrl: b.cover } : item;
+};
+
+const fromContentRowBase = (r: Row): ContentItem => ({
   id: r.id as string,
   userId: r.user_id as string,
   type: r.type as ContentItem["type"],
@@ -112,10 +121,15 @@ export const toSavedRow = (s: SavedItem, userId: string): Row => ({
   mastery_status: s.masteryStatus,
   pre_roll_ms: s.preRollMs ?? 1500,
   post_roll_ms: s.postRollMs ?? 2000,
-  context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}), ...(s.youtubeVideoId ? { youtubeVideoId: s.youtubeVideoId } : {}) },
+  context_json: {
+    sourceTitle: s.sourceTitle,
+    ...(s.context ? { subtitles: s.context } : {}),
+    ...(s.youtubeVideoId ? { youtubeVideoId: s.youtubeVideoId } : {}),
+    ...(s.sourceType === "bilibili" && s.bilibiliBvid ? { bilibili: { bvid: s.bilibiliBvid, cid: s.bilibiliCid ?? null, page: s.bilibiliPage ?? 1 } } : {}),
+  },
   srs_schedule: s.srs ?? null,
   next_review_at: s.srs?.nextReviewAt ?? null,
-  source_type: s.sourceType ?? (s.itemType === "video_snippet" ? "upload" : "text"),
+  source_type: s.sourceType === "bilibili" ? "upload" : (s.sourceType ?? (s.itemType === "video_snippet" ? "upload" : "text")),
   youtube_video_id: s.youtubeVideoId ?? null,
   source_title: s.sourceTitle ?? null,
   tokens_json: s.search?.tokens ?? null,
@@ -143,7 +157,12 @@ export const fromSavedRow = (r: Row): SavedItem => ({
   preRollMs: (r.pre_roll_ms as number) ?? undefined,
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
-  ...(((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId)
+  ...((r.context_json as { bilibili?: { bvid?: string } } | null)?.bilibili?.bvid
+    ? (() => {
+        const b = (r.context_json as { bilibili: { bvid: string; cid?: number | null; page?: number | null } }).bilibili;
+        return { sourceType: "bilibili" as const, bilibiliBvid: b.bvid, bilibiliCid: b.cid ?? null, bilibiliPage: b.page ?? 1 };
+      })()
+    : ((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId)
     ? { sourceType: "youtube" as const, youtubeVideoId: ((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId: string }).youtubeVideoId) }
     : r.source_type === "upload"
       ? { sourceType: "upload" as const }
