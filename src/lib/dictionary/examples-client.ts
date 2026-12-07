@@ -10,8 +10,8 @@ import { dedupeExamples, type ExampleSentence, type ExamplesManifest, type Examp
  * and in IndexedDB (shards keyed by manifest version, live answers for 14 days).
  */
 
-/** Bundled Tatoeba pairs of the active workspace: cmn–vie or cmn–eng. */
-export const EXAMPLES_BASE_URL = activeWorkspace() === "en" ? "/dictionaries/tatoeba-zh-en" : "/dictionaries/tatoeba-zh-vi";
+/** Bundled Tatoeba pairs of the active workspace: cmn–vie, cmn–eng, cmn–jpn, cmn–kor or cmn–fra. */
+export const EXAMPLES_BASE_URL = `/dictionaries/tatoeba-zh-${activeWorkspace()}`;
 const LIVE_TTL_MS = 14 * 24 * 3600 * 1000;
 
 interface ExamplesDB extends DBSchema {

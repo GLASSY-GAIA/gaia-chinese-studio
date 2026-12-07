@@ -31,7 +31,28 @@ const PARTICLE_GLOSS_EN: Record<string, string> = {
   吗: "(yes/no ?)", 呢: "(and…?)", 吧: "(let's / right?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(plural)", 把: "(object marker)", 被: "(by; passive)",
   在: "at; in the middle of", 是: "to be", 和: "and", 也: "also", 都: "all; both", 就: "then; right away", 去: "to go", 来: "to come",
 };
-export const PARTICLE_GLOSS: Record<string, string> = activeWorkspace() === "en" ? PARTICLE_GLOSS_EN : PARTICLE_GLOSS_VI;
+const PARTICLE_GLOSS_JA: Record<string, string> = {
+  的: "〜の", 地: "（〜に：副詞化）", 得: "（補語）", 了: "（完了）", 着: "（〜している）", 过: "（〜したことがある）",
+  吗: "（〜か？）", 呢: "（〜は？）", 吧: "（〜しよう／〜でしょう）", 啊: "（ああ）", 呀: "（ああ）", 们: "（〜たち）", 把: "（目的語を前に）", 被: "（〜される）",
+  在: "〜で；〜している", 是: "〜である", 和: "〜と", 也: "〜も", 都: "みな；すべて", 就: "すぐ；それなら", 去: "行く", 来: "来る",
+};
+const PARTICLE_GLOSS_KO: Record<string, string> = {
+  的: "~의", 地: "(~하게: 부사화)", 得: "(보어)", 了: "(완료)", 着: "(~하고 있는)", 过: "(~한 적 있다)",
+  吗: "(~까?)", 呢: "(~는?)", 吧: "(~하자/~죠?)", 啊: "(아!)", 呀: "(아!)", 们: "(~들)", 把: "(목적어 전치)", 被: "(~당하다: 피동)",
+  在: "~에서; ~하는 중", 是: "~이다", 和: "~와/과", 也: "~도", 都: "모두", 就: "곧; 바로", 去: "가다", 来: "오다",
+};
+const PARTICLE_GLOSS_FR: Record<string, string> = {
+  的: "(possessif) de", 地: "(-ment, adverbe)", 得: "(complément)", 了: "(accompli)", 着: "(en train de)", 过: "(avoir déjà)",
+  吗: "(question oui/non ?)", 呢: "(et… ?)", 吧: "(allons / n'est-ce pas ?)", 啊: "(ah !)", 呀: "(ah !)", 们: "(pluriel)", 把: "(marque de l'objet)", 被: "(par ; passif)",
+  在: "à ; en train de", 是: "être", 和: "et", 也: "aussi", 都: "tous ; tout", 就: "alors ; tout de suite", 去: "aller", 来: "venir",
+};
+export const PARTICLE_GLOSS: Record<string, string> = {
+  vi: PARTICLE_GLOSS_VI,
+  en: PARTICLE_GLOSS_EN,
+  ja: PARTICLE_GLOSS_JA,
+  ko: PARTICLE_GLOSS_KO,
+  fr: PARTICLE_GLOSS_FR,
+}[activeWorkspace()];
 
 export interface AmbiguousToken {
   tokenIndex: number;
@@ -68,12 +89,15 @@ function distinctReadings(entries: EnrichedEntry[]): string[] {
   return out;
 }
 
+/** Glosses in the workspace language win; ja/ko/fr fall back to the English (CC-CEDICT) entries. */
+const GLOSS = activeWorkspace();
+
 function pickGloss(entries: EnrichedEntry[] | undefined): { gloss?: string; dict?: string } {
   if (!entries?.length) return {};
   const order: Array<(e: EnrichedEntry) => boolean> = [
-    (e) => e.glossLanguage === "vi" && e.role === "lexicon",
-    (e) => e.glossLanguage === "vi" && e.role === "phrase",
-    (e) => e.glossLanguage === "vi" && e.role === "character",
+    (e) => e.glossLanguage === GLOSS && e.role === "lexicon",
+    (e) => e.glossLanguage === GLOSS && e.role === "phrase",
+    (e) => e.glossLanguage === GLOSS && e.role === "character",
     (e) => e.role === "lexicon",
     () => true,
   ];

@@ -1,5 +1,5 @@
 "use client";
-import { seedEnglishStarter } from "@/lib/workspace/seed";
+import { seedStarter } from "@/lib/workspace/seed";
 import { L, t } from "@/i18n/messages";
 import { activeWorkspace, isWorkspace, readWorkspace, rememberWorkspace, setRenderWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import { WorkspaceProvider, WorkspaceSwitcher } from "../workspace/WorkspaceSwitcher";
@@ -130,8 +130,8 @@ function LeftSidebar({ pathname }: { pathname: string }) {
           </span>
         )}
       </Link>
-      {/* 🇻🇳 Hoa – Việt / 🇬🇧 Chinese – English, right under the brand card. */}
-      <div className={cx("mb-3", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="icon" /> : <WorkspaceSwitcher />}</div>
+      {/* Workspace dropdown (EN · VI · JA · KO · FR), right under the brand card. */}
+      <div className={cx("mb-3", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="badge" /> : <WorkspaceSwitcher />}</div>
       {items.map((n) => {
         const active = pathname.startsWith(n.href);
         const practice = n === PRACTICE;
@@ -269,7 +269,14 @@ function RecordingBadge() {
 
 const noopSubscribe = () => () => {};
 
-/** Pages rendered for the en workspace wait for the browser (all English copy is client-side). */
+/** Pages outside the vi workspace (or before the browser has chosen one) wait for the browser: their copy is client-side. */
+const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
+  en: "GAIA STUDIO — Learn Chinese in context",
+  ja: "GAIA STUDIO — 文脈で学ぶ中国語",
+  ko: "GAIA STUDIO — 맥락으로 배우는 중국어",
+  fr: "GAIA STUDIO — Apprendre le chinois en contexte",
+};
+
 export function WorkspaceLoading({ label = "GAIA STUDIO" }: { label?: string }) {
   return (
     <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
@@ -278,24 +285,24 @@ export function WorkspaceLoading({ label = "GAIA STUDIO" }: { label?: string }) 
   );
 }
 
-export function AppShell({ children, workspace = "vi" }: { children: ReactNode; workspace?: WorkspaceId }) {
+export function AppShell({ children, workspace = "vi" }: { children: ReactNode; workspace?: WorkspaceId | null }) {
   // Server: render in the request's workspace (cookie). Browser: the stored one.
   setRenderWorkspace(isWorkspace(workspace) ? workspace : "vi");
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   useEffect(() => {
-    // Keep the cookie in step with localStorage; if they disagreed, the server rendered the other
-    // workspace, so load again with the right one.
+    // Keep the cookie in step with localStorage. If the server rendered vi for a browser that is in
+    // another workspace, load again with the right one (other workspaces render client-side only).
     const stored = readWorkspace();
     rememberWorkspace(stored);
-    if (stored !== workspace) window.location.reload();
+    if (workspace === "vi" && stored !== "vi") window.location.reload();
   }, [workspace]);
-  if (workspace === "en" || (typeof window !== "undefined" && activeWorkspace() !== workspace)) {
+  if (workspace !== "vi" || (typeof window !== "undefined" && activeWorkspace() !== "vi")) {
     return mounted ? (
       <WorkspaceProvider value={activeWorkspace()}>
         <Shell>{children}</Shell>
       </WorkspaceProvider>
     ) : (
-      <WorkspaceLoading label="GAIA STUDIO · 🇬🇧 Chinese – English" />
+      <WorkspaceLoading />
     );
   }
   return (
@@ -317,9 +324,10 @@ function Shell({ children }: { children: ReactNode }) {
   useCloudSync();
   useEffect(hydrateLayout, [hydrateLayout]);
   useEffect(() => {
-    // The root layout is static (lang="vi", Vietnamese title); the 🇬🇧 workspace corrects both.
+    // The root layout is static (lang="vi", Vietnamese title); other workspaces correct both.
     document.documentElement.lang = activeWorkspace();
-    if (activeWorkspace() === "en") document.title = "GAIA STUDIO — Learn Chinese in context";
+    const title = WORKSPACE_TITLE[activeWorkspace()];
+    if (title) document.title = title;
   }, [pathname]);
   // Picking a word opens the docked dictionary if it was collapsed.
   useEffect(() => {
@@ -333,7 +341,7 @@ function Shell({ children }: { children: ReactNode }) {
     // The workspace's bundled dictionary (zh-vi-core / zh-en-yomitan): register it and warm common shards.
     void initDictionaryService();
     // 🇬🇧 first visit: starter story + café dialogue (no-op in 🇻🇳 or once seeded).
-    void seedEnglishStarter();
+    void seedStarter();
   }, [hydrate, hydrateProgress, loadSaved]);
 
   return (
@@ -358,7 +366,10 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="font-pixel text-[11px] text-rose">GAIA</span>
           </Link>
           <div className="ml-auto flex min-w-0 items-center gap-1.5">
-            <WorkspaceSwitcher variant="chip" />
+            {/* Phones have no sidebar: the same picker as a badge. */}
+            <div className="md:hidden">
+              <WorkspaceSwitcher variant="badge" align="right" />
+            </div>
             <GlobalSettings />
             <HUD />
             <AccountButton />

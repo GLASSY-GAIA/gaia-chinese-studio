@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Noto_Sans, Noto_Sans_SC, Noto_Serif_SC, Tiny5 } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { isWorkspace } from "@/lib/workspace/workspace";
 import { AppShell, WorkspaceLoading } from "@/components/shell/AppShell";
 import "./globals.css";
 
@@ -34,10 +35,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#FFF9F1" };
 
-/** 🇻🇳 Hoa – Việt or 🇬🇧 Chinese – English (see lib/workspace): the cookie mirrors localStorage. */
+/** The workspace (vi, en, ja, ko or fr; see lib/workspace): the cookie mirrors localStorage. No cookie yet: the browser decides. */
 async function WorkspaceRoot({ children }: { children: React.ReactNode }) {
-  const ws = (await cookies()).get("gaia_ws")?.value === "en" ? "en" : "vi";
-  return <AppShell workspace={ws}>{children}</AppShell>;
+  const v = (await cookies()).get("gaia_ws")?.value;
+  return <AppShell workspace={isWorkspace(v) ? v : null}>{children}</AppShell>;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -20,7 +20,10 @@ import { useSettings } from "./settings";
  */
 
 export interface SentencePractice {
-  status: "assessing" | "done" | "error";
+  /** noisy: the take was too noisy / quiet to score fairly; a tip is shown and nothing is recorded. */
+  status: "assessing" | "done" | "error" | "noisy";
+  /** Speech-to-noise ratio of the take (dB). */
+  snrDb?: number;
   result?: AssessmentResult;
   awards?: XpAward[];
   /** Object URL of the learner's take, for "nghe lại". */
@@ -42,7 +45,7 @@ interface SpeakingState {
   combo: number;
   /** Best score per sentence id (personal best is a property of the sentence, not the card). */
   best: Record<string, number>;
-  assessTake(target: PracticeTarget, take: { blob: Blob; url: string; durationMs: number }): Promise<void>;
+  assessTake(target: PracticeTarget, take: { blob: Blob; url: string; durationMs: number; snrDb?: number; noisy?: boolean }): Promise<void>;
   loadBest(sentenceIds: string[]): Promise<void>;
   /** Close the result for a key and end its SRS "visit" (the next take counts as a new review). */
   dismiss(key: string): void;
@@ -61,6 +64,11 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
     const { key, sentence, savedItemId } = target;
     const prevUrl = get().byKey[key]?.takeUrl;
     if (prevUrl && prevUrl !== take.url) URL.revokeObjectURL(prevUrl);
+    // Too noisy (SNR < 6 dB) or almost no speech: a gentle tip, never a penalty (no score, XP or SRS change).
+    if (take.noisy) {
+      set((s) => ({ byKey: { ...s.byKey, [key]: { status: "noisy", takeUrl: take.url, snrDb: take.snrDb, at: Date.now() } } }));
+      return;
+    }
     await get().loadBest([sentence.id]).catch(() => undefined);
     const previousBest = get().best[sentence.id];
     set((s) => ({ byKey: { ...s.byKey, [key]: { status: "assessing", takeUrl: take.url, previousBest, at: Date.now() } } }));

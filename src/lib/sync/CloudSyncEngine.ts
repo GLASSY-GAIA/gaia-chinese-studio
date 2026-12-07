@@ -14,7 +14,7 @@ import { dayKey } from "../xp/rules";
 import { onChange, readLedger, updateLedger, type BlobKind } from "./hooks";
 import { mergeContent, mergeGarden, mergeSaved, mergeStats, mergeWeeks, unionById } from "./merge";
 import { reloadStores } from "./reload";
-import { activeWorkspace, type WorkspaceId } from "../workspace/workspace";
+import { activeWorkspace, WORKSPACE_LABEL, type WorkspaceId } from "../workspace/workspace";
 
 /**
  * Local-first cloud sync. The browser (IndexedDB + localStorage) stays the source of truth for
@@ -50,9 +50,9 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 
 /*
  * Workspace scoping. Once the database has workspace_id columns (migration 20261218000001), every
- * row of a scoped table carries the active workspace and every read filters on it, so 🇻🇳 Hoa – Việt
- * and 🇬🇧 Chinese – English sync independently. Without the columns the vi workspace syncs exactly as
- * before and the en workspace stays on this device.
+ * row of a scoped table carries the active workspace and every read filters on it, so the five
+ * workspaces (vi, en, ja, ko, fr) sync independently. Without the columns the vi workspace syncs
+ * exactly as before and the others stay on this device.
  */
 const SCOPED = new Set(["content_items", "saved_items", "weekly_gardens", "user_sync_records", "user_stats", "user_settings"]);
 const scope: { ws: WorkspaceId; columns: boolean } = { ws: activeWorkspace(), columns: false };
@@ -204,9 +204,9 @@ export class CloudSyncEngine {
     useSync.getState().set({ status: "syncing", error: null });
     this.running = (async () => {
       try {
-        // The en workspace only syncs once the database can keep it apart from vi.
+        // en/ja/ko/fr only sync once the database can keep them apart from vi.
         if (!(await detectWorkspaceColumns(this.sb)) && scope.ws !== "vi") {
-          useSync.getState().set({ status: "error", error: "Cloud sync for the Chinese – English workspace needs the latest database update (migration 20261218000001_workspaces.sql). Everything is saved on this device." });
+          useSync.getState().set({ status: "error", error: `Cloud sync for the ${WORKSPACE_LABEL[scope.ws].name} workspace needs the latest database update (migration 20261218000001_workspaces.sql). Everything is saved on this device.` });
           return;
         }
         await job();

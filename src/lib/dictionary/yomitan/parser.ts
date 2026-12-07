@@ -95,6 +95,10 @@ export function detectGlossLanguage(samples: string[]): GlossLanguage {
   if (samples.length === 0) return "other";
   const vi = samples.filter((s) => VI_DIACRITICS.test(s)).length;
   if (vi / samples.length > 0.3) return "vi";
+  const share = (re: RegExp) => samples.filter((s) => re.test(s)).length / samples.length;
+  if (share(/[\u3040-\u30ff]/) > 0.3) return "ja";
+  if (share(/[\uac00-\ud7af]/) > 0.3) return "ko";
+  if (share(/[àâçéèêëîïôûùüÿœ]|\b(le|la|les|une?|des|du)\b/i) > 0.3) return "fr";
   const latin = samples.filter((s) => /^[\x20-\x7E\s]+$/.test(s.slice(0, 80))).length;
   if (latin / samples.length > 0.5) return "en";
   return "other";

@@ -28,7 +28,7 @@ export function HUD({ className }: { className?: string }) {
           <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title={L("Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu", "Speaking minutes today / goal · click to change the goal")}>
             <PixelIcon name="mic" />
             <span className="font-mono text-[12px] font-bold tabular-nums">
-              {minutes}/{goal}p
+              {minutes}/{goal}{L("p", "m")}
             </span>
             <Meter value={pct} segments={5} className="hidden h-3 w-12 bg-cream @min-[880px]:block" color="bg-rose" />
           </button>

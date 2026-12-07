@@ -1,38 +1,56 @@
 "use client";
 import { ingestText } from "../pipeline/ingest";
-import { SAMPLE_EN_CAFE_TEXT, SAMPLE_EN_CAFE_TITLE, SAMPLE_EN_LAMP_TEXT, SAMPLE_EN_LAMP_TITLE } from "../samples";
+import { SAMPLE_EN_CAFE_TEXT, SAMPLE_EN_LAMP_TEXT } from "../samples";
 import { getRepository } from "../storage/repository";
 import { DATA_SYNCED_EVENT } from "../sync/reload";
-import { activeWorkspace } from "./workspace";
+import { activeWorkspace, scoped, type WorkspaceId } from "./workspace";
 
-/** Set once the 🇬🇧 workspace has been offered its starter content, so deleting it sticks. */
-export const EN_SEEDED_KEY = "gaia_studio_en_starter_seeded";
+/** Set once a workspace has been offered its starter content, so deleting it sticks (gaia_studio_${ws}_starter_seeded). */
+export const seededKey = (ws: WorkspaceId) => scoped("gaia_studio_starter_seeded", ws);
+/** The 🇬🇧 workspace's flag (kept from before ja/ko/fr existed). */
+export const EN_SEEDED_KEY = seededKey("en");
 
-/** The 🇬🇧 Chinese – English starter pack, oldest first (the lamp story ends up on top of READ). */
-export const EN_STARTER = [
-  { title: SAMPLE_EN_CAFE_TITLE, text: SAMPLE_EN_CAFE_TEXT },
-  { title: SAMPLE_EN_LAMP_TITLE, text: SAMPLE_EN_LAMP_TEXT },
-] as const;
+type Starter = Exclude<WorkspaceId, "vi">;
+
+/** Starter titles: the Chinese title, then the title in the workspace language. */
+export const STARTER_TITLES: Record<Starter, { lamp: string; cafe: string }> = {
+  en: { lamp: "一盏温暖的灯 — A Warm Lamp", cafe: "在咖啡馆点单 — Ordering at a Café" },
+  ja: { lamp: "一盏温暖的灯 — 温かい灯り", cafe: "在咖啡馆点单 — カフェで注文" },
+  ko: { lamp: "一盏温暖的灯 — 따뜻한 등불", cafe: "在咖啡馆点单 — 카페에서 주문하기" },
+  fr: { lamp: "一盏温暖的灯 — Une lampe chaleureuse", cafe: "在咖啡馆点单 — Commander au café" },
+};
+
+/** The starter pack of a workspace, oldest first (the lamp story, HSK 2–3, ends up on top of READ). */
+export function starterFor(ws: Starter) {
+  return [
+    { title: STARTER_TITLES[ws].cafe, text: SAMPLE_EN_CAFE_TEXT },
+    { title: STARTER_TITLES[ws].lamp, text: SAMPLE_EN_LAMP_TEXT },
+  ] as const;
+}
+export const EN_STARTER = starterFor("en");
 
 let running: Promise<number> | null = null;
 
 /**
- * First visit to an empty Chinese – English workspace: add "一盏温暖的灯 — A Warm Lamp" and
- * "在咖啡馆点单 — Ordering at a Café" (with built-in English translations). Runs once per browser;
- * never touches the 🇻🇳 workspace. Resolves to the number of items added.
+ * First visit to an empty en/ja/ko/fr workspace: add the lamp story (HSK 2–3) and the café dialogue
+ * (HSK 1–2), with built-in translations in the workspace language. Runs once per browser and
+ * workspace; never touches the 🇻🇳 workspace. Resolves to the number of items added.
  */
-export function seedEnglishStarter(): Promise<number> {
-  if (activeWorkspace() !== "en" || typeof window === "undefined") return Promise.resolve(0);
-  if (localStorage.getItem(EN_SEEDED_KEY)) return Promise.resolve(0);
+export function seedStarter(): Promise<number> {
+  const ws = activeWorkspace();
+  if (ws === "vi" || typeof window === "undefined") return Promise.resolve(0);
+  const key = seededKey(ws);
+  if (localStorage.getItem(key)) return Promise.resolve(0);
   running ??= (async () => {
     const existing = await getRepository().listContent({ includeArchived: true });
-    localStorage.setItem(EN_SEEDED_KEY, new Date().toISOString());
+    localStorage.setItem(key, new Date().toISOString());
     if (existing.length) return 0;
-    for (const s of EN_STARTER) await ingestText(s.title, s.text);
+    const pack = starterFor(ws);
+    for (const s of pack) await ingestText(s.title, s.text);
     window.dispatchEvent(new Event(DATA_SYNCED_EVENT));
-    return EN_STARTER.length;
+    return pack.length;
   })().catch(() => {
-    localStorage.removeItem(EN_SEEDED_KEY);
+    localStorage.removeItem(key);
     return 0;
   });
   return running;

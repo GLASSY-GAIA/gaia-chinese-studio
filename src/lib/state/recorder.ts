@@ -33,6 +33,8 @@ export interface Take {
   blob: Blob; // 16 kHz mono WAV
   url: string;
   durationMs: number;
+  snrDb?: number;
+  noisy?: boolean;
   targetKey: string | null;
   createdAt: number;
 }
@@ -139,9 +141,9 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     const prev = get().lastTake;
     // Takes attached to a target are owned (and revoked) by the speaking store.
     if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
-    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, targetKey: t?.key ?? null, createdAt: Date.now() };
+    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, snrDb: take.snrDb, noisy: take.noisy, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
-    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy });
   },
   cancel() {
     const capture = mic;

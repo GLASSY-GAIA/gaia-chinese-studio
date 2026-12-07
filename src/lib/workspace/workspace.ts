@@ -1,46 +1,85 @@
 /**
- * Workspaces. GAIA STUDIO has two fully separate learning spaces:
- *   vi  🇻🇳 Hoa – Việt         Chinese explained in Vietnamese (the original workspace)
- *   en  🇬🇧 Chinese – English  Chinese explained in English (CC-CEDICT, Tatoeba cmn–eng)
+ * Workspaces. GAIA STUDIO has five fully separate learning spaces, each explaining Chinese in
+ * one language:
+ *   vi  🇻🇳 Hoa – Việt            (the original workspace)
+ *   en  🇬🇧 Chinese – English
+ *   ja  🇯🇵 中国語 – 日本語
+ *   ko  🇰🇷 중국어 – 한국어
+ *   fr  🇫🇷 Chinois – Français
  *
  * Every workspace-scoped store (content, folders, saved items, SRS, attempts, stats, weekly
  * gardens, garden scenery, settings, imported dictionaries, sync bookkeeping) is namespaced by the
  * active workspace. The vi workspace keeps the storage names it always had, so nothing written
- * before workspaces existed moves or is lost; the en workspace lives under gaia_studio_en_*.
+ * before workspaces existed moves or is lost; the others live under gaia_studio_${ws}_*.
  *
  * The choice is stored in localStorage (gaia_studio_active_workspace) and mirrored in a cookie so
- * the server renders the right language. Switching reloads the page: every store then hydrates
- * from the other namespace, so nothing from one workspace can leak into the other.
+ * the server can render the right language. Switching reloads the page: every store then hydrates
+ * from the other namespace, so nothing from one workspace can leak into another.
  */
-export type WorkspaceId = "vi" | "en";
-export const WORKSPACES: WorkspaceId[] = ["vi", "en"];
+export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr";
+export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr"];
 export const WORKSPACE_KEY = "gaia_studio_active_workspace";
 export const WORKSPACE_COOKIE = "gaia_ws";
 
-export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; short: string }> = {
-  vi: { flag: "🇻🇳", name: "Hoa – Việt", short: "VI" },
-  en: { flag: "🇬🇧", name: "Chinese – English", short: "EN" },
+export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; short: string; lang: string }> = {
+  en: { flag: "🇬🇧", name: "Chinese – English", short: "EN", lang: "en" },
+  vi: { flag: "🇻🇳", name: "Hoa – Việt", short: "VI", lang: "vi" },
+  ja: { flag: "🇯🇵", name: "中国語 – 日本語", short: "JA", lang: "ja" },
+  ko: { flag: "🇰🇷", name: "중국어 – 한국어", short: "KO", lang: "ko" },
+  fr: { flag: "🇫🇷", name: "Chinois – Français", short: "FR", lang: "fr" },
 };
 
-export const isWorkspace = (v: unknown): v is WorkspaceId => v === "vi" || v === "en";
+export const isWorkspace = (v: unknown): v is WorkspaceId =>
+  v === "vi" || v === "en" || v === "ja" || v === "ko" || v === "fr";
 
-function readCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const m = document.cookie.match(/(?:^|;\s*)gaia_ws=(vi|en)/);
-  return m ? m[1] : null;
+/** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
+export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr)\b/);
+  return m ? (m[1] as WorkspaceId) : null;
 }
 
-/** The active workspace in the browser (localStorage, else cookie, else vi). Server: vi. */
+/** Storage names that only exist if the person used GAIA before workspaces (always Vietnamese). */
+const LEGACY_VI_KEYS = [
+  "gaia_studio_settings",
+  "gaia_studio_folders",
+  "gaia_studio_weekly_gardens",
+  "gaia_studio_garden_bg",
+  "gaia_studio_sync",
+  "gaia_studio_celebrated",
+  "gaia_studio_goal_celebrated",
+];
+
+/** First visit: pick the workspace from the browser languages (vi/ja/ko/fr, anything else en). */
+export function detectWorkspace(languages: readonly string[] | undefined): WorkspaceId {
+  for (const raw of languages ?? []) {
+    const l = raw.toLowerCase().split(/[-_]/)[0];
+    if (l === "vi" || l === "ja" || l === "ko" || l === "fr" || l === "en") return l;
+  }
+  return "en";
+}
+
+/**
+ * The active workspace in the browser: the saved choice, else the cookie, else (first visit) a
+ * Vietnamese learner from before workspaces existed stays in vi, else the browser language.
+ * The result is saved, so detection runs once. Server: vi.
+ */
 export function readWorkspace(): WorkspaceId {
   if (typeof window === "undefined") return "vi";
+  let ls: Storage | null = null;
   try {
-    const v = localStorage.getItem(WORKSPACE_KEY);
+    ls = window.localStorage;
+    const v = ls.getItem(WORKSPACE_KEY);
     if (isWorkspace(v)) return v;
   } catch {
     /* private mode */
   }
-  const c = readCookie();
-  return isWorkspace(c) ? c : "vi";
+  const c = workspaceFromCookie(document.cookie);
+  let ws: WorkspaceId;
+  if (c) ws = c;
+  else if (ls && LEGACY_VI_KEYS.some((k) => ls!.getItem(k) !== null)) ws = "vi";
+  else ws = detectWorkspace(navigator.languages?.length ? navigator.languages : [navigator.language]);
+  rememberWorkspace(ws);
+  return ws;
 }
 
 /** Fixed for the life of the page: switching reloads. */
@@ -56,7 +95,12 @@ export function setRenderWorkspace(ws: WorkspaceId) {
   if (typeof window === "undefined") active = ws;
 }
 
-/** Workspace-scoped storage name: unchanged in vi, gaia_studio_en_* in en. */
+/** Test hook: pretend the page runs in ws. */
+export function __setActiveWorkspaceForTest(ws: WorkspaceId) {
+  active = ws;
+}
+
+/** Workspace-scoped storage name: unchanged in vi, gaia_studio_${ws}_* elsewhere. */
 export function scoped(name: string, ws: WorkspaceId = active): string {
   if (ws === "vi") return name;
   return name.startsWith("gaia_studio_") ? `gaia_studio_${ws}_${name.slice("gaia_studio_".length)}` : `${ws}:${name}`;
@@ -68,7 +112,11 @@ export function rememberWorkspace(ws: WorkspaceId) {
   } catch {
     /* private mode */
   }
-  document.cookie = `${WORKSPACE_COOKIE}=${ws}; path=/; max-age=31536000; samesite=lax`;
+  try {
+    document.cookie = `${WORKSPACE_COOKIE}=${ws}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    /* no document */
+  }
 }
 
 /** Switch workspaces: remember the choice, then reload so every store hydrates from its namespace. */

@@ -4,6 +4,7 @@
  *
  *   node scripts/build-tatoeba-examples.mjs [--src data/tatoeba] [--shards 16]
  *   node scripts/build-tatoeba-examples.mjs --lang eng   (Chinese–English: data/tatoeba-en → tatoeba-zh-en)
+ *   node scripts/build-tatoeba-examples.mjs --lang jpn|kor|fra   (data/tatoeba-ja|ko|fr → tatoeba-zh-ja|ko|fr)
  *
  * With --lang eng the translation column is English (the `vi` field of each entry holds the
  * workspace-language translation), sentences longer than 32 characters are skipped, and each
@@ -29,9 +30,13 @@ const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
 );
 const LANG = args.lang ?? "vie";
-const EN = LANG === "eng";
-const SRC = path.resolve(args.src ?? (EN ? "data/tatoeba-en" : "data/tatoeba"));
-const OUT = path.resolve(args.out ?? (EN ? "public/dictionaries/tatoeba-zh-en" : "public/dictionaries/tatoeba-zh-vi"));
+/** Tatoeba (ISO 639-3) → workspace code. */
+const WS = { vie: "vi", eng: "en", jpn: "ja", kor: "ko", fra: "fr" }[LANG];
+if (!WS) throw new Error(`unknown --lang ${LANG}`);
+const EN = LANG !== "vie"; // every non-Vietnamese bundle is capped (small) like the English one
+const LANG_NAME = { vi: "Vietnamese", en: "English", ja: "Japanese", ko: "Korean", fr: "French" }[WS];
+const SRC = path.resolve(args.src ?? (WS === "vi" ? "data/tatoeba" : `data/tatoeba-${WS}`));
+const OUT = path.resolve(args.out ?? `public/dictionaries/tatoeba-zh-${WS}`);
 const SHARDS = Number(args.shards ?? 16);
 const CAP = Number(args.cap ?? (EN ? 24 : Infinity));
 const MAX_LEN = EN ? 32 : Infinity;
@@ -60,6 +65,7 @@ for (const file of fs.readdirSync(SRC).filter((f) => f.endsWith(".tsv")).sort())
     const cols = line.split("\t");
     if (cols.length < 4) continue;
     const [l1, l2, a, b] = cols;
+    if (!l1.startsWith("cmn") && !l2.startsWith("cmn")) continue; // skip lzh / yue / wuu lines
     const zhFirst = l1.startsWith("cmn");
     const zhRaw = (zhFirst ? a : b).trim();
     const vi = (zhFirst ? b : a).trim();
@@ -105,18 +111,18 @@ shards.forEach((list, i) => {
 });
 const version = createHash("sha1").update(JSON.stringify(EN ? shards : entries)).digest("hex").slice(0, 12);
 const manifest = {
-  id: EN ? "tatoeba-zh-en" : "tatoeba-zh-vi",
+  id: `tatoeba-zh-${WS}`,
   version,
   builtAt: new Date().toISOString(),
   shardCount: SHARDS,
   count: keep.size,
   license: "CC BY 2.0 FR",
-  attribution: EN ? "Example sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR." : "Câu ví dụ từ Tatoeba (https://tatoeba.org), giấy phép CC BY 2.0 FR.",
+  attribution: WS === "vi" ? "Câu ví dụ từ Tatoeba (https://tatoeba.org), giấy phép CC BY 2.0 FR." : "Example sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR.",
   files,
 };
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 fs.writeFileSync(
   path.join(OUT, "LICENSE.md"),
-  `# Tatoeba example sentences\n\nThe ${keep.size} Chinese–${EN ? "English" : "Vietnamese"} sentence pairs in this folder come from the Tatoeba\nproject (https://tatoeba.org), via the Tatoeba Challenge ${EN ? "eng–zho test + dev" : "vie–zho"} release, and are licensed\nunder Creative Commons Attribution 2.0 France (CC BY 2.0 FR,\nhttps://creativecommons.org/licenses/by/2.0/fr/). Contributors are listed on each sentence's\nTatoeba page. Changes: Traditional characters converted to Simplified, pinyin added with\npinyin-pro, duplicates removed.\n`,
+  `# Tatoeba example sentences\n\nThe ${keep.size} Chinese–${LANG_NAME} sentence pairs in this folder come from the Tatoeba\nproject (https://tatoeba.org), via the Tatoeba Challenge ${LANG}–zho ${EN ? "test + dev " : ""}release, and are licensed\nunder Creative Commons Attribution 2.0 France (CC BY 2.0 FR,\nhttps://creativecommons.org/licenses/by/2.0/fr/). Contributors are listed on each sentence's\nTatoeba page. Changes: Traditional characters converted to Simplified, pinyin added with\npinyin-pro, duplicates removed.\n`,
 );
 console.log(`${manifest.id}: ${keep.size} sentences → ${SHARDS} shards (${version})`);

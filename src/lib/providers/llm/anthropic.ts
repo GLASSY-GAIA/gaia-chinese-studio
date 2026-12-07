@@ -46,6 +46,26 @@ const TRANSLATE_GUIDE_EN = `Translate each Chinese sentence into natural, idioma
 - Keep the meaning complete and faithful; do not summarise, explain or add notes.
 - Use “ ” quotation marks; romanise names in pinyin unless a common English form exists.`;
 
+const LANG_NAME = { en: "English", ja: "Japanese", ko: "Korean", fr: "French" } as const;
+const QUOTES = { en: "“ ”", ja: "「 」", ko: "“ ”", fr: "« »" } as const;
+const NAMES = {
+  en: "romanise names in pinyin unless a common English form exists",
+  ja: "write names in their usual Japanese form (kanji where natural)",
+  ko: "write names in their usual Korean form (hangul reading)",
+  fr: "romanise names in pinyin unless a common French form exists",
+} as const;
+
+/** The translation guide for a non-Vietnamese learner (en, ja, ko or fr). */
+export function translateGuide(lang: "en" | "ja" | "ko" | "fr"): string {
+  if (lang === "en") return TRANSLATE_GUIDE_EN;
+  const name = LANG_NAME[lang];
+  return `Translate each Chinese sentence into natural, idiomatic ${name} as a skilled literary translator would.
+- Read the sentences in order as one passage: keep pronouns, names and register consistent across sentences.
+- Rephrase into smooth ${name} word order and rhythm; never translate word by word.${lang === "ja" ? "\n- Use polite です/ます style for narration and dialogue unless the source is clearly casual." : lang === "ko" ? "\n- Use the polite 해요체 for dialogue and a natural written style for narration." : ""}
+- Keep the meaning complete and faithful; do not summarise, explain or add notes.
+- Use ${QUOTES[lang]} quotation marks; ${NAMES[lang]}.`;
+}
+
 const translateSchema = z.object({
   translations: z.array(z.object({ id: z.string(), vi: z.string() })),
 });
@@ -90,7 +110,7 @@ export class AnthropicLLMProvider implements ILLMProvider {
     }));
     const out = await this.call(
       translateSchema,
-      `${req.context ? `Title / context: ${req.context}\n` : ""}${req.targetLang === "en" ? `${TRANSLATE_GUIDE_EN}\nThe learner reads English (ignore the Vietnamese instructions above; write English).` : TRANSLATE_GUIDE}\nReturn exactly one translation per id (in the "vi" field, whatever the language).\n<sentences>\n${JSON.stringify(payload)}\n</sentences>`,
+      `${req.context ? `Title / context: ${req.context}\n` : ""}${req.targetLang && req.targetLang !== "vi" ? `${translateGuide(req.targetLang)}\nThe learner reads ${LANG_NAME[req.targetLang]}; write ${LANG_NAME[req.targetLang]}.` : TRANSLATE_GUIDE}\nReturn exactly one translation per id (in the "vi" field, whatever the language).\n<sentences>\n${JSON.stringify(payload)}\n</sentences>`,
       "low",
       FAST_MODEL,
     );
@@ -117,7 +137,7 @@ export class AnthropicLLMProvider implements ILLMProvider {
   async explainGrammar(req: GrammarRequest): Promise<GrammarResponse> {
     const out = await this.call(
       grammarSchema,
-      `${req.targetLang === "en" ? "Explain the key grammar points of this sentence for an English-speaking learner (in English, concise, max 4 points)." : "Explain the key grammar points of this sentence for a Vietnamese learner (in Vietnamese, concise, max 4 points)."}\n<sentence>${req.sentence}</sentence>\n<tokens>${JSON.stringify(req.tokens)}</tokens>`,
+      `${req.targetLang && req.targetLang !== "vi" ? `Explain the key grammar points of this sentence for a ${LANG_NAME[req.targetLang]}-speaking learner (in ${LANG_NAME[req.targetLang]}, concise, max 4 points).` : "Explain the key grammar points of this sentence for a Vietnamese learner (in Vietnamese, concise, max 4 points)."}\n<sentence>${req.sentence}</sentence>\n<tokens>${JSON.stringify(req.tokens)}</tokens>`,
       "medium",
     );
     return { ...out, provider: this.id };

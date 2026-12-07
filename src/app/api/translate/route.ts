@@ -2,7 +2,7 @@ import { z } from "zod";
 import { translateSentences } from "@/lib/translation/translate.server";
 
 /**
- * POST /api/translate { sentences: string[], contextTitle?: string, targetLang?: "vi" | "en" }
+ * POST /api/translate { sentences: string[], contextTitle?: string, targetLang?: "vi" | "en" | "ja" | "ko" | "fr" }
  *   → { translations: (string | null)[], engine, reason? }
  * Claude when configured, otherwise (or on error / timeout) Google Translate. Batches of up to 40.
  */
@@ -10,7 +10,7 @@ const body = z.object({
   sentences: z.array(z.string().max(2000)).min(1).max(40),
   contextTitle: z.string().max(500).optional(),
   /** vi (default) or en: the workspace language. */
-  targetLang: z.enum(["vi", "en"]).optional(),
+  targetLang: z.enum(["vi", "en", "ja", "ko", "fr"]).optional(),
 });
 
 export async function POST(req: Request) {

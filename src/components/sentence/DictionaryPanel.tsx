@@ -4,6 +4,7 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 import { getDictionaryLookup } from "@/lib/dictionary";
 import { posLabel, searchCore } from "@/lib/dictionary/core";
 import { isEn, L, t as tr } from "@/i18n/messages";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { hanVietReading, senseLines } from "@/lib/dictionary/gloss";
 import type { DictionaryMatch, LookupResult } from "@/lib/dictionary/types";
 import { hskPill } from "@/lib/design/tokens";
@@ -52,7 +53,7 @@ function groupByReading(entries: Entry[], single: boolean): ReadingGroup[] {
     const lines = senseLines(e).flatMap((l) => splitPhraseLine(e, l));
     if (!lines.length) continue;
     // Senses in the workspace language are the numbered list; the other language is a footnote.
-    if (e.glossLanguage !== (isEn() ? "en" : "vi")) {
+    if (e.glossLanguage !== activeWorkspace()) {
       for (const l of lines) if (!g.en.includes(l)) g.en.push(l);
     } else if (e.role === "character") {
       if (single) g.chars.push({ source: e.dictTitle, lines });
@@ -60,6 +61,15 @@ function groupByReading(entries: Entry[], single: boolean): ReadingGroup[] {
       const seen = new Set(g.vi.flatMap((v) => v.lines.map((x) => x.toLowerCase())));
       const fresh = lines.filter((l) => !seen.has(l.toLowerCase()));
       if (fresh.length) g.vi.push({ source: e.dictTitle, lines: fresh });
+    }
+  }
+  // ja/ko/fr: a word Wiktionary doesn't cover yet shows its English (CC-CEDICT) senses as the main list.
+  const ws = activeWorkspace();
+  if (ws !== "vi" && ws !== "en") {
+    for (const g of groups) {
+      if (g.vi.length || !g.en.length) continue;
+      g.vi.push({ source: L("Tiếng Anh (CC-CEDICT)", "English (CC-CEDICT)"), lines: g.en });
+      g.en = [];
     }
   }
   return groups.filter((g) => g.vi.length || g.en.length || g.chars.length);
@@ -157,14 +167,16 @@ function SearchBox() {
   // English workspace: pinyin ("nihao", "ni3hao3") and English ("hello") search too.
   const [hits, setHits] = useState<{ q: string; terms: string[] } | null>(null);
   const en = isEn();
-  const valid = HAN.test(q) || (en && /[a-z]{2,}/i.test(q));
+  // Kana / hangul / Latin queries search the workspace-language index; Han-only text is looked up directly.
+  const native = en && /[\u3040-\u30ff\uac00-\ud7af]/.test(q);
+  const valid = (HAN.test(q) && !native) || (en && /\p{L}{2,}/u.test(q.replace(/\p{Script=Han}/gu, "")));
   return (
     <div className="border-b-[1.5px] border-charcoal bg-cream">
       <form
         className="flex gap-1.5 p-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (HAN.test(q)) {
+          if (HAN.test(q) && !native) {
             setHits(null);
             open(searchTarget(q.replace(/[^\p{Script=Han}]/gu, "")));
           } else if (valid) {
@@ -308,7 +320,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
               </Tag>
             ))}
             {hv && !isEn() && <Tag className="bg-lavender">Hán-Việt: {hv}</Tag>}
-            {meta?.f && <Tag className="bg-cream" title={L("Thứ hạng tần suất", "Frequency rank")}>#{meta.f.toLocaleString(isEn() ? "en-US" : "vi-VN")}</Tag>}
+            {meta?.f && <Tag className="bg-cream" title={L("Thứ hạng tần suất", "Frequency rank")}>#{meta.f.toLocaleString(activeWorkspace())}</Tag>}
             {t.readingSource === "llm" && <Tag className="bg-tile-warn">{L("AI chọn âm", "AI-picked reading")}</Tag>}
           </div>
           <button

@@ -4,7 +4,7 @@ import { captionsInfo, mergeFragments, parseJson3, parseTimedTextXml, parseYouTu
 /**
  * GET /api/youtube/captions?videoId=<id|url>
  *   → CaptionsInfo { title, durationMs, thumbnail, tracks, chinese, vietnamese, english, translationTrack, embeddable }
- *   (&ws=en picks the English track as translationTrack; default vi)
+ *   (&ws=en|ja|ko|fr picks a track in that language as translationTrack; default vi)
  * GET /api/youtube/captions?videoId=<id>&lang=zh-Hans[&kind=asr]
  *   → { cues: SubtitleCue[] } for that caption track
  *
@@ -144,6 +144,23 @@ async function player(videoId: string): Promise<{ p: PlayerResponse; ua: string 
 const NO_CC = {
   vi: "Video này không có sẵn phụ đề CC công khai — bạn có thể chuyển sang tab 'Tải file từ máy' để nạp file phụ đề .SRT/.VTT",
   en: "This video has no public CC subtitles. Switch to the 'Upload from device' tab to load an .SRT/.VTT subtitle file.",
+  ja: "この動画には公開のCC字幕がありません。「端末からアップロード」タブで .SRT/.VTT 字幕ファイルを読み込んでください。",
+  ko: "이 영상에는 공개 CC 자막이 없어요. '기기에서 업로드' 탭에서 .SRT/.VTT 자막 파일을 불러오세요.",
+  fr: "Cette vidéo n'a pas de sous-titres CC publics. Passez à l'onglet « Importer depuis l'appareil » pour charger un fichier .SRT/.VTT.",
+};
+const BAD_LINK = {
+  vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
+  en: "That YouTube link isn't valid. Paste a youtube.com/watch?v=…, youtu.be/…, /shorts/… or /embed/… link.",
+  ja: "YouTubeのリンクが正しくありません。youtube.com/watch?v=…、youtu.be/…、/shorts/…、/embed/… の形式で貼り付けてください。",
+  ko: "YouTube 링크가 올바르지 않아요. youtube.com/watch?v=…, youtu.be/…, /shorts/… 또는 /embed/… 링크를 붙여 넣으세요.",
+  fr: "Ce lien YouTube n'est pas valide. Collez un lien youtube.com/watch?v=…, youtu.be/…, /shorts/… ou /embed/….",
+};
+const NOT_FOUND = {
+  vi: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
+  en: "Video not found (it may be deleted, private or region-blocked).",
+  ja: "動画が見つかりません（削除、非公開、または地域制限の可能性があります）。",
+  ko: "영상을 찾을 수 없어요 (삭제, 비공개 또는 지역 제한일 수 있어요).",
+  fr: "Vidéo introuvable (elle a peut-être été supprimée, rendue privée ou bloquée dans votre région).",
 };
 
 /** json3 first, then the classic XML (`<text start dur>`), then WebVTT; fragments merged into sentences. */
@@ -175,11 +192,12 @@ async function trackCues(baseUrl: string, ua: string) {
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  const ws = q.get("ws") === "en" ? "en" : "vi";
+  const w = q.get("ws");
+  const ws = w === "en" || w === "ja" || w === "ko" || w === "fr" ? w : "vi";
   const videoId = parseYouTubeUrl(q.get("videoId") ?? q.get("url") ?? "");
   if (!videoId)
     return Response.json(
-      { error: ws === "en" ? "That YouTube link isn't valid. Paste a youtube.com/watch?v=…, youtu.be/…, /shorts/… or /embed/… link." : "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/…." },
+      { error: BAD_LINK[ws] },
       { status: 400 },
     );
   const lang = q.get("lang");
@@ -189,8 +207,8 @@ export async function GET(req: Request) {
   const p = found?.p ?? null;
 
   if (!lang) {
-    if (!p && !meta) return Response.json({ error: ws === "en" ? "Video not found (it may be deleted, private or region-blocked)." : "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực)." }, { status: 404 });
-    // ws=en: pair the Chinese track with an English one (vi: Vietnamese) when the video has it.
+    if (!p && !meta) return Response.json({ error: NOT_FOUND[ws] }, { status: 404 });
+    // Pair the Chinese track with one in the workspace language when the video has it.
     const info = captionsInfo(videoId, p ?? {}, meta?.title, ws);
     if (!info.author && meta?.author_name) info.author = meta.author_name;
     // YouTube's own bot-wall wording never reaches the learner: no tracks → one helpful notice.

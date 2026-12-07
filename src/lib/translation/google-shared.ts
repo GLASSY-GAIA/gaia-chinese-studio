@@ -14,8 +14,8 @@ export type Mirror = "gtx" | "clients5" | "mobile";
 export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 const SL = "zh-CN";
-/** Target language: vi (Hoa – Việt workspace) or en (Chinese – English). */
-export type Tl = "vi" | "en";
+/** Target language: the active workspace's language (vi, en, ja, ko or fr). */
+export type Tl = "vi" | "en" | "ja" | "ko" | "fr";
 
 export function mirrorUrl(m: Mirror, text: string, tl: Tl = "vi"): string {
   const q = encodeURIComponent(text);
