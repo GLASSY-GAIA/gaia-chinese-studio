@@ -19,8 +19,10 @@ import { runIngestion } from "./run";
 
 export interface VideoIngestInput {
   title: string;
-  media: Blob;
+  /** The uploaded file; null for a YouTube video (played by the IFrame player, never stored). */
+  media: Blob | null;
   mediaName: string;
+  youtubeVideoId?: string | null;
   durationMs: number | null;
   cues: SubtitleCue[];
   format: SubtitleFormat;
@@ -52,7 +54,8 @@ export async function ingestVideo(input: VideoIngestInput, cb: import("./run").I
   const viLines = input.viCues?.length ? alignTranslations(cues, input.viCues) : null;
   const id = newId();
   const now = new Date().toISOString();
-  const mediaUrl = await repo.putMedia(id, input.media, input.mediaName);
+  const youtube = !input.media && input.youtubeVideoId ? input.youtubeVideoId : null;
+  const mediaUrl = input.media ? await repo.putMedia(id, input.media, input.mediaName) : null;
   const item: ContentItem = {
     id,
     userId: null,
@@ -68,7 +71,9 @@ export async function ingestVideo(input: VideoIngestInput, cb: import("./run").I
     processedSentences: 0,
     subtitleFormat: input.format,
     viTrack: viLines ? "file" : "llm",
-    mediaMime: input.media.type || null,
+    mediaMime: input.media?.type || null,
+    sourceType: youtube ? "youtube" : "upload",
+    youtubeVideoId: youtube,
     createdAt: now,
     updatedAt: now,
   };

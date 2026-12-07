@@ -1,4 +1,5 @@
 "use client";
+import { LS } from "../storage/migrate";
 import { create } from "zustand";
 import { kv, userDb } from "../storage/localdb";
 
@@ -13,15 +14,39 @@ import { kv, userDb } from "../storage/localdb";
  *             sprite positions per background, in localStorage.
  */
 
-export type GardenPresetId = "default-meadow" | "sakura-courtyard" | "lakeside-picnic" | "pixel-tea-shop" | "classical-pavilion";
+export type GardenPresetId =
+  | "default-meadow"
+  | "sunset-lakeside"
+  | "starry-night"
+  | "zen-courtyard"
+  | "coral-cove"
+  | "sakura-courtyard"
+  | "lakeside-picnic"
+  | "pixel-tea-shop"
+  | "classical-pavilion";
 
-export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: string }> = [
-  { id: "default-meadow", name: "Đồng Cỏ Mặc Định", desc: "Đồi cỏ pastel, hàng rào, ao nhỏ" },
+/** The 5 headline themes first (the "🎨 Cảnh nền vườn" bar), then the extra scenes from the earlier round. */
+export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: string; featured?: boolean }> = [
+  { id: "default-meadow", name: "Đồng cỏ mùa xuân", desc: "Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào", featured: true },
+  { id: "sunset-lakeside", name: "Hoàng hôn bên hồ", desc: "Trời cam hồng, mặt trời lặn, hồ lấp lánh & bến gỗ", featured: true },
+  { id: "starry-night", name: "Vườn đêm đầy sao", desc: "Trời tím than, sao lấp lánh, trăng tròn & cỏ đêm", featured: true },
+  { id: "zen-courtyard", name: "Sân vườn trà đạo", desc: "Cát cào gợn sóng, đá rêu, tre & hiên trà", featured: true },
+  { id: "coral-cove", name: "Bờ biển san hô", desc: "Biển ngọc, cát vàng, san hô hồng & vỏ sò", featured: true },
   { id: "sakura-courtyard", name: "Vườn Anh Đào", desc: "Anh đào hồng, lối đá, hàng rào trắng, ghế gỗ & nhà nhỏ" },
   { id: "lakeside-picnic", name: "Bờ Sông Dã Ngoại", desc: "Đồng cỏ nắng, cẩm tú cầu, bàn picnic, bờ sông & cầu gỗ" },
   { id: "pixel-tea-shop", name: "Tiệm Trà Phố Cổ", desc: "Phố tiệm trà gỗ, sàn hiên, đèn đá & hoa anh đào" },
   { id: "classical-pavilion", name: "Hoa Viên Cổ Điển", desc: "Đình cổ, ao sen cá chép, đèn lồng đỏ, hòn non bộ & lối đá" },
 ];
+export const GARDEN_PRESET_IDS = GARDEN_PRESETS.map((p) => p.id);
+
+/** Garden customisation (⚙ Tùy chỉnh vườn). */
+export type GardenOverlay = "none" | "pastel" | "grid";
+export type GardenLight = "day" | "dusk" | "night";
+export type GardenFx = "off" | "petals" | "fireflies" | "bubbles";
+export type GardenProp = "fence" | "pond" | "lantern";
+/** Where a plant or companion lives in the scene. */
+export type GardenZone = "grass" | "pond" | "bed";
+export const ZONE_NAME_VI: Record<GardenZone, string> = { grass: "Bãi cỏ", pond: "Bờ ao", bed: "Luống hoa" };
 
 export type GardenBgId = `preset:${GardenPresetId}` | `custom:${string}`;
 export type GardenFocus = "top" | "center" | "bottom";
@@ -40,17 +65,51 @@ interface Prefs {
   customs: CustomBg[];
   /** Background id → entity key → [left %, bottom %]. */
   positions: Record<string, Record<string, [number, number]>>;
+  overlay: GardenOverlay;
+  light: GardenLight;
+  fx: GardenFx;
+  /** Decorations per background (the meadow starts with fence + pond, themed scenes with none). */
+  props: Record<string, Record<GardenProp, boolean>>;
+  /** ISO week key → entity key → zone the learner moved it to. */
+  zones: Record<string, Record<string, GardenZone>>;
 }
 
-const LS_KEY = "gg.garden.bg";
-const DEFAULT_PREFS: Prefs = { active: "preset:default-meadow", render: "pixel", focus: "center", customs: [], positions: {} };
+const LS_KEY = LS.gardenBg;
+const MEADOW_PROPS: Record<GardenProp, boolean> = { fence: true, pond: true, lantern: false };
+const NO_PROPS: Record<GardenProp, boolean> = { fence: false, pond: false, lantern: false };
+
+/** Decorations shown on a background: the learner's choice, else the meadow's fence + pond / nothing. */
+export function propsFor(bg: string, props: Record<string, Record<GardenProp, boolean>>): Record<GardenProp, boolean> {
+  return props[bg] ?? (bg === "preset:default-meadow" ? MEADOW_PROPS : NO_PROPS);
+}
+export const DEFAULT_PREFS: Prefs = {
+  active: "preset:default-meadow",
+  render: "pixel",
+  focus: "center",
+  customs: [],
+  positions: {},
+  overlay: "none",
+  light: "day",
+  fx: "off",
+  props: {},
+  zones: {},
+};
 const blobKey = (slot: string) => `gardenbg:${slot}`;
 
 function readPrefs(): Prefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
     const p = JSON.parse(localStorage.getItem(LS_KEY) ?? "null") as Partial<Prefs> | null;
-    return { ...DEFAULT_PREFS, ...(p ?? {}), customs: Array.isArray(p?.customs) ? p.customs : [], positions: p?.positions ?? {} };
+    const active = p?.active?.startsWith("preset:") && !GARDEN_PRESET_IDS.includes(p.active.slice(7) as GardenPresetId) ? DEFAULT_PREFS.active : p?.active;
+    return {
+      ...DEFAULT_PREFS,
+      ...(p ?? {}),
+      active: active ?? DEFAULT_PREFS.active,
+      customs: Array.isArray(p?.customs) ? p.customs : [],
+      positions: p?.positions ?? {},
+      props: p?.props && typeof p.props === "object" && !("fence" in p.props) ? p.props : {},
+      zones: p?.zones ?? {},
+    };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -77,6 +136,13 @@ interface GardenBgState extends Prefs {
   removeCustom(slot: string): Promise<void>;
   place(bg: string, key: string, pos: [number, number]): void;
   resetPositions(bg: string): void;
+  setOverlay(o: GardenOverlay): void;
+  setLight(l: GardenLight): void;
+  setFx(f: GardenFx): void;
+  toggleProp(p: GardenProp): void;
+  /** Move an entity to another zone for one week; its dragged position is dropped so it lands in the zone. */
+  setZone(week: string, key: string, zone: GardenZone): void;
+  resetCustomisation(): void;
 }
 
 export const ACCEPTED_BG_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -86,7 +152,18 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
   const save = (patch: Partial<Prefs>) => {
     set(patch);
     const s = get();
-    writePrefs({ active: s.active, render: s.render, focus: s.focus, customs: s.customs, positions: s.positions });
+    writePrefs({
+      active: s.active,
+      render: s.render,
+      focus: s.focus,
+      customs: s.customs,
+      positions: s.positions,
+      overlay: s.overlay,
+      light: s.light,
+      fx: s.fx,
+      props: s.props,
+      zones: s.zones,
+    });
   };
   return {
     ...DEFAULT_PREFS,
@@ -147,6 +224,25 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
       delete positions[bg];
       save({ positions });
     },
+    setOverlay: (overlay) => save({ overlay }),
+    setLight: (light) => save({ light }),
+    setFx: (fx) => save({ fx }),
+    toggleProp(p) {
+      const { active, props } = get();
+      const cur = propsFor(active, props);
+      save({ props: { ...props, [active]: { ...cur, [p]: !cur[p] } } });
+    },
+    setZone(week, key, zone) {
+      const { zones, positions } = get();
+      const nextPositions: Prefs["positions"] = {};
+      for (const [bg, map] of Object.entries(positions)) {
+        const { [key]: _drop, ...rest } = map;
+        void _drop;
+        nextPositions[bg] = rest;
+      }
+      save({ zones: { ...zones, [week]: { ...(zones[week] ?? {}), [key]: zone } }, positions: nextPositions });
+    },
+    resetCustomisation: () => save({ overlay: DEFAULT_PREFS.overlay, light: DEFAULT_PREFS.light, fx: DEFAULT_PREFS.fx, props: {}, render: "pixel", focus: "center" }),
   };
 });
 

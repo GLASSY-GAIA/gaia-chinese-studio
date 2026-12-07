@@ -89,7 +89,12 @@ export const useSaved = create<SavedState>((set, get) => ({
       masteryStatus: "new",
       sourceTitle,
       ...(timed
-        ? { preRollMs: clipPreRollMs ?? DEFAULT_PRE_ROLL_MS, postRollMs: clipPostRollMs ?? DEFAULT_POST_ROLL_MS, context: snap?.context ?? null }
+        ? {
+            preRollMs: clipPreRollMs ?? DEFAULT_PRE_ROLL_MS,
+            postRollMs: clipPostRollMs ?? DEFAULT_POST_ROLL_MS,
+            context: snap?.context ?? null,
+            ...youTubeSource(s.contentId),
+          }
         : {}),
       createdAt: new Date().toISOString(),
     };
@@ -215,4 +220,10 @@ export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: Conten
     return st.items.find((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === s.contentId && i.clipStartMs === s.startMs && i.clipEndMs === s.endMs);
   const id = st.bySentence[s.id];
   return id ? st.items.find((i) => i.id === id) : undefined;
+}
+
+/** sourceType/youtubeVideoId of the video being watched, for a clip saved from it. */
+function youTubeSource(contentId: string): Pick<SavedItem, "sourceType" | "youtubeVideoId"> {
+  const c = useVideo.getState().content;
+  return c?.id === contentId && c.sourceType === "youtube" && c.youtubeVideoId ? { sourceType: "youtube", youtubeVideoId: c.youtubeVideoId } : { sourceType: "upload" };
 }

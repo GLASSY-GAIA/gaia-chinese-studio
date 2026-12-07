@@ -1,9 +1,9 @@
-# GLASSY-GAIA 🌱
+# GAIA STUDIO 🌱
 
 *"Your Content. Your Language. Your Little World."*
 
 A Mandarin immersion, reading, listening and speaking workspace for Vietnamese native speakers.
-Bring your own Chinese text and GLASSY-GAIA turns it into an interactive book-podcast studio with a
+Bring your own Chinese text and GAIA STUDIO turns it into an interactive book-podcast studio with a
 Yomitan-powered dictionary, pinyin / Hán-Việt / Vietnamese layers, sentence TTS and a cozy ambient studio.
 
 **Status: Phases 1–5 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio, Save Center & Speaking SRS,

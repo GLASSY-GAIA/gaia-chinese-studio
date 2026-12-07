@@ -26,7 +26,7 @@ const zhSerif = Noto_Serif_SC({ variable: "--font-zh-serif-face", weight: ["400"
 const pixel = Tiny5({ variable: "--font-pixel-face", weight: ["400"], subsets: ["latin", "vietnamese"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "GLASSY-GAIA — Học tiếng Trung qua ngữ cảnh",
+  title: "GAIA STUDIO — Học tiếng Trung qua ngữ cảnh",
   description: "Không gian đắm chìm tiếng Trung cho người Việt: đọc, nghe, tra từ Yomitan và luyện nói.",
 };
 

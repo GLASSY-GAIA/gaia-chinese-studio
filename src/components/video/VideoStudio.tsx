@@ -10,10 +10,11 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue, type SubtitleFormat } from "@/lib/video/subtitles";
 import { Sprite } from "../pixel/Sprite";
-import { Button, inputClass, WindowCard } from "../ui/primitives";
+import { Button, cx, inputClass, WindowCard } from "../ui/primitives";
 import { ContinueList } from "../content/ContinueList";
 import { VideoPlayerView } from "./VideoPlayerView";
 import { VideoToolbar } from "./VideoToolbar";
+import { YouTubeImport } from "./YouTubeImport";
 
 const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v";
 const SUB_ACCEPT = ".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip";
@@ -44,6 +45,7 @@ function FilePick({ label, hint, accept, onPick, picked }: { label: string; hint
 }
 
 function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
+  const [tab, setTab] = useState<"youtube" | "file">("youtube");
   const [title, setTitle] = useState("");
   const [video, setVideo] = useState<File | null>(null);
   const [zh, setZh] = useState<ParsedTrack | null>(null);
@@ -122,9 +124,32 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
     ) : null;
 
   return (
-    <WindowCard title="NEW_VIDEO.MP4 — Video mới" tone="blush">
+    <WindowCard title="NEW_VIDEO — Video mới" tone="blush">
+      <div role="tablist" aria-label="Nguồn video" className="flex border-b-[1.5px] border-charcoal bg-paper">
+        {(
+          [
+            ["youtube", "🔗 Dán link YouTube"],
+            ["file", "📁 Tải file từ máy"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={cx("border-r-[1.5px] border-charcoal px-4 py-2 text-sm font-bold", tab === id ? "bg-blush text-charcoal" : "text-charcoal/60 hover:bg-blush-soft")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="space-y-2.5 p-4">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
+        {tab === "youtube" ? (
+          <YouTubeImport title={title} onCreated={onCreated} />
+        ) : (
+        <>
         <FilePick
           label="1. Video"
           hint="MP4 · WebM · MOV"
@@ -157,6 +182,8 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
           Video được giữ trong trình duyệt của bạn (hoặc kho riêng của bạn khi đăng nhập) và không bao giờ bị sao chép: câu bạn lưu chỉ là mốc thời gian.
           Mỗi dòng phụ đề đi qua cùng bộ tách từ, từ điển zh-vi-core và pinyin như phần TEXT.
         </p>
+        </>
+        )}
       </div>
     </WindowCard>
   );

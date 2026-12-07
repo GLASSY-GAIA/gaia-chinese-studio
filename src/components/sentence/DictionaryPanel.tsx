@@ -12,6 +12,7 @@ import { type PopoverTarget, usePopover } from "@/lib/state/popover";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence, Token } from "@/lib/types/domain";
 import { PixelHeartIcon } from "../ui/SaveHeart";
+import { TatoebaExamples } from "./TatoebaExamples";
 import { cx, Tag } from "../ui/primitives";
 
 /**
@@ -355,6 +356,8 @@ export function DictionaryPanel({ className }: { className?: string }) {
               </ul>
             </div>
           )}
+
+          <TatoebaExamples term={t.text} />
 
           {r && primary && (r.alternatives.length > 0 || r.characters.length > 0) && (
             <div className="border-t border-hairline pt-2">

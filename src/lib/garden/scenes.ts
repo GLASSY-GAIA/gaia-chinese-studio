@@ -331,7 +331,235 @@ function classicalPavilion(): Px[] {
   return c.r;
 }
 
+
+// ------------------------------------------------------------------------------- Hoàng hôn bên hồ
+function sunsetLakeside(): Px[] {
+  const c = new Canvas(61);
+  c.bands(0, 50, ["#B9A7D9", "#CDAFD8", "#E6B6C8", "#F4C1B0", "#F9D3A3", "#FBE2B4"]);
+  // Low sun with rays and its glowing reflection.
+  c.oval(150, 44, 12, 12, "#FFE7A8", "#F7C07A");
+  c.oval(147, 41, 4, 3, "#FFF6DB");
+  for (const [x, y, w] of [
+    [20, 14, 30],
+    [70, 22, 22],
+    [190, 12, 34],
+  ] as const) {
+    c.rect(x, y, w, 2, "#F6CFC3");
+    c.rect(x + 4, y - 1, w - 8, 1, "#FBE2D6");
+  }
+  // Far shore silhouette.
+  for (let x = 0; x < SCENE_W; x += 3) {
+    const h = Math.round(3 + 2 * Math.sin(x / 13) + 1.5 * Math.sin(x / 5));
+    c.rect(x, 48 - h, 3, h + 2, "#8E7BA6");
+  }
+  // Lake: warm sunset water with a shimmering sun path.
+  c.bands(50, 84, ["#E7B3B9", "#DDA6B6", "#C99BB6", "#B493B5"]);
+  for (let y = 51; y < 84; y += 2) {
+    const half = 4 + (y - 50) * 0.5;
+    c.rect(150 - half + c.rand() * 4, y, half * 2 * (0.5 + c.rand() * 0.5), 1, y % 4 ? "#FFE7A8" : "#FBD38E");
+  }
+  c.speckle(0, 52, SCENE_W, 30, ["#F3C9C9"], 40);
+  // Near shore: warm grass and sand.
+  c.rect(0, 84, SCENE_W, 36, "#C9C78F");
+  c.rect(0, 84, SCENE_W, 2, "#E9D8A6");
+  for (let y = 90; y < 120; y += 6) c.rect(0, y, SCENE_W, 1, "#B8B57C");
+  c.speckle(0, 86, SCENE_W, 34, ["#D9D79D", "#A9A86F"], 160);
+  // Wooden pier out into the lake.
+  for (let y = 66; y < 86; y++) {
+    const half = 7 + (y - 66) * 0.35;
+    c.rect(62 - half, y, half * 2, 1, y % 3 ? "#B98663" : "#9C6B52");
+  }
+  for (const x of [54, 70]) c.rect(x, 64, 2, 22, "#6E4E3F");
+  c.rect(52, 64, 20, 1, "#6E4E3F");
+  // Golden reeds along the shore.
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 37) % SCENE_W;
+    if (x > 44 && x < 82) continue;
+    const h = 6 + ((i * 13) % 9);
+    c.rect(x, 86 - h, 1, h, "#C9A55C");
+    c.rect(x - 1, 86 - h - 2, 2, 3, "#E0B86A");
+  }
+  return c.r;
+}
+
+// ------------------------------------------------------------------------------- Vườn đêm đầy sao
+function starryNight(): Px[] {
+  const c = new Canvas(71);
+  c.bands(0, 54, ["#1E1F45", "#25285A", "#2D3168", "#363B76", "#424884"]);
+  // Stars (some brighter, with cross glints).
+  c.speckle(0, 0, SCENE_W, 50, ["#FFFFFF", "#F6E2A6", "#C9C9F2"], 120);
+  for (const [x, y] of [
+    [30, 10],
+    [96, 18],
+    [140, 8],
+    [210, 22],
+    [60, 30],
+  ] as const) {
+    c.rect(x, y - 1, 1, 3, "#FFF6DB");
+    c.rect(x - 1, y, 3, 1, "#FFF6DB");
+  }
+  // Crescent moon.
+  c.oval(196, 14, 8, 8, "#FFF1C2");
+  c.oval(200, 12, 7, 7, "#25285A");
+  // Hills.
+  for (let x = 0; x < SCENE_W; x += 4) {
+    const h = Math.round(46 - 4 * Math.sin(x / 22) - 2 * Math.sin(x / 9));
+    c.rect(x, h, 4, 60 - h, "#2F4A4E");
+  }
+  // Night garden lawn.
+  c.rect(0, 54, SCENE_W, 66, "#35574F");
+  for (let y = 58; y < 120; y += 6) c.rect(0, y, SCENE_W, 1, "#2F4E47");
+  c.speckle(0, 56, SCENE_W, 64, ["#3F6459", "#2B4740"], 220);
+  // Dark shrubs.
+  for (const [x, y, r] of [
+    [14, 58, 12],
+    [226, 56, 14],
+    [120, 52, 9],
+  ] as const)
+    c.crown(x, y, r, "#2E4B45", "#3E6157", "#233A35", 0.05);
+  // Glowing stone lanterns.
+  for (const [x, y] of [
+    [48, 80],
+    [184, 86],
+  ] as const) {
+    c.oval(x + 5, y + 18, 14, 4, "#4E6D57");
+    c.rect(x, y + 14, 10, 3, "#5B5A66");
+    c.rect(x + 3, y + 4, 4, 10, "#6E6D79");
+    c.rect(x - 2, y, 14, 3, "#5B5A66");
+    c.rect(x + 1, y - 6, 8, 6, "#6E6D79");
+    c.rect(x + 3, y - 5, 4, 4, "#FFE7A8");
+    for (let i = 0; i < 3; i++) c.rect(x - 1 + i, y - 8 - i, 12 - i * 2, 1, "#5B5A66");
+    c.oval(x + 5, y - 3, 9, 6, "rgba(255,231,168,0.18)");
+  }
+  // Fireflies.
+  c.speckle(0, 50, SCENE_W, 60, ["#F6F0A0", "#FFE58A"], 26);
+  return c.r;
+}
+
+// ------------------------------------------------------------------------------- Sân vườn trà đạo
+function zenCourtyard(): Px[] {
+  const c = new Canvas(83);
+  c.bands(0, 46, ["#E6EFE0", "#EDF3E5", "#F3F6EA", "#F8F8EE"]);
+  // Bamboo grove (back).
+  for (let i = 0; i < 26; i++) {
+    const x = i * 9 + ((i * 5) % 4);
+    const col = i % 3 ? "#8DB87F" : "#79A56C";
+    c.rect(x, 0, 3, 50, col);
+    for (let y = 6 + (i % 4) * 3; y < 50; y += 11) c.rect(x - 1, y, 5, 1, "#5F8A55");
+    c.rect(x + 3, 6 + (i % 5) * 7, 5, 2, "#A6CC94");
+  }
+  // Low wall.
+  c.rect(0, 44, SCENE_W, 6, "#E9E2D6");
+  c.rect(0, 43, SCENE_W, 1, "#7D7468");
+  c.rect(0, 50, SCENE_W, 1, "#B9B0A3");
+  // Raked sand with ripple lines.
+  c.rect(0, 51, SCENE_W, 69, "#EFE7D6");
+  for (let y = 54; y < 120; y += 3) {
+    for (let x = 0; x < SCENE_W; x += 2) {
+      const dy = Math.round(Math.sin((x + y * 3) / 18) * 1);
+      c.rect(x, y + dy, 2, 1, "#DCD2BE");
+    }
+  }
+  // Moss islands with rocks.
+  for (const [x, y, r] of [
+    [36, 70, 14],
+    [208, 64, 12],
+  ] as const) {
+    c.oval(x, y, r, r * 0.45, "#9DBE85", "#7FA56C");
+    c.oval(x - 3, y - 3, r * 0.4, r * 0.3, "#A8A29E", "#6F6A67");
+  }
+  // Lotus pond with a red arched bridge.
+  c.oval(150, 98, 46, 14, "#79A9C8", "#4E7E9A");
+  c.oval(150, 97, 44, 12, "#8BBBD8");
+  for (const [x, y] of [
+    [124, 100],
+    [170, 104],
+    [182, 94],
+  ] as const) {
+    c.oval(x, y, 5, 2.5, "#7FA77A", "#5F8A5C");
+    c.rect(x - 1, y - 3, 3, 2, "#F2A7BB");
+  }
+  for (let i = 0; i < 52; i++) {
+    const t = i / 51;
+    const y = 96 - Math.sin(t * Math.PI) * 10;
+    c.rect(124 + i, y, 1, 3, "#C2433F");
+    c.rect(124 + i, y - 6, 1, 1, "#A8322F");
+    if (i % 8 === 0) c.rect(124 + i, y - 6, 1, 6, "#A8322F");
+  }
+  // Mossy stone lantern (left).
+  const lx = 78;
+  c.rect(lx, 82, 14, 3, "#8A8F80");
+  c.rect(lx + 5, 68, 4, 14, "#9EA394");
+  c.rect(lx - 2, 64, 18, 4, "#8A8F80");
+  c.rect(lx + 2, 56, 10, 8, "#9EA394");
+  c.rect(lx + 4, 58, 6, 4, "#F6E2A6");
+  for (let i = 0; i < 4; i++) c.rect(lx - 2 + i * 2, 54 - i, 18 - i * 4, 1, i === 0 ? "#7FA56C" : "#8A8F80");
+  c.speckle(lx - 2, 54, 18, 30, ["#7FA56C", "#9DBE85"], 14);
+  return c.r;
+}
+
+// ------------------------------------------------------------------------------- Bờ biển san hô
+function coralCove(): Px[] {
+  const c = new Canvas(97);
+  c.bands(0, 40, ["#BDE7F2", "#C8ECF3", "#D4F0F3", "#E0F4F1"]);
+  c.oval(40, 12, 7, 7, "#FFF1C2", "#F6D58A");
+  clouds(c, 16);
+  // Sea: turquoise bands with pixel wave crests.
+  c.bands(40, 74, ["#6CC9C9", "#78D0CC", "#86D7CE", "#96DED2"]);
+  for (let y = 42; y < 74; y += 4)
+    for (let x = (y * 7) % 12; x < SCENE_W; x += 14) {
+      c.rect(x, y, 5, 1, "#E6FAF5");
+      c.rect(x + 1, y - 1, 3, 1, "#C8F2EA");
+    }
+  // Foam line and warm sandy shore.
+  for (let x = 0; x < SCENE_W; x += 2) c.rect(x, 74 + Math.round(Math.sin(x / 7)), 2, 2, "#F4FBF7");
+  c.rect(0, 76, SCENE_W, 44, "#F4DDB4");
+  for (let y = 80; y < 120; y += 5) c.rect(0, y, SCENE_W, 1, "#EBD0A2");
+  c.speckle(0, 78, SCENE_W, 42, ["#FBEBCB", "#E3C690", "#F2A7BB"], 160);
+  // Tide pool with coral (front left) for aquatic companions.
+  c.oval(50, 102, 30, 10, "#5FBFC3", "#C9A877");
+  c.oval(50, 101, 28, 8, "#7AD0CF");
+  for (const [x, y, col] of [
+    [34, 102, "#F49AA7"],
+    [62, 104, "#F7B486"],
+    [48, 99, "#C79BE0"],
+  ] as const) {
+    c.rect(x, y - 4, 1, 4, col);
+    c.rect(x - 2, y - 3, 1, 3, col);
+    c.rect(x + 2, y - 5, 1, 5, col);
+    c.rect(x - 2, y - 4, 5, 1, col);
+  }
+  // Palms (right).
+  for (const [x, h] of [
+    [190, 48],
+    [218, 40],
+  ] as const) {
+    for (let i = 0; i < h; i++) c.rect(x + Math.round(Math.sin(i / 14) * 3), 92 - i, 4, 1, i % 4 ? "#B98663" : "#9C6B52");
+    const tx = x + Math.round(Math.sin(h / 14) * 3) + 2;
+    const ty = 92 - h;
+    for (const [dx, dy] of [
+      [-14, 4],
+      [14, 4],
+      [-10, -4],
+      [10, -4],
+      [0, -7],
+    ] as const)
+      for (let k = 0; k < 10; k++) c.rect(tx + (dx * k) / 10, ty + (dy * k) / 10 + (k * k) / 14, 3, 2, k % 3 ? "#6FB37A" : "#5A9C66");
+    c.rect(tx - 1, ty, 3, 3, "#7D5A4A");
+  }
+  // Shells and a starfish.
+  c.rect(120, 100, 3, 2, "#FFFFFF");
+  c.rect(140, 110, 3, 2, "#FBD3DD");
+  c.rect(160, 96, 1, 5, "#F7A26B");
+  c.rect(158, 98, 5, 1, "#F7A26B");
+  return c.r;
+}
+
 export const PROCEDURAL_SCENES: Record<string, () => Px[]> = {
+  "sunset-lakeside": sunsetLakeside,
+  "starry-night": starryNight,
+  "zen-courtyard": zenCourtyard,
+  "coral-cove": coralCove,
   "sakura-courtyard": sakuraCourtyard,
   "lakeside-picnic": lakesidePicnic,
   "pixel-tea-shop": teaShop,

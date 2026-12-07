@@ -1,5 +1,5 @@
 /**
- * Core domain types for GLASSY-GAIA.
+ * Core domain types for GAIA STUDIO.
  *
  * Invariant: raw user text is never mutated. Every derived layer
  * (tokens, pinyin, translations, dictionary matches) references the
@@ -89,6 +89,9 @@ export interface ContentItem {
   subtitleFormat?: "srt" | "vtt" | "ass" | null;
   viTrack?: "file" | "llm" | null;
   mediaMime?: string | null;
+  /** VIDEO only: an uploaded file (default) or a YouTube link played through the IFrame player. */
+  sourceType?: "upload" | "youtube";
+  youtubeVideoId?: string | null;
   processedSentences: number;
   /** LIBRARY: optional folder name (null = no folder). */
   folder?: string | null;
@@ -142,6 +145,9 @@ export interface SavedItem {
   /** video_snippet: lead-in/out around the subtitle line (the playable window is derived, never cut). */
   preRollMs?: number;
   postRollMs?: number;
+  /** video_snippet: where the clip plays from (a YouTube clip plays start→end in the IFrame player). */
+  sourceType?: "upload" | "youtube";
+  youtubeVideoId?: string | null;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
   /** Speaking SRS state. Absent until the first practice. */
@@ -327,8 +333,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   ambient: DEFAULT_AMBIENT,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
-  dailySpeakingGoalMin: 2,
-  settingsRev: 2,
+  dailySpeakingGoalMin: 5,
+  settingsRev: 3,
   assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
   autoStopOnSilence: true,
   clipPreRollMs: 1500,

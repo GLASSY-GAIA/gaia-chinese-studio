@@ -36,8 +36,10 @@ const persist = (s: UserSettings) => {
 export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
   // v2 compact reading rhythm: the old loose default (1.9) becomes the new 1.3.
   const legacy = stored?.readingLineHeight === undefined || stored.readingLineHeight >= 1.85 || stored.readingLineHeight === 1.3 ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
-  // rev 2: the untouched old default goal (20 min) becomes the new 2-minute default.
-  const goal = stored && (stored.settingsRev ?? 1) < 2 && stored.dailySpeakingGoalMin === 20 ? { dailySpeakingGoalMin: DEFAULT_SETTINGS.dailySpeakingGoalMin } : {};
+    // rev 2 → 3: an untouched old default goal (20 min in rev 1, 2 min in rev 2) becomes the 5-minute default.
+  const rev = stored?.settingsRev ?? 1;
+  const oldDefault = (rev < 2 && stored?.dailySpeakingGoalMin === 20) || (rev === 2 && stored?.dailySpeakingGoalMin === 2);
+  const goal = stored && oldDefault ? { dailySpeakingGoalMin: DEFAULT_SETTINGS.dailySpeakingGoalMin } : {};
   return {
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),

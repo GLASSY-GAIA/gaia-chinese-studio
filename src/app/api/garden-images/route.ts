@@ -10,7 +10,17 @@ import { publicFileExists } from "@/lib/server/public-file";
  * Node / Vercel: read once at build time (synchronous fs keeps this handler prerendered).
  * Cloudflare Workers: there's no filesystem, so the files are probed in the static-asset binding.
  */
-const IDS = ["default-meadow", "sakura-courtyard", "lakeside-picnic", "pixel-tea-shop", "classical-pavilion"];
+const IDS = [
+  "default-meadow",
+  "sunset-lakeside",
+  "starry-night",
+  "zen-courtyard",
+  "coral-cove",
+  "sakura-courtyard",
+  "lakeside-picnic",
+  "pixel-tea-shop",
+  "classical-pavilion",
+];
 const EXT = [".jpg", ".png", ".webp"];
 
 function fromDisk(): Record<string, string> | null {

@@ -1,4 +1,5 @@
 "use client";
+import { DB_NAMES, LEGACY_DB_NAMES } from "@/lib/storage/migrate";
 import { useState } from "react";
 import { userDb } from "@/lib/storage/localdb";
 import { getRepository } from "@/lib/storage/repository";
@@ -26,7 +27,7 @@ export function PrivacyCard() {
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `glassy-gaia-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `gaia-studio-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } finally {
@@ -38,10 +39,12 @@ export function PrivacyCard() {
     const answer = window.prompt('Xoá TẤT CẢ bài, câu đã lưu, lịch sử luyện nói, XP và khu vườn trên trình duyệt này? Gõ "XOÁ" để xác nhận.');
     if (answer?.trim().toUpperCase() !== "XOÁ") return;
     (await userDb()).close();
-    await new Promise<void>((resolve) => {
-      const req = indexedDB.deleteDatabase("glassy-gaia");
-      req.onsuccess = req.onerror = req.onblocked = () => resolve();
-    });
+    // The GAIA STUDIO databases go too, or the next start would migrate them right back.
+    for (const name of [DB_NAMES.user, LEGACY_DB_NAMES.user])
+      await new Promise<void>((resolve) => {
+        const req = indexedDB.deleteDatabase(name);
+        req.onsuccess = req.onerror = req.onblocked = () => resolve();
+      });
     // Full reload: every in-memory store must start empty.
     window.location.reload();
   };

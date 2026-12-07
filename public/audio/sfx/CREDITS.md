@@ -3,7 +3,7 @@
 These recordings were downloaded from [Pixabay](https://pixabay.com/sound-effects/) and are used
 under the [Pixabay Content License](https://pixabay.com/service/license-summary/) (free use, no
 attribution required). They were edited for the app (loudness-normalised, re-encoded, with fade
-edges for seamless crossfade looping) and are only played inside GLASSY-GAIA's ambient mixer.
+edges for seamless crossfade looping) and are only played inside GAIA STUDIO's ambient mixer.
 
 | File | Original | Author (Pixabay) |
 | --- | --- | --- |

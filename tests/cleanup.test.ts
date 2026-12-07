@@ -130,11 +130,14 @@ describe("polish spec", () => {
     expect(mergeSettings({ ambient: { music: "bgm:3" } } as never).ambient.music).toBe("ghibli_piano");
   });
 
-  it("defaults the daily speaking goal to 2 minutes, migrating the untouched old default", async () => {
+  it("defaults the daily speaking goal to 5 minutes, migrating the untouched old defaults", async () => {
     const { mergeSettings } = await import("@/lib/state/settings");
-    expect(mergeSettings(undefined).dailySpeakingGoalMin).toBe(2);
-    expect(mergeSettings({ dailySpeakingGoalMin: 20 }).dailySpeakingGoalMin).toBe(2);
+    expect(mergeSettings(undefined).dailySpeakingGoalMin).toBe(5);
+    expect(mergeSettings({ dailySpeakingGoalMin: 20 }).dailySpeakingGoalMin).toBe(5);
+    expect(mergeSettings({ dailySpeakingGoalMin: 2, settingsRev: 2 }).dailySpeakingGoalMin).toBe(5);
     expect(mergeSettings({ dailySpeakingGoalMin: 15 }).dailySpeakingGoalMin).toBe(15);
     expect(mergeSettings({ dailySpeakingGoalMin: 20, settingsRev: 2 }).dailySpeakingGoalMin).toBe(20);
+    expect(mergeSettings({ dailySpeakingGoalMin: 2, settingsRev: 3 }).dailySpeakingGoalMin).toBe(2);
   });
+
 });

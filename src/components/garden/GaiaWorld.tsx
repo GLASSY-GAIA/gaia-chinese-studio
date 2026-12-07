@@ -16,7 +16,7 @@ import { useSettings } from "@/lib/state/settings";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
 import { GardenSprite } from "./PixelArt";
-import { GardenBgButton } from "./GardenBackgrounds";
+import { GardenBgButton, GardenThemeBar } from "./GardenBackgrounds";
 import { type DioramaEntity, GardenDiorama } from "./GardenDiorama";
 import { PixelBurst } from "./Particles";
 
@@ -161,7 +161,7 @@ function MilestoneBanner({ project, stage, onDone, onPickNext }: { project: Gard
   );
 }
 
-const toEntity = (p: GardenView, onClick?: () => void): DioramaEntity => ({
+const toEntity = (p: GardenView, onClick?: () => void, action?: string): DioramaEntity => ({
   key: p.id,
   catalogId: p.catalogId,
   type: p.type,
@@ -171,6 +171,7 @@ const toEntity = (p: GardenView, onClick?: () => void): DioramaEntity => ({
   active: p.isActive,
   paused: !p.isActive && !p.completedAt,
   onClick,
+  action,
 });
 
 const snapEntity = (s: GardenSnap, i: number): DioramaEntity => ({
@@ -184,7 +185,7 @@ const snapEntity = (s: GardenSnap, i: number): DioramaEntity => ({
   paused: !s.active && !s.completed,
 });
 
-function Scene({ view, active, onPickNext }: { view: GardenView[]; active: GardenView | undefined; onPickNext: () => void }) {
+function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active: GardenView | undefined; week: string; onPickNext: () => void }) {
   const [hop, setHop] = useState(0);
   const [line, setLine] = useState<string | null>(null);
   const milestone = usePendingMilestone();
@@ -207,7 +208,8 @@ function Scene({ view, active, onPickNext }: { view: GardenView[]; active: Garde
 
   return (
     <GardenDiorama
-      entities={others.map((p) => toEntity(p, p.completedAt ? undefined : () => void resume(p.id)))}
+      week={week}
+      entities={others.map((p) => toEntity(p, p.completedAt ? undefined : () => void resume(p.id), "▶ Tiếp tục dự án này"))}
       hero={hero ? toEntity(hero, petIt) : undefined}
       heroSlot={
         <>
@@ -304,11 +306,12 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
   );
 }
 
-function ArchivedScene({ snap }: { snap: GardenSnap[] }) {
+function ArchivedScene({ snap, week }: { snap: GardenSnap[]; week: string }) {
   const entities = snap.map(snapEntity);
   const hero = entities.find((e) => e.active);
   return (
     <GardenDiorama
+      week={week}
       entities={entities.filter((e) => e !== hero)}
       hero={hero}
       overlay={!snap.length && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Tuần này chưa có ảnh chụp khu vườn.</div>}
@@ -384,11 +387,12 @@ export function GaiaWorld() {
           </>
         }
       >
+        <GardenThemeBar />
         <WeekBar week={week} setWeek={setWeek} weeks={weeks} current={current} />
         {week === current ? (
-          <Scene view={view} active={active} onPickNext={() => setPicking(true)} />
+          <Scene view={view} active={active} week={week} onPickNext={() => setPicking(true)} />
         ) : (
-          <ArchivedScene snap={weeks[week]?.garden ?? []} />
+          <ArchivedScene snap={weeks[week]?.garden ?? []} week={week} />
         )}
         {active && band && (
           <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-start">
