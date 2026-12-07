@@ -316,6 +316,20 @@ const han = (s: string) => [...s].filter((c) => /\p{Script=Han}/u.test(c)).lengt
  * next one when they are close in time (< 450 ms apart) and the result stays short (≤ 28 Han
  * characters, ≤ 9 s). Lines that already end with 。！？ are left alone.
  */
+/**
+ * Source line breaks kept exactly: entities decoded, text trimmed, blank cues dropped — nothing joined.
+ * Every caption pipeline uses this, so a video's lines match its SRT / CC one-to-one.
+ */
+export function tidyCues(cues: SubtitleCue[]): SubtitleCue[] {
+  const out: SubtitleCue[] = [];
+  for (const c of cues) {
+    const text = decodeEntities(c.text).trim();
+    if (text) out.push({ ...c, text });
+  }
+  return out;
+}
+
+/** Opt-in only (no caption pipeline calls it): lines must match the source captions one-to-one. */
 export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
   const out: SubtitleCue[] = [];
   for (const c of cues) {

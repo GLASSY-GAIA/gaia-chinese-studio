@@ -1,5 +1,5 @@
 import { parseSubtitles } from "@/lib/video/subtitles";
-import { captionsInfo, chineseScript, isChineseTrack, mergeFragments, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
+import { captionsInfo, chineseScript, isChineseTrack, tidyCues, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 import { isWorkspace } from "@/lib/workspace/workspace";
 
@@ -261,7 +261,7 @@ async function trackCues(baseUrl: string, ua: string, videoId: string, lang: str
   };
   let cues = await fromBase(baseUrl);
   if (!cues.length && !/\/api\/timedtext\?v=/.test(baseUrl)) cues = await fromBase(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=${encodeURIComponent(lang)}${kind === "asr" ? "&kind=asr" : ""}`);
-  return mergeFragments(cues);
+  return tidyCues(cues);
 }
 
 export async function GET(req: Request) {
