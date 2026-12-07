@@ -1,10 +1,13 @@
 import { activeWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import frL from "./locales/fr.json";
 import jaL from "./locales/ja.json";
+import idL from "./locales/id.json";
 import koL from "./locales/ko.json";
+import msL from "./locales/ms.json";
+import thL from "./locales/th.json";
 
 /**
- * UI copy for all five workspaces: vi, en, ja, ko, fr. The language follows the active
+ * UI copy for all eight workspaces: vi, en, ja, ko, fr, th, id, ms. The language follows the active
  * workspace (switching reloads the page).
  *
  * Two ways to write a string, both typed so neither language can be forgotten:
@@ -248,10 +251,153 @@ const fr: Record<MessageKey, string> = {
   "rank.lv": "Niv. {n}",
 };
 
-export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr };
+const th: Record<MessageKey, string> = {
+  "brand.tagline": "เนื้อหาของคุณ · ภาษาของคุณ · โลกใบเล็กของคุณ",
+  "nav.read": "อ่าน",
+  "nav.read.sub": "ข้อความและบทความ",
+  "nav.video": "วิดีโอ",
+  "nav.video.sub": "ภาพยนตร์และคลิป",
+  "nav.saved": "บันทึกแล้ว",
+  "nav.saved.sub": "ประโยคและคำศัพท์",
+  "nav.library": "คลังเนื้อหา",
+  "nav.library.sub": "เนื้อหาและสวน",
+  "nav.speaking": "ฝึกพูด",
+  "nav.speaking.sub": "ทบทวน SRS",
+  "nav.collapse": "ย่อ",
+  "nav.expand": "ขยาย",
+  "nav.shortcuts": "ปุ่มลัด",
+  "top.voiceReading": "เสียงและการอ่าน",
+  "top.speaking": "ฝึกพูด",
+  "top.streak": "ต่อเนื่อง",
+  "top.signIn": "เข้าสู่ระบบด้วย Google",
+  "ws.switch": "เปลี่ยนพื้นที่เรียน",
+  "ws.switching": "กำลังเปลี่ยนพื้นที่เรียน…",
+  "ws.hint": "แต่ละพื้นที่มีคลังเนื้อหา รายการที่บันทึก คิวทบทวน และสวนเป็นของตัวเอง",
+  "dict.title": "พจนานุกรม จีน–ไทย",
+  "dict.search": "ค้นหา: 你好, nihao, สวัสดี…",
+  "dict.searchBtn": "ค้นหา",
+  "dict.empty": "แตะคำภาษาจีนใดก็ได้เพื่อดูความหมาย พินอิน และตัวอย่าง",
+  "dict.saveWord": "♡ บันทึกคำ",
+  "dict.savedWord": "♥ บันทึกแล้ว",
+  "dict.chars": "ทีละตัวอักษร",
+  "dict.compounds": "คำประสม",
+  "dict.notFound": "ไม่พบในพจนานุกรม",
+  "dict.examples": "ประโยคตัวอย่าง TATOEBA",
+  "dict.moreExamples": "+ ดูตัวอย่างเพิ่ม",
+  "common.close": "ปิด",
+  "common.cancel": "ยกเลิก",
+  "common.save": "บันทึก",
+  "common.delete": "ลบ",
+  "common.all": "ทั้งหมด",
+  "common.loading": "กำลังโหลด…",
+  "yt.loadingTranslationTrack": "กำลังโหลดคำบรรยายภาษาไทย…",
+  "link.autoTranslate": "Gaia แปลอัตโนมัติ (ภาษาไทย)",
+  "link.ownTrack": "คำบรรยายภาษาไทย",
+  "file.choose": "เลือกไฟล์",
+  "file.none": "ยังไม่ได้เลือกไฟล์",
+  "rank.lv": "เลเวล {n}",
+};
 
-/** UI copy for ja/ko/fr, keyed by the English string written in L(vi, en). */
-export const LOCALES: Record<"ja" | "ko" | "fr", Record<string, string>> = { ja: jaL, ko: koL, fr: frL };
+const id: Record<MessageKey, string> = {
+  "brand.tagline": "Kontenmu · Bahasamu · Dunia kecilmu",
+  "nav.read": "BACA",
+  "nav.read.sub": "Teks & Artikel",
+  "nav.video": "VIDEO",
+  "nav.video.sub": "Film & Klip",
+  "nav.saved": "TERSIMPAN",
+  "nav.saved.sub": "Kalimat & Kosakata",
+  "nav.library": "PUSTAKA",
+  "nav.library.sub": "Konten & Taman",
+  "nav.speaking": "BICARA",
+  "nav.speaking.sub": "Ulasan SRS",
+  "nav.collapse": "Ciutkan",
+  "nav.expand": "Bentangkan",
+  "nav.shortcuts": "Pintasan",
+  "top.voiceReading": "Suara & Membaca",
+  "top.speaking": "Bicara",
+  "top.streak": "Beruntun",
+  "top.signIn": "Masuk dengan Google",
+  "ws.switch": "Ganti ruang belajar",
+  "ws.switching": "Mengganti ruang belajar…",
+  "ws.hint": "Setiap ruang punya pustaka, simpanan, antrean ulasan, dan taman sendiri.",
+  "dict.title": "KAMUS MANDARIN–INDONESIA",
+  "dict.search": "Cari: 你好, nihao, halo…",
+  "dict.searchBtn": "Cari",
+  "dict.empty": "Ketuk kata Mandarin mana saja untuk melihat arti, pinyin, dan contoh",
+  "dict.saveWord": "♡ Simpan kata",
+  "dict.savedWord": "♥ Tersimpan",
+  "dict.chars": "Per karakter",
+  "dict.compounds": "Kata majemuk",
+  "dict.notFound": "Tidak ditemukan di kamus.",
+  "dict.examples": "CONTOH KALIMAT TATOEBA",
+  "dict.moreExamples": "+ Contoh lainnya",
+  "common.close": "Tutup",
+  "common.cancel": "Batal",
+  "common.save": "Simpan",
+  "common.delete": "Hapus",
+  "common.all": "Semua",
+  "common.loading": "Memuat…",
+  "yt.loadingTranslationTrack": "Memuat subtitel bahasa Indonesia…",
+  "link.autoTranslate": "Terjemahan otomatis Gaia (bahasa Indonesia)",
+  "link.ownTrack": "Subtitel bahasa Indonesia",
+  "file.choose": "Pilih berkas",
+  "file.none": "Belum ada berkas dipilih",
+  "rank.lv": "Lv. {n}",
+};
+
+const ms: Record<MessageKey, string> = {
+  "brand.tagline": "Kandungan anda · Bahasa anda · Dunia kecil anda",
+  "nav.read": "BACA",
+  "nav.read.sub": "Teks & Artikel",
+  "nav.video": "VIDEO",
+  "nav.video.sub": "Filem & Klip",
+  "nav.saved": "DISIMPAN",
+  "nav.saved.sub": "Ayat & Kosa kata",
+  "nav.library": "PUSTAKA",
+  "nav.library.sub": "Kandungan & Taman",
+  "nav.speaking": "BERTUTUR",
+  "nav.speaking.sub": "Ulang kaji SRS",
+  "nav.collapse": "Kecilkan",
+  "nav.expand": "Kembangkan",
+  "nav.shortcuts": "Pintasan",
+  "top.voiceReading": "Suara & Bacaan",
+  "top.speaking": "Bertutur",
+  "top.streak": "Berturut",
+  "top.signIn": "Log masuk dengan Google",
+  "ws.switch": "Tukar ruang belajar",
+  "ws.switching": "Menukar ruang belajar…",
+  "ws.hint": "Setiap ruang mempunyai pustaka, simpanan, giliran ulang kaji dan taman sendiri.",
+  "dict.title": "KAMUS CINA–MELAYU",
+  "dict.search": "Cari: 你好, nihao, helo…",
+  "dict.searchBtn": "Cari",
+  "dict.empty": "Ketik mana-mana perkataan Cina untuk melihat maksud, pinyin dan contoh",
+  "dict.saveWord": "♡ Simpan perkataan",
+  "dict.savedWord": "♥ Disimpan",
+  "dict.chars": "Setiap aksara",
+  "dict.compounds": "Kata majmuk",
+  "dict.notFound": "Tiada dalam kamus.",
+  "dict.examples": "CONTOH AYAT TATOEBA",
+  "dict.moreExamples": "+ Lagi contoh",
+  "common.close": "Tutup",
+  "common.cancel": "Batal",
+  "common.save": "Simpan",
+  "common.delete": "Padam",
+  "common.all": "Semua",
+  "common.loading": "Memuatkan…",
+  "yt.loadingTranslationTrack": "Memuatkan sari kata bahasa Melayu…",
+  "link.autoTranslate": "Terjemahan automatik Gaia (bahasa Melayu)",
+  "link.ownTrack": "Sari kata bahasa Melayu",
+  "file.choose": "Pilih fail",
+  "file.none": "Tiada fail dipilih",
+  "rank.lv": "Tahap {n}",
+};
+
+export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr, th, id, ms };
+
+/** Workspaces whose UI copy comes from a locale catalog keyed by English. */
+export type LocaleWs = Exclude<WorkspaceId, "vi" | "en">;
+/** UI copy for ja/ko/fr/th/id/ms, keyed by the English string written in L(vi, en). */
+export const LOCALES: Record<LocaleWs, Record<string, string>> = { ja: jaL, ko: koL, fr: frL, th: thL, id: idL, ms: msL };
 
 type Pattern = { re: RegExp; out: string; order: number[] };
 const patternCache = new WeakMap<object, Pattern[]>();
@@ -280,8 +426,8 @@ function patternsFor(dict: Record<string, string>): Pattern[] {
   return out;
 }
 
-/** Translate an English UI string into ja/ko/fr; untranslated strings fall back to English. */
-export function localize(enText: string, ws: "ja" | "ko" | "fr"): string {
+/** Translate an English UI string into ja/ko/fr/th/id/ms; untranslated strings fall back to English. */
+export function localize(enText: string, ws: LocaleWs): string {
   const dict = LOCALES[ws];
   const exact = dict[enText];
   if (exact !== undefined) return exact;
@@ -306,7 +452,7 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
 
 /**
  * In-place copy: Vietnamese first, English second. The English string is also the key into the
- * ja/ko/fr catalogs (src/i18n/locales), so every L() call is translated in all five workspaces.
+ * locale catalogs (src/i18n/locales), so every L() call is translated in all eight workspaces.
  */
 export function L(viText: string, enText: string): string {
   const ws = activeWorkspace();

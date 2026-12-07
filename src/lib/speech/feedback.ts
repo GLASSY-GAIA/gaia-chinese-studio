@@ -1,4 +1,6 @@
 import { L } from "@/i18n/messages";
+import { activeWorkspace } from "../workspace/workspace";
+import { nativeTip } from "./native-tips";
 import type { SyllableResult, WordResult } from "../providers/assessment/types";
 import { initialGroup, parseSyllable, type Tone } from "./phonetics";
 import { TONE_NAME_VI, TONE_SHAPE_VI } from "./tones";
@@ -163,7 +165,14 @@ export function finalIssue(s: SyllableResult): Issue | null {
 }
 
 export function syllableIssues(s: SyllableResult): Issue[] {
-  return [toneIssue(s), initialIssue(s), finalIssue(s)].filter((x): x is Issue => Boolean(x));
+  const ws = activeWorkspace();
+  return [toneIssue(s), initialIssue(s), finalIssue(s)]
+    .filter((x): x is Issue => Boolean(x))
+    .map((i) => {
+      // th / id / ms: tips written for the learner's first language (Thai tones, no-tone Malay/Indonesian).
+      const n = nativeTip(ws, i.key);
+      return n ? { ...i, tip: n.tip, weight: Math.max(1, i.weight + (n.weight ?? 0)) } : i;
+    });
 }
 
 /**

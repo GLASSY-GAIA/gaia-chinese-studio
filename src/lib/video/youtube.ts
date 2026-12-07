@@ -84,7 +84,7 @@ const TRAD = /^(zh|cmn|yue)[-_](hant|tw|hk|mo)\b|hant/i;
 /** simplified | traditional | auto (auto-generated captions, which YouTube writes in Simplified). */
 export function chineseScript(t: { lang: string; kind: "manual" | "asr"; name?: string }): "simplified" | "traditional" | "auto" {
   if (t.kind === "asr") return "auto";
-  if (TRAD.test(t.lang) || (t.name && /繁|traditional|phồn thể|繁体字|번체|traditionnel/i.test(t.name))) return "traditional";
+  if (TRAD.test(t.lang) || (t.name && /繁|traditional|phồn thể|繁体字|번체|traditionnel|ตัวเต็ม|tradisional/i.test(t.name))) return "traditional";
   return "simplified";
 }
 
@@ -94,6 +94,9 @@ const TRACK_LABELS = {
   ja: { hans: "中国語（簡体字）", hant: "中国語（繁体字）", hk: "中国語（繁体字・香港）", yue: "広東語", zh: "中国語", vi: "ベトナム語", en: "英語", ja: "日本語", asr: "自動生成" },
   ko: { hans: "중국어(간체)", hant: "중국어(번체)", hk: "중국어(번체, 홍콩)", yue: "광둥어", zh: "중국어", vi: "베트남어", en: "영어", ko: "한국어", asr: "자동 생성" },
   fr: { hans: "chinois (simplifié)", hant: "chinois (traditionnel)", hk: "chinois (traditionnel, Hong Kong)", yue: "cantonais", zh: "chinois", vi: "vietnamien", en: "anglais", fr: "français", asr: "généré automatiquement" },
+  th: { hans: "จีน (ตัวย่อ)", hant: "จีน (ตัวเต็ม)", hk: "จีน (ตัวเต็ม ฮ่องกง)", yue: "กวางตุ้ง", zh: "จีน", vi: "เวียดนาม", en: "อังกฤษ", th: "ไทย", asr: "สร้างอัตโนมัติ" },
+  id: { hans: "Mandarin (Sederhana)", hant: "Mandarin (Tradisional)", hk: "Mandarin (Tradisional, Hong Kong)", yue: "Kanton", zh: "Mandarin", vi: "Vietnam", en: "Inggris", id: "Indonesia", asr: "dibuat otomatis" },
+  ms: { hans: "Cina (Ringkas)", hant: "Cina (Tradisional)", hk: "Cina (Tradisional, Hong Kong)", yue: "Kantonis", zh: "Cina", vi: "Vietnam", en: "Inggeris", ms: "Melayu", asr: "dijana automatik" },
 } as const;
 
 type Ws = keyof typeof TRACK_LABELS;
@@ -122,7 +125,7 @@ export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws
   return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
-const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié" } as const;
+const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié", th: "แปลงเป็นตัวย่ออัตโนมัติ", id: "otomatis diubah ke Sederhana", ms: "ditukar automatik ke Ringkas" } as const;
 /** "Traditional Chinese (zh-Hant) · auto-converted to Simplified". */
 export function traditionalLabel(base: string, lang: string, ws: Ws = "vi"): string {
   return `${base} (${lang}) · ${TO_SIMPLIFIED[ws]}`;
@@ -166,11 +169,12 @@ export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?:
   const byLang = (code: string) => tracks.filter((t) => t.lang.toLowerCase().startsWith(code)).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
   const vi = byLang("vi");
   const en = byLang("en");
-  const own = byLang(ws);
+  // Indonesian also appears under the legacy code "in"; Malay tracks fall back to Indonesian ones.
+  const own = ws === "id" ? [...byLang("id"), ...byLang("in"), ...byLang("ms")] : ws === "ms" ? [...byLang("ms"), ...byLang("id")] : byLang(ws);
   const secs = Number(p.videoDetails?.lengthSeconds);
   return {
     videoId,
-    title: p.videoDetails?.title || fallbackTitle || (ws === "vi" ? "Video YouTube" : ws === "ja" ? "YouTube動画" : ws === "ko" ? "YouTube 영상" : ws === "fr" ? "Vidéo YouTube" : "YouTube video"),
+    title: p.videoDetails?.title || fallbackTitle || (ws === "vi" ? "Video YouTube" : ws === "ja" ? "YouTube動画" : ws === "ko" ? "YouTube 영상" : ws === "fr" ? "Vidéo YouTube" : ws === "th" ? "วิดีโอ YouTube" : ws === "id" || ws === "ms" ? "Video YouTube" : "YouTube video"),
     author: p.videoDetails?.author ?? null,
     durationMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : null,
     thumbnail: youTubeThumbnail(videoId),

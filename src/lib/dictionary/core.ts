@@ -19,13 +19,16 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
-/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr). */
+/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms). */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
   ja: { id: "zh-ja-yomitan", baseUrl: "/dictionaries/zh-ja-yomitan", remote: "/api/dict?ws=ja" },
   ko: { id: "zh-ko-yomitan", baseUrl: "/dictionaries/zh-ko-yomitan", remote: "/api/dict?ws=ko" },
   fr: { id: "zh-fr-yomitan", baseUrl: "/dictionaries/zh-fr-yomitan", remote: "/api/dict?ws=fr" },
+  th: { id: "zh-th-yomitan", baseUrl: "/dictionaries/zh-th-yomitan", remote: "/api/dict?ws=th" },
+  id: { id: "zh-id-yomitan", baseUrl: "/dictionaries/zh-id-yomitan", remote: "/api/dict?ws=id" },
+  ms: { id: "zh-ms-yomitan", baseUrl: "/dictionaries/zh-ms-yomitan", remote: "/api/dict?ws=ms" },
 };
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
@@ -103,7 +106,7 @@ export function posLabelEn(code: string): string {
   return POS_EN[code] ?? POS_EN[code[0]] ?? code;
 }
 
-const POS_LOCAL: Record<"ja" | "ko" | "fr", Record<string, string>> = {
+const POS_LOCAL: Record<Exclude<WorkspaceId, "vi" | "en">, Record<string, string>> = {
   ja: {
     noun: "名詞", "person name": "人名", "place name": "地名", organization: "組織名", "proper noun": "固有名詞",
     verb: "動詞", "verbal noun": "動名詞", "intransitive verb": "自動詞", adjective: "形容詞", adverb: "副詞",
@@ -130,6 +133,33 @@ const POS_LOCAL: Record<"ja" | "ko" | "fr", Record<string, string>> = {
     idiom: "chengyu", "set phrase": "expression figée", "time word": "mot de temps", locative: "locatif", "place word": "mot de lieu",
     "distinguishing word": "mot distinctif", "descriptive word": "mot descriptif", abbreviation: "abréviation", suffix: "suffixe", prefix: "préfixe",
     morpheme: "morphème", other: "autre",
+  },
+  th: {
+    noun: "คำนาม", "person name": "ชื่อบุคคล", "place name": "ชื่อสถานที่", organization: "องค์กร", "proper noun": "คำนามเฉพาะ",
+    verb: "คำกริยา", "verbal noun": "กริยานาม", "intransitive verb": "อกรรมกริยา", adjective: "คำคุณศัพท์", adverb: "คำกริยาวิเศษณ์",
+    numeral: "คำบอกจำนวน", "numeral-classifier": "จำนวน+ลักษณนาม", classifier: "ลักษณนาม", pronoun: "คำสรรพนาม", preposition: "คำบุพบท",
+    conjunction: "คำสันธาน", particle: "คำช่วย", "modal particle": "คำลงท้าย", interjection: "คำอุทาน", onomatopoeia: "คำเลียนเสียง",
+    idiom: "สำนวน (เฉิงอวี่)", "set phrase": "วลีตายตัว", "time word": "คำบอกเวลา", locative: "คำบอกทิศทาง", "place word": "คำบอกสถานที่",
+    "distinguishing word": "คำจำแนก", "descriptive word": "คำบรรยาย", abbreviation: "คำย่อ", suffix: "ปัจจัย", prefix: "อุปสรรค",
+    morpheme: "หน่วยคำ", other: "อื่น ๆ",
+  },
+  id: {
+    noun: "nomina", "person name": "nama orang", "place name": "nama tempat", organization: "organisasi", "proper noun": "nama diri",
+    verb: "verba", "verbal noun": "nomina verbal", "intransitive verb": "verba intransitif", adjective: "adjektiva", adverb: "adverbia",
+    numeral: "numeralia", "numeral-classifier": "numeralia-penggolong", classifier: "kata penggolong", pronoun: "pronomina", preposition: "preposisi",
+    conjunction: "konjungsi", particle: "partikel", "modal particle": "partikel modal", interjection: "interjeksi", onomatopoeia: "onomatope",
+    idiom: "idiom (chengyu)", "set phrase": "frasa baku", "time word": "kata waktu", locative: "kata arah", "place word": "kata tempat",
+    "distinguishing word": "kata pembeda", "descriptive word": "kata deskriptif", abbreviation: "singkatan", suffix: "sufiks", prefix: "prefiks",
+    morpheme: "morfem", other: "lainnya",
+  },
+  ms: {
+    noun: "kata nama", "person name": "nama orang", "place name": "nama tempat", organization: "organisasi", "proper noun": "kata nama khas",
+    verb: "kata kerja", "verbal noun": "kata nama kerja", "intransitive verb": "kata kerja tak transitif", adjective: "kata adjektif", adverb: "kata keterangan",
+    numeral: "kata bilangan", "numeral-classifier": "bilangan-penjodoh", classifier: "penjodoh bilangan", pronoun: "kata ganti nama", preposition: "kata sendi nama",
+    conjunction: "kata hubung", particle: "partikel", "modal particle": "partikel modal", interjection: "kata seru", onomatopoeia: "onomatopia",
+    idiom: "simpulan bahasa (chengyu)", "set phrase": "frasa tetap", "time word": "kata waktu", locative: "kata arah", "place word": "kata tempat",
+    "distinguishing word": "kata pembeza", "descriptive word": "kata deskriptif", abbreviation: "singkatan", suffix: "akhiran", prefix: "awalan",
+    morpheme: "morfem", other: "lain-lain",
   },
 };
 

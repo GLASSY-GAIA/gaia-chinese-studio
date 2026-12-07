@@ -1,11 +1,14 @@
 /**
- * Workspaces. GAIA STUDIO has five fully separate learning spaces, each explaining Chinese in
+ * Workspaces. GAIA STUDIO has eight fully separate learning spaces, each explaining Chinese in
  * one language:
  *   vi  🇻🇳 Hoa – Việt            (the original workspace)
  *   en  🇬🇧 Chinese – English
  *   ja  🇯🇵 中国語 – 日本語
  *   ko  🇰🇷 중국어 – 한국어
  *   fr  🇫🇷 Chinois – Français
+ *   th  🇹🇭 จีน – ไทย
+ *   id  🇮🇩 Mandarin – Indonesia
+ *   ms  🇲🇾 Cina – Melayu
  *
  * Every workspace-scoped store (content, folders, saved items, SRS, attempts, stats, weekly
  * gardens, garden scenery, settings, imported dictionaries, sync bookkeeping) is namespaced by the
@@ -16,8 +19,8 @@
  * the server can render the right language. Switching reloads the page: every store then hydrates
  * from the other namespace, so nothing from one workspace can leak into another.
  */
-export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr";
-export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr"];
+export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms";
+export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr", "th", "id", "ms"];
 export const WORKSPACE_KEY = "gaia_studio_active_workspace";
 export const WORKSPACE_COOKIE = "gaia_ws";
 
@@ -27,14 +30,16 @@ export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; 
   ja: { flag: "🇯🇵", name: "中国語 – 日本語", short: "JA", lang: "ja" },
   ko: { flag: "🇰🇷", name: "중국어 – 한국어", short: "KO", lang: "ko" },
   fr: { flag: "🇫🇷", name: "Chinois – Français", short: "FR", lang: "fr" },
+  th: { flag: "🇹🇭", name: "จีน – ไทย", short: "TH", lang: "th" },
+  id: { flag: "🇮🇩", name: "Mandarin – Indonesia", short: "ID", lang: "id" },
+  ms: { flag: "🇲🇾", name: "Cina – Melayu", short: "MS", lang: "ms" },
 };
 
-export const isWorkspace = (v: unknown): v is WorkspaceId =>
-  v === "vi" || v === "en" || v === "ja" || v === "ko" || v === "fr";
+export const isWorkspace = (v: unknown): v is WorkspaceId => typeof v === "string" && (WORKSPACES as string[]).includes(v);
 
 /** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
 export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
-  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr)\b/);
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms)\b/);
   return m ? (m[1] as WorkspaceId) : null;
 }
 
@@ -49,11 +54,15 @@ const LEGACY_VI_KEYS = [
   "gaia_studio_goal_celebrated",
 ];
 
-/** First visit: pick the workspace from the browser languages (vi/ja/ko/fr, anything else en). */
+/**
+ * First visit: pick the workspace from the browser languages (vi/ja/ko/fr/th/id/ms, anything else
+ * en). "in" is the legacy ISO code for Indonesian that some Android browsers still report.
+ */
 export function detectWorkspace(languages: readonly string[] | undefined): WorkspaceId {
   for (const raw of languages ?? []) {
-    const l = raw.toLowerCase().split(/[-_]/)[0];
-    if (l === "vi" || l === "ja" || l === "ko" || l === "fr" || l === "en") return l;
+    let l = raw.toLowerCase().split(/[-_]/)[0];
+    if (l === "in") l = "id";
+    if (isWorkspace(l)) return l;
   }
   return "en";
 }

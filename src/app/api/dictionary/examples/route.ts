@@ -2,14 +2,15 @@ import { dedupeExamples, type ExampleSentence, parseTatoebaSearch, rankExamples,
 import { annotateRaw } from "@/lib/nlp/ensure";
 import { sentencePinyin } from "@/lib/nlp/annotate";
 import { translateSentences } from "@/lib/translation/translate.server";
+import { isWorkspace } from "@/lib/workspace/workspace";
 
 /**
- * GET /api/dictionary/examples?term=学习[&lang=en|ja|ko|fr] → { examples: ExampleSentence[], source, reason? }
+ * GET /api/dictionary/examples?term=学习[&lang=en|ja|ko|fr|th|id|ms] → { examples: ExampleSentence[], source, reason? }
  *
  * Live Tatoeba examples for words the bundled corpus doesn't cover. Fetch-only (no Node APIs), so
  * it runs on Vercel and on Cloudflare Workers (OpenNext) alike.
  *   1. api.tatoeba.org/v1 Mandarin sentences with translations in the workspace language
- *      (vie, eng, jpn, kor or fra);
+ *      (vie, eng, jpn, kor, fra, tha, ind or zsm);
  *   2. the older tatoeba.org api_v0 search (from=cmn, to=…) if v1 is unavailable;
  *   3. (not en) Mandarin sentences with English translations, the Chinese machine-translated to
  *      the workspace language with the app's translator (marked viFrom:"mt").
@@ -42,7 +43,7 @@ async function search(term: string, lang: TatoebaLang) {
   return [];
 }
 
-const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra" } as const;
+const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm" } as const;
 
 const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
   if (!term) return Response.json({ examples: [], source: "none", reason: "term must contain Chinese characters" }, { status: 400 });
 
   const ws = new URL(req.url).searchParams.get("lang");
-  const target = ws === "en" || ws === "ja" || ws === "ko" || ws === "fr" ? ws : "vi";
+  const target = isWorkspace(ws) ? ws : "vi";
   const lang = TATOEBA_LANG[target];
   let examples: ExampleSentence[] = (await search(term, lang)).map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" }));
   let source = examples.length ? `tatoeba:${lang}` : "none";

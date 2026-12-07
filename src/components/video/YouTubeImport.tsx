@@ -5,7 +5,7 @@ import { ingestVideo } from "@/lib/pipeline/ingest-video";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue } from "@/lib/video/subtitles";
 import { type CaptionsInfo, parseYouTubeUrl } from "@/lib/video/youtube";
 import { type BilibiliInfo, parseVideoLink } from "@/lib/video/bilibili";
-import { guessLang, prepareChineseCues } from "@/lib/video/clean";
+import { guessLang, prepareChineseCues, sameLang } from "@/lib/video/clean";
 import { Button, inputClass } from "../ui/primitives";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { L, t } from "@/i18n/messages";
@@ -156,7 +156,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
         setBusy(t("yt.loadingTranslationTrack"));
         viCues = (await fetchTrack(own).catch(() => null))?.cues ?? null;
       }
-      if (!viCues && zhBody?.secondary && guessLang(zhBody.secondary) === ws) viCues = zhBody.secondary;
+      if (!viCues && zhBody?.secondary && sameLang(guessLang(zhBody.secondary), ws)) viCues = zhBody.secondary;
       setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
       let navigated = false;
       const id = info.youtubeVideoId ?? info.bilibili?.bvid ?? "video";

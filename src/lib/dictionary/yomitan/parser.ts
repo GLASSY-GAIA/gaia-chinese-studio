@@ -1,4 +1,5 @@
 import { L } from "@/i18n/messages";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import JSZip from "jszip";
 import type {
   DictionaryInfo,
@@ -98,6 +99,8 @@ export function detectGlossLanguage(samples: string[]): GlossLanguage {
   const share = (re: RegExp) => samples.filter((s) => re.test(s)).length / samples.length;
   if (share(/[\u3040-\u30ff]/) > 0.3) return "ja";
   if (share(/[\uac00-\ud7af]/) > 0.3) return "ko";
+  if (share(/[\u0e00-\u0e7f]/) > 0.3) return "th";
+  if (share(/\b(yang|dan|untuk|dengan|tidak|orang|sesuatu|seseorang|kata)\b/i) > 0.2) return activeWorkspace() === "ms" ? "ms" : "id";
   if (share(/[àâçéèêëîïôûùüÿœ]|\b(le|la|les|une?|des|du)\b/i) > 0.3) return "fr";
   const latin = samples.filter((s) => /^[\x20-\x7E\s]+$/.test(s.slice(0, 80))).length;
   if (latin / samples.length > 0.5) return "en";

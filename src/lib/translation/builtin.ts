@@ -1,3 +1,4 @@
+import type { WorkspaceId } from "../workspace/workspace";
 /**
  * Hand-written, idiomatic Vietnamese for the built-in lessons, so they never wait on (or depend on)
  * a translation service. Keyed by the sentence text with whitespace and quote style normalized.
@@ -164,17 +165,116 @@ const BUILTIN_FR: Record<string, string> = {
   "服务员：不客气，请坐，咖啡马上就好。": "Serveur : Je vous en prie, asseyez-vous, votre café arrive tout de suite.",
 };
 
+const BUILTIN_TH: Record<string, string> = {
+  "冬天的晚上，外面又冷又黑。": "คืนฤดูหนาว ข้างนอกทั้งหนาวและมืด",
+  "我家楼下有一家小书店，窗口总是亮着一盏温暖的灯。": "ใต้ตึกบ้านฉันมีร้านหนังสือเล็ก ๆ ร้านหนึ่ง ที่หน้าต่างมีโคมไฟอบอุ่นส่องสว่างอยู่เสมอ",
+  "书店的主人是一位老奶奶，她已经七十多岁了。": "เจ้าของร้านเป็นคุณยายคนหนึ่ง อายุเจ็ดสิบกว่าปีแล้ว",
+  "每天下班以后，我都会进去看看书。": "ทุกวันหลังเลิกงาน ฉันจะแวะเข้าไปดูหนังสือ",
+  "奶奶总是给我倒一杯热茶，让我坐在灯下慢慢看。": "คุณยายมักจะรินชาร้อนให้ฉันหนึ่งถ้วย แล้วให้ฉันนั่งอ่านช้า ๆ ใต้โคมไฟ",
+  "有一天，我问她：\"您为什么每天都开着这盏灯？\"": "วันหนึ่ง ฉันถามคุณยายว่า “ทำไมคุณยายเปิดโคมไฟนี้ทุกวันคะ”",
+  "她笑了笑说：\"因为下雪的晚上，路上的人需要一点光。\"": "คุณยายยิ้มแล้วตอบว่า “เพราะคืนที่หิมะตก คนที่เดินอยู่บนถนนต้องการแสงสักหน่อย”",
+  "她还告诉我，年轻的时候，她在别的城市找工作。": "คุณยายยังเล่าให้ฟังว่า ตอนสาว ๆ เคยไปหางานทำที่เมืองอื่น",
+  "那时候她没有朋友，常常一个人走很远的路回家。": "ตอนนั้นคุณยายไม่มีเพื่อน มักเดินกลับบ้านไกล ๆ คนเดียว",
+  "有一家小饭馆的窗口也有一盏灯，让她觉得不那么孤单。": "หน้าต่างของร้านอาหารเล็ก ๆ ร้านหนึ่งก็มีโคมไฟดวงหนึ่ง ทำให้คุณยายรู้สึกไม่เหงาเท่าไร",
+  "所以她开书店以后，决定每天都把灯打开。": "ดังนั้นหลังจากเปิดร้านหนังสือ คุณยายจึงตัดสินใจเปิดไฟทุกวัน",
+  "听完这个故事，我很感动。": "ฟังเรื่องนี้จบ ฉันรู้สึกซาบซึ้งมาก",
+  "后来，我也开始帮奶奶照顾书店。": "ต่อมา ฉันก็เริ่มช่วยคุณยายดูแลร้านหนังสือ",
+  "我们一起整理书，一起给客人介绍好看的小说。": "เราช่วยกันจัดหนังสือ และช่วยกันแนะนำนิยายสนุก ๆ ให้ลูกค้า",
+  "现在每到晚上，我都会记得把那盏灯打开。": "ตอนนี้ทุกค่ำ ฉันจะไม่ลืมเปิดโคมไฟดวงนั้น",
+  "我希望走在路上的每一个人，都能感到一点温暖。": "ฉันหวังว่าทุกคนที่เดินผ่านไปมา จะรู้สึกอบอุ่นขึ้นสักนิด",
+  "服务员：你好，你想喝点儿什么？": "พนักงาน: สวัสดีค่ะ จะดื่มอะไรดีคะ",
+  "小明：我要一杯咖啡，谢谢。": "เสี่ยวหมิง: ขอกาแฟหนึ่งแก้วครับ ขอบคุณครับ",
+  "服务员：你要热的还是冰的？": "พนักงาน: ร้อนหรือเย็นคะ",
+  "小明：热的，大杯的。": "เสี่ยวหมิง: ร้อนครับ แก้วใหญ่",
+  "服务员：好的，你还要吃点儿什么吗？": "พนักงาน: ได้ค่ะ จะรับอะไรทานด้วยไหมคะ",
+  "小明：这个蛋糕好吃吗？": "เสี่ยวหมิง: เค้กนี้อร่อยไหมครับ",
+  "服务员：很好吃，今天早上刚做的。": "พนักงาน: อร่อยมากค่ะ เพิ่งทำเมื่อเช้านี้เอง",
+  "小明：那我也要一块蛋糕。": "เสี่ยวหมิง: งั้นขอเค้กอีกหนึ่งชิ้นครับ",
+  "服务员：一共三十五块。": "พนักงาน: ทั้งหมดสามสิบห้าหยวนค่ะ",
+  "小明：我可以用手机付钱吗？": "เสี่ยวหมิง: จ่ายด้วยมือถือได้ไหมครับ",
+  "服务员：可以，请扫这个二维码。": "พนักงาน: ได้ค่ะ สแกนคิวอาร์โค้ดนี้เลยค่ะ",
+  "小明：好了，谢谢！": "เสี่ยวหมิง: เรียบร้อยครับ ขอบคุณครับ!",
+  "服务员：不客气，请坐，咖啡马上就好。": "พนักงาน: ยินดีค่ะ เชิญนั่งก่อนนะคะ กาแฟได้เดี๋ยวนี้เลยค่ะ",
+};
+
+const BUILTIN_ID: Record<string, string> = {
+  "冬天的晚上，外面又冷又黑。": "Malam musim dingin, di luar dingin dan gelap.",
+  "我家楼下有一家小书店，窗口总是亮着一盏温暖的灯。": "Di bawah rumahku ada toko buku kecil, dan di jendelanya selalu menyala sebuah lampu yang hangat.",
+  "书店的主人是一位老奶奶，她已经七十多岁了。": "Pemilik toko buku itu seorang nenek yang usianya sudah lebih dari tujuh puluh tahun.",
+  "每天下班以后，我都会进去看看书。": "Setiap hari sepulang kerja, aku selalu mampir untuk melihat-lihat buku.",
+  "奶奶总是给我倒一杯热茶，让我坐在灯下慢慢看。": "Nenek selalu menuangkan secangkir teh panas untukku dan membiarkanku membaca pelan-pelan di bawah lampu.",
+  "有一天，我问她：\"您为什么每天都开着这盏灯？\"": "Suatu hari aku bertanya kepadanya, “Kenapa Nenek menyalakan lampu ini setiap hari?”",
+  "她笑了笑说：\"因为下雪的晚上，路上的人需要一点光。\"": "Ia tersenyum dan berkata, “Karena pada malam bersalju, orang-orang di jalan butuh sedikit cahaya.”",
+  "她还告诉我，年轻的时候，她在别的城市找工作。": "Ia juga bercerita bahwa waktu muda ia pernah mencari kerja di kota lain.",
+  "那时候她没有朋友，常常一个人走很远的路回家。": "Waktu itu ia tidak punya teman dan sering berjalan jauh pulang sendirian.",
+  "有一家小饭馆的窗口也有一盏灯，让她觉得不那么孤单。": "Jendela sebuah warung makan kecil juga punya lampu, dan itu membuatnya merasa tidak terlalu kesepian.",
+  "所以她开书店以后，决定每天都把灯打开。": "Jadi setelah membuka toko buku, ia memutuskan untuk menyalakan lampu setiap hari.",
+  "听完这个故事，我很感动。": "Setelah mendengar cerita itu, aku sangat terharu.",
+  "后来，我也开始帮奶奶照顾书店。": "Kemudian aku juga mulai membantu Nenek mengurus toko buku.",
+  "我们一起整理书，一起给客人介绍好看的小说。": "Kami merapikan buku bersama dan merekomendasikan novel-novel bagus kepada pelanggan.",
+  "现在每到晚上，我都会记得把那盏灯打开。": "Sekarang setiap malam aku selalu ingat untuk menyalakan lampu itu.",
+  "我希望走在路上的每一个人，都能感到一点温暖。": "Aku berharap setiap orang yang lewat di jalan bisa merasakan sedikit kehangatan.",
+  "服务员：你好，你想喝点儿什么？": "Pelayan: Halo, mau minum apa?",
+  "小明：我要一杯咖啡，谢谢。": "Xiaoming: Saya mau secangkir kopi, terima kasih.",
+  "服务员：你要热的还是冰的？": "Pelayan: Mau yang panas atau yang dingin?",
+  "小明：热的，大杯的。": "Xiaoming: Panas, ukuran besar.",
+  "服务员：好的，你还要吃点儿什么吗？": "Pelayan: Baik, mau makan sesuatu juga?",
+  "小明：这个蛋糕好吃吗？": "Xiaoming: Kue ini enak?",
+  "服务员：很好吃，今天早上刚做的。": "Pelayan: Enak sekali, baru dibuat tadi pagi.",
+  "小明：那我也要一块蛋糕。": "Xiaoming: Kalau begitu saya juga mau sepotong kue.",
+  "服务员：一共三十五块。": "Pelayan: Semuanya tiga puluh lima yuan.",
+  "小明：我可以用手机付钱吗？": "Xiaoming: Boleh bayar pakai HP?",
+  "服务员：可以，请扫这个二维码。": "Pelayan: Boleh, silakan pindai kode QR ini.",
+  "小明：好了，谢谢！": "Xiaoming: Sudah, terima kasih!",
+  "服务员：不客气，请坐，咖啡马上就好。": "Pelayan: Sama-sama, silakan duduk, kopinya segera siap.",
+};
+
+const BUILTIN_MS: Record<string, string> = {
+  "冬天的晚上，外面又冷又黑。": "Pada malam musim sejuk, di luar sejuk dan gelap.",
+  "我家楼下有一家小书店，窗口总是亮着一盏温暖的灯。": "Di bawah rumah saya ada sebuah kedai buku kecil, dan di tingkapnya sentiasa menyala sebuah lampu yang hangat.",
+  "书店的主人是一位老奶奶，她已经七十多岁了。": "Pemilik kedai buku itu seorang nenek yang sudah berumur lebih tujuh puluh tahun.",
+  "每天下班以后，我都会进去看看书。": "Setiap hari selepas habis kerja, saya akan masuk untuk melihat-lihat buku.",
+  "奶奶总是给我倒一杯热茶，让我坐在灯下慢慢看。": "Nenek selalu menuangkan secawan teh panas untuk saya dan membiarkan saya duduk membaca perlahan-lahan di bawah lampu.",
+  "有一天，我问她：\"您为什么每天都开着这盏灯？\"": "Pada suatu hari, saya bertanya kepadanya, “Kenapa nenek pasang lampu ini setiap hari?”",
+  "她笑了笑说：\"因为下雪的晚上，路上的人需要一点光。\"": "Dia tersenyum lalu berkata, “Kerana pada malam bersalji, orang di jalan perlukan sedikit cahaya.”",
+  "她还告诉我，年轻的时候，她在别的城市找工作。": "Dia juga memberitahu saya bahawa semasa muda, dia pernah mencari kerja di bandar lain.",
+  "那时候她没有朋友，常常一个人走很远的路回家。": "Ketika itu dia tiada kawan dan sering berjalan jauh pulang ke rumah seorang diri.",
+  "有一家小饭馆的窗口也有一盏灯，让她觉得不那么孤单。": "Tingkap sebuah kedai makan kecil juga ada sebuah lampu, yang membuatkan dia rasa tidak begitu sunyi.",
+  "所以她开书店以后，决定每天都把灯打开。": "Jadi selepas membuka kedai buku, dia memutuskan untuk memasang lampu itu setiap hari.",
+  "听完这个故事，我很感动。": "Selepas mendengar cerita ini, saya sangat terharu.",
+  "后来，我也开始帮奶奶照顾书店。": "Kemudian, saya juga mula membantu nenek menjaga kedai buku.",
+  "我们一起整理书，一起给客人介绍好看的小说。": "Kami menyusun buku bersama-sama dan mencadangkan novel yang menarik kepada pelanggan.",
+  "现在每到晚上，我都会记得把那盏灯打开。": "Sekarang setiap malam, saya tidak lupa memasang lampu itu.",
+  "我希望走在路上的每一个人，都能感到一点温暖。": "Saya berharap setiap orang yang lalu di jalan dapat merasai sedikit kehangatan.",
+  "服务员：你好，你想喝点儿什么？": "Pelayan: Helo, nak minum apa?",
+  "小明：我要一杯咖啡，谢谢。": "Xiaoming: Saya nak secawan kopi, terima kasih.",
+  "服务员：你要热的还是冰的？": "Pelayan: Nak panas atau sejuk?",
+  "小明：热的，大杯的。": "Xiaoming: Panas, cawan besar.",
+  "服务员：好的，你还要吃点儿什么吗？": "Pelayan: Baik, nak makan apa-apa lagi?",
+  "小明：这个蛋糕好吃吗？": "Xiaoming: Kek ini sedap tak?",
+  "服务员：很好吃，今天早上刚做的。": "Pelayan: Sedap sangat, baru dibuat pagi tadi.",
+  "小明：那我也要一块蛋糕。": "Xiaoming: Kalau begitu saya nak sepotong kek juga.",
+  "服务员：一共三十五块。": "Pelayan: Semuanya tiga puluh lima yuan.",
+  "小明：我可以用手机付钱吗？": "Xiaoming: Boleh saya bayar guna telefon?",
+  "服务员：可以，请扫这个二维码。": "Pelayan: Boleh, sila imbas kod QR ini.",
+  "小明：好了，谢谢！": "Xiaoming: Dah siap, terima kasih!",
+  "服务员：不客气，请坐，咖啡马上就好。": "Pelayan: Sama-sama, sila duduk, kopi akan siap sekejap lagi.",
+};
+
 const TABLE = new Map(Object.entries(BUILTIN).map(([zh, vi]) => [sentenceKey(zh), vi]));
 const table = (o: Record<string, string>) => new Map(Object.entries(o).map(([zh, t]) => [sentenceKey(zh), t]));
-const TABLES: Record<"vi" | "en" | "ja" | "ko" | "fr", Map<string, string>> = {
+const TABLES: Record<WorkspaceId, Map<string, string>> = {
   vi: TABLE,
   en: table(BUILTIN_EN),
   ja: table(BUILTIN_JA),
   ko: table(BUILTIN_KO),
   fr: table(BUILTIN_FR),
+  th: table(BUILTIN_TH),
+  id: table(BUILTIN_ID),
+  ms: table(BUILTIN_MS),
 };
 
 /** The shipped translation for a built-in lesson sentence, or null. */
-export function builtinTranslation(zh: string, lang: "vi" | "en" | "ja" | "ko" | "fr" = "vi"): string | null {
+export function builtinTranslation(zh: string, lang: WorkspaceId = "vi"): string | null {
   return TABLES[lang].get(sentenceKey(zh)) ?? null;
 }

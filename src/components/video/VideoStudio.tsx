@@ -11,7 +11,7 @@ import { ingestVideo, probeDuration } from "@/lib/pipeline/ingest-video";
 import { useVideo } from "@/lib/state/video";
 import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
-import { cleanCues, guessLang, prepareChineseCues } from "@/lib/video/clean";
+import { cleanCues, guessLang, prepareChineseCues, sameLang } from "@/lib/video/clean";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue, type SubtitleFormat } from "@/lib/video/subtitles";
 import { Sprite } from "../pixel/Sprite";
 import { Button, cx, inputClass, WindowCard } from "../ui/primitives";
@@ -93,7 +93,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
           cues: input.zh.cues,
           format: input.zh.format,
           // No translation file: a stacked bilingual file's second language, when it is the workspace language.
-          viCues: input.vi?.cues ?? (input.zh.secondary && guessLang(input.zh.secondary) === activeWorkspace() ? input.zh.secondary : null),
+          viCues: input.vi?.cues ?? (input.zh.secondary && sameLang(guessLang(input.zh.secondary), activeWorkspace()) ? input.zh.secondary : null),
         },
         {
           onChunk: (_s, item) => {

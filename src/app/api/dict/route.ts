@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { lookupCoreTerms, type CoreId } from "@/lib/dictionary/core-server";
+import { isWorkspace } from "@/lib/workspace/workspace";
 
-/** Batched bundled-dictionary lookup (zh-vi-core, or zh-{en,ja,ko,fr}-yomitan with ?ws=) (the browser's fast path before its shards are cached). */
+/** Batched bundled-dictionary lookup (zh-vi-core, or zh-{en,ja,ko,fr,th,id,ms}-yomitan with ?ws=) (the browser's fast path before its shards are cached). */
 
 const body = z.object({ keys: z.array(z.string().min(1).max(16)).max(5000) });
 
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "invalid body" }, { status: 400 });
   try {
     const ws = new URL(req.url).searchParams.get("ws");
-    const id: CoreId = ws === "en" || ws === "ja" || ws === "ko" || ws === "fr" ? `zh-${ws}-yomitan` : "zh-vi-core";
+    const id: CoreId = isWorkspace(ws) && ws !== "vi" ? `zh-${ws}-yomitan` : "zh-vi-core";
     return Response.json(await lookupCoreTerms(parsed.data.keys, id));
   } catch (err) {
     console.error("[api/dict]", err);

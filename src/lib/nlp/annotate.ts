@@ -46,12 +46,30 @@ const PARTICLE_GLOSS_FR: Record<string, string> = {
   吗: "(question oui/non ?)", 呢: "(et… ?)", 吧: "(allons / n'est-ce pas ?)", 啊: "(ah !)", 呀: "(ah !)", 们: "(pluriel)", 把: "(marque de l'objet)", 被: "(par ; passif)",
   在: "à ; en train de", 是: "être", 和: "et", 也: "aussi", 都: "tous ; tout", 就: "alors ; tout de suite", 去: "aller", 来: "venir",
 };
+const PARTICLE_GLOSS_TH: Record<string, string> = {
+  的: "(ของ)", 地: "(อย่าง~: ทำให้เป็นกริยาวิเศษณ์)", 得: "(ส่วนเสริม)", 了: "(แล้ว)", 着: "(กำลัง~อยู่)", 过: "(เคย)",
+  吗: "(ไหม?)", 呢: "(ล่ะ?)", 吧: "(กันเถอะ / ใช่ไหม?)", 啊: "(อา!)", 呀: "(อา!)", 们: "(พหูพจน์: พวก~)", 把: "(ยกกรรมไว้หน้า)", 被: "(ถูก~)",
+  在: "ที่; กำลัง", 是: "เป็น; คือ", 和: "และ; กับ", 也: "ก็; ด้วย", 都: "ทั้งหมด; ล้วน", 就: "ก็; ทันที", 去: "ไป", 来: "มา",
+};
+const PARTICLE_GLOSS_ID: Record<string, string> = {
+  的: "(milik) -nya", 地: "(dengan ~: adverbia)", 得: "(pelengkap)", 了: "(sudah)", 着: "(sedang)", 过: "(pernah)",
+  吗: "(tanya: apakah?)", 呢: "(bagaimana dengan…?)", 吧: "(ayo / kan?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(jamak: para)", 把: "(penanda objek)", 被: "(di-: pasif)",
+  在: "di; sedang", 是: "adalah", 和: "dan; dengan", 也: "juga", 都: "semua", 就: "langsung; maka", 去: "pergi", 来: "datang",
+};
+const PARTICLE_GLOSS_MS: Record<string, string> = {
+  的: "(milik) -nya", 地: "(dengan ~: kata keterangan)", 得: "(pelengkap)", 了: "(sudah)", 着: "(sedang)", 过: "(pernah)",
+  吗: "(soalan: adakah?)", 呢: "(bagaimana pula…?)", 吧: "(jom / kan?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(jamak: para)", 把: "(penanda objek)", 被: "(di-: pasif)",
+  在: "di; sedang", 是: "ialah; adalah", 和: "dan; dengan", 也: "juga", 都: "semua", 就: "terus; maka", 去: "pergi", 来: "datang",
+};
 export const PARTICLE_GLOSS: Record<string, string> = {
   vi: PARTICLE_GLOSS_VI,
   en: PARTICLE_GLOSS_EN,
   ja: PARTICLE_GLOSS_JA,
   ko: PARTICLE_GLOSS_KO,
   fr: PARTICLE_GLOSS_FR,
+  th: PARTICLE_GLOSS_TH,
+  id: PARTICLE_GLOSS_ID,
+  ms: PARTICLE_GLOSS_MS,
 }[activeWorkspace()];
 
 export interface AmbiguousToken {
