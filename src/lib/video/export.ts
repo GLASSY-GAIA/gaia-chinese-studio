@@ -23,6 +23,20 @@ export interface ExportedClip {
 
 let ffmpegP: Promise<FFmpeg> | null = null;
 
+/**
+ * Same file as public/ffmpeg/ffmpeg-core.wasm, from jsDelivr (keep the version in step with
+ * @ffmpeg/core in package.json). Cloudflare Workers can't serve a static file over 25 MiB, so that
+ * deploy leaves the 31 MiB wasm out (public/.assetsignore) and the browser falls back to this copy.
+ */
+const CDN_WASM = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.wasm";
+
+async function pickWasmUrl(local: string): Promise<string> {
+  const ok = await fetch(local, { method: "HEAD" })
+    .then((r) => r.ok)
+    .catch(() => false);
+  return ok ? local : CDN_WASM;
+}
+
 async function getFFmpeg(): Promise<FFmpeg> {
   if (!ffmpegP)
     ffmpegP = (async () => {
@@ -30,7 +44,7 @@ async function getFFmpeg(): Promise<FFmpeg> {
       // Served from public/ (see scripts/copy-wasm.mjs), deliberately outside the bundle.
       const mod: { FFmpeg: new () => FFmpeg } = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${base}/lib/index.js`);
       const ff = new mod.FFmpeg();
-      await ff.load({ coreURL: `${base}/ffmpeg-core.js`, wasmURL: `${base}/ffmpeg-core.wasm` });
+      await ff.load({ coreURL: `${base}/ffmpeg-core.js`, wasmURL: await pickWasmUrl(`${base}/ffmpeg-core.wasm`) });
       return ff;
     })().catch((err) => {
       ffmpegP = null;

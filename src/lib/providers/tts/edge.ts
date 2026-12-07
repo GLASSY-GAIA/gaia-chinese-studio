@@ -2,6 +2,7 @@ import "server-only";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { sanitizeForTts } from "../../nlp/text";
 import { alignOffsets } from "./align";
+import { buildSsml, isWorkersRuntime, synthesizeEdgeOnWorkers } from "./edge-workers";
 import { type ITTSProvider, type TTSMark, type TTSRequest, type TTSResult, VOICES } from "./types";
 import { planVoice } from "./voices";
 
@@ -85,6 +86,7 @@ export class EdgeTTSProvider implements ITTSProvider {
     const spoken = sanitizeForTts(req.text);
     if (!spoken) throw new Error("nothing to speak after sanitization");
     const plan = planVoice(req.voice, "edge");
+    if (isWorkersRuntime()) return this.synthesizeOnWorkers(req, spoken, plan);
     const tts = new MsEdgeTTS({ connectionTimeoutMs: 8000, synthesisTimeoutMs: 15000 });
     try {
       await tts.setMetadata(plan.voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { wordBoundaryEnabled: true, voiceLocale: "zh-CN" });
@@ -101,5 +103,21 @@ export class EdgeTTSProvider implements ITTSProvider {
     } finally {
       tts.close();
     }
+  }
+
+  /** Cloudflare Workers: same voices and output, over a fetch-upgraded WebSocket (see edge-workers.ts). */
+  private async synthesizeOnWorkers(req: TTSRequest, spoken: string, plan: ReturnType<typeof planVoice>): Promise<TTSResult> {
+    const frames = await synthesizeEdgeOnWorkers(buildSsml(spoken, plan.voice, plan.rate, plan.pitch));
+    const size = frames.audio.reduce((n, a) => n + a.byteLength, 0);
+    if (size === 0) throw new Error("edge tts returned no audio");
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const a of frames.audio) {
+      out.set(a, at);
+      at += a.byteLength;
+    }
+    const meta = frames.metadata.map((m) => Buffer.from(m, "utf8"));
+    const marks = boundariesToMarks(req.text, spoken, parseMetadata(meta));
+    return { audio: out.buffer, mimeType: "audio/mpeg", durationMs: Math.round((size * 8) / 48), marks, provider: `edge:${plan.voice}` };
   }
 }

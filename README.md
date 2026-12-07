@@ -215,6 +215,49 @@ tests/                    vitest (incl. real-dictionary integration tests)
 `←/→` previous/next sentence · `Esc` close popover. On VIDEO the same keys drive the video and its current subtitle line,
 plus `L` loop line and `A` set A / set B / clear.
 
+## Deploy to Cloudflare Workers
+
+The app runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare)
+(`open-next.config.ts`, `wrangler.jsonc`). Nothing needs to be created in Cloudflare beforehand: no R2 bucket,
+no KV, no database. Vercel / `next start` deploys keep working unchanged.
+
+**Option A: connect the GitHub repo (recommended, deploys on every push)**
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository** → pick
+   `glassy-gaia-language-app` (authorize the Cloudflare GitHub app the first time).
+2. Project name: `glassy-gaia` (must match `name` in `wrangler.jsonc`).
+3. Build settings: **Build command** `npx opennextjs-cloudflare build`, **Deploy command**
+   `npx opennextjs-cloudflare deploy`. Choose the branch to deploy as the production branch.
+4. Variables (Settings → Variables and Secrets), all optional, same meaning as in Quick start:
+   - Runtime **secrets**: `ANTHROPIC_API_KEY`, `AZURE_SPEECH_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`.
+   - Runtime **text**: `AZURE_SPEECH_REGION` (e.g. `southeastasia`), optional `AZURE_SPEECH_STT_ENDPOINT`.
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: add them under **Build → Variables** too,
+     because `NEXT_PUBLIC_*` values are baked into the browser bundle at build time.
+5. Save and deploy. The app is served at `https://glassy-gaia.<your-subdomain>.workers.dev`
+   (a custom domain can be added under Settings → Domains & Routes).
+
+**Option B: from your computer**
+
+```bash
+npx wrangler login                 # opens the browser once
+npm run deploy                     # build + upload
+npx wrangler secret put ANTHROPIC_API_KEY   # repeat for each secret above
+```
+
+`npm run preview` runs the Workers build locally (workerd) on http://localhost:8787; put local secrets in
+`.dev.vars` (same format as `.env.local`, git-ignored).
+
+**What differs on Workers**
+
+| | |
+|---|---|
+| Cache Components | OpenNext doesn't support them yet, so `npm run build:cloudflare` builds with `cacheComponents` / `partialPrefetching` off (`next.config.ts`). All pages are still prerendered. |
+| Word segmentation | Native `@node-rs/jieba` can't load on Workers: `/api/segment` answers 503 once and the browser switches to `jieba-wasm` (same cuts). |
+| Dictionary / garden images | Server code reads `public/` through `src/lib/server/public-file.ts`: disk on Node, the `ASSETS` binding on Workers. |
+| Edge voices | `msedge-tts` needs Node sockets; on Workers the same voices are reached over a fetch-upgraded WebSocket (`src/lib/providers/tts/edge-workers.ts`). Azure keys give the most reliable voices. |
+| Clip export | `ffmpeg-core.wasm` (31 MiB) is over the 25 MiB static-file limit; it's left out (`public/.assetsignore`) and the browser loads the same file from jsDelivr. |
+| Plan limits | Worker bundle ≈ 2.1 MiB gzipped (fits the free plan's 3 MiB). The free plan allows 10 ms CPU per request; if logs show "exceeded CPU time limit", Workers Paid ($5/month) raises it. |
+
 ## Scripts
 
 | | |
@@ -222,6 +265,7 @@ plus `L` loop line and `A` set A / set B / clear.
 | `npm test` | Unit + integration tests. Set `GAIA_DICT_DIR` to a folder with the Yomitan zips to run the real-dictionary suite. |
 | `npm run typecheck` / `npm run lint` | |
 | `npm run db:verify` | Applies all migrations to a local Postgres with Supabase stubs and runs RLS isolation checks (`PGHOST/PGPORT/PGUSER`). |
+| `npm run preview` / `npm run deploy` | Build for Cloudflare Workers, then run locally / deploy (see above). |
 | `npm run e2e:smoke` | Headless Chrome smoke test against a running server (needs `playwright-core`). |
 
 ## Data credits

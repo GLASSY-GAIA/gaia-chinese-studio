@@ -1,6 +1,5 @@
 import "server-only";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { readPublicFile } from "@/lib/server/public-file";
 import type { CoreManifest, CoreTermMeta } from "./core";
 
 /**
@@ -16,11 +15,15 @@ interface RawShard {
 /** [canonical term, rows, meta] — or 0 when no source lists the key. */
 export type RemoteTerm = [string, Array<[number, string, string]>, CoreTermMeta | undefined] | 0;
 
-const DIR = path.join(process.cwd(), "public", "dictionaries", "zh-vi-core");
+const DIR = "dictionaries/zh-vi-core";
 let manifestP: Promise<CoreManifest> | null = null;
 const shards = new Map<number, Promise<RawShard>>();
 
-const readJson = async <T>(name: string): Promise<T> => JSON.parse(await fs.readFile(path.join(DIR, name), "utf8")) as T;
+const readJson = async <T>(name: string): Promise<T> => {
+  const text = await readPublicFile(`${DIR}/${name}`);
+  if (text === null) throw new Error(`zh-vi-core: ${name} not found`);
+  return JSON.parse(text) as T;
+};
 
 function manifest() {
   manifestP ??= readJson<CoreManifest>("manifest.json").catch((err) => {

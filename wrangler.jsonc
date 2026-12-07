@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name = the subdomain on workers.dev (glassy-gaia.<your-account>.workers.dev).
+  "name": "glassy-gaia",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference used by OpenNext for caching; must match "name" above.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "glassy-gaia" }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (ANTHROPIC_API_KEY, AZURE_SPEECH_KEY, SUPABASE_SERVICE_ROLE_KEY, ...) are set in the
+  // Cloudflare dashboard or with `npx wrangler secret put NAME`, never in this file. See README.
+}

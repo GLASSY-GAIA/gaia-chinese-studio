@@ -1,0 +1,3 @@
+# Cloudflare Workers serves files up to 25 MiB; the 31 MiB ffmpeg wasm is loaded from jsDelivr there
+# (see src/lib/video/export.ts). Wrangler reads this file; other hosts ignore it.
+ffmpeg/ffmpeg-core.wasm
