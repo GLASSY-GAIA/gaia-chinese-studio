@@ -127,7 +127,9 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                     {open ? (c.unlockXp === 0 ? L("✓ Mở sẵn · 0 XP", "✓ Unlocked · 0 XP") : L(`✓ Đã mở · ${c.unlockXp} XP`, `✓ Unlocked · ${c.unlockXp} XP`)) : `🔒 ${c.unlockXp} XP`}
                   </span>
                   <span className="flex h-28 items-end">
-                    <GardenSprite catalogId={c.id} stage={4} scale={c.type === "tree" ? 3 : 4} />
+                    <span className="flex h-[88px] w-[88px] items-end justify-center" data-testid="picker-preview">
+                      <GardenSprite catalogId={c.id} stage={4} size={88} />
+                    </span>
                   </span>
                   <span className={cx("text-sm font-bold", !open && "text-charcoal/75")}>{c.nameVi}</span>
                   <span className="text-[11px] leading-snug text-charcoal/60">{c.blurbVi}</span>

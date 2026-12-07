@@ -178,3 +178,15 @@ export function stageBand(xp: number, type: GardenEntityType = "tree"): { stage:
   const pct = done ? 100 : Math.round(((xp - from) / (to - from)) * 100);
   return { stage, next, from, to, pct };
 }
+
+/**
+ * On-screen sprite box (px) by growth band: 0–39 XP 52px · 40–119 72px · 120–249 96px · 250+ 128px.
+ * Taken from the sprite stage (itself derived from XP), so archived weekly snapshots size the same way.
+ */
+export const SPRITE_PX = [52, 72, 96, 128] as const;
+export function spriteBand(stage: GardenStage, type: GardenEntityType): 0 | 1 | 2 | 3 {
+  if (stage >= 4) return 3;
+  if (type === "tree") return stage === 0 ? 0 : stage === 1 ? 1 : 2;
+  return stage <= 1 ? 0 : stage === 2 ? 1 : 2;
+}
+export const spritePx = (stage: GardenStage, type: GardenEntityType) => SPRITE_PX[spriteBand(stage, type)];

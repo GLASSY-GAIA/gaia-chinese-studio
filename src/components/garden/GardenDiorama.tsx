@@ -4,7 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { motion, useReducedMotion } from "framer-motion";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { type GardenZone, propsFor, resolveBackground, useGardenBg, ZONE_NAME_VI, ZONE_ORDER, ZONE_SHORT_VI } from "@/lib/garden/backgrounds";
-import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI, stageBand } from "@/lib/garden/catalog";
+import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI, spritePx, stageBand } from "@/lib/garden/catalog";
 import { cx, Meter } from "../ui/primitives";
 import { AmbientFx, LightTint, PhotoOverlay } from "./Atmosphere";
 import { GardenBackdrop } from "./GardenBackgrounds";
@@ -91,9 +91,12 @@ const CLOUD_PAL = { c: "#FFFFFF" };
 const SUN = ["...kkkk...", ".kkyyyykk.", ".kyyYYyyk.", "kyyYYYyyyk", "kyYYyyyyyk", "kyyyyyyyyk", "kyyyyyyyyk", ".kyyyyyyk.", ".kkyyyykk.", "...kkkk..."];
 const SUN_PAL = { k: "#37343A", y: "#F6E2A6", Y: "#FFFBF6" };
 
-function Tip({ e }: { e: DioramaEntity }) {
+/** Horizontal anchor for a tooltip / bubble so it stays inside the visible window (vx = 0..100 view %). */
+const edgeCls = (vx: number) => (vx < 14 ? "left-0" : vx > 86 ? "right-0" : "left-1/2 -translate-x-1/2");
+
+function Tip({ e, vx }: { e: DioramaEntity; vx: number }) {
   return (
-    <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 text-left text-[11px] leading-tight shadow-[2px_2px_0_#37343A] group-hover/ent:block group-focus-visible/ent:block">
+    <span className={cx("pointer-events-none absolute bottom-[calc(100%+6px)] z-30 hidden whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 text-left text-[11px] leading-tight shadow-[2px_2px_0_#37343A] group-hover/ent:block group-focus-visible/ent:block", edgeCls(vx))}>
       <b className="block">{e.name}</b>
       <span className="text-charcoal/70">
         {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? L(" · tạm dừng", " · paused") : ""}
@@ -111,7 +114,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
       aria-label={L(`${e.name}: tăng trưởng và vị trí`, `${e.name}: growth and position`)}
       data-testid="garden-inspect"
       className={cx(
-        "absolute bottom-full z-40 mb-2 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]",
+        "absolute bottom-[calc(100%+6px)] z-40 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]",
         // Keep the card inside the scene near its left / right edges.
         left < 22 ? "left-0" : left > 78 ? "right-0" : "left-1/2 -translate-x-1/2",
       )}
@@ -196,6 +199,31 @@ function Bloom({ seed }: { seed: number }) {
   );
 }
 
+/** Fully evolved companions (stage 4): a soft pastel aura and three twinkling stars around them. */
+function Radiance({ seed }: { seed: number }) {
+  const stars = [
+    { left: "6%", top: "18%", delay: -(seed % 3) * 0.8 },
+    { left: "88%", top: "10%", delay: -((seed + 1) % 3) * 0.8 - 1.2 },
+    { left: "80%", top: "52%", delay: -((seed + 2) % 3) * 0.8 - 0.4 },
+  ];
+  return (
+    <>
+      <span
+        aria-hidden
+        data-testid="garden-radiance"
+        className="pointer-events-none absolute -inset-x-[12%] -bottom-[4%] -top-[10%] -z-10 bg-[radial-gradient(closest-side,rgba(246,226,166,0.75),rgba(221,213,241,0.45)_55%,transparent)] motion-safe:animate-pulse"
+      />
+      <span aria-hidden className="pointer-events-none absolute inset-0">
+        {stars.map((b, i) => (
+          <span key={i} className="gaia-twinkle absolute text-[10px] leading-none text-[#E9B949]" style={{ left: b.left, top: b.top, animationDelay: `${b.delay}s` }}>
+            ✦
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 /** One click's particles: ♥ rising off companions, golden ✦ off eggs, leaves falling from plants. */
 function ReactionFx({ kind, n }: { kind: ReactionKind; n: number }) {
   const count = 2 + (n % 2);
@@ -227,7 +255,8 @@ function Entity({
   e,
   left,
   bottom,
-  scale,
+  size,
+  vx,
   region,
   onMove,
   children,
@@ -238,7 +267,10 @@ function Entity({
   e: DioramaEntity;
   left: number;
   bottom: number;
-  scale: number;
+  /** Sprite box in px (see spritePx). */
+  size: number;
+  /** Position inside the visible window, 0..100 (keeps tooltips on screen). */
+  vx: number;
   region: RefObject<HTMLDivElement | null>;
   onMove?: (pos: [number, number]) => void;
   children?: ReactNode;
@@ -278,7 +310,7 @@ function Entity({
       key={react.n}
       role="status"
       data-testid="garden-reaction-bubble"
-      className="gaia-bubble pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[220px] border-[1.5px] border-charcoal bg-[#FFFDF9] px-2 py-0.5 text-[11.5px] font-semibold leading-snug text-charcoal shadow-[2px_2px_0_#37343A]"
+      className={cx("gaia-bubble pointer-events-none absolute bottom-[calc(100%+6px)] z-50 w-max max-w-[220px] border-[1.5px] border-charcoal bg-[#FFFDF9] px-2 py-0.5 text-[11.5px] font-semibold leading-snug text-charcoal shadow-[2px_2px_0_#37343A]", edgeCls(vx))}
     >
       {react.line}
     </span>
@@ -317,7 +349,10 @@ function Entity({
     <div
       data-entity
       className={cx("group/ent absolute touch-none", onMove && "cursor-grab", live && "cursor-grabbing")}
-      style={{ left: `${l}%`, bottom: `${b}%`, zIndex: open ? 180 : live ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
+      // Feet on the baseline (bottom-centre anchor); 34px floor keeps every sprite clear of the zone bar.
+      // Depth: lower baseline = nearer = drawn on top.
+      style={{ left: `${l}%`, bottom: `max(${b}%, 34px)`, zIndex: open ? 180 : live ? 150 : 100 - Math.round(b), transform: "translateX(-50%)", transformOrigin: "50% 100%" }}
+      data-size={size}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -328,7 +363,7 @@ function Entity({
         ev.preventDefault();
       }}
     >
-      {!(aquatic && swim) && <Shadow width={Math.max(18, scale * 11)} />}
+      {!(aquatic && swim) && <Shadow width={Math.round(size * 0.55)} />}
       <motion.button
         type="button"
         onClick={() => {
@@ -346,14 +381,15 @@ function Entity({
       >
         <span className={cx("block", idleCls)} style={idleCls ? { animationDelay: `${-((seed * 0.37) % 2.6).toFixed(2)}s` } : undefined}>
           <span key={react?.n ?? 0} className={cx("block", reactCls)}>
-            <GardenSprite catalogId={e.catalogId} stage={e.stage} scale={scale} />
+            <GardenSprite catalogId={e.catalogId} stage={e.stage} size={size} />
           </span>
         </span>
         {aquatic && swim && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-[#8FC1E3]/55" />}
         {kind === "plant" && e.stage >= 3 && !reduce && <Bloom seed={seed} />}
+        {kind === "animal" && e.stage >= 4 && !reduce && <Radiance seed={seed} />}
         {react && !reduce && <ReactionFx key={react.n} kind={kind} n={react.n} />}
       </motion.button>
-      {!open && !react?.line && <Tip e={e} />}
+      {!open && !react?.line && <Tip e={e} vx={vx} />}
       {!open && bubble}
       {open && card(bubble)}
       {children}
@@ -463,8 +499,7 @@ export function GardenDiorama({
     const zone = zoneOf(e);
     const slots = ZONE_SLOTS[zone];
     const [l, b] = at(e, slots[used[zone]++ % slots.length]);
-    // Land animals read a little bigger than plants and swimmers.
-    return { e, l, b, s: e.type === "animal" && zone !== "pond" && !AQUATIC.has(e.catalogId) ? 3 : 2 };
+    return { e, l, b, s: spritePx(e.stage, e.type) };
   });
   // The active project stands centre stage unless the learner sent it to another wing.
   const heroZone: GardenZone = hero ? (weekZones?.[hero.key] ?? "bed") : "bed";
@@ -490,8 +525,9 @@ export function GardenDiorama({
     />
   );
   const toggle = (key: string) => setInspecting((k) => (k === key ? null : key));
-  // Every sprite shares the 64×64 grid, so one scale rule keeps plants and companions in proportion.
-  const heroScale = hero ? (hero.type === "tree" ? (hero.stage <= 2 ? 6 : hero.stage === 3 ? 5 : 4) : 5) : 0;
+  // Every sprite shares the 64×64 grid and grows with its XP band: 52 → 72 → 96 → 128px.
+  const heroSize = hero ? spritePx(hero.stage, hero.type) : 0;
+  const vxOf = (viewX: number) => viewX + 100 - pan * 100;
   const view = Math.round(pan);
   const sized = height ? { height } : { aspectRatio: "16 / 9", minHeight: 300, maxHeight: 520 };
 
@@ -553,7 +589,8 @@ export function GardenDiorama({
                 e={e}
                 left={toWorld(l)}
                 bottom={b}
-                scale={s}
+                size={s}
+                vx={vxOf(l)}
                 region={region}
                 onMove={(pos) => place(bgId, e.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
                 open={inspecting === e.key}
@@ -566,7 +603,8 @@ export function GardenDiorama({
                 e={hero}
                 left={toWorld(heroSpot[0])}
                 bottom={heroSpot[1]}
-                scale={heroScale}
+                size={heroSize}
+                vx={vxOf(heroSpot[0])}
                 region={region}
                 onMove={(pos) => place(bgId, hero.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
                 open={inspecting === hero.key}
