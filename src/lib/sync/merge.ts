@@ -10,9 +10,9 @@ import type { ContentItem, SavedItem, UserStats } from "../types/domain";
 const stamp = (x: { updatedAt?: string; createdAt: string }) => x.updatedAt ?? x.createdAt;
 
 /** One saved thing = same text from the same source at the same clip start (vocab: same headword). */
-export function savedKey(s: Pick<SavedItem, "itemType" | "rawText" | "headword" | "youtubeVideoId" | "sourceTitle" | "clipStartMs">): string {
+export function savedKey(s: Pick<SavedItem, "itemType" | "rawText" | "headword" | "youtubeVideoId" | "sourceTitle" | "clipStartMs"> & { bilibiliBvid?: string | null }): string {
   if (s.itemType === "vocab" && s.headword) return `vocab|${s.headword}`;
-  return `${s.rawText.trim()}|${s.youtubeVideoId || s.sourceTitle || ""}|${s.clipStartMs || 0}`;
+  return `${s.rawText.trim()}|${s.youtubeVideoId || s.bilibiliBvid || s.sourceTitle || ""}|${s.clipStartMs || 0}`;
 }
 
 /** Same item found on both sides under different ids: keep the cloud id, the richer practice history and all tags. */

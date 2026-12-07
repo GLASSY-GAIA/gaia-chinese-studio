@@ -393,6 +393,7 @@ export function PracticeView() {
                     autoPlay
                     contentId={item.contentId!}
                     youtubeVideoId={item.youtubeVideoId}
+                    bilibili={item.sourceType === "bilibili" && item.bilibiliBvid ? { bvid: item.bilibiliBvid, cid: item.bilibiliCid ?? null, page: item.bilibiliPage ?? 1 } : null}
                     startMs={item.clipStartMs!}
                     endMs={item.clipEndMs!}
                     thumbnail={item.thumbnailUrl ?? null}

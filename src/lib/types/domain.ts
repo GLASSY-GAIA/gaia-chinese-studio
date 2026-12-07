@@ -89,9 +89,14 @@ export interface ContentItem {
   subtitleFormat?: "srt" | "vtt" | "ass" | null;
   viTrack?: "file" | "llm" | null;
   mediaMime?: string | null;
-  /** VIDEO only: an uploaded file (default) or a YouTube link played through the IFrame player. */
-  sourceType?: "upload" | "youtube";
+  /** VIDEO only: an uploaded file (default), a YouTube link (IFrame player) or a Bilibili link (embed player). */
+  sourceType?: "upload" | "youtube" | "bilibili";
   youtubeVideoId?: string | null;
+  bilibiliBvid?: string | null;
+  bilibiliCid?: number | null;
+  bilibiliPage?: number | null;
+  /** Link videos: the cover image (Bilibili; YouTube covers are derived from the id). */
+  coverUrl?: string | null;
   processedSentences: number;
   /** LIBRARY: legacy folder NAME (migrated to folderId on first load of THƯ VIỆN). */
   folder?: string | null;
@@ -148,8 +153,11 @@ export interface SavedItem {
   preRollMs?: number;
   postRollMs?: number;
   /** video_snippet: where the clip plays from (a YouTube clip plays start→end in the IFrame player). */
-  sourceType?: "upload" | "youtube";
+  sourceType?: "upload" | "youtube" | "bilibili";
   youtubeVideoId?: string | null;
+  bilibiliBvid?: string | null;
+  bilibiliCid?: number | null;
+  bilibiliPage?: number | null;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
   /** Speaking SRS state. Absent until the first practice. */

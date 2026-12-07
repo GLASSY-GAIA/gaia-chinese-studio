@@ -224,7 +224,9 @@ export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: Conten
 }
 
 /** sourceType/youtubeVideoId of the video being watched, for a clip saved from it. */
-function youTubeSource(contentId: string): Pick<SavedItem, "sourceType" | "youtubeVideoId"> {
+function youTubeSource(contentId: string): Pick<SavedItem, "sourceType" | "youtubeVideoId" | "bilibiliBvid" | "bilibiliCid" | "bilibiliPage"> {
   const c = useVideo.getState().content;
+  if (c?.id === contentId && c.sourceType === "bilibili" && c.bilibiliBvid)
+    return { sourceType: "bilibili", bilibiliBvid: c.bilibiliBvid, bilibiliCid: c.bilibiliCid ?? null, bilibiliPage: c.bilibiliPage ?? 1 };
   return c?.id === contentId && c.sourceType === "youtube" && c.youtubeVideoId ? { sourceType: "youtube", youtubeVideoId: c.youtubeVideoId } : { sourceType: "upload" };
 }

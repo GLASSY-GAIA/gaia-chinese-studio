@@ -27,6 +27,7 @@ export async function withBrowserFallback(req: TranslateRequest, res: TranslateR
     fetcher,
     ["gtx", "clients5"],
     req.targetLang ?? "vi",
+    missing.map((i) => i.paragraph ?? 0),
   ).catch(() => missing.map(() => null));
   missing.forEach((i, k) => {
     const vi = got[k];

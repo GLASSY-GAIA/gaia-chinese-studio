@@ -12,9 +12,9 @@ describe("sentence translation fallback", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const fetchMock = vi.fn(async (url: string) => {
       expect(url).toContain("translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=");
-      // One batched request: sentences joined by "\n" come back line by line.
-      expect(decodeURIComponent(url.split("q=")[1])).toBe("你好。\n今天天气很好。");
-      return new Response(JSON.stringify([[["Xin chào.\n", "你好。\n"], ["Hôm nay trời đẹp.", "今天天气很好。"]], null, "zh-CN"]), { status: 200 });
+      // One paragraph request: numbered lines come back with their [n] markers.
+      expect(decodeURIComponent(url.split("q=")[1])).toBe("[1] 你好。\n[2] 今天天气很好。");
+      return new Response(JSON.stringify([[["[1] Xin chào.\n", "[1] 你好。\n"], ["[2] Hôm nay trời đẹp.", "[2] 今天天气很好。"]], null, "zh-CN"]), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
     const res = await translateSentences({ items: [{ id: "0", text: "你好。", tokens: [] }, { id: "1", text: "今天天气很好。", tokens: [] }] });

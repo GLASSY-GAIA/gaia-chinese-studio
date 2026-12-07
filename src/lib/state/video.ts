@@ -366,17 +366,23 @@ export const useVideo = create<VideoState>((set, get) => ({
     };
     // Only grab the frame if the picture currently shows this line (no seeking behind the learner's back).
     const onLine = el && s.startMs != null && s.endMs != null && el.currentTime * 1000 >= s.startMs - 500 && el.currentTime * 1000 <= s.endMs + 500;
-    const yt = get().content?.youtubeVideoId;
-    if (yt) return { thumbnail: youTubeThumbnail(yt, "mq"), context };
+    const cover = linkCover(get().content);
+    if (cover) return { thumbnail: cover, context };
     return { thumbnail: onLine && el instanceof HTMLVideoElement ? captureFrame(el) : null, context };
   },
   async thumbnailAt(ms) {
-    const yt = get().content?.youtubeVideoId;
-    if (yt) return youTubeThumbnail(yt, "mq");
+    const cover = linkCover(get().content);
+    if (cover) return cover;
     const src = el?.currentSrc;
     return src ? captureFrameAt(src, ms) : null;
   },
 }));
+
+/** The cover image of a link video (YouTube thumbnail / Bilibili cover); null for an uploaded file. */
+function linkCover(c: ContentItem | null | undefined): string | null {
+  if (c?.sourceType === "bilibili") return c.coverUrl ? `${c.coverUrl}@320w_180h_1c.jpg` : null;
+  return c?.youtubeVideoId ? youTubeThumbnail(c.youtubeVideoId, "mq") : null;
+}
 
 /** True when the VIDEO pane is the one keyboard shortcuts should drive. */
 export function videoHasFocus(): boolean {

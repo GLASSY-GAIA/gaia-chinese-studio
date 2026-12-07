@@ -3,6 +3,7 @@ import { normalizeVi } from "@/lib/dictionary/gloss";
 import { MockLLMProvider } from "@/lib/providers/llm/mock";
 import type { TranslateRequest, TranslateResponse } from "@/lib/providers/llm/types";
 import { getLLMProvider } from "@/lib/providers/registry.server";
+import { translateParagraphs } from "../translate/paragraphTranslator";
 import { googleTranslateMany } from "./google.server";
 
 const LLM_TIMEOUT_MS = 25_000;
@@ -31,7 +32,8 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 
 /**
  * Sentence translation with an automatic fallback chain:
- *   1. Claude (natural, context-aware Vietnamese) when ANTHROPIC_API_KEY is set
+ *   1. Claude (natural, context-aware Vietnamese) when ANTHROPIC_API_KEY is set: paragraph mode,
+ *      numbered blocks of 5–10 sentences translated as one passage (lib/translate/paragraphTranslator)
  *   2. Google Translate (server-side gtx endpoint) when Claude is missing, times out or errors,
  *      and for any line Claude left empty
  *   3. the word-gloss mock (the client keeps those sentences "untranslated" and says why)
@@ -49,9 +51,33 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
   if (p.id === "mock") reason = "no_api_key";
   else {
     try {
-      const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: tl }), LLM_TIMEOUT_MS);
-      for (const t of out.translations) if (t.vi?.trim()) got.set(t.id, tidy(t.vi.trim()));
-      if (got.size === req.items.length) return { translations: req.items.map((i) => ({ id: i.id, vi: got.get(i.id)! })), provider: out.provider };
+      if (p.translateBlock && req.items.length > 1) {
+        // Paragraph mode: whole numbered blocks, so lines read as one passage; [n] markers keep alignment.
+        let failures = 0;
+        const block = p.translateBlock.bind(p);
+        const lines = await translateParagraphs(
+          req.items.map((i) => ({ text: i.text, paragraph: i.paragraph })),
+          async (b, count) => {
+            if (failures >= 2) return null; // the LLM is down: leave the rest to Google
+            try {
+              return await withTimeout(block({ block: b, count, targetLang: tl, context: req.context }), LLM_TIMEOUT_MS);
+            } catch (err) {
+              if (++failures === 1) {
+                console.error("[translate] claude block failed", err);
+                detail = describeError(err);
+              }
+              return null;
+            }
+          },
+        );
+        req.items.forEach((i, k) => lines[k]?.trim() && got.set(i.id, tidy(lines[k]!.trim())));
+        if (got.size === req.items.length) return { translations: req.items.map((i) => ({ id: i.id, vi: got.get(i.id)! })), provider: p.id };
+        if (failures) reason = "llm_error";
+      } else {
+        const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: tl }), LLM_TIMEOUT_MS);
+        for (const t of out.translations) if (t.vi?.trim()) got.set(t.id, tidy(t.vi.trim()));
+        if (got.size === req.items.length) return { translations: req.items.map((i) => ({ id: i.id, vi: got.get(i.id)! })), provider: out.provider };
+      }
     } catch (err) {
       console.error("[translate] claude failed, falling back to Google", err);
       reason = "llm_error";
@@ -61,7 +87,7 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
 
   const fromClaude = got.size;
   const missing = req.items.filter((i) => !got.has(i.id));
-  const google = await googleTranslateMany(missing.map((i) => i.text), tl);
+  const google = await googleTranslateMany(missing.map((i) => i.text), tl, missing.map((i) => i.paragraph ?? 0));
   missing.forEach((i, k) => {
     const vi = google[k];
     if (vi) got.set(i.id, tidy(vi));

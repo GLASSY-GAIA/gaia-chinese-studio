@@ -9,7 +9,7 @@ const body = z.discriminatedUnion("op", [
     op: z.literal("translate"),
     context: z.string().max(500).optional(),
     targetLang: z.enum(["vi", "en", "ja", "ko", "fr"]).optional(),
-    items: z.array(z.object({ id: z.string(), text: z.string().max(2000), tokens: z.array(tokenHint) })).max(40),
+    items: z.array(z.object({ id: z.string(), text: z.string().max(2000), paragraph: z.number().int().min(0).optional(), tokens: z.array(tokenHint) })).max(40),
   }),
   z.object({
     op: z.literal("disambiguate"),

@@ -131,7 +131,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
       <div role="tablist" aria-label={L("Nguồn video", "Video source")} className="flex border-b-[1.5px] border-charcoal bg-paper">
         {(
           [
-            ["youtube", L("🔗 Dán link YouTube", "🔗 Paste a YouTube link")],
+            ["youtube", L("🔗 Dán link YouTube / Bilibili", "🔗 Paste YouTube / Bilibili link")],
             ["file", L("📁 Tải file từ máy", "📁 Upload from device")],
           ] as const
         ).map(([id, label]) => (

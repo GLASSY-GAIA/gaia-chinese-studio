@@ -2,7 +2,7 @@ import { loadHskData } from "../nlp/hsk";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository, newId } from "../storage/repository";
 import type { ContentItem } from "../types/domain";
-import { alignTranslations, type SubtitleCue, type SubtitleFormat } from "../video/subtitles";
+import { alignByOverlap, alignTranslations, type SubtitleCue, type SubtitleFormat } from "../video/subtitles";
 import { defaultDeps } from "./ingest";
 import type { PipelineDeps } from "./process";
 import { runIngestion } from "./run";
@@ -23,6 +23,8 @@ export interface VideoIngestInput {
   media: Blob | null;
   mediaName: string;
   youtubeVideoId?: string | null;
+  /** A Bilibili video (played by the embed player, never stored). */
+  bilibili?: { bvid: string; cid: number | null; page: number | null; cover?: string | null } | null;
   durationMs: number | null;
   cues: SubtitleCue[];
   format: SubtitleFormat;
@@ -51,10 +53,13 @@ export async function ingestVideo(input: VideoIngestInput, cb: import("./run").I
   const repo = getRepository();
   const cues = input.cues;
   const { rawText, spans } = cuesToSpans(cues);
-  const viLines = input.viCues?.length ? alignTranslations(cues, input.viCues) : null;
+  // Link tracks are timed independently of the Chinese one: pair by overlap; uploaded pairs keep the midpoint rule.
+  const linked = !input.media && (input.youtubeVideoId || input.bilibili);
+  const viLines = input.viCues?.length ? (linked ? alignByOverlap(cues, input.viCues) : alignTranslations(cues, input.viCues)) : null;
   const id = newId();
   const now = new Date().toISOString();
   const youtube = !input.media && input.youtubeVideoId ? input.youtubeVideoId : null;
+  const bili = !input.media && !youtube && input.bilibili?.bvid ? input.bilibili : null;
   const mediaUrl = input.media ? await repo.putMedia(id, input.media, input.mediaName) : null;
   const item: ContentItem = {
     id,
@@ -72,8 +77,9 @@ export async function ingestVideo(input: VideoIngestInput, cb: import("./run").I
     subtitleFormat: input.format,
     viTrack: viLines ? "file" : "llm",
     mediaMime: input.media?.type || null,
-    sourceType: youtube ? "youtube" : "upload",
+    sourceType: youtube ? "youtube" : bili ? "bilibili" : "upload",
     youtubeVideoId: youtube,
+    ...(bili ? { bilibiliBvid: bili.bvid, bilibiliCid: bili.cid, bilibiliPage: bili.page ?? 1, coverUrl: bili.cover ?? null } : {}),
     createdAt: now,
     updatedAt: now,
   };
