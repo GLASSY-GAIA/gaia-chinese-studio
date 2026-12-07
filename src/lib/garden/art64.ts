@@ -901,7 +901,20 @@ function animal(kind: AnimalKind, stage: GardenStage): Pix {
   else if (kind === "maytrang_whale") f = whale(p, s);
   else {
     ground(p, Math.round(14 * s) + 2, "grass");
+    // Luna's mythic form: feathered wings fan out behind the body.
+    if (kind === "luna_unicorn" && stage === 4) {
+      const wy = FOOT - 9.5 * s * 1.6;
+      for (const side of [-1, 1]) {
+        p.leaf(32 + side * 5, wy, 15, -Math.PI / 2 + side * 0.95, T.lav, 0.36);
+        p.leaf(32 + side * 5, wy + 3, 12, -Math.PI / 2 + side * 1.35, ["w", "l", "v"], 0.34);
+      }
+    }
     f = critter(p, c!, s, baby);
+    if (kind === "luna_unicorn" && stage === 4) {
+      // Horn glow (the twinkling stars are a DOM overlay, so nothing floats in the sprite).
+      const tipY = Math.round(f.hcy - f.hry - 7 * s);
+      for (const [dx, dy] of [[-3, 0], [1, 0], [-1, -2], [-1, 2], [-3, -2], [1, -2]] as const) if (p.get(31 + dx, tipY + dy) === ".") p.set(31 + dx, tipY + dy, "Y");
+    }
   }
   if (stage === 4) flourish(p, f);
   return p;
