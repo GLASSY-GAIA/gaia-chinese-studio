@@ -33,7 +33,7 @@ export function LightTint({ light, lantern }: { light: GardenLight; lantern: boo
         <div
           aria-hidden
           className="pointer-events-none absolute z-[171] mix-blend-screen"
-          style={{ left: "41%", top: "70%", width: 120, height: 120, transform: "translate(-50%,-50%)", background: "radial-gradient(circle, rgba(246,226,166,0.75) 0%, rgba(246,226,166,0.25) 35%, transparent 65%)" }}
+          style={{ left: "41%", top: "73%", width: 120, height: 120, transform: "translate(-50%,-50%)", background: "radial-gradient(circle, rgba(246,226,166,0.75) 0%, rgba(246,226,166,0.25) 35%, transparent 65%)" }}
         />
       )}
     </>

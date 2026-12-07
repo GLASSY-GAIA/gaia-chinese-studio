@@ -68,13 +68,20 @@ interface Prefs {
   overlay: GardenOverlay;
   light: GardenLight;
   fx: GardenFx;
-  props: Record<GardenProp, boolean>;
+  /** Decorations per background (the meadow starts with fence + pond, themed scenes with none). */
+  props: Record<string, Record<GardenProp, boolean>>;
   /** ISO week key → entity key → zone the learner moved it to. */
   zones: Record<string, Record<string, GardenZone>>;
 }
 
 const LS_KEY = LS.gardenBg;
-const DEFAULT_PROPS: Record<GardenProp, boolean> = { fence: true, pond: true, lantern: false };
+const MEADOW_PROPS: Record<GardenProp, boolean> = { fence: true, pond: true, lantern: false };
+const NO_PROPS: Record<GardenProp, boolean> = { fence: false, pond: false, lantern: false };
+
+/** Decorations shown on a background: the learner's choice, else the meadow's fence + pond / nothing. */
+export function propsFor(bg: string, props: Record<string, Record<GardenProp, boolean>>): Record<GardenProp, boolean> {
+  return props[bg] ?? (bg === "preset:default-meadow" ? MEADOW_PROPS : NO_PROPS);
+}
 export const DEFAULT_PREFS: Prefs = {
   active: "preset:default-meadow",
   render: "pixel",
@@ -84,7 +91,7 @@ export const DEFAULT_PREFS: Prefs = {
   overlay: "none",
   light: "day",
   fx: "off",
-  props: DEFAULT_PROPS,
+  props: {},
   zones: {},
 };
 const blobKey = (slot: string) => `gardenbg:${slot}`;
@@ -100,7 +107,7 @@ function readPrefs(): Prefs {
       active: active ?? DEFAULT_PREFS.active,
       customs: Array.isArray(p?.customs) ? p.customs : [],
       positions: p?.positions ?? {},
-      props: { ...DEFAULT_PROPS, ...(p?.props ?? {}) },
+      props: p?.props && typeof p.props === "object" && !("fence" in p.props) ? p.props : {},
       zones: p?.zones ?? {},
     };
   } catch {
@@ -220,7 +227,11 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
     setOverlay: (overlay) => save({ overlay }),
     setLight: (light) => save({ light }),
     setFx: (fx) => save({ fx }),
-    toggleProp: (p) => save({ props: { ...get().props, [p]: !get().props[p] } }),
+    toggleProp(p) {
+      const { active, props } = get();
+      const cur = propsFor(active, props);
+      save({ props: { ...props, [active]: { ...cur, [p]: !cur[p] } } });
+    },
     setZone(week, key, zone) {
       const { zones, positions } = get();
       const nextPositions: Prefs["positions"] = {};
@@ -231,7 +242,7 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
       }
       save({ zones: { ...zones, [week]: { ...(zones[week] ?? {}), [key]: zone } }, positions: nextPositions });
     },
-    resetCustomisation: () => save({ overlay: DEFAULT_PREFS.overlay, light: DEFAULT_PREFS.light, fx: DEFAULT_PREFS.fx, props: DEFAULT_PROPS, render: "pixel", focus: "center" }),
+    resetCustomisation: () => save({ overlay: DEFAULT_PREFS.overlay, light: DEFAULT_PREFS.light, fx: DEFAULT_PREFS.fx, props: {}, render: "pixel", focus: "center" }),
   };
 });
 

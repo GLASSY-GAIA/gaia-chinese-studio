@@ -63,11 +63,11 @@ function Breakdown({ r, w, cols }: { r: AssessmentResult; w: typeof DEFAULT_WEIG
         const pts = Math.round(v * w[s.w]);
         return (
           <div key={s.key} className={cx(i === weakIdx && "outline outline-1 outline-offset-2 outline-rose-deep")}>
-            <dt className="flex items-baseline justify-between gap-1 font-mono text-[10.5px] text-charcoal/70">
-              <span className="truncate">
-                {s.label} ({Math.round(w[s.w] * 100)}%)
+            <dt className="flex flex-wrap items-baseline justify-between gap-x-1 font-mono text-[10.5px] text-charcoal/70">
+              <span className="whitespace-nowrap">
+                {s.label} ({Math.round(w[s.w] * 100)}%):
               </span>
-              <span className="shrink-0 tabular-nums text-charcoal">
+              <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-charcoal">
                 <b>{v}</b> → <b className="text-rose-deep">+{pts}đ</b>
               </span>
             </dt>

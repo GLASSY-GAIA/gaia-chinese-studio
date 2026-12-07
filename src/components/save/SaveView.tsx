@@ -33,10 +33,21 @@ function SnippetMedia({ item }: { item: SavedItem }) {
   const win = clipWindow({ startMs: item.clipStartMs, endMs: item.clipEndMs, preRollMs: pre, postRollMs: post }, null);
   return (
     <div className="min-w-0">
-      <ClipPlayer contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} thumbnail={item.thumbnailUrl ?? null} title={item.sourceTitle ?? "Video"} />
+      <ClipPlayer
+        contentId={item.contentId}
+        youtubeVideoId={item.youtubeVideoId}
+        startMs={item.clipStartMs}
+        endMs={item.clipEndMs}
+        thumbnail={item.thumbnailUrl ?? null}
+        title={item.sourceTitle ?? "Video"}
+      />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-        <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
+        {item.youtubeVideoId ? (
+          <Tag className="bg-blush">▶ YouTube</Tag>
+        ) : (
+          <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
+        )}
       </div>
     </div>
   );

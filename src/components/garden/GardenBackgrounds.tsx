@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ACCEPTED_BG_TYPES,
@@ -10,6 +11,7 @@ import {
   type GardenOverlay,
   type GardenProp,
   type GardenRender,
+  propsFor,
   resolveBackground,
   useGardenBg,
 } from "@/lib/garden/backgrounds";
@@ -111,7 +113,7 @@ export function GardenThemeBar() {
   const hydrate = useGardenBg((s) => s.hydrate);
   useEffect(() => void hydrate(), [hydrate]);
   return (
-    <div className="flex items-center gap-2 overflow-x-auto border-b-[1.5px] border-charcoal bg-paper px-3 py-2" role="radiogroup" aria-label="Cảnh nền vườn">
+    <div className="flex flex-wrap items-center gap-1.5 border-b-[1.5px] border-charcoal bg-paper px-3 py-2" role="radiogroup" aria-label="Cảnh nền vườn">
       <span className="shrink-0 whitespace-nowrap text-[12px] font-bold">🎨 Cảnh nền vườn</span>
       {GARDEN_PRESETS.filter((p) => p.featured).map((p) => {
         const id = `preset:${p.id}` as const;
@@ -129,7 +131,7 @@ export function GardenThemeBar() {
               on ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-hairline hover:border-charcoal hover:bg-blush-soft",
             )}
           >
-            <span className="block w-12">
+            <span className="block w-10">
               <Thumb id={id} />
             </span>
             <span className="vi-safe whitespace-nowrap">{p.name}</span>
@@ -160,7 +162,7 @@ export function GardenCustomise() {
   const overlay = useGardenBg((s) => s.overlay);
   const light = useGardenBg((s) => s.light);
   const fx = useGardenBg((s) => s.fx);
-  const props = useGardenBg((s) => s.props);
+  const props = useGardenBg(useShallow((s) => propsFor(s.active, s.props)));
   const positions = useGardenBg((s) => s.positions);
   const { choose, setRender, setFocus, upload, removeCustom, resetPositions, hydrate, setOverlay, setLight, setFx, toggleProp, resetCustomisation } = useGardenBg.getState();
   const input = useRef<HTMLInputElement>(null);

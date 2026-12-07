@@ -15,6 +15,7 @@ import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
 import { SaveHeartButton } from "../ui/SaveHeart";
 import { PixelIcon } from "../ui/PixelIcon";
 import { ClipExportButton } from "./ClipExportButton";
+import { YouTubeFrame } from "./YouTubeFrame";
 
 /** The picture + interactive subtitle band. */
 function Screen() {
@@ -29,8 +30,14 @@ function Screen() {
   const [missing, setMissing] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
 
+  const youtube = content?.sourceType === "youtube" && content.youtubeVideoId ? content.youtubeVideoId : null;
+  const resumeAt = useMemo(() => {
+    const s = content ? useVideo.getState().sentences[content.progressCursor] : undefined;
+    return s?.startMs ? Math.max(0, s.startMs - 80) / 1000 : undefined;
+  }, [content?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
-    if (!content) return;
+    if (!content || youtube) return;
     let release: (() => void) | undefined;
     let alive = true;
     void getRepository()
@@ -50,9 +57,10 @@ function Screen() {
   }, [content?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (youtube) return;
     attach(ref.current);
     return () => attach(null);
-  }, [attach, src]);
+  }, [attach, src, youtube]);
 
   const range = useVideo((s) => s.range);
   const extendRange = useVideo((s) => s.extendRange);
@@ -70,7 +78,9 @@ function Screen() {
   return (
     <div className="relative bg-charcoal">
       <div className="relative">
-        {missing ? (
+        {youtube ? (
+          <YouTubeFrame videoId={youtube} start={resumeAt} onMedia={attach} title={content?.title} />
+        ) : missing ? (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
             <span className="font-pixel text-xs">MEDIA_NOT_FOUND</span>
             Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.
@@ -86,7 +96,7 @@ function Screen() {
             aria-label={content?.title}
           />
         )}
-        {!playing && src && (
+        {!playing && (src || youtube) && (
           <button
             type="button"
             onClick={() => void toggle()}
@@ -361,7 +371,7 @@ function FocusPanel() {
           <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 text-[11px] text-charcoal/70">
             <Tag className="bg-sage">✂ CLIP {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
             <span>chỉ lưu mốc thời gian, không sao chép video</span>
-            <span className="ml-auto">
+            {content.sourceType !== "youtube" && <span className="ml-auto">
               <ClipExportButton
                 contentId={content.id}
                 startMs={clip.clipStartMs!}
@@ -369,7 +379,7 @@ function FocusPanel() {
                 preRollMs={clip.preRollMs ?? 1500}
                 postRollMs={clip.postRollMs ?? 2000}
               />
-            </span>
+            </span>}
           </div>
         )}
       </div>

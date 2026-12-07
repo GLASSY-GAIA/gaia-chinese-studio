@@ -22,6 +22,15 @@ export function HUD({ className }: { className?: string }) {
   const goal = useSettings((s) => s.settings.dailySpeakingGoalMin);
   const minutes = Math.floor(stats.dailySpeakingSeconds / 60);
   const pct = Math.min(100, (minutes / goal) * 100);
+  const goalButton = (p: { "aria-expanded": boolean; "aria-haspopup": "dialog"; onClick: () => void }) => (
+          <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title="Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu">
+            <PixelIcon name="mic" />
+            <span className="font-mono text-[12px] font-bold tabular-nums">
+              {minutes} / {goal} phút
+            </span>
+            <Meter value={pct} segments={5} className="hidden h-3 w-16 bg-cream sm:block" color="bg-rose" />
+          </button>
+  );
   return (
     <div className={cx("flex items-center gap-2 text-xs", className)} aria-label="Tiến độ hôm nay">
       <RetroPopup
@@ -30,15 +39,7 @@ export function HUD({ className }: { className?: string }) {
         title="Mục tiêu hôm nay"
         tone="blush"
         width={300}
-        trigger={(p) => (
-          <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title="Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu">
-            <PixelIcon name="mic" />
-            <span className="font-mono text-[12px] font-bold tabular-nums">
-              {minutes} / {goal} phút
-            </span>
-            <Meter value={pct} segments={5} className="hidden h-3 w-16 bg-cream sm:block" color="bg-rose" />
-          </button>
-        )}
+        trigger={goalButton}
       >
         <div className="space-y-2 p-3">
           <p className="text-[11.5px] text-charcoal/70">

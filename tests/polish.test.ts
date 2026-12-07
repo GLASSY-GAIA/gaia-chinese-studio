@@ -8,7 +8,7 @@ import { DEFAULT_STATS } from "@/lib/types/domain";
 
 describe("chiptune jingles", () => {
   it("match the spec", () => {
-    expect(JINGLES.xp_gain.notes).toEqual(["C6", "E6"]);
+    expect(JINGLES.xp_gain.notes).toEqual(["C6", "E6", "G6"]);
     expect(JINGLES.stage_up.notes).toEqual(["C5", "E5", "G5", "C6"]);
     expect(JINGLES.streak_achieved.notes).toEqual(["G4", "C5", "E5", "G5", "E5", "G5"]);
     expect(JINGLES.daily_goal.notes).toEqual(["F5", "A5", "C6", "F6"]);

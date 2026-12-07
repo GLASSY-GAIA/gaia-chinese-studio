@@ -1,0 +1,190 @@
+import type { SubtitleCue } from "./subtitles";
+
+/*
+ * YouTube helpers shared by the VIDEO studio (client) and /api/youtube/captions (server):
+ * URL parsing, caption-track labels and selection, and the json3 caption format → cues.
+ * Nothing here touches the network.
+ */
+
+const ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** Video id from a watch / youtu.be / shorts / embed / live / music link, or a bare 11-char id. */
+export function parseYouTubeUrl(input: string): string | null {
+  const s = input.trim();
+  if (ID.test(s)) return s;
+  let u: URL;
+  try {
+    u = new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  let id: string | null = null;
+  if (host === "youtu.be") id = u.pathname.split("/")[1] ?? null;
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (u.pathname === "/watch") id = u.searchParams.get("v");
+    else {
+      const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/);
+      id = m?.[1] ?? null;
+    }
+  }
+  return id && ID.test(id) ? id : null;
+}
+
+export const youTubeThumbnail = (id: string, size: "hq" | "mq" = "hq") => `https://i.ytimg.com/vi/${id}/${size}default.jpg`;
+export const youTubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+
+export interface CaptionTrack {
+  /** BCP-47-ish code from YouTube (zh-Hans, zh-TW, vi, …). */
+  lang: string;
+  /** YouTube's own name for the track. */
+  name: string;
+  /** "asr" = auto-generated speech recognition. */
+  kind: "manual" | "asr";
+  /** Vietnamese label for the picker. */
+  label: string;
+}
+
+export interface CaptionsInfo {
+  videoId: string;
+  title: string;
+  author: string | null;
+  durationMs: number | null;
+  thumbnail: string;
+  tracks: CaptionTrack[];
+  /** Chinese tracks, best first (Simplified, manual before auto). */
+  chinese: CaptionTrack[];
+  /** Best Vietnamese track, if any. */
+  vietnamese: CaptionTrack | null;
+  /** True when the video can be embedded (playableInEmbed). */
+  embeddable: boolean;
+}
+
+const CHINESE_ORDER = ["zh-hans", "zh-cn", "zh-sg", "zh", "zh-hant", "zh-tw", "zh-hk", "yue"];
+
+export const isChineseLang = (lang: string) => /^(zh|cmn|yue)(-|$)/i.test(lang);
+
+export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">): string {
+  const l = t.lang.toLowerCase();
+  const base =
+    l === "zh-hans" || l === "zh-cn" || l === "zh-sg"
+      ? "Tiếng Trung giản thể"
+      : l === "zh-hant" || l === "zh-tw"
+        ? "Tiếng Trung phồn thể"
+        : l === "zh-hk"
+          ? "Tiếng Trung phồn thể (Hồng Kông)"
+          : l === "yue" || l.startsWith("yue")
+            ? "Tiếng Quảng Đông"
+            : l === "zh" || l.startsWith("zh")
+              ? "Tiếng Trung"
+              : l.startsWith("vi")
+                ? "Tiếng Việt"
+                : t.name || t.lang;
+  return t.kind === "asr" ? `${base} (tự động)` : base;
+}
+
+export function sortChinese(tracks: CaptionTrack[]): CaptionTrack[] {
+  const rank = (t: CaptionTrack) => {
+    const i = CHINESE_ORDER.indexOf(t.lang.toLowerCase());
+    return (t.kind === "asr" ? 100 : 0) + (i < 0 ? 50 : i);
+  };
+  return tracks.filter((t) => isChineseLang(t.lang)).sort((a, b) => rank(a) - rank(b));
+}
+
+type RawTrack = { baseUrl?: string; languageCode?: string; name?: { simpleText?: string; runs?: Array<{ text?: string }> }; kind?: string };
+export interface PlayerResponse {
+  playabilityStatus?: { status?: string; reason?: string; playableInEmbed?: boolean };
+  videoDetails?: { videoId?: string; title?: string; author?: string; lengthSeconds?: string };
+  captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: RawTrack[] } };
+}
+
+/** Caption tracks (with their signed base URLs) from an innertube / ytInitialPlayerResponse object. */
+export function tracksFromPlayer(p: PlayerResponse): Array<CaptionTrack & { baseUrl: string }> {
+  const raw = p.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  return raw.flatMap((r) => {
+    if (!r.baseUrl || !r.languageCode) return [];
+    const name = r.name?.simpleText ?? r.name?.runs?.map((x) => x.text ?? "").join("") ?? r.languageCode;
+    const kind = r.kind === "asr" ? ("asr" as const) : ("manual" as const);
+    return [{ lang: r.languageCode, name, kind, label: trackLabelVi({ lang: r.languageCode, kind, name }), baseUrl: r.baseUrl }];
+  });
+}
+
+export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?: string): CaptionsInfo {
+  const tracks = tracksFromPlayer(p).map(({ baseUrl: _u, ...t }) => (void _u, t));
+  const vi = tracks.filter((t) => t.lang.toLowerCase().startsWith("vi")).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
+  const secs = Number(p.videoDetails?.lengthSeconds);
+  return {
+    videoId,
+    title: p.videoDetails?.title || fallbackTitle || "Video YouTube",
+    author: p.videoDetails?.author ?? null,
+    durationMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : null,
+    thumbnail: youTubeThumbnail(videoId),
+    tracks,
+    chinese: sortChinese(tracks),
+    vietnamese: vi[0] ?? null,
+    embeddable: p.playabilityStatus?.playableInEmbed !== false,
+  };
+}
+
+/** Pull `ytInitialPlayerResponse` out of a watch page. */
+export function playerFromWatchHtml(html: string): PlayerResponse | null {
+  const at = html.indexOf("ytInitialPlayerResponse");
+  if (at < 0) return null;
+  const start = html.indexOf("{", at);
+  if (start < 0) return null;
+  // Walk braces (strings aware) to the end of the object literal.
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === "\\") esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) {
+      try {
+        return JSON.parse(html.slice(start, i + 1)) as PlayerResponse;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+interface Json3 {
+  events?: Array<{ tStartMs?: number; dDurationMs?: number; aAppend?: number; segs?: Array<{ utf8?: string }> }>;
+}
+
+/** YouTube's json3 caption format → cues (auto-caption window appends merged, blank events dropped). */
+export function parseJson3(json: Json3): SubtitleCue[] {
+  const cues: SubtitleCue[] = [];
+  for (const e of json.events ?? []) {
+    if (!e.segs || e.tStartMs == null) continue;
+    const text = e.segs
+      .map((s) => s.utf8 ?? "")
+      .join("")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+    if (!text) continue;
+    const startMs = e.tStartMs;
+    const endMs = startMs + (e.dDurationMs ?? 2000);
+    const prev = cues[cues.length - 1];
+    if (e.aAppend && prev) {
+      prev.text += text;
+      prev.endMs = Math.max(prev.endMs, endMs);
+      continue;
+    }
+    // Rolling auto-captions overlap; clip the previous cue at this one's start.
+    if (prev && prev.endMs > startMs) prev.endMs = Math.max(prev.startMs + 200, startMs);
+    cues.push({ startMs, endMs, text });
+  }
+  return cues;
+}

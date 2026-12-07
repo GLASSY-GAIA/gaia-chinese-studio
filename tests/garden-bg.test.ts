@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PREFS, GARDEN_PRESETS, resolveBackground, useGardenBg } from "@/lib/garden/backgrounds";
+import { DEFAULT_PREFS, GARDEN_PRESETS, propsFor, resolveBackground, useGardenBg } from "@/lib/garden/backgrounds";
 import { SCENE_H, SCENE_W, sceneRects } from "@/lib/garden/scenes";
 
 describe("garden backgrounds", () => {
@@ -37,6 +37,7 @@ describe("garden backgrounds", () => {
     expect(s.zones).toEqual({ "2026-W49": { a: "pond" } });
     expect(s.positions["preset:default-meadow"]).toEqual({ b: [20, 20] });
     useGardenBg.getState().toggleProp("lantern");
-    expect(useGardenBg.getState().props).toEqual({ fence: true, pond: true, lantern: true });
+    expect(propsFor("preset:default-meadow", useGardenBg.getState().props)).toEqual({ fence: true, pond: true, lantern: true });
+    expect(propsFor("preset:coral-cove", useGardenBg.getState().props)).toEqual({ fence: false, pond: false, lantern: false });
   });
 });

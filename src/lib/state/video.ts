@@ -5,6 +5,8 @@ import type { ContentItem, ContentSentence, SnippetContext } from "../types/doma
 import { captureFrame, captureFrameAt } from "../video/clip";
 import { mergeSentences } from "../video/merge";
 import { cueIndexAt } from "../video/subtitles";
+import { youTubeThumbnail } from "../video/youtube";
+import type { MediaLike } from "../video/youtube-player";
 import { useSettings } from "./settings";
 
 /**
@@ -31,7 +33,8 @@ interface VideoState {
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   close(): void;
-  attach(el: HTMLVideoElement | null): void;
+  /** The media clock: a <video> element, or the YouTube IFrame player adapter. */
+  attach(el: MediaLike | null): void;
   seek(ms: number): void;
   seekToLine(i: number, play?: boolean): void;
   play(): Promise<void>;
@@ -67,7 +70,7 @@ interface VideoState {
   sync(): void;
 }
 
-let el: HTMLVideoElement | null = null;
+let el: MediaLike | null = null;
 let raf = 0;
 let cursorTimer: ReturnType<typeof setTimeout> | null = null;
 /** Line index we already auto-paused at, so pressing play continues instead of re-pausing. */
@@ -338,9 +341,13 @@ export const useVideo = create<VideoState>((set, get) => ({
     };
     // Only grab the frame if the picture currently shows this line (no seeking behind the learner's back).
     const onLine = el && s.startMs != null && s.endMs != null && el.currentTime * 1000 >= s.startMs - 500 && el.currentTime * 1000 <= s.endMs + 500;
-    return { thumbnail: onLine && el ? captureFrame(el) : null, context };
+    const yt = get().content?.youtubeVideoId;
+    if (yt) return { thumbnail: youTubeThumbnail(yt, "mq"), context };
+    return { thumbnail: onLine && el instanceof HTMLVideoElement ? captureFrame(el) : null, context };
   },
   async thumbnailAt(ms) {
+    const yt = get().content?.youtubeVideoId;
+    if (yt) return youTubeThumbnail(yt, "mq");
     const src = el?.currentSrc;
     return src ? captureFrameAt(src, ms) : null;
   },

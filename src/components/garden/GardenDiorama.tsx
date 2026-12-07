@@ -1,7 +1,8 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { motion, useReducedMotion } from "framer-motion";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { type GardenZone, useGardenBg, ZONE_NAME_VI } from "@/lib/garden/backgrounds";
+import { type GardenZone, propsFor, useGardenBg, ZONE_NAME_VI } from "@/lib/garden/backgrounds";
 import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI, stageBand } from "@/lib/garden/catalog";
 import { cx, Meter } from "../ui/primitives";
 import { AmbientFx, LightTint, PhotoOverlay } from "./Atmosphere";
@@ -90,14 +91,18 @@ function Tip({ e }: { e: DioramaEntity }) {
 }
 
 /** Growth + zone card shown when a plant or companion is clicked. */
-function Inspect({ e, zone, onZone, onClose }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void }) {
+function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void; left?: number }) {
   const band = stageBand(e.xp);
   return (
     <div
       role="dialog"
       aria-label={`${e.name}: tăng trưởng và vị trí`}
       data-testid="garden-inspect"
-      className="absolute bottom-full left-1/2 z-40 mb-2 w-56 -translate-x-1/2 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]"
+      className={cx(
+        "absolute bottom-full z-40 mb-2 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]",
+        // Keep the card inside the scene near its left / right edges.
+        left < 22 ? "left-0" : left > 78 ? "right-0" : "left-1/2 -translate-x-1/2",
+      )}
       onPointerDown={(ev) => ev.stopPropagation()}
       onClick={(ev) => ev.stopPropagation()}
     >
@@ -227,7 +232,7 @@ function Entity({
   return (
     <div
       className={cx("group/ent absolute touch-none", onMove && "cursor-grab", live && "cursor-grabbing")}
-      style={{ left: `${l}%`, bottom: `${b}%`, zIndex: live || open ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
+      style={{ left: `${l}%`, bottom: `${b}%`, zIndex: open ? 180 : live ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -289,7 +294,7 @@ export function GardenDiorama({
   const hydrate = useGardenBg((s) => s.hydrate);
   const light = useGardenBg((s) => s.light);
   const fx = useGardenBg((s) => s.fx);
-  const props = useGardenBg((s) => s.props);
+  const props = useGardenBg(useShallow((s) => propsFor(s.active, s.props)));
   const photoOverlay = useGardenBg((s) => (s.active.startsWith("custom:") ? s.overlay : "none"));
   const weekZones = useGardenBg((s) => (week ? s.zones[week] : undefined));
   const setZone = useGardenBg((s) => s.setZone);
@@ -306,9 +311,11 @@ export function GardenDiorama({
     return { e, l, b, s: e.type === "animal" && zone !== "pond" && !AQUATIC.has(e.catalogId) ? 3 : 2 };
   });
   const heroZone = hero ? zoneOf(hero) : "grass";
+  const posOf = new Map(placed.map((p) => [p.e.key, p.l]));
   const heroSpot = hero ? at(hero, HERO_SPOT[heroZone]) : ([50, 10] as [number, number]);
+  if (hero) posOf.set(hero.key, heroSpot[0]);
   const card = (e: DioramaEntity) => (
-    <Inspect e={e} zone={zoneOf(e)} onZone={week ? (z) => setZone(week, e.key, z) : undefined} onClose={() => setInspecting(null)} />
+    <Inspect e={e} left={posOf.get(e.key)} zone={zoneOf(e)} onZone={week ? (z) => setZone(week, e.key, z) : undefined} onClose={() => setInspecting(null)} />
   );
   const toggle = (key: string) => setInspecting((k) => (k === key ? null : key));
   // Every sprite shares the 64×64 grid, so one scale rule keeps plants and companions in proportion.

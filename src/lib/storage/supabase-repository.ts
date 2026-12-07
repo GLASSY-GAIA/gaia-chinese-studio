@@ -28,6 +28,8 @@ const toContentRow = (c: ContentItem, userId: string): Row => ({
   subtitle_format: c.subtitleFormat ?? null,
   vi_track: c.viTrack ?? null,
   media_mime: c.mediaMime ?? null,
+  source_type: c.sourceType ?? "upload",
+  youtube_video_id: c.youtubeVideoId ?? null,
   folder: c.folder ?? null,
   archived_at: c.archivedAt ?? null,
 });
@@ -48,6 +50,8 @@ const fromContentRow = (r: Row): ContentItem => ({
   subtitleFormat: (r.subtitle_format as ContentItem["subtitleFormat"]) ?? null,
   viTrack: (r.vi_track as ContentItem["viTrack"]) ?? null,
   mediaMime: (r.media_mime as string) ?? null,
+  sourceType: (r.source_type as ContentItem["sourceType"]) ?? "upload",
+  youtubeVideoId: (r.youtube_video_id as string) ?? null,
   folder: (r.folder as string) ?? null,
   archivedAt: (r.archived_at as string) ?? null,
   createdAt: r.created_at as string,
@@ -104,7 +108,7 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   mastery_status: s.masteryStatus,
   pre_roll_ms: s.preRollMs ?? 1500,
   post_roll_ms: s.postRollMs ?? 2000,
-  context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}) },
+  context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}), ...(s.youtubeVideoId ? { youtubeVideoId: s.youtubeVideoId } : {}) },
   srs_schedule: s.srs ?? null,
   next_review_at: s.srs?.nextReviewAt ?? null,
 });
@@ -129,6 +133,9 @@ const fromSavedRow = (r: Row): SavedItem => ({
   preRollMs: (r.pre_roll_ms as number) ?? undefined,
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
+  ...((r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId
+    ? { sourceType: "youtube" as const, youtubeVideoId: (r.context_json as { youtubeVideoId: string }).youtubeVideoId }
+    : {}),
   srs: (r.srs_schedule as SavedItem["srs"]) ?? null,
   search: fromSearchRow(Array.isArray(r.saved_item_search) ? (r.saved_item_search[0] as Row) : (r.saved_item_search as Row | null)),
   createdAt: r.created_at as string,

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { YouTubeMedia } from "@/lib/video/youtube-player";
+import { YouTubeFrame } from "../video/YouTubeFrame";
 import { useRecorder } from "@/lib/state/recorder";
 import { getRepository } from "@/lib/storage/repository";
 import { PixelIcon } from "../ui/PixelIcon";
@@ -29,7 +31,10 @@ export function ClipPlayer({
   autoPlay = false,
   handle,
   className,
+  youtubeVideoId,
 }: {
+  /** Set for a clip saved from a YouTube video: it plays start → end in the IFrame player. */
+  youtubeVideoId?: string | null;
   contentId: string;
   startMs: number;
   endMs: number;
@@ -40,6 +45,100 @@ export function ClipPlayer({
   handle?: RefObject<ClipHandle | null>;
   className?: string;
 }) {
+  if (youtubeVideoId)
+    return <YouTubeClip videoId={youtubeVideoId} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+  return <FileClip contentId={contentId} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+}
+
+interface ClipProps {
+  startMs: number;
+  endMs: number;
+  thumbnail: string | null;
+  title: string;
+  autoPlay: boolean;
+  handle?: RefObject<ClipHandle | null>;
+  className?: string;
+}
+
+/** A YouTube clip: the IFrame player parked at the clip start, stopping (and re-parking) at the end. */
+function YouTubeClip({ videoId, startMs, endMs, thumbnail, title, autoPlay, handle, className }: ClipProps & { videoId: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const media = useRef<YouTubeMedia | null>(null);
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const start = Math.max(0, startMs - LEAD_MS) / 1000;
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const playFromStart = () => {
+    const m = media.current;
+    if (!m) return;
+    m.currentTime = start;
+    void m.play();
+  };
+  const stop = () => {
+    const m = media.current;
+    if (!m) return;
+    m.pause();
+    m.currentTime = start;
+  };
+  useImperativeHandle(handle, () => ({ replay: playFromStart, stop }));
+  useEffect(
+    () =>
+      useRecorder.subscribe((s, p) => {
+        if (s.recording && !p.recording) media.current?.pause();
+      }),
+    [],
+  );
+
+  const onMedia = useCallback(
+    (m: YouTubeMedia | null) => {
+      media.current = m;
+      if (!m) return;
+      m.addEventListener("play", () => setPlaying(true));
+      m.addEventListener("pause", () => setPlaying(false));
+      m.addEventListener("timeupdate", () => {
+        if (m.currentTime * 1000 >= endMs + 150) {
+          m.pause();
+          m.currentTime = start;
+        }
+      });
+      m.addEventListener("loadedmetadata", () => {
+        if (autoPlay && !useRecorder.getState().recording) playFromStart();
+      });
+    },
+    [endMs, start, autoPlay], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  return (
+    <div ref={box} className={cx("relative aspect-video w-full overflow-hidden border-[1.5px] border-charcoal bg-charcoal", className)} data-clip-source="youtube">
+      {near ? (
+        <YouTubeFrame videoId={videoId} start={start} onMedia={onMedia} title={title} className="absolute inset-0 !aspect-auto h-full" />
+      ) : thumbnail ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+      ) : null}
+      {near && !playing && (
+        <button
+          type="button"
+          onClick={playFromStart}
+          aria-label="Phát clip"
+          className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
+        >
+          <PixelIcon name="play" size={20} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handle, className }: ClipProps & { contentId: string }) {
   const box = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);

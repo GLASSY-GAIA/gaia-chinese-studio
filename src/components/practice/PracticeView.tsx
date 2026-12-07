@@ -391,6 +391,7 @@ export function PracticeView() {
                     handle={clipRef}
                     autoPlay
                     contentId={item.contentId!}
+                    youtubeVideoId={item.youtubeVideoId}
                     startMs={item.clipStartMs!}
                     endMs={item.clipEndMs!}
                     thumbnail={item.thumbnailUrl ?? null}
