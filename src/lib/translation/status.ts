@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 
 /**
@@ -37,7 +38,7 @@ export function reportTranslation(res: { provider: string; reason?: string; deta
 }
 
 export const ISSUE_TEXT: Record<TranslationIssue, string> = {
-  no_api_key: "Chưa dịch được câu vì Google Dịch chưa phản hồi. Câu sẽ tự dịch lại lần mở sau; vẫn tra từng từ bình thường, hoặc bấm ✎ để tự dịch.",
-  llm_error: "Chưa dịch được câu: Claude báo lỗi và Google Dịch không phản hồi. Thử lại sau, hoặc bấm ✎ để tự dịch.",
-  network: "Không kết nối được máy chủ dịch. Câu sẽ được dịch khi có mạng.",
+  no_api_key: L("Chưa dịch được câu vì Google Dịch chưa phản hồi. Câu sẽ tự dịch lại lần mở sau; vẫn tra từng từ bình thường, hoặc bấm ✎ để tự dịch.", "Not translated yet because Google Translate didn't respond. It will retry next time; word lookup still works, or click ✎ to add your own."),
+  llm_error: L("Chưa dịch được câu: Claude báo lỗi và Google Dịch không phản hồi. Thử lại sau, hoặc bấm ✎ để tự dịch.", "Not translated: Claude returned an error and Google Translate didn't respond. Try again later, or click ✎ to add your own."),
+  network: L("Không kết nối được máy chủ dịch. Câu sẽ được dịch khi có mạng.", "Couldn't reach the translation server. Sentences will be translated when you're back online."),
 };

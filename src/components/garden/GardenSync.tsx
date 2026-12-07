@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -71,7 +72,7 @@ export function GardenSync() {
               {milestone.project.nickname || catalogEntry(milestone.project.catalogId)?.nameVi}: {STAGE_NAME_VI[milestone.project.type][milestone.stage]}!
             </p>
             <Link href="/library?tab=world" className="text-xs font-semibold text-rose-deep hover:underline">
-              {milestone.stage >= 4 ? "🌱 Chọn cây / thú cưng mới →" : "Xem khu vườn →"}
+              {milestone.stage >= 4 ? L("🌱 Chọn cây / thú cưng mới →", "🌱 Pick a new plant / pet →") : L("Xem khu vườn →", "See the garden →")}
             </Link>
           </div>
         </motion.div>

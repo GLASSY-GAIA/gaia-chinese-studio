@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { PetId, PlantId } from "./sprites";
 
 /** Pets & plants for the top-right companion widget. Unlocked by lifetime XP; picked anytime. */
@@ -9,31 +10,31 @@ export interface CompanionOption<T extends string> {
 }
 
 export const PETS: CompanionOption<PetId>[] = [
-  { id: "cat", nameVi: "Mèo Mochi", unlockXp: 0 },
-  { id: "dog", nameVi: "Cún con Milo", unlockXp: 0 },
-  { id: "hamster", nameVi: "Chuột Hamster Hạt Dẻ", unlockXp: 50 },
-  { id: "fish", nameVi: "Cá vàng Bong Bóng", unlockXp: 100 },
-  { id: "bird", nameVi: "Chim sẻ Chíp", unlockXp: 150 },
-  { id: "mouse", nameVi: "Chuột nhắt Tí Hon", unlockXp: 250 },
-  { id: "beaver", nameVi: "Hải ly Gỗ Mục", unlockXp: 400 },
-  { id: "otter", nameVi: "Rái cá Sóng Nhỏ", unlockXp: 600 },
-  { id: "dolphin", nameVi: "Cá heo Xanh", unlockXp: 800 },
-  { id: "whale", nameVi: "Cá voi Mây Trắng", unlockXp: 1100 },
-  { id: "platypus", nameVi: "Thú mỏ vịt Perry", unlockXp: 1500 },
-  { id: "sea_lion", nameVi: "Sư tử biển Leo", unlockXp: 2000 },
-  { id: "unicorn", nameVi: "Kỳ lân Luna", unlockXp: 3000 },
+  { id: "cat", nameVi: L("Mèo Mochi", "Mochi the Cat"), unlockXp: 0 },
+  { id: "dog", nameVi: L("Cún con Milo", "Milo the Dog"), unlockXp: 0 },
+  { id: "hamster", nameVi: L("Chuột Hamster Hạt Dẻ", "Chestnut the Hamster"), unlockXp: 50 },
+  { id: "fish", nameVi: L("Cá vàng Bong Bóng", "Bubbles the Goldfish"), unlockXp: 100 },
+  { id: "bird", nameVi: L("Chim sẻ Chíp", "Chip the Sparrow"), unlockXp: 150 },
+  { id: "mouse", nameVi: L("Chuột nhắt Tí Hon", "Tiny the Mouse"), unlockXp: 250 },
+  { id: "beaver", nameVi: L("Hải ly Gỗ Mục", "Driftwood the Beaver"), unlockXp: 400 },
+  { id: "otter", nameVi: L("Rái cá Sóng Nhỏ", "Ripple the Otter"), unlockXp: 600 },
+  { id: "dolphin", nameVi: L("Cá heo Xanh", "Blue the Dolphin"), unlockXp: 800 },
+  { id: "whale", nameVi: L("Cá voi Mây Trắng", "Cloud the Whale"), unlockXp: 1100 },
+  { id: "platypus", nameVi: L("Thú mỏ vịt Perry", "Perry the Platypus"), unlockXp: 1500 },
+  { id: "sea_lion", nameVi: L("Sư tử biển Leo", "Leo the Sea Lion"), unlockXp: 2000 },
+  { id: "unicorn", nameVi: L("Kỳ lân Luna", "Luna the Unicorn"), unlockXp: 3000 },
 ];
 
 export const PLANTS: CompanionOption<PlantId>[] = [
-  { id: "sprout", nameVi: "Mầm non", unlockXp: 0 },
-  { id: "rose", nameVi: "Hoa Hồng Nhung", unlockXp: 0 },
-  { id: "sunflower", nameVi: "Hoa Hướng Dương", unlockXp: 80 },
-  { id: "lily", nameVi: "Hoa Ly Trắng", unlockXp: 200 },
-  { id: "cactus", nameVi: "Xương Rồng Sa Mạc", unlockXp: 350 },
-  { id: "sakura", nameVi: "Hoa Anh Đào", unlockXp: 550 },
-  { id: "lotus", nameVi: "Hoa Sen Hồng", unlockXp: 800 },
-  { id: "bamboo", nameVi: "Trúc Xanh Thanh Nhã", unlockXp: 1200 },
-  { id: "pine", nameVi: "Cây thông bonsai", unlockXp: 1800 },
+  { id: "sprout", nameVi: L("Mầm non", "Little Sprout"), unlockXp: 0 },
+  { id: "rose", nameVi: L("Hoa Hồng Nhung", "Rose"), unlockXp: 0 },
+  { id: "sunflower", nameVi: L("Hoa Hướng Dương", "Sunflower"), unlockXp: 80 },
+  { id: "lily", nameVi: L("Hoa Ly Trắng", "Lily"), unlockXp: 200 },
+  { id: "cactus", nameVi: L("Xương Rồng Sa Mạc", "Cactus"), unlockXp: 350 },
+  { id: "sakura", nameVi: L("Hoa Anh Đào", "Sakura"), unlockXp: 550 },
+  { id: "lotus", nameVi: L("Hoa Sen Hồng", "Lotus"), unlockXp: 800 },
+  { id: "bamboo", nameVi: L("Trúc Xanh Thanh Nhã", "Bamboo"), unlockXp: 1200 },
+  { id: "pine", nameVi: L("Cây thông bonsai", "Bonsai Pine"), unlockXp: 1800 },
 ];
 
 /** Today's growth of the garden plant from speaking minutes vs the daily goal. */
@@ -44,4 +45,4 @@ export function plantGrowth(minutes: number, goal: number): 0 | 1 | 2 {
   return 0;
 }
 
-export const GROWTH_VI = ["Đang nảy mầm", "Đang lớn", "Nở rộ"] as const;
+export const GROWTH_VI = [L("Đang nảy mầm", "Sprouting"), L("Đang lớn", "Growing"), L("Nở rộ", "In full bloom")] as const;

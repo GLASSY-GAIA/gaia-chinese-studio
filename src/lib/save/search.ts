@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import { numberedToMarked, stripTones } from "../nlp/pinyin-utils";
 import { itemSentence } from "../video/merge";
 import { HAN_RE } from "../nlp/text";
@@ -66,14 +67,14 @@ export function refreshSearchDoc(item: SavedItem, sentence?: ContentSentence | n
 export type SearchField = "hanzi" | "word" | "pinyin" | "vi" | "hanViet" | "tag" | "source" | "notes";
 
 export const SEARCH_FIELD_LABEL: Record<SearchField, string> = {
-  hanzi: "Chữ Hán",
-  word: "Từ",
+  hanzi: L("Chữ Hán", "Characters"),
+  word: L("Từ", "Word"),
   pinyin: "Pinyin",
-  vi: "Tiếng Việt",
-  hanViet: "Hán Việt",
-  tag: "Thẻ",
-  source: "Nguồn",
-  notes: "Ghi chú",
+  vi: L("Tiếng Việt", "English"),
+  hanViet: L("Hán Việt", "Hán Việt"),
+  tag: L("Thẻ", "Tag"),
+  source: L("Nguồn", "Source"),
+  notes: L("Ghi chú", "Notes"),
 };
 
 export interface ParsedQuery {

@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -49,20 +50,20 @@ function SoundToggles() {
   const mute = useSettings((s) => s.settings.sfxMute);
   const update = useSettings((s) => s.update);
   const rows: Array<[keyof typeof mute, string]> = [
-    ["garden", "Âm thanh khu vườn"],
-    ["chimes", "Chuông khi nhận XP"],
-    ["ui", "Tiếng bấm nút"],
+    ["garden", L("Âm thanh khu vườn", "Garden sounds")],
+    ["chimes", L("Chuông khi nhận XP", "Chime on XP")],
+    ["ui", L("Tiếng bấm nút", "Button clicks")],
   ];
   return (
     <RetroPopup
       open={open}
       onOpenChange={setOpen}
-      title="Âm thanh"
+      title={L("Âm thanh", "Sound")}
       tone="sage"
       width={220}
       trigger={(p) => (
         <Button size="sm" variant="ghost" {...p}>
-          ♪ Âm thanh
+          {L("♪ Âm thanh", "♪ Sound")}
         </Button>
       )}
     >
@@ -88,20 +89,20 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
   }, [toast]);
   const list = GARDEN_CATALOG.filter((c) => c.type === type).sort((a, b) => a.unlockXp - b.unlockXp);
   return (
-    <WindowCard title="Chọn dự án mới" tone="sage" onClose={onCancel}>
+    <WindowCard title={L("Chọn dự án mới", "Pick a new project")} tone="sage" onClose={onCancel}>
       <div className="space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Segmented<GardenEntityType>
-            label="Loại"
+            label={L("Loại", "Type")}
             value={type}
             onChange={setType}
             options={[
-              { value: "tree", label: "🌳 Trồng cây" },
-              { value: "animal", label: "🐾 Nuôi bạn đồng hành" },
+              { value: "tree", label: L("🌳 Trồng cây", "🌳 Grow a plant") },
+              { value: "animal", label: L("🐾 Nuôi bạn đồng hành", "🐾 Raise a companion") },
             ]}
           />
           <p className="text-xs text-charcoal/60">
-            Mỗi lần chỉ một dự án. {carry > 0 ? <b>{carry} XP chưa dùng sẽ chuyển vào ngay.</b> : "Luyện nói để nó lớn lên."} Bạn đang có <b className="tabular-nums">{lifetime} XP</b>.
+            {L("Mỗi lần chỉ một dự án.", "One project at a time.")} {carry > 0 ? <b>{carry} {L("XP chưa dùng sẽ chuyển vào ngay.", "unused XP will carry over right away.")}</b> : L("Luyện nói để nó lớn lên.", "Practise speaking to help it grow.")} {L("Bạn đang có", "You have")} <b className="tabular-nums">{lifetime} XP</b>.
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -114,16 +115,16 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                   type="button"
                   aria-disabled={!open}
                   data-locked={!open || undefined}
-                  title={open ? undefined : `Cần ${c.unlockXp} XP luyện nói`}
-                  onClick={() => (open ? onPick(c.id) : setToast(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`))}
+                  title={open ? undefined : L(`Cần ${c.unlockXp} XP luyện nói`, `Needs ${c.unlockXp} speaking XP`)}
+                  onClick={() => (open ? onPick(c.id) : setToast(L(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`, `Reach ${c.unlockXp} speaking XP to unlock ${c.nameVi}!`)))}
                   className={cx(
                     "press relative flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] bg-paper p-3 pt-7 text-center",
                     open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_#DDD0D6] hover:bg-cream",
                   )}
                 >
-                  <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">Hạng {tier.tier} · {tier.name}</span>
+                  <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">{L("Hạng", "Tier")} {tier.tier} · {tier.name}</span>
                   <span className={cx("stamp absolute right-2 top-1.5 text-[10.5px]", open ? "bg-sage" : "bg-cream")}>
-                    {open ? (c.unlockXp === 0 ? "✓ Mở sẵn · 0 XP" : `✓ Đã mở · ${c.unlockXp} XP`) : `🔒 ${c.unlockXp} XP`}
+                    {open ? (c.unlockXp === 0 ? L("✓ Mở sẵn · 0 XP", "✓ Unlocked · 0 XP") : L(`✓ Đã mở · ${c.unlockXp} XP`, `✓ Unlocked · ${c.unlockXp} XP`)) : `🔒 ${c.unlockXp} XP`}
                   </span>
                   <span className="flex h-28 items-end">
                     <GardenSprite catalogId={c.id} stage={4} scale={c.type === "tree" ? 3 : 4} />
@@ -134,7 +135,7 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                     <span className="mt-auto w-full space-y-1 pt-1">
                       <Meter value={(lifetime / c.unlockXp) * 100} segments={10} className="h-2" color="bg-lavender-deep" />
                       <span className="block font-mono text-[10.5px] tabular-nums text-charcoal/65">
-                        {lifetime} / {c.unlockXp} XP · còn thiếu {c.unlockXp - lifetime} XP
+                        {lifetime} / {c.unlockXp} XP · {L("còn thiếu", "need")} {c.unlockXp - lifetime} XP
                       </span>
                     </span>
                   )}
@@ -176,7 +177,7 @@ function MilestoneBanner({ project, stage, onDone, onPickNext }: { project: Gard
         {displayName(project)}: {STAGE_NAME_VI[project.type][st]}!
       </p>
       <p className="text-xs text-charcoal/60">
-        {stage >= 4 ? "Hoàn thành! Dự án sẽ ở lại khu vườn mãi mãi. Hãy chọn dự án tiếp theo." : "Nhờ những câu bạn đã luyện nói. Tiếp tục nhé!"}
+        {stage >= 4 ? L("Hoàn thành! Dự án sẽ ở lại khu vườn mãi mãi. Hãy chọn dự án tiếp theo.", "Complete! It stays in your garden forever. Pick your next project.") : L("Nhờ những câu bạn đã luyện nói. Tiếp tục nhé!", "Thanks to the sentences you practised. Keep going!")}
       </p>
       <div className="flex gap-2">
         {stage >= 4 && (
@@ -188,11 +189,11 @@ function MilestoneBanner({ project, stage, onDone, onPickNext }: { project: Gard
               onPickNext();
             }}
           >
-            🌱 Chọn cây / thú cưng mới
+            {L("🌱 Chọn cây / thú cưng mới", "🌱 Pick a new plant / pet")}
           </Button>
         )}
         <Button size="sm" variant={stage >= 4 ? "ghost" : "primary"} onClick={onDone}>
-          Tuyệt!
+          {L("Tuyệt!", "Great!")}
         </Button>
       </div>
     </motion.div>
@@ -262,7 +263,7 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
   return (
     <GardenDiorama
       week={week}
-      entities={others.map((p) => toEntity(p, p.completedAt ? undefined : () => void resume(p.id), "▶ Tiếp tục dự án này"))}
+      entities={others.map((p) => toEntity(p, p.completedAt ? undefined : () => void resume(p.id), L("▶ Tiếp tục dự án này", "▶ Resume this project")))}
       hero={hero ? toEntity(hero, petIt) : undefined}
       heroSlot={
         <>
@@ -288,7 +289,7 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
           {!hero && (
             <div className="absolute inset-x-0 top-[30%] text-center">
               <span className="inline-block border-[1.5px] border-charcoal bg-paper/95 px-3 py-1.5 text-sm text-charcoal/75 shadow-[2px_2px_0_#37343A]">
-                Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.
+                {L("Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.", "Nothing here yet. Pick a plant or companion below, then practise speaking to help it grow.")}
               </span>
             </div>
           )}
@@ -320,11 +321,11 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
     .sort()
     .reverse();
   if (!past.includes(prev)) past.unshift(prev);
-  const label = (w: string) => (w === current ? `🗓 Tuần hiện tại · ${weekLabel(w)}` : w === prev ? `Tuần trước · ${weekLabel(w)}` : `Tuần ${w.slice(6)} · ${weekLabel(w)}`);
+  const label = (w: string) => (w === current ? `🗓 ${L("Tuần hiện tại", "This week")} · ${weekLabel(w)}` : w === prev ? `${L("Tuần trước", "Last week")} · ${weekLabel(w)}` : `${L("Tuần", "Week")} ${w.slice(6)} · ${weekLabel(w)}`);
   const archived = week !== current;
   return (
     <div className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-charcoal bg-cream px-3 py-2 text-xs">
-      <select aria-label="Chọn tuần" value={week} onChange={(e) => setWeek(e.target.value)} className="h-8 border-[1.5px] border-charcoal bg-paper px-1.5 text-[12px] font-semibold">
+      <select aria-label={L("Chọn tuần", "Choose week")} value={week} onChange={(e) => setWeek(e.target.value)} className="h-8 border-[1.5px] border-charcoal bg-paper px-1.5 text-[12px] font-semibold">
         {[current, ...past].map((w) => (
           <option key={w} value={w}>
             {label(w)}
@@ -334,9 +335,9 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
       <GardenSceneButton />
       {archived && (
         <>
-          <span className="stamp bg-tile-warn text-[11px]">Đang xem lưu trữ tuần trước</span>
+          <span className="stamp bg-tile-warn text-[11px]">{L("Đang xem lưu trữ tuần trước", "Viewing a past week's archive")}</span>
           <Button size="sm" variant="primary" onClick={() => setWeek(current)}>
-            Quay lại tuần này
+            {L("Quay lại tuần này", "Back to this week")}
           </Button>
         </>
       )}
@@ -408,15 +409,15 @@ function WeekSummary({ rec, prev }: { rec: WeekRecord | undefined; prev: WeekRec
   const got = [...plants, ...companions];
   return (
     <div data-testid="week-summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-[1.5px] border-charcoal bg-[#FFFDF9] px-3 py-2 text-[12px]">
-      <b className="font-pixel text-[10px] tracking-wide text-charcoal">TÓM TẮT TUẦN</b>
+      <b className="font-pixel text-[10px] tracking-wide text-charcoal">{L("TÓM TẮT TUẦN", "WEEKLY SUMMARY")}</b>
       <span className="flex items-center gap-1.5">
-        <span className="text-charcoal/60">Đạt được:</span>
+        <span className="text-charcoal/60">{L("Đạt được:", "Earned:")}</span>
         {got.length ? (
           <>
             <b>
-              {plants.length > 0 && `🌱 ${plants.length} cây`}
+              {plants.length > 0 && L(`🌱 ${plants.length} cây`, `🌱 ${plants.length} plants`)}
               {plants.length > 0 && companions.length > 0 && " · "}
-              {companions.length > 0 && `🐾 ${companions.length} bạn`}
+              {companions.length > 0 && L(`🐾 ${companions.length} bạn`, `🐾 ${companions.length} companions`)}
             </b>
             <span className="flex gap-0.5">
               {got.slice(0, 6).map((g, i) => (
@@ -425,12 +426,12 @@ function WeekSummary({ rec, prev }: { rec: WeekRecord | undefined; prev: WeekRec
             </span>
           </>
         ) : (
-          <span className="text-charcoal/50">Chưa có</span>
+          <span className="text-charcoal/50">{L("Chưa có", "None yet")}</span>
         )}
       </span>
       <span className="font-semibold tabular-nums text-rose-deep">♥ +{rec ? weekXp(rec) : 0} XP</span>
-      <span className="tabular-nums">🎙 {rec ? weekMinutes(rec) : 0} phút</span>
-      <span className="tabular-nums">💬 {rec?.sentences ?? 0} câu</span>
+      <span className="tabular-nums">🎙 {rec ? weekMinutes(rec) : 0} {L("phút", "min")}</span>
+      <span className="tabular-nums">💬 {rec?.sentences ?? 0} {L("câu", "sentences")}</span>
     </div>
   );
 }
@@ -443,7 +444,7 @@ function ArchivedScene({ snap, week }: { snap: GardenSnap[]; week: string }) {
       week={week}
       entities={entities.filter((e) => e !== hero)}
       hero={hero}
-      overlay={!snap.length && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">Tuần này chưa có ảnh chụp khu vườn.</div>}
+      overlay={!snap.length && <div className="absolute inset-x-0 top-[30%] text-center text-sm text-charcoal/60">{L("Tuần này chưa có ảnh chụp khu vườn.", "No garden snapshot for this week yet.")}</div>}
     />
   );
 }
@@ -508,7 +509,7 @@ export function GaiaWorld() {
   return (
     <div className="space-y-5">
       <WindowCard
-        title="Khu vườn Gaia"
+        title={L("Khu vườn Gaia", "Gaia Garden")}
         tone="sage"
         actions={
           <>
@@ -531,29 +532,29 @@ export function GaiaWorld() {
                 <h3 className="text-lg font-bold">{displayName(active)}</h3>
                 <span className="stamp bg-lavender text-[11px]">{STAGE_NAME_VI[active.type][active.stage]}</span>
                 <span className="text-xs text-charcoal/55">
-                  {band.stage >= 4 ? "Đã hoàn thành" : `còn ${band.to - active.liveXp} XP tới ${STAGE_NAME_VI[active.type][band.next]}`}
+                  {band.stage >= 4 ? L("Đã hoàn thành", "Complete") : L(`còn ${band.to - active.liveXp} XP tới ${STAGE_NAME_VI[active.type][band.next]}`, `${band.to - active.liveXp} XP to ${STAGE_NAME_VI[active.type][band.next]}`)}
                 </span>
               </div>
               <StageTrack p={active} />
               <p className="text-xs text-charcoal/60">
-                Chỉ luyện nói mới làm khu vườn lớn: mỗi câu +{XP_RULES.sentence_practiced} XP, điểm 90+ thêm +{XP_RULES.score_90_100} XP, đạt mục tiêu ngày +{XP_RULES.daily_goal} XP.
+                {L("Chỉ luyện nói mới làm khu vườn lớn: mỗi câu", "Only speaking practice grows the garden: each sentence")} +{XP_RULES.sentence_practiced} XP, {L("điểm 90+ thêm", "a 90+ score adds")} +{XP_RULES.score_90_100} XP, {L("đạt mục tiêu ngày", "hitting your daily goal")} +{XP_RULES.daily_goal} XP.
               </p>
             </div>
             <div className="flex gap-2 sm:flex-col">
               <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3.5 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
-                🎙 Luyện nói
+                {L("🎙 Luyện nói", "🎙 Practise speaking")}
               </Link>
               <Button size="md" variant="ghost" onClick={() => setPicking(true)}>
-                Đổi dự án
+                {L("Đổi dự án", "Switch project")}
               </Button>
             </div>
           </div>
         )}
         {!active && !showPicker && (
           <div className="flex items-center justify-between gap-3 p-4 text-sm">
-            <span className="text-charcoal/65">{completed ? `Bạn đã hoàn thành ${completed} dự án.` : "Chưa có dự án nào đang lớn."}</span>
+            <span className="text-charcoal/65">{completed ? L(`Bạn đã hoàn thành ${completed} dự án.`, `You've completed ${completed} projects.`) : L("Chưa có dự án nào đang lớn.", "Nothing is growing yet.")}</span>
             <Button variant="primary" onClick={() => setPicking(true)}>
-              Chọn dự án tiếp theo
+              {L("Chọn dự án tiếp theo", "Pick the next project")}
             </Button>
           </div>
         )}

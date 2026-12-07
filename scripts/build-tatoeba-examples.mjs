@@ -3,6 +3,12 @@
  * Compiles the bundled Tatoeba example sentences into public/dictionaries/tatoeba-zh-vi/.
  *
  *   node scripts/build-tatoeba-examples.mjs [--src data/tatoeba] [--shards 16]
+ *   node scripts/build-tatoeba-examples.mjs --lang eng   (Chinese–English: data/tatoeba-en → tatoeba-zh-en)
+ *
+ * With --lang eng the translation column is English (the `vi` field of each entry holds the
+ * workspace-language translation), sentences longer than 32 characters are skipped, and each
+ * sentence is only filed under characters for which it is among the --cap shortest examples,
+ * which keeps the bundle small.
  *
  * Input: every *.tsv in --src, one sentence pair per line, `vie <TAB> cmn_Hans|cmn_Hant <TAB>
  * Vietnamese <TAB> Chinese` (the Tatoeba Challenge layout; columns 1–2 are language codes, the
@@ -22,9 +28,13 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
 );
-const SRC = path.resolve(args.src ?? "data/tatoeba");
-const OUT = path.resolve(args.out ?? "public/dictionaries/tatoeba-zh-vi");
+const LANG = args.lang ?? "vie";
+const EN = LANG === "eng";
+const SRC = path.resolve(args.src ?? (EN ? "data/tatoeba-en" : "data/tatoeba"));
+const OUT = path.resolve(args.out ?? (EN ? "public/dictionaries/tatoeba-zh-en" : "public/dictionaries/tatoeba-zh-vi"));
 const SHARDS = Number(args.shards ?? 16);
+const CAP = Number(args.cap ?? (EN ? 24 : Infinity));
+const MAX_LEN = EN ? 32 : Infinity;
 const HAN = /\p{Script=Han}/u;
 const t2s = OpenCC.Converter({ from: "tw", to: "cn" });
 
@@ -54,7 +64,7 @@ for (const file of fs.readdirSync(SRC).filter((f) => f.endsWith(".tsv")).sort())
     const zhRaw = (zhFirst ? a : b).trim();
     const vi = (zhFirst ? b : a).trim();
     const zhLang = zhFirst ? l1 : l2;
-    if (!zhRaw || !vi || !HAN.test(zhRaw)) continue;
+    if (!zhRaw || !vi || !HAN.test(zhRaw) || [...zhRaw].length > MAX_LEN) continue;
     pairs.push({ zh: zhLang.includes("Hant") ? t2s(zhRaw) : zhRaw, vi });
   }
 }
@@ -69,9 +79,19 @@ for (const p of pairs) {
   entries.push({ id, zh: p.zh, pinyin: sentencePinyin(p.zh), vi: p.vi, source: "tatoeba" });
 }
 
+// Per character, keep the CAP shortest sentences (all of them when CAP is Infinity).
+const byChar = new Map();
+for (const e of entries) for (const c of new Set([...e.zh].filter((c) => HAN.test(c)))) (byChar.get(c) ?? byChar.set(c, []).get(c)).push(e);
+const keep = new Map(); // entry -> Set(char)
+for (const [c, list] of byChar) {
+  list.sort((a, b) => a.zh.length - b.zh.length || (a.id < b.id ? -1 : 1));
+  for (const e of list.slice(0, CAP)) (keep.get(e) ?? keep.set(e, new Set()).get(e)).add(c);
+}
 const shards = Array.from({ length: SHARDS }, () => []);
 for (const e of entries) {
-  const idx = new Set([...e.zh].filter((c) => HAN.test(c)).map((c) => c.codePointAt(0) % SHARDS));
+  const chars = keep.get(e);
+  if (!chars) continue;
+  const idx = new Set([...chars].map((c) => c.codePointAt(0) % SHARDS));
   for (const i of idx) shards[i].push(e);
 }
 
@@ -83,20 +103,20 @@ shards.forEach((list, i) => {
   fs.writeFileSync(path.join(OUT, name), JSON.stringify({ v: 1, shard: i, entries: list }));
   files.push({ name, entries: list.length });
 });
-const version = createHash("sha1").update(JSON.stringify(entries)).digest("hex").slice(0, 12);
+const version = createHash("sha1").update(JSON.stringify(EN ? shards : entries)).digest("hex").slice(0, 12);
 const manifest = {
-  id: "tatoeba-zh-vi",
+  id: EN ? "tatoeba-zh-en" : "tatoeba-zh-vi",
   version,
   builtAt: new Date().toISOString(),
   shardCount: SHARDS,
-  count: entries.length,
+  count: keep.size,
   license: "CC BY 2.0 FR",
-  attribution: "Câu ví dụ từ Tatoeba (https://tatoeba.org), giấy phép CC BY 2.0 FR.",
+  attribution: EN ? "Example sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR." : "Câu ví dụ từ Tatoeba (https://tatoeba.org), giấy phép CC BY 2.0 FR.",
   files,
 };
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 fs.writeFileSync(
   path.join(OUT, "LICENSE.md"),
-  `# Tatoeba example sentences\n\nThe ${entries.length} Chinese–Vietnamese sentence pairs in this folder come from the Tatoeba\nproject (https://tatoeba.org), via the Tatoeba Challenge vie–zho release, and are licensed\nunder Creative Commons Attribution 2.0 France (CC BY 2.0 FR,\nhttps://creativecommons.org/licenses/by/2.0/fr/). Contributors are listed on each sentence's\nTatoeba page. Changes: Traditional characters converted to Simplified, pinyin added with\npinyin-pro, duplicates removed.\n`,
+  `# Tatoeba example sentences\n\nThe ${keep.size} Chinese–${EN ? "English" : "Vietnamese"} sentence pairs in this folder come from the Tatoeba\nproject (https://tatoeba.org), via the Tatoeba Challenge ${EN ? "eng–zho test + dev" : "vie–zho"} release, and are licensed\nunder Creative Commons Attribution 2.0 France (CC BY 2.0 FR,\nhttps://creativecommons.org/licenses/by/2.0/fr/). Contributors are listed on each sentence's\nTatoeba page. Changes: Traditional characters converted to Simplified, pinyin added with\npinyin-pro, duplicates removed.\n`,
 );
-console.log(`tatoeba-zh-vi: ${entries.length} sentences → ${SHARDS} shards (${version})`);
+console.log(`${manifest.id}: ${keep.size} sentences → ${SHARDS} shards (${version})`);

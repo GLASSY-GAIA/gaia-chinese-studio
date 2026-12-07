@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 
 /*
  * The official YouTube IFrame Player wrapped to look like the bits of HTMLVideoElement the VIDEO
@@ -69,18 +70,18 @@ export function loadYouTubeApi(): Promise<YTNamespace> {
     s.async = true;
     s.onerror = () => {
       apiP = null;
-      reject(new Error("Không tải được trình phát YouTube"));
+      reject(new Error(L("Không tải được trình phát YouTube", "Couldn't load the YouTube player")));
     };
     document.head.appendChild(s);
   }));
 }
 
 export const YT_ERRORS: Record<number, string> = {
-  2: "Mã video không hợp lệ.",
-  5: "Trình phát YouTube gặp lỗi HTML5.",
-  100: "Video đã bị xoá hoặc để riêng tư.",
-  101: "Chủ video không cho phép phát nhúng.",
-  150: "Chủ video không cho phép phát nhúng.",
+  2: L("Mã video không hợp lệ.", "Invalid video ID."),
+  5: L("Trình phát YouTube gặp lỗi HTML5.", "The YouTube player hit an HTML5 error."),
+  100: L("Video đã bị xoá hoặc để riêng tư.", "The video was deleted or made private."),
+  101: L("Chủ video không cho phép phát nhúng.", "The owner doesn't allow embedded playback."),
+  150: L("Chủ video không cho phép phát nhúng.", "The owner doesn't allow embedded playback."),
 };
 
 export class YouTubeMedia extends EventTarget implements MediaLike {
@@ -119,7 +120,7 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
             },
             onStateChange: (e) => this.onState(e.data),
             onError: (e) => {
-              this.error = YT_ERRORS[e.data] ?? `Lỗi YouTube (${e.data}).`;
+              this.error = YT_ERRORS[e.data] ?? L(`Lỗi YouTube (${e.data}).`, `YouTube error (${e.data}).`);
               opts.onError?.(this.error);
               this.emit("error");
             },

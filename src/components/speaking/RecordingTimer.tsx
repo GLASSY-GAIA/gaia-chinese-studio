@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useState } from "react";
 import { useRecorder } from "@/lib/state/recorder";
 import { cx } from "../ui/primitives";
@@ -15,7 +16,7 @@ export function RecElapsed({ className }: { className?: string }) {
   }, [recording]);
   const sec = recording ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
   return (
-    <span className={cx("font-mono tabular-nums", className)} aria-label={`Đã ghi ${sec} giây`}>
+    <span className={cx("font-mono tabular-nums", className)} aria-label={L(`Đã ghi ${sec} giây`, `Recorded ${sec} seconds`)}>
       {String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")}
     </span>
   );

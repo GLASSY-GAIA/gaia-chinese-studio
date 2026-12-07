@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -43,7 +44,7 @@ export function RankChip({ className }: { className?: string }) {
     <Link
       href="/library"
       className={cx("flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6] hover:bg-blush-soft", className)}
-      title={`Lv.${r.level} ${r.title} · ${xp} XP${r.next ? ` · còn ${r.toNext} XP lên Lv.${r.nextLevel}` : ""}`}
+      title={`Lv.${r.level} ${r.title} · ${xp} XP${r.next ? L(` · còn ${r.toNext} XP lên Lv.${r.nextLevel}`, ` · ${r.toNext} XP to Lv.${r.nextLevel}`) : ""}`}
       data-testid="hud-rank"
     >
       <span className="font-pixel text-[11px] leading-none">Lv.{r.level}</span>
@@ -60,11 +61,11 @@ function useSuggestion(items: ContentItem[]): { label: string; href: string } {
   const almost = items
     .filter((i) => !i.archivedAt && contentProgress(i) >= 70 && contentProgress(i) < 100)
     .sort((a, b) => contentProgress(b) - contentProgress(a))[0];
-  if (due > 0) return { label: `🎙 Ôn ${due} thẻ đến hạn trong LUYỆN NÓI`, href: "/practice" };
-  if (almost) return { label: `▸ Học nốt “${almost.title}” (${contentProgress(almost)}%)`, href: `/${almost.type === "video" ? "video" : "text"}?c=${almost.id}` };
+  if (due > 0) return { label: L(`🎙 Ôn ${due} thẻ đến hạn trong LUYỆN NÓI`, `🎙 Review ${due} due cards in SPEAKING`), href: "/practice" };
+  if (almost) return { label: L(`▸ Học nốt “${almost.title}” (${contentProgress(almost)}%)`, `▸ Finish “${almost.title}” (${contentProgress(almost)}%)`), href: `/${almost.type === "video" ? "video" : "text"}?c=${almost.id}` };
   const resume = items.filter((i) => !i.archivedAt && contentProgress(i) > 0 && contentProgress(i) < 100)[0];
-  if (resume) return { label: `▸ Tiếp tục “${resume.title}”`, href: `/${resume.type === "video" ? "video" : "text"}?c=${resume.id}` };
-  return { label: "📖 Tạo bài đọc mới để luyện nói", href: "/text" };
+  if (resume) return { label: L(`▸ Tiếp tục “${resume.title}”`, `▸ Continue “${resume.title}”`), href: `/${resume.type === "video" ? "video" : "text"}?c=${resume.id}` };
+  return { label: L("📖 Tạo bài đọc mới để luyện nói", "📖 Create a new reading to practise"), href: "/text" };
 }
 
 function ProfileEditor({ onDone }: { onDone: () => void }) {
@@ -82,15 +83,15 @@ function ProfileEditor({ onDone }: { onDone: () => void }) {
       }}
     >
       <label className="block font-semibold text-charcoal/70" htmlFor="profile-name">
-        Biệt danh
+        {L("Biệt danh", "Nickname")}
       </label>
       <input id="profile-name" autoFocus maxLength={24} className={cx(inputClass, "h-8 text-xs")} value={name} placeholder="vd. Lan Anh" onChange={(e) => setName(e.target.value)} />
       <label className="block font-semibold text-charcoal/70" htmlFor="profile-motto">
-        Mục tiêu học tập
+        {L("Mục tiêu học tập", "Learning goal")}
       </label>
-      <input id="profile-motto" maxLength={80} className={cx(inputClass, "h-8 text-xs")} value={motto} placeholder="vd. Xem phim Hoa ngữ không cần Vietsub" onChange={(e) => setMotto(e.target.value)} />
+      <input id="profile-motto" maxLength={80} className={cx(inputClass, "h-8 text-xs")} value={motto} placeholder={L("vd. Xem phim Hoa ngữ không cần Vietsub", "e.g. Watch Chinese films without subtitles")} onChange={(e) => setMotto(e.target.value)} />
       <Button size="sm" variant="primary" type="submit">
-        Lưu hồ sơ
+        {L("Lưu hồ sơ", "Save profile")}
       </Button>
     </form>
   );
@@ -116,18 +117,18 @@ export function ProfileBanner() {
   const r = rankFor(xp);
   const tip = useSuggestion(items);
   const editTrigger = (p: TriggerProps) => (
-    <button type="button" {...p} aria-label="Sửa biệt danh và mục tiêu" title="Sửa biệt danh và mục tiêu" className="press rounded-md px-1.5 text-[12px] hover:bg-paper">
+    <button type="button" {...p} aria-label={L("Sửa biệt danh và mục tiêu", "Edit nickname and goal")} title={L("Sửa biệt danh và mục tiêu", "Edit nickname and goal")} className="press rounded-md px-1.5 text-[12px] hover:bg-paper">
       ✎
     </button>
   );
   return (
-    <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Hồ sơ học tập" data-testid="profile-banner">
+    <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Hồ sơ học tập", "Learner profile")} data-testid="profile-banner">
       <div className="flex items-center justify-between border-b-[1.5px] border-charcoal bg-lavender px-2.5 py-1">
-        <span className="font-pixel text-[11px] tracking-wide">HỒ SƠ HỌC TẬP</span>
+        <span className="font-pixel text-[11px] tracking-wide">{L("HỒ SƠ HỌC TẬP", "LEARNER PROFILE")}</span>
         <RetroPopup
           open={editing}
           onOpenChange={setEditing}
-          title="Sửa hồ sơ"
+          title={L("Sửa hồ sơ", "Edit profile")}
           tone="lavender"
           width={300}
           trigger={editTrigger}
@@ -142,19 +143,19 @@ export function ProfileBanner() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold leading-tight">
-            {name || "Bạn học Gaia"} <span className="ml-1 font-pixel text-[11px] text-rose-deep">Lv.{r.level} {r.title}</span>
+            {name || L("Bạn học Gaia", "Gaia Learner")} <span className="ml-1 font-pixel text-[11px] text-rose-deep">Lv.{r.level} {r.title}</span>
           </p>
-          <p className="truncate text-[12px] italic text-charcoal/65">{motto ? `“${motto}”` : "Bấm ✎ để đặt biệt danh và mục tiêu học tập của bạn."}</p>
+          <p className="truncate text-[12px] italic text-charcoal/65">{motto ? `“${motto}”` : L("Bấm ✎ để đặt biệt danh và mục tiêu học tập của bạn.", "Click ✎ to set your nickname and learning goal.")}</p>
         </div>
         <div className="w-full min-w-[220px] space-y-1 sm:w-64">
           <Meter value={r.pct} segments={10} className="h-3" color="bg-rose" />
           <p className="font-mono text-[10.5px] tabular-nums text-charcoal/70" data-testid="rank-progress">
-            {r.next ? `${xp} / ${r.next} XP · còn ${r.toNext} XP lên Lv.${r.nextLevel}` : `${xp} XP · cấp cao nhất`}
+            {r.next ? L(`${xp} / ${r.next} XP · còn ${r.toNext} XP lên Lv.${r.nextLevel}`, `${xp} / ${r.next} XP · ${r.toNext} XP to Lv.${r.nextLevel}`) : L(`${xp} XP · cấp cao nhất`, `${xp} XP · max level`)}
           </p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-hairline px-3 py-1.5 text-[11.5px]">
-        <span className="font-semibold text-charcoal/60">Gợi ý cho bạn:</span>
+        <span className="font-semibold text-charcoal/60">{L("Gợi ý cho bạn:", "Suggested for you:")}</span>
         <Link href={tip.href} className="press inline-flex items-center rounded-md border-[1.5px] border-charcoal bg-blush px-2 py-0.5 font-semibold shadow-[2px_2px_0_#37343A] hover:bg-blush-soft" role="button" data-testid="suggestion-pill">
           {tip.label}
         </Link>
@@ -198,7 +199,7 @@ export function DailyQuests() {
   };
   const claimed = new Set(ledger?.claimed ?? []);
   return (
-    <WindowCard title={`NHIỆM VỤ HÔM NAY (${quests.filter((q) => claimed.has(q.id)).length}/3)`} tone="sage">
+    <WindowCard title={L(`NHIỆM VỤ HÔM NAY (${quests.filter((q) => claimed.has(q.id)).length}/3)`, `TODAY'S QUESTS (${quests.filter((q) => claimed.has(q.id)).length}/3)`)} tone="sage">
       <div className="grid gap-3 p-3 sm:grid-cols-3" data-testid="daily-quests">
         {quests.map((q) => {
           const got = claimed.has(q.id);
@@ -214,10 +215,10 @@ export function DailyQuests() {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[10.5px] tabular-nums text-charcoal/70">{q.label}</span>
                 {got ? (
-                  <span className="text-[11px] font-bold text-sage-deep">✓ Đã nhận</span>
+                  <span className="text-[11px] font-bold text-sage-deep">{L("✓ Đã nhận", "✓ Claimed")}</span>
                 ) : (
                   <Button size="sm" variant={q.done ? "primary" : "ghost"} disabled={!q.done} className="h-6" onClick={() => void claim(q)}>
-                    Nhận +{q.xp} XP
+                    {L("Nhận", "Claim")} +{q.xp} XP
                   </Button>
                 )}
               </div>
@@ -277,12 +278,12 @@ export function BadgeShelf({ takes, bestScore }: { takes: number; bestScore: num
     strongItems: saved.filter((i) => i.masteryStatus === "strong").length,
   });
   return (
-    <WindowCard title={`HUY HIỆU THÀNH TÍCH (${badges.filter((b) => b.unlocked).length}/8)`} tone="cream">
+    <WindowCard title={L(`HUY HIỆU THÀNH TÍCH (${badges.filter((b) => b.unlocked).length}/8)`, `ACHIEVEMENT BADGES (${badges.filter((b) => b.unlocked).length}/8)`)} tone="cream">
       <ul className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-4" data-testid="badge-shelf">
         {badges.map((b) => (
           <li
             key={b.id}
-            title={`${b.name}: ${b.desc} · ${b.have}/${b.need}${b.unlocked ? " · Đã mở khóa" : ""}`}
+            title={`${b.name}: ${b.desc} · ${b.have}/${b.need}${b.unlocked ? L(" · Đã mở khóa", " · Unlocked") : ""}`}
             className={cx("flex items-center gap-2 border-[1.5px] p-2", b.unlocked ? "border-charcoal bg-paper shadow-[2px_2px_0_#37343A]" : "border-dashed border-charcoal/40 bg-cream/40")}
             data-unlocked={b.unlocked || undefined}
           >
@@ -291,7 +292,7 @@ export function BadgeShelf({ takes, bestScore }: { takes: number; bestScore: num
             </span>
             <span className="min-w-0 flex-1">
               <span className={cx("block text-[11.5px] font-bold leading-tight", !b.unlocked && "text-charcoal/60")}>{b.name}</span>
-              <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-charcoal/60">{b.unlocked ? "✓ Đã mở khóa" : `🔒 ${b.have}/${b.need}`}</span>
+              <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-charcoal/60">{b.unlocked ? L("✓ Đã mở khóa", "✓ Unlocked") : `🔒 ${b.have}/${b.need}`}</span>
               {!b.unlocked && <Meter value={(b.have / b.need) * 100} className="mt-0.5 h-1.5" color="bg-lavender-deep" />}
             </span>
           </li>

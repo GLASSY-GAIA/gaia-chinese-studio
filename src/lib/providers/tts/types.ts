@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../../types/domain";
 
 /**
@@ -42,14 +43,14 @@ export interface ITTSProvider {
 }
 
 export const VOICES: VoiceInfo[] = [
-  { id: "xiaoxiao", labelVi: "Hiểu Hiểu · Nữ ấm áp kể chuyện", labelEn: "Warm Storyteller", gender: "female" },
-  { id: "xiaoyi", labelVi: "Hiểu Nghệ · Nữ trẻ trung tự nhiên", labelEn: "Bright Conversational Youth", gender: "female" },
-  { id: "xiaomeng", labelVi: "Hiểu Mộng · Nữ dịu dàng podcast", labelEn: "Soft Late-Night Podcast Host", gender: "female" },
-  { id: "xiaorui", labelVi: "Hiểu Duệ · Nữ trầm tĩnh sách nói", labelEn: "Mature Calm Audiobook Narrator", gender: "female" },
-  { id: "yunxi", labelVi: "Vân Hy · Nam thanh niên truyền cảm", labelEn: "Expressive Young Male", gender: "male" },
-  { id: "yunjian", labelVi: "Vân Kiện · Nam trầm ấm điềm đạm", labelEn: "Deep Calm Male Narrator", gender: "male" },
-  { id: "yunyang", labelVi: "Vân Dương · Nam phát thanh viên chuẩn mực", labelEn: "Crisp Broadcast Male", gender: "male" },
-  { id: "yunxia", labelVi: "Vân Hạ · Thiếu niên trong trẻo", labelEn: "Clear Youthful Voice", gender: "male" },
+  { id: "xiaoxiao", labelVi: L("Hiểu Hiểu · Nữ ấm áp kể chuyện", "Warm Storyteller"), labelEn: "Warm Storyteller", gender: "female" },
+  { id: "xiaoyi", labelVi: L("Hiểu Nghệ · Nữ trẻ trung tự nhiên", "Bright Conversational Youth"), labelEn: "Bright Conversational Youth", gender: "female" },
+  { id: "xiaomeng", labelVi: L("Hiểu Mộng · Nữ dịu dàng podcast", "Soft Late-Night Podcast Host"), labelEn: "Soft Late-Night Podcast Host", gender: "female" },
+  { id: "xiaorui", labelVi: L("Hiểu Duệ · Nữ trầm tĩnh sách nói", "Mature Calm Audiobook Narrator"), labelEn: "Mature Calm Audiobook Narrator", gender: "female" },
+  { id: "yunxi", labelVi: L("Vân Hy · Nam thanh niên truyền cảm", "Expressive Young Male"), labelEn: "Expressive Young Male", gender: "male" },
+  { id: "yunjian", labelVi: L("Vân Kiện · Nam trầm ấm điềm đạm", "Deep Calm Male Narrator"), labelEn: "Deep Calm Male Narrator", gender: "male" },
+  { id: "yunyang", labelVi: L("Vân Dương · Nam phát thanh viên chuẩn mực", "Crisp Broadcast Male"), labelEn: "Crisp Broadcast Male", gender: "male" },
+  { id: "yunxia", labelVi: L("Vân Hạ · Thiếu niên trong trẻo", "Clear Youthful Voice"), labelEn: "Clear Youthful Voice", gender: "male" },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as [VoicePersonality, ...VoicePersonality[]];

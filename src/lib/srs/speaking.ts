@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import { HAN_RE } from "../nlp/text";
 import type { ContentSentence, MasteryStatus, SavedItem, SrsSchedule } from "../types/domain";
 
@@ -128,13 +129,13 @@ export function masteryFor(srs: SrsSchedule | null | undefined): MasteryStatus {
 }
 
 export const MASTERY_LABEL: Record<MasteryStatus, string> = {
-  new: "Mới",
-  needs_practice: "Cần luyện",
-  strong: "Vững",
+  new: L("Mới", "New"),
+  needs_practice: L("Cần luyện", "Needs practice"),
+  strong: L("Vững", "Strong"),
 };
 
 export function outcomeLabelVi(o: SrsOutcome): string {
-  return o.kind === "requeue" ? "Lặp lại trong phiên này" : `Lịch ôn tiếp theo: ${o.days} ngày nữa`;
+  return o.kind === "requeue" ? L("Lặp lại trong phiên này", "Repeat in this session") : L(`Lịch ôn tiếp theo: ${o.days} ngày nữa`, `Next review: in ${o.days} days`);
 }
 
 /** Saved items that can be spoken: sentences, video lines and vocabulary words. */
@@ -192,11 +193,11 @@ export function isDue(i: SavedItem, now = new Date()): boolean {
 export type QueueFilter = "due" | "weakest" | "mixed" | "random" | "all";
 
 export const QUEUE_FILTER_LABEL: Record<QueueFilter, string> = {
-  due: "Cần ôn tập",
-  weakest: "Câu yếu nhất",
-  mixed: "Luyện trộn",
-  random: "Ngẫu nhiên",
-  all: "Tất cả đã lưu",
+  due: L("Cần ôn tập", "Due"),
+  weakest: L("Câu yếu nhất", "Weakest"),
+  mixed: L("Luyện trộn", "Mixed"),
+  random: L("Ngẫu nhiên", "Random"),
+  all: L("Tất cả đã lưu", "All saved"),
 };
 
 export interface QueueOptions {

@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useMemo } from "react";
 import { playerUnit, usePlayer } from "@/lib/state/player";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -37,19 +38,19 @@ export function PlayerBar() {
       <div className="border-x-[1.5px] border-b-0 border-t-2 border-charcoal bg-paper">
         <div className="titlebar bg-lavender">
           <span className="flex-1 tabular-nums">
-            {merged ? `TRÌNH PHÁT · Đang gộp ${last - first + 1} câu (Câu ${first + 1}–${last + 1})` : `TRÌNH PHÁT · Câu ${p.active + 1}/${total}`}
+            {merged ? L(`TRÌNH PHÁT · Đang gộp ${last - first + 1} câu (Câu ${first + 1}–${last + 1})`, `PLAYER · Merging ${last - first + 1} lines (Sentences ${first + 1}–${last + 1})`) : L(`TRÌNH PHÁT · Câu ${p.active + 1}/${total}`, `PLAYER · Sentence ${p.active + 1}/${total}`)}
           </span>
           {merged && (
             <button
               type="button"
               onClick={p.clearRange}
               className="press mr-2 rounded-md border-[1.5px] border-charcoal bg-blush px-1.5 font-sans text-[10.5px] font-semibold tracking-normal hover:bg-cream"
-              title="Trở về một câu"
+              title={L("Trở về một câu", "Back to a single sentence")}
             >
-              Đặt lại
+              {L("Đặt lại", "Reset")}
             </button>
           )}
-          <span className="font-mono text-[10px] tracking-normal">{merged ? "Đoạn gộp" : p.mode === "article" ? "Cả bài" : p.mode === "paragraph" ? "Cả đoạn" : "Một câu"}</span>
+          <span className="font-mono text-[10px] tracking-normal">{merged ? L("Đoạn gộp", "Merged lines") : p.mode === "article" ? L("Cả bài", "Whole text") : p.mode === "paragraph" ? L("Cả đoạn", "Paragraph") : L("Một câu", "One sentence")}</span>
         </div>
         {sentence && (
           <div className="flex items-center gap-2 border-b-[1.5px] border-charcoal bg-paper px-2 py-1.5" data-testid="reader-chunk">
@@ -71,16 +72,16 @@ export function PlayerBar() {
           </div>
         )}
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">
-          <IconButton label={merged ? "Lưu cả đoạn gộp (S)" : "Lưu câu (S)"} active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
+          <IconButton label={merged ? L("Lưu cả đoạn gộp (S)", "Save the merged lines (S)") : L("Lưu câu (S)", "Save sentence (S)")} active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
             <PixelIcon name={saved ? "heart" : "heart-empty"} size={20} />
           </IconButton>
-          <IconButton label="Câu trước (A / ←)" onClick={p.prev}>
+          <IconButton label={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} onClick={p.prev}>
             <PixelIcon name="skip-back" size={20} />
           </IconButton>
           <button
             type="button"
             onClick={() => void p.toggle()}
-            aria-label={p.playing ? "Tạm dừng (Space)" : merged ? "Nghe cả đoạn (Space)" : "Nghe (Space)"}
+            aria-label={p.playing ? L("Tạm dừng (Space)", "Pause (Space)") : merged ? L("Nghe cả đoạn (Space)", "Play merged lines (Space)") : L("Nghe (Space)", "Play (Space)")}
             className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
           >
             {p.loading ? <span className="animate-blink">…</span> : <PixelIcon name={p.playing ? "pause" : "play"} size={20} />}
@@ -92,7 +93,7 @@ export function PlayerBar() {
             onClick={() => void toggleRec(sentence ? targetFor(sentence) : null)}
             aria-pressed={recording}
         data-rec-stop={recording || undefined}
-            aria-label={recording ? "Dừng & chấm điểm (M)" : merged ? "Luyện nói cả đoạn (M)" : "Luyện nói câu này (M)"}
+            aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : merged ? L("Luyện nói cả đoạn (M)", "Practice the merged lines (M)") : L("Luyện nói câu này (M)", "Practice this sentence (M)")}
             className={cx(
               "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A]",
               recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
@@ -104,24 +105,24 @@ export function PlayerBar() {
                 <RecElapsed />
                 <PixelMeter />
                 <PixelIcon name="stop" />
-                Dừng &amp; Chấm điểm
+                {L("Dừng & Chấm điểm", "Stop & Score")}
               </>
             ) : (
-              "Luyện nói"
+              L("Luyện nói", "Speak")
             )}
             <Kbd className="border-cream text-cream">M</Kbd>
           </button>
 
-          <IconButton label="Câu tiếp (D / →)" onClick={p.next}>
+          <IconButton label={L("Câu tiếp (D / →)", "Next sentence (D / →)")} onClick={p.next}>
             <PixelIcon name="skip-forward" size={20} />
           </IconButton>
-          <IconButton label="Lặp lại câu (R)" onClick={() => void p.repeatSentence()}>
+          <IconButton label={L("Lặp lại câu (R)", "Repeat sentence (R)")} onClick={() => void p.repeatSentence()}>
             <PixelIcon name="repeat-one" size={20} />
           </IconButton>
-          <IconButton label="Lặp lại đoạn" onClick={() => void p.repeatParagraph()}>
+          <IconButton label={L("Lặp lại đoạn", "Repeat paragraph")} onClick={() => void p.repeatParagraph()}>
             <PixelIcon name="paragraph" size={20} />
           </IconButton>
-          <IconButton label="Vòng lặp câu" active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
+          <IconButton label={L("Vòng lặp câu", "Loop sentence")} active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
             <PixelIcon name="loop" size={20} />
           </IconButton>
         </div>

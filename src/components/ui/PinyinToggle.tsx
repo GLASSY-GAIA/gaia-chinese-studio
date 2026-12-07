@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { usePinyinToggle } from "@/lib/state/settings";
 import { cx } from "./primitives";
 
@@ -10,7 +11,7 @@ export function PinyinToggle({ className }: { className?: string }) {
       type="button"
       aria-pressed={on}
       onClick={() => setOn(!on)}
-      title={on ? "Ẩn pinyin trên mọi câu" : "Hiện pinyin trên mọi câu"}
+      title={on ? L("Ẩn pinyin trên mọi câu", "Hide pinyin on all sentences") : L("Hiện pinyin trên mọi câu", "Show pinyin on all sentences")}
       className={cx(
         "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold text-charcoal shadow-[2px_2px_0_#37343A]",
         on ? "bg-lavender" : "bg-paper hover:bg-blush-soft",

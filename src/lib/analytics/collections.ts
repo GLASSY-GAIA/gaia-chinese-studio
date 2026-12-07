@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import { isPracticeable } from "../srs/speaking";
 import type { ContentItem, SavedItem } from "../types/domain";
 
@@ -64,27 +65,27 @@ export function buildAutoCollections(saved: ReadonlyArray<SavedItem>, content: R
   return [
     {
       id: "low_score",
-      title: "Câu điểm phát âm thấp",
-      description: `Câu đã luyện có điểm trung bình dưới ${LOW_SCORE}.`,
+      title: L("Câu điểm phát âm thấp", "Low-scoring sentences"),
+      description: L(`Câu đã luyện có điểm trung bình dưới ${LOW_SCORE}.`, `Practised sentences averaging below ${LOW_SCORE}.`),
       itemIds: low.map((i) => i.id),
     },
     {
       id: "unpracticed",
-      title: "Lâu chưa luyện",
-      description: `Chưa luyện bao giờ hoặc đã hơn ${STALE_DAYS} ngày.`,
+      title: L("Lâu chưa luyện", "Not practised lately"),
+      description: L(`Chưa luyện bao giờ hoặc đã hơn ${STALE_DAYS} ngày.`, `Never practised, or not in over ${STALE_DAYS} days.`),
       itemIds: stale.map((i) => i.id),
     },
     {
       id: "hsk_vocab",
-      title: "Từ vựng theo cấp HSK",
-      description: "Từ đã lưu, nhóm theo cấp HSK.",
+      title: L("Từ vựng theo cấp HSK", "Vocabulary by HSK level"),
+      description: L("Từ đã lưu, nhóm theo cấp HSK.", "Saved words grouped by HSK level."),
       itemIds: byLevel.flatMap((l) => l.itemIds),
       byLevel,
     },
     {
       id: "most_clipped",
-      title: "Video cắt nhiều nhất",
-      description: "Video bạn lưu nhiều câu nhất.",
+      title: L("Video cắt nhiều nhất", "Most-clipped videos"),
+      description: L("Video bạn lưu nhiều câu nhất.", "Videos you saved the most lines from."),
       itemIds: clipIds,
       videos,
     },

@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { markDirty } from "../sync/hooks";
 import { LS } from "../storage/migrate";
 import { create } from "zustand";
@@ -40,23 +41,23 @@ export type GardenPresetId =
  * then the classic meadow diorama and the extra scenes from earlier rounds (⚙ Tùy chỉnh vườn → Cảnh khác).
  */
 export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: string; featured?: boolean }> = [
-  { id: "sakura-meadow", name: "Đồng cỏ hoa anh đào", desc: "Đồi cỏ xuân, cây anh đào, lối đá, hàng rào trắng & ao nhỏ", featured: true },
-  { id: "sunset-lakeside", name: "Hoàng hôn bên hồ", desc: "Trời cam hồng, mặt trời lặn, hồ lấp lánh, bến gỗ & đèn lồng", featured: true },
-  { id: "starry-night", name: "Vườn đêm đom đóm", desc: "Trời tím than, trăng tròn, sao, đèn đá & đom đóm", featured: true },
-  { id: "zen-courtyard", name: "Sân vườn trà đạo Kyoto", desc: "Cát cào gợn sóng, tre, đá rêu, cầu son & ao cá koi", featured: true },
-  { id: "coral-cove", name: "Bờ biển san hô", desc: "Biển ngọc, cát vàng, san hô hồng, dừa & vỏ sò", featured: true },
-  { id: "mushroom-forest", name: "Khu rừng nấm cổ tích", desc: "Rừng sâu, nấm đốm đỏ, suối nhỏ & tia nắng", featured: true },
-  { id: "greenhouse", name: "Nhà kính thực vật", desc: "Vòm kính, kệ chậu cây, giỏ treo & dương xỉ", featured: true },
-  { id: "windmill-hills", name: "Thảo nguyên cối xay gió", desc: "Đồi xanh, cối xay gió, nhà nhỏ, hàng rào & hoa tulip", featured: true },
-  { id: "lantern-town", name: "Phố đèn lồng cổ trấn", desc: "Kênh đào & cầu đá vòm, hiên trà quán, ngõ đá treo đèn lồng đỏ", featured: true },
-  { id: "cloud-valley", name: "Thung lũng mây & khinh khí cầu", desc: "Đảo bay, thác sương cầu vồng, khinh khí cầu pastel", featured: true },
-  { id: "autumn-orchard", name: "Vườn thu hoạch mùa thu", desc: "Phong đỏ, cây hồng, xe thu hoạch, nhà gạch & ruộng bí ngô", featured: true },
-  { id: "snowy-onsen", name: "Suối nước nóng tuyết rơi", desc: "Tre phủ tuyết, suối nóng bốc hơi, nhà tắm gỗ tuyết tùng, đèn đá & đồi thông", featured: true },
-  { id: "default-meadow", name: "Đồng cỏ cổ điển", desc: "Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào" },
-  { id: "sakura-courtyard", name: "Vườn Anh Đào", desc: "Anh đào hồng, lối đá, hàng rào trắng, ghế gỗ & nhà nhỏ" },
-  { id: "lakeside-picnic", name: "Bờ Sông Dã Ngoại", desc: "Đồng cỏ nắng, cẩm tú cầu, bàn picnic, bờ sông & cầu gỗ" },
-  { id: "pixel-tea-shop", name: "Tiệm Trà Phố Cổ", desc: "Phố tiệm trà gỗ, sàn hiên, đèn đá & hoa anh đào" },
-  { id: "classical-pavilion", name: "Hoa Viên Cổ Điển", desc: "Đình cổ, ao sen cá chép, đèn lồng đỏ, hòn non bộ & lối đá" },
+  { id: "sakura-meadow", name: L("Đồng cỏ hoa anh đào", "Sakura Meadow"), desc: L("Đồi cỏ xuân, cây anh đào, lối đá, hàng rào trắng & ao nhỏ", "Spring hills, cherry trees, stone path, white fence & a little pond"), featured: true },
+  { id: "sunset-lakeside", name: L("Hoàng hôn bên hồ", "Sunset Lakeside"), desc: L("Trời cam hồng, mặt trời lặn, hồ lấp lánh, bến gỗ & đèn lồng", "Peach sky, setting sun, glittering lake, wooden jetty & lanterns"), featured: true },
+  { id: "starry-night", name: L("Vườn đêm đom đóm", "Firefly Night Garden"), desc: L("Trời tím than, trăng tròn, sao, đèn đá & đom đóm", "Indigo sky, full moon, stars, stone lanterns & fireflies"), featured: true },
+  { id: "zen-courtyard", name: L("Sân vườn trà đạo Kyoto", "Kyoto Tea Courtyard"), desc: L("Cát cào gợn sóng, tre, đá rêu, cầu son & ao cá koi", "Raked sand, bamboo, mossy stones, red bridge & koi pond"), featured: true },
+  { id: "coral-cove", name: L("Bờ biển san hô", "Coral Cove"), desc: L("Biển ngọc, cát vàng, san hô hồng, dừa & vỏ sò", "Turquoise sea, golden sand, pink coral, palms & seashells"), featured: true },
+  { id: "mushroom-forest", name: L("Khu rừng nấm cổ tích", "Fairytale Mushroom Forest"), desc: L("Rừng sâu, nấm đốm đỏ, suối nhỏ & tia nắng", "Deep woods, red-spotted mushrooms, a brook & sunbeams"), featured: true },
+  { id: "greenhouse", name: L("Nhà kính thực vật", "Botanical Greenhouse"), desc: L("Vòm kính, kệ chậu cây, giỏ treo & dương xỉ", "Glass dome, potted shelves, hanging baskets & ferns"), featured: true },
+  { id: "windmill-hills", name: L("Thảo nguyên cối xay gió", "Windmill Hills"), desc: L("Đồi xanh, cối xay gió, nhà nhỏ, hàng rào & hoa tulip", "Green hills, windmill, cottage, fence & tulips"), featured: true },
+  { id: "lantern-town", name: L("Phố đèn lồng cổ trấn", "Lantern Water Town"), desc: L("Kênh đào & cầu đá vòm, hiên trà quán, ngõ đá treo đèn lồng đỏ", "Canal & arched stone bridge, teahouse porch, red-lantern lanes"), featured: true },
+  { id: "cloud-valley", name: L("Thung lũng mây & khinh khí cầu", "Cloud Valley & Balloons"), desc: L("Đảo bay, thác sương cầu vồng, khinh khí cầu pastel", "Floating islands, rainbow mist falls, pastel hot-air balloons"), featured: true },
+  { id: "autumn-orchard", name: L("Vườn thu hoạch mùa thu", "Autumn Orchard"), desc: L("Phong đỏ, cây hồng, xe thu hoạch, nhà gạch & ruộng bí ngô", "Red maples, persimmon trees, harvest cart, brick house & pumpkin patch"), featured: true },
+  { id: "snowy-onsen", name: L("Suối nước nóng tuyết rơi", "Snowy Onsen"), desc: L("Tre phủ tuyết, suối nóng bốc hơi, nhà tắm gỗ tuyết tùng, đèn đá & đồi thông", "Snowy bamboo, steaming spring, cedar bathhouse, stone lanterns & pine hills"), featured: true },
+  { id: "default-meadow", name: L("Đồng cỏ cổ điển", "Classic Meadow"), desc: L("Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào", "Pastel hills, distant cherry blossoms, stone path & fence") },
+  { id: "sakura-courtyard", name: L("Vườn Anh Đào", "Cherry Courtyard"), desc: L("Anh đào hồng, lối đá, hàng rào trắng, ghế gỗ & nhà nhỏ", "Pink cherries, stone path, white fence, wooden bench & cottage") },
+  { id: "lakeside-picnic", name: L("Bờ Sông Dã Ngoại", "Riverside Picnic"), desc: L("Đồng cỏ nắng, cẩm tú cầu, bàn picnic, bờ sông & cầu gỗ", "Sunny meadow, hydrangeas, picnic table, riverbank & wooden bridge") },
+  { id: "pixel-tea-shop", name: L("Tiệm Trà Phố Cổ", "Old Town Tea Shop"), desc: L("Phố tiệm trà gỗ, sàn hiên, đèn đá & hoa anh đào", "Wooden tea-shop street, porch, stone lanterns & cherry blossoms") },
+  { id: "classical-pavilion", name: L("Hoa Viên Cổ Điển", "Classical Pavilion"), desc: L("Đình cổ, ao sen cá chép, đèn lồng đỏ, hòn non bộ & lối đá", "Old pavilion, lotus carp pond, red lanterns, rockery & stone path") },
 ];
 export const GARDEN_PRESET_IDS = GARDEN_PRESETS.map((p) => p.id);
 
@@ -68,8 +69,8 @@ export type GardenProp = "fence" | "pond" | "lantern";
 /** Where a plant or companion lives in the scene. */
 export type GardenZone = "grass" | "pond" | "bed";
 /** The panorama's three wings, left to right: pond · flower beds · grass. */
-export const ZONE_NAME_VI: Record<GardenZone, string> = { pond: "Bờ hồ bên trái", bed: "Vườn hoa trung tâm", grass: "Đồi cỏ bên phải" };
-export const ZONE_SHORT_VI: Record<GardenZone, string> = { pond: "Bờ hồ", bed: "Vườn hoa", grass: "Đồi cỏ" };
+export const ZONE_NAME_VI: Record<GardenZone, string> = { pond: L("Bờ hồ bên trái", "Lakeshore (left)"), bed: L("Vườn hoa trung tâm", "Flower beds (centre)"), grass: L("Đồi cỏ bên phải", "Grassy hill (right)") };
+export const ZONE_SHORT_VI: Record<GardenZone, string> = { pond: L("Bờ hồ", "Lakeshore"), bed: L("Vườn hoa", "Flower beds"), grass: L("Đồi cỏ", "Grass hill") };
 export const ZONE_ORDER: GardenZone[] = ["pond", "bed", "grass"];
 
 export type GardenBgId = `preset:${GardenPresetId}` | `custom:${string}`;
@@ -221,8 +222,8 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
     setRender: (render) => save({ render }),
     setFocus: (focus) => save({ focus }),
     async upload(file) {
-      if (!ACCEPTED_BG_TYPES.includes(file.type)) throw new Error("Chỉ nhận ảnh .png, .jpg, .webp hoặc .gif.");
-      if (file.size > MAX_BG_BYTES) throw new Error("Ảnh lớn hơn 25 MB.");
+      if (!ACCEPTED_BG_TYPES.includes(file.type)) throw new Error(L("Chỉ nhận ảnh .png, .jpg, .webp hoặc .gif.", "Only .png, .jpg, .webp or .gif images are accepted."));
+      if (file.size > MAX_BG_BYTES) throw new Error(L("Ảnh lớn hơn 25 MB.", "The image is larger than 25 MB."));
       const slot = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       await kv.set(blobKey(slot), { blob: file, name: file.name, size: file.size, savedAt: Date.now() });
       set({ urls: { ...get().urls, [slot]: URL.createObjectURL(file) } });

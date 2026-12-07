@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import type { MouseEvent } from "react";
 import { PixelIcon } from "./PixelIcon";
 import { cx } from "./primitives";
@@ -59,8 +60,8 @@ export function SaveHeartButton({ saved, onToggle, rowActive = false, className 
         onToggle();
       }}
       aria-pressed={saved}
-      aria-label={saved ? "Bỏ lưu câu" : "Lưu câu"}
-      title={saved ? "Đã lưu · bấm để bỏ lưu (S)" : "Lưu câu (S)"}
+      aria-label={saved ? L("Bỏ lưu câu", "Unsave sentence") : L("Lưu câu", "Save sentence")}
+      title={saved ? L("Đã lưu · bấm để bỏ lưu (S)", "Saved · click to unsave (S)") : L("Lưu câu (S)", "Save sentence (S)")}
       className={cx(
         "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-1 shadow-none transition-[opacity,color] duration-150",
         saved

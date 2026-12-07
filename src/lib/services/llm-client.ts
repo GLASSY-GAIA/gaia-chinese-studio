@@ -9,6 +9,7 @@ import type {
   TranslateResponse,
 } from "../providers/llm/types";
 import { translateBatchViaMirrors, type Fetcher } from "../translation/google-shared";
+import { activeWorkspace } from "../workspace/workspace";
 
 const browserFetch: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(8000), credentials: "omit", referrerPolicy: "no-referrer" });
 
@@ -25,6 +26,7 @@ export async function withBrowserFallback(req: TranslateRequest, res: TranslateR
     missing.map((i) => i.text),
     fetcher,
     ["gtx", "clients5"],
+    req.targetLang ?? "vi",
   ).catch(() => missing.map(() => null));
   missing.forEach((i, k) => {
     const vi = got[k];
@@ -56,7 +58,9 @@ export class LLMClient implements ILLMProvider {
     return (await res.json()) as T;
   }
 
-  async translate(req: TranslateRequest): Promise<TranslateResponse> {
+  async translate(input: TranslateRequest): Promise<TranslateResponse> {
+    // Translations are written in the workspace language unless the caller says otherwise.
+    const req: TranslateRequest = { ...input, targetLang: input.targetLang ?? activeWorkspace() };
     let res: TranslateResponse;
     try {
       res = await this.post<TranslateResponse>({ op: "translate", ...req });
@@ -75,7 +79,7 @@ export class LLMClient implements ILLMProvider {
   }
   async explainGrammar(req: GrammarRequest): Promise<GrammarResponse> {
     try {
-      return await this.post<GrammarResponse>({ op: "grammar", ...req });
+      return await this.post<GrammarResponse>({ op: "grammar", targetLang: activeWorkspace(), ...req });
     } catch {
       return this.mock.explainGrammar(req);
     }

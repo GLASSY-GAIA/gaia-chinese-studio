@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { BuiltinSfxId, SfxTrackId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 import { getUserAudio } from "../user-audio";
@@ -24,21 +25,21 @@ export interface SfxSlot {
 }
 
 export const SFX_SLOTS: Record<BuiltinSfxId, SfxSlot> = {
-  rain: { vi: "Mưa rơi", emoji: "🌧", files: ["/audio/sfx/rain.mp3"], mode: "loop", synth: "rain" },
-  fireplace: { vi: "Lửa trại", emoji: "🔥", files: ["/audio/sfx/fireplace.mp3"], mode: "loop", synth: "fireplace" },
-  cafe: { vi: "Quán cà phê", emoji: "☕", files: ["/audio/sfx/cafe.mp3"], mode: "loop", synth: "cafe" },
-  pour: { vi: "Rót cà phê", emoji: "🫖", files: ["/audio/sfx/pour.mp3", "/audio/sfx/pour-2.mp3"], mode: "oneshot" },
-  garden: { vi: "Vườn nắng", emoji: "🌼", files: ["/audio/sfx/garden.mp3"], mode: "loop", synth: "forest" },
-  forest: { vi: "Suối rừng", emoji: "🏞", mode: "loop", synth: "forest" },
-  crickets: { vi: "Tiếng dế đêm", emoji: "🦗", mode: "loop", synth: "crickets" },
-  ocean: { vi: "Sóng biển", emoji: "🌊", mode: "loop", synth: "ocean" },
-  pages: { vi: "Lật sách & gõ phím", emoji: "⌨", mode: "loop", synth: "pages" },
+  rain: { vi: L("Mưa rơi", "Rain"), emoji: "🌧", files: ["/audio/sfx/rain.mp3"], mode: "loop", synth: "rain" },
+  fireplace: { vi: L("Lửa trại", "Campfire"), emoji: "🔥", files: ["/audio/sfx/fireplace.mp3"], mode: "loop", synth: "fireplace" },
+  cafe: { vi: L("Quán cà phê", "Café"), emoji: "☕", files: ["/audio/sfx/cafe.mp3"], mode: "loop", synth: "cafe" },
+  pour: { vi: L("Rót cà phê", "Pouring coffee"), emoji: "🫖", files: ["/audio/sfx/pour.mp3", "/audio/sfx/pour-2.mp3"], mode: "oneshot" },
+  garden: { vi: L("Vườn nắng", "Sunny garden"), emoji: "🌼", files: ["/audio/sfx/garden.mp3"], mode: "loop", synth: "forest" },
+  forest: { vi: L("Suối rừng", "Forest stream"), emoji: "🏞", mode: "loop", synth: "forest" },
+  crickets: { vi: L("Tiếng dế đêm", "Night crickets"), emoji: "🦗", mode: "loop", synth: "crickets" },
+  ocean: { vi: L("Sóng biển", "Ocean waves"), emoji: "🌊", mode: "loop", synth: "ocean" },
+  pages: { vi: L("Lật sách & gõ phím", "Pages & typing"), emoji: "⌨", mode: "loop", synth: "pages" },
 };
 
 export const SFX_ORDER: BuiltinSfxId[] = ["rain", "cafe", "fireplace", "forest", "ocean", "pour", "garden", "crickets", "pages"];
 
 export const isCustomSfx = (id: string): id is `u:${string}` => id.startsWith("u:");
-const CUSTOM_SLOT: SfxSlot = { vi: "Hiệu ứng của bạn", emoji: "🎧", mode: "loop" };
+const CUSTOM_SLOT: SfxSlot = { vi: L("Hiệu ứng của bạn", "Your sound"), emoji: "🎧", mode: "loop" };
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 

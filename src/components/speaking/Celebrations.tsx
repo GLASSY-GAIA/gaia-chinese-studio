@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { type JingleKind, SoundEffectsEngine } from "@/lib/audio/chiptune";
@@ -103,14 +104,14 @@ export function Celebrations() {
                   <PixelBurst count={22} spread={110} seed={c.minutes + 3} />
                 </span>
                 <div>
-                  <p className="text-[15px] font-extrabold leading-snug">🎉 Hoàn thành mục tiêu {c.goal} phút hôm nay!</p>
+                  <p className="text-[15px] font-extrabold leading-snug">🎉 {L("Hoàn thành mục tiêu", "Today's goal of")} {c.goal} {L("phút hôm nay!", "minutes complete!")}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-charcoal/75">
                     <span>
-                      Đã nói <b>{c.minutes}</b> phút
+                      {L("Đã nói", "Spoke")} <b>{c.minutes}</b> {L("phút", "min")}
                     </span>
                     {c.sentences !== null && (
                       <span>
-                        · <b>{c.sentences}</b> câu
+                        · <b>{c.sentences}</b> {L("câu", "sentences")}
                       </span>
                     )}
                     <span className="stamp bg-lavender font-pixel text-[12px] text-rose-deep">+{c.xp} XP</span>
@@ -124,10 +125,10 @@ export function Celebrations() {
                   <PixelIcon name="flame" size={32} />
                 </motion.span>
                 <div>
-                  <p className="text-[15px] font-extrabold leading-snug">Chuỗi {c.days} ngày!</p>
+                  <p className="text-[15px] font-extrabold leading-snug">{L(`Chuỗi ${c.days} ngày!`, `${c.days}-day streak!`)}</p>
                   <p className="text-xs text-charcoal/70">
-                    {c.days === 1 ? "Ngày đầu tiên của chuỗi mới, giữ lửa nhé." : `${c.days} ngày liên tiếp luyện nói. Tuyệt vời!`}{" "}
-                    <b className="font-pixel text-[11px] text-rose-deep">+{c.xp} XP thưởng</b>
+                    {c.days === 1 ? L("Ngày đầu tiên của chuỗi mới, giữ lửa nhé.", "Day one of a new streak. Keep it going!") : L(`${c.days} ngày liên tiếp luyện nói. Tuyệt vời!`, `${c.days} days of speaking in a row. Amazing!`)}{" "}
+                    <b className="font-pixel text-[11px] text-rose-deep">+{c.xp} {L("XP thưởng", "bonus XP")}</b>
                   </p>
                 </div>
               </>
@@ -136,11 +137,11 @@ export function Celebrations() {
               <>
                 <PixelIcon name="heart" size={20} />
                 <p className="text-sm font-bold">
-                  Phát âm xuất sắc! <span className="font-mono">{c.score}/100</span> · <span className="font-pixel text-[11px] text-rose-deep">+{c.xp} XP</span>
+                  {L("Phát âm xuất sắc!", "Excellent pronunciation!")} <span className="font-mono">{c.score}/100</span> · <span className="font-pixel text-[11px] text-rose-deep">+{c.xp} XP</span>
                 </p>
               </>
             )}
-            <button type="button" onClick={() => close(c.id)} aria-label="Đóng" className="press ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md hover:bg-paper/60">
+            <button type="button" onClick={() => close(c.id)} aria-label={L("Đóng", "Close")} className="press ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md hover:bg-paper/60">
               <PixelIcon name="close" />
             </button>
           </motion.div>

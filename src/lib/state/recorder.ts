@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { MicCapture } from "../audio/mic";
 import type { ContentSentence } from "../types/domain";
@@ -64,9 +65,9 @@ let pendingLevel = 0;
 
 function micError(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError") return "Bạn chưa cho phép dùng micro";
-  if (name === "NotFoundError") return "Không tìm thấy micro";
-  return err instanceof Error ? err.message : "Không truy cập được micro";
+  if (name === "NotAllowedError") return L("Bạn chưa cho phép dùng micro", "Microphone permission wasn't granted");
+  if (name === "NotFoundError") return L("Không tìm thấy micro", "No microphone found");
+  return err instanceof Error ? err.message : L("Không truy cập được micro", "Couldn't access the microphone");
 }
 
 export const useRecorder = create<RecorderState>((set, get) => ({
@@ -105,7 +106,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
       onNoSpeech: autoStopOnSilence
         ? () => {
             get().cancel();
-            set({ error: "Chưa nghe thấy giọng nói — bấm Luyện nói để thử lại." });
+            set({ error: L("Chưa nghe thấy giọng nói — bấm Luyện nói để thử lại.", "No voice heard. Press Speak to try again.") });
           }
         : undefined,
       maxMs: MAX_TAKE_MS,

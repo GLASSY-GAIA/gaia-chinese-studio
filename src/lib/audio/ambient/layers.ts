@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { BuiltinSfxId, SynthTrackId } from "../../types/domain";
 import type { AudioEngine } from "../engine";
 
@@ -776,8 +777,8 @@ export const SYNTH_SFX: Partial<Record<BuiltinSfxId, Factory>> = {
 };
 
 export const MUSIC_LABELS: Record<SynthTrackId, { vi: string; emoji: string }> = {
-  ghibli_piano: { vi: "Piano đồng quê", emoji: "🎹" },
-  ghibli_musicbox: { vi: "Hộp nhạc hoàng hôn", emoji: "🎐" },
-  rainy_lofi: { vi: "Lofi đêm mưa", emoji: "🌧" },
-  kyoto_lofi: { vi: "Lofi sân vườn", emoji: "⛩" },
+  ghibli_piano: { vi: L("Piano đồng quê", "Country piano"), emoji: "🎹" },
+  ghibli_musicbox: { vi: L("Hộp nhạc hoàng hôn", "Sunset music box"), emoji: "🎐" },
+  rainy_lofi: { vi: L("Lofi đêm mưa", "Rainy-night lofi"), emoji: "🌧" },
+  kyoto_lofi: { vi: L("Lofi sân vườn", "Garden lofi"), emoji: "⛩" },
 };

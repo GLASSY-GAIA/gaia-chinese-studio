@@ -1,4 +1,5 @@
 import { kv } from "../storage/localdb";
+import { activeWorkspace } from "../workspace/workspace";
 import { builtinTranslation, sentenceKey } from "./builtin";
 
 /**
@@ -32,7 +33,8 @@ const memory = new Map<string, CachedTranslation | null>();
 const hasIdb = () => typeof indexedDB !== "undefined";
 
 export async function getCachedTranslation(zh: string): Promise<CachedTranslation | null> {
-  const builtin = builtinTranslation(zh);
+  // The shipped translations of the built-in lessons are Vietnamese (en starter texts carry their own).
+  const builtin = builtinTranslation(zh, activeWorkspace());
   const k = key(zh);
   let hit = memory.get(k);
   if (hit === undefined) {

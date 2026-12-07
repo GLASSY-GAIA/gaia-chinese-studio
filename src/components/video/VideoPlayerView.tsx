@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
@@ -94,7 +95,7 @@ function Screen() {
         ) : missing ? (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
             <span className="font-pixel text-xs">MEDIA_NOT_FOUND</span>
-            Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.
+            {L("Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.", "The original video isn't on this device. The transcript below still works.")}
           </div>
         ) : (
           <video
@@ -111,7 +112,7 @@ function Screen() {
           <button
             type="button"
             onClick={() => void toggle()}
-            aria-label="Phát (Space)"
+            aria-label={L("Phát (Space)", "Play (Space)")}
             className="press absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream text-xl text-charcoal shadow-[3px_3px_0_#37343A] hover:bg-blush"
           >
             ▶
@@ -123,10 +124,10 @@ function Screen() {
           {range && line.startMs != null && (
             <div className="mb-1 flex items-center justify-center gap-2" role="status">
               <span className="stamp bg-lavender">
-                Đang gộp {last - first + 1} câu · {formatClock(line.startMs)}–{formatClock(line.endMs ?? line.startMs)}
+                {L("Đang gộp", "Merging")} {last - first + 1} {L("câu", "lines")} · {formatClock(line.startMs)}–{formatClock(line.endMs ?? line.startMs)}
               </span>
-              <button type="button" className={cx(rangeBtn, "h-6 bg-blush")} onClick={clearRange} title="Trở về một câu">
-                Đặt lại
+              <button type="button" className={cx(rangeBtn, "h-6 bg-blush")} onClick={clearRange} title={L("Trở về một câu", "Back to a single sentence")}>
+                {L("Đặt lại", "Reset")}
               </button>
             </div>
           )}
@@ -178,7 +179,7 @@ function Scrubber() {
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Vị trí video"
+        aria-label={L("Vị trí video", "Video position")}
         aria-valuemin={0}
         aria-valuemax={Math.round(durationMs / 1000)}
         aria-valuenow={Math.round(currentMs / 1000)}
@@ -226,13 +227,13 @@ function Transport() {
   return (
     <div className="@container border-t-[1.5px] border-charcoal px-2 py-2" data-testid="video-transport">
       <div className="flex flex-nowrap items-center justify-center gap-1 @[400px]:gap-1.5">
-      <IconButton label="Câu trước (A / ←)" onClick={v.prev} className={small}>
+      <IconButton label={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} onClick={v.prev} className={small}>
         <PixelIcon name="skip-back" size={18} />
       </IconButton>
       <button
         type="button"
         onClick={() => void v.toggle()}
-        aria-label={v.playing ? "Tạm dừng (Space)" : "Phát (Space)"}
+        aria-label={v.playing ? L("Tạm dừng (Space)", "Pause (Space)") : L("Phát (Space)", "Play (Space)")}
         className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender @[400px]:h-9 @[400px]:w-9 text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
       >
         <PixelIcon name={v.playing ? "pause" : "play"} size={18} />
@@ -243,7 +244,7 @@ function Transport() {
         disabled={!line}
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
-        aria-label={recording ? "Dừng & chấm điểm (M)" : "Nhại theo câu này (M)"}
+        aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : L("Nhại theo câu này (M)", "Shadow this sentence (M)")}
         className={cx(
           "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
           recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
@@ -255,25 +256,25 @@ function Transport() {
             <RecElapsed />
             <PixelMeter />
             <PixelIcon name="stop" />
-            Dừng &amp; chấm
+            {L("Dừng & chấm", "Stop & score")}
           </>
         ) : (
-          <span className="hidden @[380px]:inline">Luyện nói</span>
+          <span className="hidden @[380px]:inline">{L("Luyện nói", "Speak")}</span>
         )}
         <Kbd className="border-cream text-cream">M</Kbd>
       </button>
-      <IconButton label="Câu sau (→)" onClick={v.next} className={small}>
+      <IconButton label={L("Câu sau (→)", "Next sentence (→)")} onClick={v.next} className={small}>
         <PixelIcon name="skip-forward" size={18} />
       </IconButton>
-      <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
+      <IconButton label={L("Lặp câu hiện tại (L)", "Loop current sentence (L)")} active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
         <PixelIcon name="loop" size={18} />
       </IconButton>
-      <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })} className={small}>
+      <IconButton label={L("Tự dừng sau mỗi câu", "Auto-pause after each line")} active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })} className={small}>
         <PixelIcon name="pause" size={18} />
       </IconButton>
       <select
-        aria-label="Tốc độ phát"
-        title="Tốc độ phát"
+        aria-label={L("Tốc độ phát", "Playback speed")}
+        title={L("Tốc độ phát", "Playback speed")}
         value={String(RATES.find((r) => Math.abs(rate - r) < 0.01) ?? 1)}
         onChange={(e) => v.setRate(Number(e.target.value))}
         className="h-7 shrink-0 cursor-pointer border-[1.5px] border-charcoal bg-paper px-0.5 font-mono @[400px]:h-8 @[400px]:px-1 text-[11.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft"
@@ -284,7 +285,7 @@ function Transport() {
           </option>
         ))}
       </select>
-      <IconButton label="Lưu câu thành clip (S)" active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)} className={small}>
+      <IconButton label={L("Lưu câu thành clip (S)", "Save sentence as clip (S)")} active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)} className={small}>
         <PixelIcon name={saved ? "heart" : "heart-empty"} size={18} />
       </IconButton>
       </div>
@@ -340,9 +341,9 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
       aria-pressed={on}
       onClick={() => onChange(!on)}
       className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-rose text-cream" : "bg-paper")}
-      title="Tự cuộn theo câu đang phát"
+      title={L("Tự cuộn theo câu đang phát", "Auto-scroll to the playing line")}
     >
-      {on ? "⇣ Theo dõi" : "⇣ Tắt"}
+      {on ? L("⇣ Theo dõi", "⇣ Follow") : L("⇣ Tắt", "⇣ Off")}
     </button>
   );
 }
@@ -350,7 +351,7 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
 /** Scrollable synchronized transcript. Click a line to seek; the current line keeps itself in view. */
 function ShortcutHint() {
   if (useResultOpen()) return null;
-  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu</p>;
+  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · M speak · R replay line · L loop · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
 }
 
 function Transcript() {
@@ -379,7 +380,7 @@ function Transcript() {
 
   return (
     <WindowCard
-      title={`Phụ đề · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} câu`}
+      title={`${L("Phụ đề", "Subtitles")} · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} ${L("câu", "lines")}`}
       tone="lavender"
       actions={<FollowToggle on={follow} onChange={setFollow} />}
       // A grid item stretches to the row (the player column) by default, which left the card taller than
@@ -417,7 +418,7 @@ function Transcript() {
                     "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
                     isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
                   )}
-                  aria-label={`Phát từ ${formatClock(s.startMs ?? 0)}`}
+                  aria-label={L(`Phát từ ${formatClock(s.startMs ?? 0)}`, `Play from ${formatClock(s.startMs ?? 0)}`)}
                 >
                   {formatClock(s.startMs ?? 0)}
                 </button>
@@ -451,11 +452,11 @@ export function VideoPlayerView() {
       <div className="space-y-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
         <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
           <header className="titlebar bg-lavender">
-            <h2 className="min-w-0 flex-1 truncate">TRÌNH PHÁT</h2>
+            <h2 className="min-w-0 flex-1 truncate">{L("TRÌNH PHÁT", "PLAYER")}</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
               {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
               {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}
-              <span className="stamp h-4 bg-cream">VI: {content.viTrack === "file" ? "phụ đề" : "máy dịch"}</span>
+              <span className="stamp h-4 bg-cream">{L("VI", "EN")}: {content.viTrack === "file" ? L("phụ đề", "subtitles") : L("máy dịch", "machine")}</span>
             </span>
           </header>
           <Screen />

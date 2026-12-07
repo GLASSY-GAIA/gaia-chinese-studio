@@ -39,6 +39,9 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
  */
 export async function translateSentences(req: TranslateRequest): Promise<TranslateResponse> {
   const p = getLLMProvider();
+  const tl = req.targetLang ?? "vi";
+  // Vietnamese look-alike letters only need fixing in Vietnamese output.
+  const tidy = (s: string) => (tl === "vi" ? normalizeVi(s) : s);
   let reason: string | undefined;
   let detail: string | undefined;
   const got = new Map<string, string>();
@@ -46,8 +49,8 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
   if (p.id === "mock") reason = "no_api_key";
   else {
     try {
-      const out = await withTimeout(p.translate({ items: req.items, context: req.context }), LLM_TIMEOUT_MS);
-      for (const t of out.translations) if (t.vi?.trim()) got.set(t.id, normalizeVi(t.vi.trim()));
+      const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: tl }), LLM_TIMEOUT_MS);
+      for (const t of out.translations) if (t.vi?.trim()) got.set(t.id, tidy(t.vi.trim()));
       if (got.size === req.items.length) return { translations: req.items.map((i) => ({ id: i.id, vi: got.get(i.id)! })), provider: out.provider };
     } catch (err) {
       console.error("[translate] claude failed, falling back to Google", err);
@@ -58,10 +61,10 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
 
   const fromClaude = got.size;
   const missing = req.items.filter((i) => !got.has(i.id));
-  const google = await googleTranslateMany(missing.map((i) => i.text));
+  const google = await googleTranslateMany(missing.map((i) => i.text), tl);
   missing.forEach((i, k) => {
     const vi = google[k];
-    if (vi) got.set(i.id, normalizeVi(vi));
+    if (vi) got.set(i.id, tidy(vi));
   });
 
   if (got.size === 0) {

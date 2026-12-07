@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import type { User } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { LS } from "../storage/migrate";
@@ -62,14 +63,14 @@ export const currentAccount = (s: Pick<AuthState, "user" | "local">) => s.user ?
 export function accountFrom(u: Pick<User, "id" | "email" | "user_metadata"> | null | undefined): AccountInfo | null {
   if (!u) return null;
   const m = (u.user_metadata ?? {}) as Record<string, string | undefined>;
-  const full = m.full_name || m.name || u.email?.split("@")[0] || "Bạn";
+  const full = m.full_name || m.name || u.email?.split("@")[0] || L("Bạn", "Friend");
   return { id: u.id, name: full.split(/\s+/)[0] || full, email: u.email ?? null, avatarUrl: m.avatar_url || m.picture || null, mode: "google" };
 }
 
 const shortName = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   // Vietnamese names put the given name last ("Nguyễn Thị Lan" → "Lan").
-  return parts.length > 1 && /[À-ỹ]/.test(name) ? parts[parts.length - 1] : (parts[0] ?? "Bạn");
+  return parts.length > 1 && /[À-ỹ]/.test(name) ? parts[parts.length - 1] : (parts[0] ?? L("Bạn", "Friend"));
 };
 
 export function localAccount(p: LocalProfile | null): AccountInfo | null {
@@ -117,7 +118,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ local: deviceAccount() });
     // /auth/callback redirects back with ?auth_error=… when the exchange failed.
     const err = new URL(window.location.href).searchParams.get("auth_error");
-    if (err) set({ error: err === "config" ? "Trang chưa kết nối Google Cloud Sync." : "Đăng nhập Google chưa thành công, thử lại nhé.", dialogOpen: true });
+    if (err) set({ error: err === "config" ? L("Trang chưa kết nối Google Cloud Sync.", "This site isn't connected to Google Cloud Sync yet.") : L("Đăng nhập Google chưa thành công, thử lại nhé.", "Google sign-in didn't go through. Please try again."), dialogOpen: true });
     const attach = () => {
       const sb = getSupabase();
       set({ configured: isSupabaseConfigured() });
@@ -149,7 +150,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ dialogOpen: true });
       void initGis(gid, (c) => void get().signInWithGoogleCredential(c))
         .then((g) => g.prompt())
-        .catch(() => set({ error: "Không tải được Google Sign-In. Kiểm tra kết nối mạng rồi thử lại." }));
+        .catch(() => set({ error: L("Không tải được Google Sign-In. Kiểm tra kết nối mạng rồi thử lại.", "Couldn't load Google Sign-In. Check your connection and try again.") }));
       return;
     }
     // Not configured yet: the account dialog (local profile + setup note), never a raw error.
@@ -162,11 +163,11 @@ export const useAuth = create<AuthState>((set, get) => ({
         queryParams: { access_type: "offline", prompt: "select_account" },
       },
     });
-    if (error) set({ error: "Không mở được trang đăng nhập Google. Thử lại sau ít phút.", dialogOpen: true });
+    if (error) set({ error: L("Không mở được trang đăng nhập Google. Thử lại sau ít phút.", "Couldn't open the Google sign-in page. Try again in a few minutes."), dialogOpen: true });
   },
   async signInWithGoogleCredential(credential) {
     const res = await fetch("/api/auth/google", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ credential }) }).catch(() => null);
-    if (!res?.ok) return set({ error: "Google chưa xác minh được tài khoản này, thử lại nhé.", dialogOpen: true });
+    if (!res?.ok) return set({ error: L("Google chưa xác minh được tài khoản này, thử lại nhé.", "Google couldn't verify this account. Please try again."), dialogOpen: true });
     const p = (await res.json()) as GoogleProfile;
     try {
       localStorage.setItem(GIS_KEY, JSON.stringify({ ...p, verifiedAt: new Date().toISOString() }));
@@ -178,7 +179,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   signInLocal(name, email) {
     const p: LocalProfile = {
       id: readProfile()?.id ?? (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`),
-      name: name.trim() || "Bạn học",
+      name: name.trim() || L("Bạn học", "Learner"),
       email: email?.trim() || null,
       createdAt: new Date().toISOString(),
     };

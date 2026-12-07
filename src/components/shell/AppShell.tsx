@@ -1,7 +1,11 @@
 "use client";
+import { seedEnglishStarter } from "@/lib/workspace/seed";
+import { L, t } from "@/i18n/messages";
+import { activeWorkspace, isWorkspace, readWorkspace, rememberWorkspace, setRenderWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
+import { WorkspaceProvider, WorkspaceSwitcher } from "../workspace/WorkspaceSwitcher";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { initDictionaryService } from "@/lib/dictionary";
 import { useGlobalShortcuts } from "@/lib/hooks/useShortcuts";
 import { useProgress } from "@/lib/state/progress";
@@ -24,26 +28,26 @@ import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 
 const NAV = [
-  { href: "/text", label: "ĐỌC", sub: "Văn bản", icon: "book" },
-  { href: "/video", label: "VIDEO", sub: "Phim & clip", icon: "clapper" },
-  { href: "/save", label: "ĐÃ LƯU", sub: "Kho câu & từ", icon: "heart" },
-  { href: "/library", label: "THƯ VIỆN", sub: "Nội dung & Vườn", icon: "sprout" },
+  { href: "/text", label: t("nav.read"), sub: t("nav.read.sub"), icon: "book" },
+  { href: "/video", label: t("nav.video"), sub: t("nav.video.sub"), icon: "clapper" },
+  { href: "/save", label: t("nav.saved"), sub: t("nav.saved.sub"), icon: "heart" },
+  { href: "/library", label: t("nav.library"), sub: t("nav.library.sub"), icon: "sprout" },
 ] as const;
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
-const PRACTICE = { href: "/practice", label: "LUYỆN NÓI", sub: "Ôn tập SRS", icon: "mic" } as const;
+const PRACTICE = { href: "/practice", label: t("nav.speaking"), sub: t("nav.speaking.sub"), icon: "mic" } as const;
 
 const SHORTCUTS: Array<[string, string]> = [
-  ["A / ←", "Câu trước (Đọc · Video · Luyện nói)"],
-  ["D / →", "Câu tiếp (Đọc · Video · Luyện nói)"],
-  ["Space", "Nghe câu"],
-  ["M", "Bắt đầu / dừng nói"],
-  ["R", "Nghe lại câu"],
-  ["S", "Lưu câu · Bỏ qua (Luyện nói)"],
-  ["[", "Ẩn / hiện thanh trái"],
-  ["]", "Ẩn / hiện từ điển"],
-  ["L", "Lặp câu (Video)"],
-  ["Esc", "Đóng / bỏ chọn từ"],
+  ["A / ←", L("Câu trước (Đọc · Video · Luyện nói)", "Previous sentence (Read · Video · Speaking)")],
+  ["D / →", L("Câu tiếp (Đọc · Video · Luyện nói)", "Next sentence (Read · Video · Speaking)")],
+  ["Space", L("Nghe câu", "Play sentence")],
+  ["M", L("Bắt đầu / dừng nói", "Start / stop speaking")],
+  ["R", L("Nghe lại câu", "Replay sentence")],
+  ["S", L("Lưu câu · Bỏ qua (Luyện nói)", "Save sentence · Skip (Speaking)")],
+  ["[", L("Ẩn / hiện thanh trái", "Hide / show left sidebar")],
+  ["]", L("Ẩn / hiện từ điển", "Hide / show dictionary")],
+  ["L", L("Lặp câu (Video)", "Loop sentence (Video)")],
+  ["Esc", L("Đóng / bỏ chọn từ", "Close / deselect word")],
 ];
 
 const shortcutBtn =
@@ -55,16 +59,16 @@ function ShortcutsButton({ compact }: { compact?: boolean }) {
     <RetroPopup
       open={open}
       onOpenChange={setOpen}
-      title="Phím tắt"
+      title={t("nav.shortcuts")}
       tone="sage"
       align="left"
       side="top"
       placement={compact ? "right" : undefined}
       width={260}
       trigger={(p) => (
-        <button type="button" className={shortcutBtn} title="Phím tắt" {...p}>
+        <button type="button" className={shortcutBtn} title={t("nav.shortcuts")} {...p}>
           <PixelIcon name="question" />
-          {!compact && " Phím tắt"}
+          {!compact && ` ${t("nav.shortcuts")}`}
         </button>
       )}
     >
@@ -89,7 +93,7 @@ function EdgeToggle({ label, icon, text, onClick, shortcut }: { label: string; i
       type="button"
       onClick={onClick}
       aria-label={`${label} (${shortcut})`}
-      title={`${label} · phím ${shortcut}`}
+      title={`${label} · ${L("phím", "key")} ${shortcut}`}
       className="press flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
     >
       <PixelIcon name={icon} />
@@ -108,24 +112,26 @@ function LeftSidebar({ pathname }: { pathname: string }) {
         "sticky top-0 hidden h-dvh shrink-0 flex-col gap-1.5 overflow-hidden border-r-[1.5px] border-charcoal bg-cream py-3 transition-[width] duration-200 md:flex",
         collapsed ? "w-[52px] px-1.5" : "w-56 px-3",
       )}
-      aria-label="Điều hướng chính"
+      aria-label={L("Điều hướng chính", "Main navigation")}
     >
       <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-end")}>
-        <EdgeToggle label={collapsed ? "Mở thanh bên" : "Thu gọn thanh bên"} icon={collapsed ? "chevrons-right" : "chevrons-left"} text={collapsed ? undefined : "Thu gọn"} onClick={toggle} shortcut="[" />
+        <EdgeToggle label={collapsed ? L("Mở thanh bên", "Expand sidebar") : L("Thu gọn thanh bên", "Collapse sidebar")} icon={collapsed ? "chevrons-right" : "chevrons-left"} text={collapsed ? undefined : t("nav.collapse")} onClick={toggle} shortcut="[" />
       </div>
       <Link
         href="/text"
         title="GAIA STUDIO"
-        className={cx("mb-3 flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
+        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
           <span className="leading-tight">
             <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GAIA STUDIO</span>
-            <span className="block text-[10.5px] text-charcoal/60">Nội dung của bạn · Ngôn ngữ của bạn · Thế giới nhỏ của bạn</span>
+            <span className="block text-[10.5px] text-charcoal/60">{t("brand.tagline")}</span>
           </span>
         )}
       </Link>
+      {/* 🇻🇳 Hoa – Việt / 🇬🇧 Chinese – English, right under the brand card. */}
+      <div className={cx("mb-3", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="icon" /> : <WorkspaceSwitcher />}</div>
       {items.map((n) => {
         const active = pathname.startsWith(n.href);
         const practice = n === PRACTICE;
@@ -172,16 +178,16 @@ function RightSidebar() {
         "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-l-[1.5px] border-charcoal bg-paper transition-[width] duration-200 lg:flex",
         collapsed ? "w-[40px]" : "w-[320px]",
       )}
-      aria-label="Từ điển"
+      aria-label={L("Từ điển", "Dictionary")}
     >
       <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
-        <EdgeToggle label={collapsed ? "Mở từ điển" : "Thu gọn từ điển"} icon={collapsed ? "chevrons-left" : "chevrons-right"} text={collapsed ? undefined : "Từ điển"} onClick={toggle} shortcut="]" />
-        {!collapsed && <span className="font-pixel text-[12px] tracking-wide">TỪ ĐIỂN HOA–VIỆT</span>}
+        <EdgeToggle label={collapsed ? L("Mở từ điển", "Open dictionary") : L("Thu gọn từ điển", "Collapse dictionary")} icon={collapsed ? "chevrons-left" : "chevrons-right"} text={collapsed ? undefined : L("Từ điển", "Dictionary")} onClick={toggle} shortcut="]" />
+        {!collapsed && <span className="truncate font-pixel text-[12px] tracking-wide">{t("dict.title")}</span>}
       </div>
       {collapsed ? (
-        <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label="Mở từ điển">
+        <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label={L("Mở từ điển", "Open dictionary")}>
           <span lang="zh-Hans" className="font-zh-serif text-lg">字</span>
-          <span className="font-mono text-[10px] [writing-mode:vertical-rl]">Từ điển</span>
+          <span className="font-mono text-[10px] [writing-mode:vertical-rl]">{L("Từ điển", "Dictionary")}</span>
         </button>
       ) : (
         <DictionaryPanel />
@@ -196,10 +202,10 @@ function MobileDictionarySheet() {
   const close = usePopover((s) => s.close);
   if (!target) return null;
   return (
-    <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label="Từ điển">
+    <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label={L("Từ điển", "Dictionary")}>
       <div className="titlebar bg-blush">
-        <span className="flex-1">TỪ ĐIỂN HOA–VIỆT</span>
-        <button type="button" onClick={() => close(true)} aria-label="Đóng" className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
+        <span className="flex-1">{t("dict.title")}</span>
+        <button type="button" onClick={() => close(true)} aria-label={t("common.close")} className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
           ×
         </button>
       </div>
@@ -239,7 +245,7 @@ function RecordingBadge() {
     <button
       type="button"
       onClick={() => (recording ? void stop() : useRecorder.setState({ error: null }))}
-      title={recording ? "Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay" : "Đóng"}
+      title={recording ? L("Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay", "Stops by itself after 3 s of silence (if on) · click to stop now") : t("common.close")}
       className={cx(
         "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#37343A] md:bottom-6",
         recording ? "bg-rose text-cream" : "bg-tile-bad text-charcoal",
@@ -251,7 +257,7 @@ function RecordingBadge() {
           <RecElapsed />
           <PixelMeter />
           <PixelIcon name="stop" />
-          <span>Dừng &amp; Chấm điểm</span>
+          <span>{L("Dừng & Chấm điểm", "Stop & Score")}</span>
           <Kbd className="border-cream text-cream">M</Kbd>
         </>
       ) : (
@@ -261,7 +267,45 @@ function RecordingBadge() {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+const noopSubscribe = () => () => {};
+
+/** Pages rendered for the en workspace wait for the browser (all English copy is client-side). */
+export function WorkspaceLoading({ label = "GAIA STUDIO" }: { label?: string }) {
+  return (
+    <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
+      <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[3px_3px_0_#37343A]">{label}</span>
+    </div>
+  );
+}
+
+export function AppShell({ children, workspace = "vi" }: { children: ReactNode; workspace?: WorkspaceId }) {
+  // Server: render in the request's workspace (cookie). Browser: the stored one.
+  setRenderWorkspace(isWorkspace(workspace) ? workspace : "vi");
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  useEffect(() => {
+    // Keep the cookie in step with localStorage; if they disagreed, the server rendered the other
+    // workspace, so load again with the right one.
+    const stored = readWorkspace();
+    rememberWorkspace(stored);
+    if (stored !== workspace) window.location.reload();
+  }, [workspace]);
+  if (workspace === "en" || (typeof window !== "undefined" && activeWorkspace() !== workspace)) {
+    return mounted ? (
+      <WorkspaceProvider value={activeWorkspace()}>
+        <Shell>{children}</Shell>
+      </WorkspaceProvider>
+    ) : (
+      <WorkspaceLoading label="GAIA STUDIO · 🇬🇧 Chinese – English" />
+    );
+  }
+  return (
+    <WorkspaceProvider value={activeWorkspace()}>
+      <Shell>{children}</Shell>
+    </WorkspaceProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hydrate = useSettings((s) => s.hydrate);
   const loadSaved = useSaved((s) => s.load);
@@ -272,6 +316,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   useGlobalShortcuts();
   useCloudSync();
   useEffect(hydrateLayout, [hydrateLayout]);
+  useEffect(() => {
+    // The root layout is static (lang="vi", Vietnamese title); the 🇬🇧 workspace corrects both.
+    document.documentElement.lang = activeWorkspace();
+    if (activeWorkspace() === "en") document.title = "GAIA STUDIO — Learn Chinese in context";
+  }, [pathname]);
   // Picking a word opens the docked dictionary if it was collapsed.
   useEffect(() => {
     if (pickNonce > 0) useLayout.getState().setRight(false);
@@ -281,8 +330,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     void hydrate();
     void hydrateProgress();
     void loadSaved();
-    // zh-vi-core: register the bundled dictionary and warm the commonest shards.
+    // The workspace's bundled dictionary (zh-vi-core / zh-en-yomitan): register it and warm common shards.
     void initDictionaryService();
+    // 🇬🇧 first visit: starter story + café dialogue (no-op in 🇻🇳 or once seeded).
+    void seedEnglishStarter();
   }, [hydrate, hydrateProgress, loadSaved]);
 
   return (
@@ -307,6 +358,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="font-pixel text-[11px] text-rose">GAIA</span>
           </Link>
           <div className="ml-auto flex min-w-0 items-center gap-1.5">
+            <WorkspaceSwitcher variant="chip" />
             <GlobalSettings />
             <HUD />
             <AccountButton />
@@ -316,7 +368,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-charcoal bg-cream md:hidden" aria-label="Điều hướng">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-charcoal bg-cream md:hidden" aria-label={L("Điều hướng", "Navigation")}>
         {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (

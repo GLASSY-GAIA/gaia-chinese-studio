@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { initGis } from "@/lib/auth/gis";
 import { currentAccount, useAuth } from "@/lib/auth/session";
@@ -8,7 +9,7 @@ import { cx, RetroPopup, WindowCard } from "../ui/primitives";
 import { syncNow } from "./CloudSync";
 
 /**
- * Right end of the global top bar. Guests see a retro "Đăng nhập Google" button (nothing is ever
+ * Right end of the global top bar. Guests see a retro L("Đăng nhập Google", "Sign in with Google") button (nothing is ever
  * locked behind it). With Supabase configured it starts Google OAuth; with only a Google client ID it
  * uses Google Identity Services (One Tap + Google's button); with neither it opens the
  * TÀI KHOẢN & ĐỒNG BỘ dialog: a local profile on this device, JSON backup / restore, and a folded
@@ -48,10 +49,10 @@ const btn = "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap roun
 const field = "h-8 w-full border-[1.5px] border-charcoal bg-paper px-2 text-[12.5px] outline-none focus:bg-cream";
 
 const DOT = {
-  idle: { icon: "✓", bg: "#C9DCC5", label: "Đã lưu" },
-  syncing: { icon: "↻", bg: "#DDD5F1", label: "Đang đồng bộ" },
-  error: { icon: "!", bg: "#F6C9C4", label: "Lỗi đồng bộ, bấm để thử lại" },
-  off: { icon: "↻", bg: "#DDD5F1", label: "Đang đồng bộ" },
+  idle: { icon: "✓", bg: "#C9DCC5", label: L("Đã lưu", "Saved") },
+  syncing: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
+  error: { icon: "!", bg: "#F6C9C4", label: L("Lỗi đồng bộ, bấm để thử lại", "Sync error, click to retry") },
+  off: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
 } as const;
 
 /** ⬇ / ⬆ JSON backup row (used in the dialog and the account menu). */
@@ -62,11 +63,11 @@ function BackupButtons({ compact }: { compact?: boolean }) {
   return (
     <div className="space-y-1.5">
       <div className={cx("flex gap-2", compact && "flex-col")}>
-        <button type="button" disabled={busy} className={cx(btn, "flex-1 justify-center bg-sage hover:bg-cream")} onClick={() => void downloadBackup().then(() => setMsg("Đã tải file sao lưu."))}>
-          ⬇ {compact ? "Xuất dữ liệu (.json)" : "Xuất sao lưu JSON"}
+        <button type="button" disabled={busy} className={cx(btn, "flex-1 justify-center bg-sage hover:bg-cream")} onClick={() => void downloadBackup().then(() => setMsg(L("Đã tải file sao lưu.", "Backup file downloaded.")))}>
+          ⬇ {compact ? L("Xuất dữ liệu (.json)", "Export data (.json)") : L("Xuất sao lưu JSON", "Export JSON backup")}
         </button>
         <button type="button" disabled={busy} className={cx(btn, "flex-1 justify-center bg-lavender hover:bg-cream")} onClick={() => file.current?.click()}>
-          ⬆ Khôi phục JSON
+          {L("⬆ Khôi phục JSON", "⬆ Restore JSON")}
         </button>
       </div>
       <input
@@ -74,7 +75,7 @@ function BackupButtons({ compact }: { compact?: boolean }) {
         type="file"
         accept="application/json,.json"
         className="hidden"
-        aria-label="Chọn file sao lưu"
+        aria-label={L("Chọn file sao lưu", "Choose backup file")}
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -82,9 +83,9 @@ function BackupButtons({ compact }: { compact?: boolean }) {
           setBusy(true);
           try {
             const r = await restoreBackup(await f.text());
-            setMsg(`Đã khôi phục: ${r.content} bài, ${r.saved} mục đã lưu, ${r.attempts} lượt luyện nói (dữ liệu trên máy được giữ nguyên).`);
+            setMsg(L(`Đã khôi phục: ${r.content} bài, ${r.saved} mục đã lưu, ${r.attempts} lượt luyện nói (dữ liệu trên máy được giữ nguyên).`, `Restored: ${r.content} items, ${r.saved} saved entries, ${r.attempts} speaking attempts (existing data on this device was kept).`));
           } catch {
-            setMsg("File này không phải bản sao lưu GAIA STUDIO.");
+            setMsg(L("File này không phải bản sao lưu GAIA STUDIO.", "This file is not a GAIA STUDIO backup."));
           } finally {
             setBusy(false);
           }
@@ -117,7 +118,7 @@ function GisButton({ clientId }: { clientId: string }) {
   return (
     <div className="flex min-h-[44px] flex-col items-center justify-center gap-1" data-testid="gis-button">
       <div ref={box} />
-      {failed && <p className="text-[11.5px] text-charcoal/60">Không tải được nút Google. Kiểm tra mạng rồi mở lại hộp này.</p>}
+      {failed && <p className="text-[11.5px] text-charcoal/60">{L("Không tải được nút Google. Kiểm tra mạng rồi mở lại hộp này.", "Could not load the Google button. Check your connection and reopen this box.")}</p>}
     </div>
   );
 }
@@ -128,32 +129,32 @@ function CloudSetupGuide({ gisOnly }: { gisOnly: boolean }) {
   const code = "block break-all bg-cream px-1.5 py-1 font-mono text-[10.5px]";
   return (
     <details className="border-[1.5px] border-charcoal bg-paper">
-      <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">Kết nối Google Cloud Sync</summary>
-      {gisOnly && <p className="border-t-[1.5px] border-charcoal px-2 pt-2 text-[11.5px] leading-snug text-charcoal/75">Đăng nhập Google đã bật (lưu trên máy). Thêm Supabase để đồng bộ giữa nhiều máy:</p>}
+      <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">{L("Kết nối Google Cloud Sync", "Connect Google Cloud Sync")}</summary>
+      {gisOnly && <p className="border-t-[1.5px] border-charcoal px-2 pt-2 text-[11.5px] leading-snug text-charcoal/75">{L("Đăng nhập Google đã bật (lưu trên máy). Thêm Supabase để đồng bộ giữa nhiều máy:", "Google sign-in is on (stored on this device). Add Supabase to sync across devices:")}</p>}
       <ol className={cx("list-decimal space-y-2 py-2 pl-6 pr-2 text-[11.5px] leading-snug text-charcoal/75", !gisOnly && "border-t-[1.5px] border-charcoal")}>
         <li>
           <b>Google Cloud Console → APIs &amp; Services → Credentials</b> → Create OAuth client ID (Web). Authorized JavaScript origins:
           <code className={code}>{origin}</code>
           <code className={code}>http://localhost:3000</code>
-          Authorized redirect URIs (khi dùng Supabase):
+          Authorized redirect URIs {L("(khi dùng Supabase)", "(when using Supabase)")}:
           <code className={code}>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>
         </li>
         <li>
-          <b>Supabase → Authentication → Sign In / Providers → Google</b>: dán Client ID + Client Secret. <b>URL Configuration</b>: Site URL = trang này, Redirect URLs thêm
+          <b>Supabase → Authentication → Sign In / Providers → Google</b>: {L("dán Client ID + Client Secret.", "paste the Client ID + Client Secret.")} <b>URL Configuration</b>: {L("Site URL = trang này, Redirect URLs thêm", "Site URL = this page, add to Redirect URLs")}
           <code className={code}>{origin}/auth/callback</code>
         </li>
         <li>
-          <b>Cloudflare → Workers &amp; Pages → glassy-gaia → Settings → Variables and Secrets</b>, thêm rồi bấm Deploy:
+          <b>Cloudflare → Workers &amp; Pages → glassy-gaia → Settings → Variables and Secrets</b>, {L("thêm rồi bấm Deploy:", "add these, then click Deploy:")}
           <code className={code}>NEXT_PUBLIC_SUPABASE_URL</code>
           <code className={code}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
-          hoặc chỉ <code className="bg-cream px-1 font-mono text-[10.5px]">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> để đăng nhập Google không cần Supabase. Trang đọc các biến này khi chạy, không cần build lại.
+          {L("hoặc chỉ", "or only")} <code className="bg-cream px-1 font-mono text-[10.5px]">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> {L("để đăng nhập Google không cần Supabase. Trang đọc các biến này khi chạy, không cần build lại.", "for Google sign-in without Supabase. The page reads these at runtime; no rebuild needed.")}
         </li>
       </ol>
     </details>
   );
 }
 
-/** "TÀI KHOẢN & ĐỒNG BỘ" dialog. */
+/** L("TÀI KHOẢN & ĐỒNG BỘ", "ACCOUNT & SYNC") dialog. */
 export function AccountDialog() {
   const { dialogOpen, openDialog, configured, googleClientId, error, signInLocal, signInWithGoogle, local } = useAuth();
   const [name, setName] = useState("");
@@ -161,46 +162,46 @@ export function AccountDialog() {
   if (!dialogOpen) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-charcoal/25 p-4 pt-[64px]" onMouseDown={(e) => e.target === e.currentTarget && openDialog(false)}>
-      <div role="dialog" aria-modal="true" aria-label="Tài khoản & đồng bộ" className="w-full max-w-[420px] shadow-[3px_3px_0_#37343A]">
-        <WindowCard title="TÀI KHOẢN & ĐỒNG BỘ" tone="lavender" onClose={() => openDialog(false)}>
+      <div role="dialog" aria-modal="true" aria-label={L("Tài khoản & đồng bộ", "Account & sync")} className="w-full max-w-[420px] shadow-[3px_3px_0_#37343A]">
+        <WindowCard title={L("TÀI KHOẢN & ĐỒNG BỘ", "ACCOUNT & SYNC")} tone="lavender" onClose={() => openDialog(false)}>
           <div className="space-y-4 p-4 text-[12.5px]">
             {error && <p className="border-[1.5px] border-charcoal bg-cream px-2 py-1.5 text-[12px] leading-snug">{error}</p>}
-            <p className="leading-snug text-charcoal/70">Không cần tài khoản để học: mọi tính năng đều dùng được ngay, dữ liệu lưu trong trình duyệt này.</p>
+            <p className="leading-snug text-charcoal/70">{L("Không cần tài khoản để học: mọi tính năng đều dùng được ngay, dữ liệu lưu trong trình duyệt này.", "No account needed: every feature works right away, and data stays in this browser.")}</p>
 
             {configured ? (
               <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void signInWithGoogle()}>
-                <PixelGoogleG /> Đăng nhập Google (đồng bộ nhiều máy)
+                <PixelGoogleG /> {L("Đăng nhập Google (đồng bộ nhiều máy)", "Sign in with Google (sync across devices)")}
               </button>
             ) : googleClientId && local?.mode !== "gis" ? (
               <section className="space-y-1.5">
-                <h3 className="font-pixel text-[11px] text-rose-deep">Đăng nhập bằng Google</h3>
+                <h3 className="font-pixel text-[11px] text-rose-deep">{L("Đăng nhập bằng Google", "Sign in with Google")}</h3>
                 <GisButton clientId={googleClientId} />
-                <p className="text-[11px] leading-snug text-charcoal/55">Tài khoản Google giữ tên và ảnh của bạn trên máy này; dùng sao lưu JSON để chuyển máy.</p>
+                <p className="text-[11px] leading-snug text-charcoal/55">{L("Tài khoản Google giữ tên và ảnh của bạn trên máy này; dùng sao lưu JSON để chuyển máy.", "Your Google account keeps your name and photo on this device; use a JSON backup to move devices.")}</p>
               </section>
             ) : null}
 
             <section className="space-y-2">
-              <h3 className="font-pixel text-[11px] text-rose-deep">Đăng nhập nhanh trên máy này</h3>
+              <h3 className="font-pixel text-[11px] text-rose-deep">{L("Đăng nhập nhanh trên máy này", "Quick sign-in on this device")}</h3>
               {local ? (
                 <p className="text-charcoal/70">
-                  Đang dùng hồ sơ <b>{local.name}</b> trên máy này.
+                  {L("Đang dùng hồ sơ", "Using profile")} <b>{local.name}</b> {L("trên máy này.", "on this device.")}
                 </p>
               ) : (
                 <form
                   className="space-y-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    signInLocal(name || "Bạn học", email);
+                    signInLocal(name || L("Bạn học", "Learner"), email);
                   }}
                 >
-                  <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Tên hiển thị" aria-label="Tên hiển thị" maxLength={40} autoFocus />
-                  <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email (không bắt buộc)" aria-label="Email" maxLength={120} />
+                  <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Tên hiển thị", "Display name")} aria-label={L("Tên hiển thị", "Display name")} maxLength={40} autoFocus />
+                  <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={L("Email (không bắt buộc)", "Email (optional)")} aria-label="Email" maxLength={120} />
                   <div className="flex gap-2">
                     <button type="submit" className={cx(btn, "flex-1 justify-center bg-rose text-cream hover:bg-rose-deep")}>
-                      Đăng nhập trên máy này
+                      {L("Đăng nhập trên máy này", "Sign in on this device")}
                     </button>
-                    <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal("Bạn học GAIA")} title="Tạo nhanh một hồ sơ mẫu">
-                      Dùng thử 1 chạm
+                    <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal(L("Bạn học GAIA", "GAIA Learner"))} title={L("Tạo nhanh một hồ sơ mẫu", "Create a sample profile")}>
+                      {L("Dùng thử 1 chạm", "One-tap trial")}
                     </button>
                   </div>
                 </form>
@@ -208,7 +209,7 @@ export function AccountDialog() {
             </section>
 
             <section className="space-y-2">
-              <h3 className="font-pixel text-[11px] text-rose-deep">Sao lưu &amp; chuyển máy</h3>
+              <h3 className="font-pixel text-[11px] text-rose-deep">{L("Sao lưu & chuyển máy", "Backup & move devices")}</h3>
               <BackupButtons />
             </section>
 
@@ -234,19 +235,19 @@ export function AccountButton() {
         type="button"
         onClick={() => void auth.signInWithGoogle()}
         className={cx(btn, "bg-paper hover:bg-cream")}
-        aria-label="Đăng nhập Google"
-        title="Đăng nhập để giữ dữ liệu khi đổi máy. Không bắt buộc: chế độ khách dùng được mọi tính năng."
+        aria-label={L("Đăng nhập Google", "Sign in with Google")}
+        title={L("Đăng nhập để giữ dữ liệu khi đổi máy. Không bắt buộc: chế độ khách dùng được mọi tính năng.", "Sign in to keep your data when you change devices. Optional: guest mode has every feature.")}
       >
         <PixelGoogleG />
-        <span className="hidden @min-[600px]:inline">Đăng nhập Google</span>
+        <span className="hidden @min-[600px]:inline">{L("Đăng nhập Google", "Sign in with Google")}</span>
       </button>
     );
   }
 
   const cloud = account.mode === "google";
-  const dot = cloud ? DOT[status] : { icon: "✓", bg: "#C9DCC5", label: "Đã lưu trên máy" };
+  const dot = cloud ? DOT[status] : { icon: "✓", bg: "#C9DCC5", label: L("Đã lưu trên máy", "Saved on this device") };
   const accountTrigger = (p: { "aria-expanded": boolean; "aria-haspopup": "dialog"; onClick: () => void }) => (
-    <button type="button" className={cx(btn, "gap-1 bg-paper pl-1 hover:bg-cream")} aria-label={`Tài khoản ${account.name}`} title={dot.label} {...p}>
+    <button type="button" className={cx(btn, "gap-1 bg-paper pl-1 hover:bg-cream")} aria-label={L(`Tài khoản ${account.name}`, `Account ${account.name}`)} title={dot.label} {...p}>
       {account.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={account.avatarUrl} alt="" width={20} height={20} referrerPolicy="no-referrer" className="h-5 w-5 border border-charcoal object-cover" />
@@ -269,28 +270,28 @@ export function AccountButton() {
   );
 
   return (
-    <RetroPopup open={open} onOpenChange={setOpen} title="Tài khoản" tone="cream" width={270} placement="topbar" trigger={accountTrigger}>
+    <RetroPopup open={open} onOpenChange={setOpen} title={L("Tài khoản", "Account")} tone="cream" width={270} placement="topbar" trigger={accountTrigger}>
       <div className="space-y-2 p-3 text-[12px]">
         <p className="truncate font-bold">{account.email ?? account.name}</p>
         <p className="text-charcoal/60">
           {!cloud
-            ? "✓ Đã lưu trên máy này. Xuất file JSON để mang sang máy khác."
+            ? L("✓ Đã lưu trên máy này. Xuất file JSON để mang sang máy khác.", "✓ Saved on this device. Export a JSON file to take it to another device.")
             : status === "error"
-              ? (syncError ?? "Lỗi đồng bộ")
+              ? (syncError ?? L("Lỗi đồng bộ", "Sync error"))
               : lastSyncedAt
-                ? `✓ Đã lưu lên đám mây lúc ${new Date(lastSyncedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`
-                : "↻ Đang đồng bộ dữ liệu…"}
+                ? `${L("✓ Đã lưu lên đám mây lúc", "✓ Saved to the cloud at")} ${new Date(lastSyncedAt).toLocaleTimeString(L("vi-VN", "en-GB"), { hour: "2-digit", minute: "2-digit" })}`
+                : L("↻ Đang đồng bộ dữ liệu…", "↻ Syncing data…")}
         </p>
         {cloud && (
           <button type="button" className={cx(btn, "w-full justify-center bg-sage hover:bg-cream")} onClick={() => void syncNow()}>
-            ↻ Đồng bộ ngay
+            {L("↻ Đồng bộ ngay", "↻ Sync now")}
           </button>
         )}
         <BackupButtons compact />
-        {account.mode === "gis" && <p className="text-[11px] text-charcoal/55">Đăng nhập Google · dữ liệu lưu trên máy này</p>}
+        {account.mode === "gis" && <p className="text-[11px] text-charcoal/55">{L("Đăng nhập Google · dữ liệu lưu trên máy này", "Google sign-in · data stored on this device")}</p>}
         {!cloud && auth.configured && (
           <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void auth.signInWithGoogle()}>
-            <PixelGoogleG /> Đăng nhập Google để đồng bộ
+            <PixelGoogleG /> {L("Đăng nhập Google để đồng bộ", "Sign in with Google to sync")}
           </button>
         )}
         <button
@@ -301,9 +302,9 @@ export function AccountButton() {
             void auth.signOut();
           }}
         >
-          Đăng xuất
+          {L("Đăng xuất", "Sign out")}
         </button>
-        <p className="text-[11px] leading-snug text-charcoal/50">Đăng xuất vẫn giữ dữ liệu trên máy này để bạn học tiếp ở chế độ khách.</p>
+        <p className="text-[11px] leading-snug text-charcoal/50">{L("Đăng xuất vẫn giữ dữ liệu trên máy này để bạn học tiếp ở chế độ khách.", "Signing out keeps data on this device so you can keep learning as a guest.")}</p>
       </div>
     </RetroPopup>
   );

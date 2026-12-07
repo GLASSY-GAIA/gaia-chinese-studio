@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useMemo } from "react";
 import { type AutoCollection, buildAutoCollections } from "@/lib/analytics/collections";
@@ -22,10 +23,10 @@ function Card({ c, children }: { c: AutoCollection; children?: React.ReactNode }
       <div className="mt-auto pt-1">
         {n > 0 ? (
           <Link href={`/practice?collection=${c.id}`} role="button" className={practiceBtn}>
-            🎙 Luyện {n} câu
+            🎙 {L("Luyện", "Practise")} {n} {L("câu", "sentences")}
           </Link>
         ) : (
-          <span className="text-[11px] text-charcoal/45">Chưa có gì ở đây.</span>
+          <span className="text-[11px] text-charcoal/45">{L("Chưa có gì ở đây.", "Nothing here yet.")}</span>
         )}
       </div>
     </li>
@@ -39,7 +40,7 @@ export function AutoCollections({ content }: { content: ContentItem[] }) {
   const cols = useMemo(() => buildAutoCollections(saved, content), [saved, content]);
   if (!loaded) return null;
   return (
-    <WindowCard title="Bộ sưu tập tự động" tone="lavender">
+    <WindowCard title={L("Bộ sưu tập tự động", "Smart collections")} tone="lavender">
       <ul className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
         {cols.map((c) => (
           <Card key={c.id} c={c}>
@@ -47,7 +48,7 @@ export function AutoCollections({ content }: { content: ContentItem[] }) {
               <div className="flex flex-wrap gap-1">
                 {c.byLevel.map((l) => (
                   <span key={String(l.level)} className={cx("stamp text-[10.5px]", l.level ? "bg-lavender" : "bg-cream-deep")}>
-                    {l.level ? (l.level >= 7 ? "HSK 7–9" : `HSK ${l.level}`) : "Ngoài HSK"} · {l.itemIds.length}
+                    {l.level ? (l.level >= 7 ? "HSK 7–9" : `HSK ${l.level}`) : L("Ngoài HSK", "Beyond HSK")} · {l.itemIds.length}
                   </span>
                 ))}
               </div>

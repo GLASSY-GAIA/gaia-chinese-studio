@@ -1,3 +1,4 @@
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { pinyin as pinyinPro } from "pinyin-pro";
 import { hanVietReading, shortGloss } from "../dictionary/gloss";
 import type { Token } from "../types/domain";
@@ -20,11 +21,17 @@ import { hskLevelOf } from "./hsk";
  * Function words whose dictionary entries open with grammatical descriptions
  * rather than a usable gloss. Deterministic, learner-friendly overrides.
  */
-export const PARTICLE_GLOSS: Record<string, string> = {
+const PARTICLE_GLOSS_VI: Record<string, string> = {
   的: "của", 地: "(một cách)", 得: "(bổ ngữ)", 了: "(rồi)", 着: "(đang)", 过: "(đã từng)",
   吗: "(không?)", 呢: "(nhỉ)", 吧: "(nhé)", 啊: "(à)", 呀: "(nhỉ)", 们: "(các)", 把: "(đem)", 被: "bị",
   在: "ở; đang", 是: "là", 和: "và", 也: "cũng", 都: "đều", 就: "thì; liền", 去: "đi", 来: "đến",
 };
+const PARTICLE_GLOSS_EN: Record<string, string> = {
+  的: "(possessive) 's", 地: "(-ly adverb)", 得: "(complement)", 了: "(completed)", 着: "(-ing)", 过: "(have ever)",
+  吗: "(yes/no ?)", 呢: "(and…?)", 吧: "(let's / right?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(plural)", 把: "(object marker)", 被: "(by; passive)",
+  在: "at; in the middle of", 是: "to be", 和: "and", 也: "also", 都: "all; both", 就: "then; right away", 去: "to go", 来: "to come",
+};
+export const PARTICLE_GLOSS: Record<string, string> = activeWorkspace() === "en" ? PARTICLE_GLOSS_EN : PARTICLE_GLOSS_VI;
 
 export interface AmbiguousToken {
   tokenIndex: number;

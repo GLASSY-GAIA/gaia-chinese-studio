@@ -56,6 +56,9 @@ export interface CaptionsInfo {
   chinese: CaptionTrack[];
   /** Best Vietnamese track, if any. */
   vietnamese: CaptionTrack | null;
+  english: CaptionTrack | null;
+  /** The track used as ready-made translations in the requesting workspace (vi → Vietnamese, en → English). */
+  translationTrack: CaptionTrack | null;
   /** True when the video can be embedded (playableInEmbed). */
   embeddable: boolean;
 }
@@ -64,23 +67,31 @@ const CHINESE_ORDER = ["zh-hans", "zh-cn", "zh-sg", "zh", "zh-hant", "zh-tw", "z
 
 export const isChineseLang = (lang: string) => /^(zh|cmn|yue)(-|$)/i.test(lang);
 
-export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">): string {
+const TRACK_LABELS = {
+  vi: { hans: "Tiếng Trung giản thể", hant: "Tiếng Trung phồn thể", hk: "Tiếng Trung phồn thể (Hồng Kông)", yue: "Tiếng Quảng Đông", zh: "Tiếng Trung", vi: "Tiếng Việt", en: "Tiếng Anh", asr: "tự động" },
+  en: { hans: "Chinese (Simplified)", hant: "Chinese (Traditional)", hk: "Chinese (Traditional, Hong Kong)", yue: "Cantonese", zh: "Chinese", vi: "Vietnamese", en: "English", asr: "auto-generated" },
+} as const;
+
+export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws: "vi" | "en" = "vi"): string {
   const l = t.lang.toLowerCase();
+  const n = TRACK_LABELS[ws];
   const base =
     l === "zh-hans" || l === "zh-cn" || l === "zh-sg"
-      ? "Tiếng Trung giản thể"
+      ? n.hans
       : l === "zh-hant" || l === "zh-tw"
-        ? "Tiếng Trung phồn thể"
+        ? n.hant
         : l === "zh-hk"
-          ? "Tiếng Trung phồn thể (Hồng Kông)"
+          ? n.hk
           : l === "yue" || l.startsWith("yue")
-            ? "Tiếng Quảng Đông"
+            ? n.yue
             : l === "zh" || l.startsWith("zh")
-              ? "Tiếng Trung"
+              ? n.zh
               : l.startsWith("vi")
-                ? "Tiếng Việt"
-                : t.name || t.lang;
-  return t.kind === "asr" ? `${base} (tự động)` : base;
+                ? n.vi
+                : l.startsWith("en") && ws === "en"
+                  ? n.en
+                  : t.name || t.lang;
+  return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
 export function sortChinese(tracks: CaptionTrack[]): CaptionTrack[] {
@@ -99,29 +110,33 @@ export interface PlayerResponse {
 }
 
 /** Caption tracks (with their signed base URLs) from an innertube / ytInitialPlayerResponse object. */
-export function tracksFromPlayer(p: PlayerResponse): Array<CaptionTrack & { baseUrl: string }> {
+export function tracksFromPlayer(p: PlayerResponse, ws: "vi" | "en" = "vi"): Array<CaptionTrack & { baseUrl: string }> {
   const raw = p.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
   return raw.flatMap((r) => {
     if (!r.baseUrl || !r.languageCode) return [];
     const name = r.name?.simpleText ?? r.name?.runs?.map((x) => x.text ?? "").join("") ?? r.languageCode;
     const kind = r.kind === "asr" ? ("asr" as const) : ("manual" as const);
-    return [{ lang: r.languageCode, name, kind, label: trackLabelVi({ lang: r.languageCode, kind, name }), baseUrl: r.baseUrl }];
+    return [{ lang: r.languageCode, name, kind, label: trackLabelVi({ lang: r.languageCode, kind, name }, ws), baseUrl: r.baseUrl }];
   });
 }
 
-export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?: string): CaptionsInfo {
-  const tracks = tracksFromPlayer(p).map(({ baseUrl: _u, ...t }) => (void _u, t));
-  const vi = tracks.filter((t) => t.lang.toLowerCase().startsWith("vi")).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
+export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?: string, ws: "vi" | "en" = "vi"): CaptionsInfo {
+  const tracks = tracksFromPlayer(p, ws).map(({ baseUrl: _u, ...t }) => (void _u, t));
+  const byLang = (code: string) => tracks.filter((t) => t.lang.toLowerCase().startsWith(code)).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
+  const vi = byLang("vi");
+  const en = byLang("en");
   const secs = Number(p.videoDetails?.lengthSeconds);
   return {
     videoId,
-    title: p.videoDetails?.title || fallbackTitle || "Video YouTube",
+    title: p.videoDetails?.title || fallbackTitle || (ws === "en" ? "YouTube video" : "Video YouTube"),
     author: p.videoDetails?.author ?? null,
     durationMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : null,
     thumbnail: youTubeThumbnail(videoId),
     tracks,
     chinese: sortChinese(tracks),
     vietnamese: vi[0] ?? null,
+    english: en[0] ?? null,
+    translationTrack: (ws === "en" ? en[0] : vi[0]) ?? null,
     embeddable: p.playabilityStatus?.playableInEmbed !== false,
   };
 }

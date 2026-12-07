@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useShallow } from "zustand/react/shallow";
 import { memo, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -126,8 +127,8 @@ function Tile({ id, name, desc, selected, onPick, onRemove }: { id: GardenBgId; 
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Xoá ảnh nền ${name}`}
-          title="Xoá ảnh nền này"
+          aria-label={L(`Xoá ảnh nền ${name}`, `Delete background ${name}`)}
+          title={L("Xoá ảnh nền này", "Delete this background")}
           className="press absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper text-[11px] font-bold hover:bg-tile-bad"
         >
           ×
@@ -146,7 +147,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const PROP_LABEL: Record<GardenProp, string> = { fence: "Hàng rào gỗ", pond: "Ao nước nhỏ", lantern: "Đèn lồng đá" };
+const PROP_LABEL: Record<GardenProp, string> = { fence: L("Hàng rào gỗ", "Wooden fence"), pond: L("Ao nước nhỏ", "Little pond"), lantern: L("Đèn lồng đá", "Stone lantern") };
 
 /** ⚙ Tùy chỉnh vườn: own background, overlay, lighting, effects, decorations, extra scenes. */
 export function GardenCustomise() {
@@ -169,7 +170,7 @@ export function GardenCustomise() {
   return (
     <div className="space-y-3 p-3">
       <section className="space-y-1.5">
-        <h4 className="text-[11.5px] font-bold">Ảnh nền riêng</h4>
+        <h4 className="text-[11.5px] font-bold">{L("Ảnh nền riêng", "Your own background")}</h4>
         <input
           ref={input}
           type="file"
@@ -185,16 +186,16 @@ export function GardenCustomise() {
             try {
               await upload(f);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Không lưu được ảnh này.");
+              setError(err instanceof Error ? err.message : L("Không lưu được ảnh này.", "Could not save this image."));
             } finally {
               setBusy(false);
             }
           }}
         />
         <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
-          📂 Tải ảnh nền riêng
+          {L("📂 Tải ảnh nền riêng", "📂 Upload your own background")}
         </Button>
-        <p className="text-[10.5px] leading-snug text-charcoal/55">PNG, JPG hoặc WebP. Ảnh chỉ lưu trên máy này (IndexedDB), không tải lên đâu cả.</p>
+        <p className="text-[10.5px] leading-snug text-charcoal/55">{L("PNG, JPG hoặc WebP. Ảnh chỉ lưu trên máy này (IndexedDB), không tải lên đâu cả.", "PNG, JPG or WebP. Images stay on this device (IndexedDB) and are never uploaded.")}</p>
         {error && (
           <p role="alert" className="text-[11px] font-semibold text-rose-deep">
             {error}
@@ -215,50 +216,50 @@ export function GardenCustomise() {
           </div>
         )}
         <div className="flex items-center gap-2 text-[11px] font-semibold">
-          <span>Lớp phủ ảnh</span>
+          <span>{L("Lớp phủ ảnh", "Image overlay")}</span>
           <Segmented<GardenOverlay>
-            label="Lớp phủ ảnh nền riêng"
+            label={L("Lớp phủ ảnh nền riêng", "Overlay for your background")}
             size="sm"
             value={overlay}
             onChange={setOverlay}
             options={[
-              { value: "none", label: "Không" },
+              { value: "none", label: L("Không", "None") },
               { value: "pastel", label: "Pastel" },
-              { value: "grid", label: "Lưới pixel" },
+              { value: "grid", label: L("Lưới pixel", "Pixel grid") },
             ]}
           />
         </div>
       </section>
 
       <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 gap-y-2 border-t border-hairline pt-2.5 text-[11px] font-semibold">
-        <Row label="Ánh sáng">
+        <Row label={L("Ánh sáng", "Lighting")}>
           <Segmented<GardenLight>
-            label="Ánh sáng"
+            label={L("Ánh sáng", "Lighting")}
             size="sm"
             value={light}
             onChange={setLight}
             options={[
-              { value: "day", label: "☀ Ban ngày" },
-              { value: "dusk", label: "🌇 Hoàng hôn" },
-              { value: "night", label: "🌙 Ban đêm" },
+              { value: "day", label: L("☀ Ban ngày", "☀ Day") },
+              { value: "dusk", label: L("🌇 Hoàng hôn", "🌇 Dusk") },
+              { value: "night", label: L("🌙 Ban đêm", "🌙 Night") },
             ]}
           />
         </Row>
-        <Row label="Hiệu ứng">
+        <Row label={L("Hiệu ứng", "Effects")}>
           <Segmented<GardenFx>
-            label="Hiệu ứng"
+            label={L("Hiệu ứng", "Effects")}
             size="sm"
             value={fx}
             onChange={setFx}
             options={[
-              { value: "off", label: "Tắt" },
-              { value: "petals", label: "Cánh hoa rơi" },
-              { value: "fireflies", label: "Đom đóm" },
-              { value: "bubbles", label: "Bong bóng nước" },
+              { value: "off", label: L("Tắt", "Off") },
+              { value: "petals", label: L("Cánh hoa rơi", "Falling petals") },
+              { value: "fireflies", label: L("Đom đóm", "Fireflies") },
+              { value: "bubbles", label: L("Bong bóng nước", "Water bubbles") },
             ]}
           />
         </Row>
-        <Row label="Trang trí">
+        <Row label={L("Trang trí", "Decorations")}>
           <div className="flex flex-wrap gap-1">
             {(Object.keys(PROP_LABEL) as GardenProp[]).map((k) => (
               <button
@@ -274,35 +275,35 @@ export function GardenCustomise() {
             ))}
           </div>
         </Row>
-        <Row label="Hiển thị">
+        <Row label={L("Hiển thị", "Display")}>
           <Segmented<GardenRender>
-            label="Cách hiển thị"
+            label={L("Cách hiển thị", "Rendering")}
             size="sm"
             value={render}
             onChange={setRender}
             options={[
-              { value: "pixel", label: "Pixel sắc nét" },
-              { value: "smooth", label: "Mịn" },
+              { value: "pixel", label: L("Pixel sắc nét", "Crisp pixels") },
+              { value: "smooth", label: L("Mịn", "Smooth") },
             ]}
           />
         </Row>
         <Row label="Khung">
           <Segmented<GardenFocus>
-            label="Căn khung ảnh"
+            label={L("Căn khung ảnh", "Image alignment")}
             size="sm"
             value={focus}
             onChange={setFocus}
             options={[
-              { value: "top", label: "Trên" },
-              { value: "center", label: "Giữa" },
-              { value: "bottom", label: "Dưới" },
+              { value: "top", label: L("Trên", "Top") },
+              { value: "center", label: L("Giữa", "Centre") },
+              { value: "bottom", label: L("Dưới", "Bottom") },
             ]}
           />
         </Row>
       </div>
 
       <section className="space-y-1.5 border-t border-hairline pt-2.5">
-        <h4 className="text-[11.5px] font-bold">Cảnh khác</h4>
+        <h4 className="text-[11.5px] font-bold">{L("Cảnh khác", "More scenes")}</h4>
         <div className="grid grid-cols-4 gap-1.5">
           {extras.map((p) => (
             <Tile key={p.id} id={`preset:${p.id}`} name={p.name} desc={p.desc} selected={active === `preset:${p.id}`} onPick={() => choose(`preset:${p.id}`)} />
@@ -311,13 +312,13 @@ export function GardenCustomise() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 text-[10.5px] leading-snug text-charcoal/60">
-        <span className="min-w-0 flex-1">Kéo cây và thú để xếp lại, hoặc bấm vào để chuyển khu. Vị trí được nhớ riêng cho từng nền.</span>
+        <span className="min-w-0 flex-1">{L("Kéo cây và thú để xếp lại, hoặc bấm vào để chuyển khu. Vị trí được nhớ riêng cho từng nền.", "Drag plants and pets to rearrange, or click to change zone. Positions are remembered per background.")}</span>
         <div className="flex shrink-0 gap-1">
           <Button size="sm" variant="ghost" className="whitespace-nowrap" onClick={() => resetPositions(active)} disabled={!positions[active]}>
-            Xếp lại
+            {L("Xếp lại", "Rearrange")}
           </Button>
           <Button size="sm" variant="ghost" className="whitespace-nowrap" onClick={resetCustomisation}>
-            Mặc định
+            {L("Mặc định", "Default")}
           </Button>
         </div>
       </div>
@@ -325,19 +326,19 @@ export function GardenCustomise() {
   );
 }
 
-/** "⚙ Tùy chỉnh vườn" button + popover for the garden header. */
+/** L("⚙ Tùy chỉnh vườn", "⚙ Customise garden") button + popover for the garden header. */
 export function GardenBgButton() {
   const [open, setOpen] = useState(false);
   return (
     <RetroPopup
       open={open}
       onOpenChange={setOpen}
-      title="Tùy chỉnh vườn"
+      title={L("Tùy chỉnh vườn", "Customise garden")}
       tone="sage"
       width={400}
       trigger={(p) => (
         <Button size="sm" variant="ghost" {...p}>
-          ⚙ Tùy chỉnh vườn
+          {L("⚙ Tùy chỉnh vườn", "⚙ Customise garden")}
         </Button>
       )}
     >
@@ -346,7 +347,7 @@ export function GardenBgButton() {
   );
 }
 
-/** "CẢNH NỀN KHU VƯỜN": the 8 pixel scenes, your own uploads, lighting and effects. */
+/** L("CẢNH NỀN KHU VƯỜN", "GARDEN BACKGROUND"): the 8 pixel scenes, your own uploads, lighting and effects. */
 export function GardenScenePanel() {
   const active = useGardenBg((s) => s.active);
   const customs = useGardenBg((s) => s.customs);
@@ -359,7 +360,7 @@ export function GardenScenePanel() {
   useEffect(() => void hydrate(), [hydrate]);
   return (
     <div className="space-y-3 p-3">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="Cảnh nền khu vườn">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label={L("Cảnh nền khu vườn", "Garden background")}>
         {GARDEN_PRESETS.filter((p) => p.featured).map((p) => (
           <Tile key={p.id} id={`preset:${p.id}`} name={p.name} desc={p.desc} selected={active === `preset:${p.id}`} onPick={() => choose(`preset:${p.id}`)} />
         ))}
@@ -380,7 +381,7 @@ export function GardenScenePanel() {
             try {
               await upload(f);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Không lưu được ảnh này.");
+              setError(err instanceof Error ? err.message : L("Không lưu được ảnh này.", "Could not save this image."));
             } finally {
               setBusy(false);
             }
@@ -388,9 +389,9 @@ export function GardenScenePanel() {
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
-            📂 Tải ảnh nền riêng
+            {L("📂 Tải ảnh nền riêng", "📂 Upload your own background")}
           </Button>
-          <span className="text-[10.5px] leading-snug text-charcoal/55">PNG, JPG, WebP hoặc GIF. Ảnh chỉ lưu trên máy này.</span>
+          <span className="text-[10.5px] leading-snug text-charcoal/55">{L("PNG, JPG, WebP hoặc GIF. Ảnh chỉ lưu trên máy này.", "PNG, JPG, WebP or GIF. Images stay on this device.")}</span>
         </div>
         {error && (
           <p role="alert" className="text-[11px] font-semibold text-rose-deep">
@@ -413,30 +414,30 @@ export function GardenScenePanel() {
         )}
       </section>
       <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 border-t border-hairline pt-2.5 text-[11px] font-semibold">
-        <Row label="Ánh sáng">
+        <Row label={L("Ánh sáng", "Lighting")}>
           <Segmented<GardenLight>
-            label="Ánh sáng"
+            label={L("Ánh sáng", "Lighting")}
             size="sm"
             value={light}
             onChange={setLight}
             options={[
-              { value: "day", label: "☀ Ban ngày" },
-              { value: "dusk", label: "🌇 Hoàng hôn" },
-              { value: "night", label: "🌙 Ban đêm" },
+              { value: "day", label: L("☀ Ban ngày", "☀ Day") },
+              { value: "dusk", label: L("🌇 Hoàng hôn", "🌇 Dusk") },
+              { value: "night", label: L("🌙 Ban đêm", "🌙 Night") },
             ]}
           />
         </Row>
-        <Row label="Hiệu ứng">
+        <Row label={L("Hiệu ứng", "Effects")}>
           <Segmented<GardenFx>
-            label="Hiệu ứng"
+            label={L("Hiệu ứng", "Effects")}
             size="sm"
             value={fx}
             onChange={setFx}
             options={[
-              { value: "off", label: "Tắt" },
-              { value: "petals", label: "Cánh hoa" },
-              { value: "fireflies", label: "Đom đóm" },
-              { value: "bubbles", label: "Bong bóng" },
+              { value: "off", label: L("Tắt", "Off") },
+              { value: "petals", label: L("Cánh hoa", "Petals") },
+              { value: "fireflies", label: L("Đom đóm", "Fireflies") },
+              { value: "bubbles", label: L("Bong bóng", "Bubbles") },
             ]}
           />
         </Row>
@@ -445,20 +446,20 @@ export function GardenScenePanel() {
   );
 }
 
-/** "🎨 Đổi cảnh nền" button + the CẢNH NỀN KHU VƯỜN pop-up (Esc or a click outside closes it). */
+/** L("🎨 Đổi cảnh nền", "🎨 Change Background") button + the CẢNH NỀN KHU VƯỜN pop-up (Esc or a click outside closes it). */
 export function GardenSceneButton() {
   const [open, setOpen] = useState(false);
   return (
     <RetroPopup
       open={open}
       onOpenChange={setOpen}
-      title="CẢNH NỀN KHU VƯỜN"
+      title={L("CẢNH NỀN KHU VƯỜN", "GARDEN BACKGROUND")}
       tone="sage"
       width={560}
       align="left"
       trigger={(p) => (
         <Button size="sm" variant="ghost" className="whitespace-nowrap" {...p}>
-          🎨 Đổi cảnh nền
+          {L("🎨 Đổi cảnh nền", "🎨 Change Background")}
         </Button>
       )}
     >

@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { ContentItem } from "../types/domain";
 import type { ContentFolder } from "./folders";
 
@@ -29,18 +30,18 @@ export const DEFAULT_QUERY: ContentQuery = { q: "", type: "all", hsk: "any", sta
 export const NO_FOLDER = "__none__";
 
 export const STATUS_LABEL: Record<ContentStatusFilter, string> = {
-  any: "Mọi tiến độ",
-  learning: "Đang học (1–99%)",
-  new: "Chưa học (0%)",
-  done: "Hoàn thành (100%)",
-  nofolder: "Chưa gắn thư mục",
+  any: L("Mọi tiến độ", "Any progress"),
+  learning: L("Đang học (1–99%)", "In progress (1–99%)"),
+  new: L("Chưa học (0%)", "Not started (0%)"),
+  done: L("Hoàn thành (100%)", "Finished (100%)"),
+  nofolder: L("Chưa gắn thư mục", "No folder"),
 };
 export const SORT_LABEL: Record<ContentSort, string> = {
-  recent: "Gần đây nhất",
-  "progress-desc": "Tiến độ cao → thấp",
-  "progress-asc": "Tiến độ thấp → cao",
-  sentences: "Nhiều câu nhất",
-  name: "Tên A → Z",
+  recent: L("Gần đây nhất", "Most recent"),
+  "progress-desc": L("Tiến độ cao → thấp", "Progress high → low"),
+  "progress-asc": L("Tiến độ thấp → cao", "Progress low → high"),
+  sentences: L("Nhiều câu nhất", "Most sentences"),
+  name: L("Tên A → Z", "Name A → Z"),
 };
 
 /** Everything a search can hit: title, type, HSK level and folder name. */

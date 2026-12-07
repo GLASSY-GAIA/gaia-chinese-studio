@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -34,8 +35,8 @@ const TABS: Tab[] = ["content", "stats", "world", "dictionaries"];
 
 const swatchBtn = "press h-6 w-6 rounded-md border-[1.5px] border-charcoal";
 
-/** Name + 6 pastel colours + 6 icons: used by "+ Tạo thư mục", ✎ on a folder card and the move menu. */
-function FolderForm({ onDone, submitLabel = "Tạo thư mục", folder }: { onDone: (f: ContentFolder) => void; submitLabel?: string; folder?: ContentFolder }) {
+/** Name + 6 pastel colours + 6 icons: used by L("+ Tạo thư mục", "+ New folder"), ✎ on a folder card and the move menu. */
+function FolderForm({ onDone, submitLabel = L(L("Tạo thư mục", "Create folder"), "Create folder"), folder }: { onDone: (f: ContentFolder) => void; submitLabel?: string; folder?: ContentFolder }) {
   const [name, setName] = useState(folder?.name ?? "");
   const [color, setColor] = useState<FolderColor>(folder?.color ?? "blush");
   const [icon, setIcon] = useState<FolderIcon>(folder?.icon ?? "general");
@@ -56,11 +57,11 @@ function FolderForm({ onDone, submitLabel = "Tạo thư mục", folder }: { onDo
       }}
     >
       <label className="block font-semibold text-charcoal/70" htmlFor="new-folder-name">
-        Tên thư mục
+        {L("Tên thư mục", "Folder name")}
       </label>
-      <input id="new-folder-name" autoFocus maxLength={40} className={cx(inputClass, "h-8 text-xs")} value={name} placeholder="vd. HSK 1–3, Phim hoạt hình, Podcast luyện nghe" onChange={(e) => setName(e.target.value)} />
-      <p className="font-semibold text-charcoal/70">Màu đầu thẻ</p>
-      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Màu thư mục">
+      <input id="new-folder-name" autoFocus maxLength={40} className={cx(inputClass, "h-8 text-xs")} value={name} placeholder={L("vd. HSK 1–3, Phim hoạt hình, Podcast luyện nghe", "e.g. HSK 1–3, Cartoons, Listening podcasts")} onChange={(e) => setName(e.target.value)} />
+      <p className="font-semibold text-charcoal/70">{L("Màu đầu thẻ", "Tab colour")}</p>
+      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={L("Màu thư mục", "Folder colour")}>
         {FOLDER_COLORS.map((c) => (
           <button
             key={c.id}
@@ -76,8 +77,8 @@ function FolderForm({ onDone, submitLabel = "Tạo thư mục", folder }: { onDo
         ))}
         <span className="ml-1 text-[11px] text-charcoal/60">{FOLDER_COLORS.find((c) => c.id === color)?.name}</span>
       </div>
-      <p className="font-semibold text-charcoal/70">Biểu tượng</p>
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Biểu tượng thư mục">
+      <p className="font-semibold text-charcoal/70">{L("Biểu tượng", "Icon")}</p>
+      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={L("Biểu tượng thư mục", "Folder icon")}>
         {FOLDER_ICONS.map((ic) => (
           <button
             key={ic.id}
@@ -102,7 +103,7 @@ function FolderForm({ onDone, submitLabel = "Tạo thư mục", folder }: { onDo
 /** [📁 Tên thư mục] badge in the folder's pastel colour. */
 function FolderBadge({ folder }: { folder: ContentFolder }) {
   return (
-    <span className="stamp max-w-[160px] truncate" style={{ background: folderHex(folder.color) }} title={`Thư mục: ${folder.name}`}>
+    <span className="stamp max-w-[160px] truncate" style={{ background: folderHex(folder.color) }} title={L(`Thư mục: ${folder.name}`, `Folder: ${folder.name}`)}>
       {folderGlyph(folder.icon)} {folder.name}
     </span>
   );
@@ -123,20 +124,20 @@ function RowMenu({ item, folders, onChanged, onDelete }: { item: ContentItem; fo
         setOpen(v);
         if (!v) setCreating(false);
       }}
-      title="Tuỳ chọn"
+      title={L("Tuỳ chọn", "Options")}
       width={280}
       trigger={(p) => (
-        <Button size="sm" variant="ghost" aria-label={`Tuỳ chọn cho ${item.title}`} {...p}>
+        <Button size="sm" variant="ghost" aria-label={L(`Tuỳ chọn cho ${item.title}`, `Options for ${item.title}`)} {...p}>
           ⋯
         </Button>
       )}
     >
       {creating ? (
-        <FolderForm submitLabel="Tạo & chuyển vào" onDone={(f) => move(f.id)} />
+        <FolderForm submitLabel={L("Tạo & chuyển vào", "Create & move")} onDone={(f) => move(f.id)} />
       ) : (
         <div className="space-y-3 p-3 text-xs">
           <div className="space-y-1">
-            <p className="font-semibold text-charcoal/70">📁 Chuyển vào thư mục…</p>
+            <p className="font-semibold text-charcoal/70">{L("📁 Chuyển vào thư mục…", "📁 Move to folder…")}</p>
             <div className="flex flex-col items-stretch gap-1" role="menu">
               {folders.map((f) => (
                 <button
@@ -161,10 +162,10 @@ function RowMenu({ item, folders, onChanged, onDelete }: { item: ContentItem; fo
                 onClick={() => move(null)}
                 className={cx("press rounded-md border-[1.5px] px-2 py-1 text-left font-semibold", !item.folderId ? "border-charcoal bg-blush" : "border-transparent hover:border-charcoal hover:bg-blush-soft")}
               >
-                Chưa phân loại {!item.folderId && "✓"}
+                {L("Chưa phân loại", "Unsorted")} {!item.folderId && "✓"}
               </button>
               <button type="button" onClick={() => setCreating(true)} className="press rounded-md border-[1.5px] border-dashed border-charcoal/50 px-2 py-1 text-left font-semibold hover:bg-cream">
-                + Tạo thư mục…
+                {L("+ Tạo thư mục…", "+ New folder…")}
               </button>
             </div>
           </div>
@@ -177,7 +178,7 @@ function RowMenu({ item, folders, onChanged, onDelete }: { item: ContentItem; fo
                 setOpen(false);
               }}
             >
-              {item.archivedAt ? "↺ Khôi phục" : "▣ Lưu trữ"}
+              {item.archivedAt ? L("↺ Khôi phục", "↺ Restore") : L("▣ Lưu trữ", "▣ Archive")}
             </Button>
             {item.type === "text" && (
               <Button
@@ -192,11 +193,11 @@ function RowMenu({ item, folders, onChanged, onDelete }: { item: ContentItem; fo
                   onChanged({});
                 }}
               >
-                {busy ? "Đang xử lý…" : "⟳ Xử lý lại"}
+                {busy ? L("Đang xử lý…", "Processing…") : L("⟳ Xử lý lại", "⟳ Reprocess")}
               </Button>
             )}
             <Button size="sm" variant="ghost" className="text-rose-deep" onClick={onDelete}>
-              ✕ Xoá vĩnh viễn
+              {L("✕ Xoá vĩnh viễn", "✕ Delete forever")}
             </Button>
           </div>
         </div>
@@ -234,7 +235,7 @@ function useDrop(onDropItem?: (id: string) => void) {
 
 function FolderEditTrigger({ p, name }: { p: object; name: string }) {
   return (
-    <button type="button" {...p} aria-label={`Sửa thư mục ${name}`} title="Đổi tên / màu / biểu tượng" className="press rounded-sm bg-paper/80 px-1 text-[11px] hover:bg-paper">
+    <button type="button" {...p} aria-label={L(`Sửa thư mục ${name}`, `Edit folder ${name}`)} title={L("Đổi tên / màu / biểu tượng", "Rename / colour / icon")} className="press rounded-sm bg-paper/80 px-1 text-[11px] hover:bg-paper">
       ✎
     </button>
   );
@@ -283,13 +284,13 @@ function FolderCard({
         </span>
         <span className="block space-y-1.5 px-2.5 py-2">
           <span className="block text-[11.5px] text-charcoal/70">
-            <b className="tabular-nums text-charcoal">{sum.items}</b> bài · <b className="tabular-nums text-charcoal">{sum.sentences}</b> câu
+            <b className="tabular-nums text-charcoal">{sum.items}</b> {L("bài", "items")} · <b className="tabular-nums text-charcoal">{sum.sentences}</b> {L("câu", "sentences")}
           </span>
           <span className="flex items-center gap-2">
             <Meter value={sum.pct} className="h-2 flex-1" />
             <span className="font-mono text-[10.5px] tabular-nums text-charcoal/70">{sum.pct}%</span>
           </span>
-          {active && folder && <span className="stamp bg-blush text-[10px]">✓ Đang lọc</span>}
+          {active && folder && <span className="stamp bg-blush text-[10px]">{L("✓ Đang lọc", "✓ Filtering")}</span>}
         </span>
       </button>
       {folder && (
@@ -297,20 +298,20 @@ function FolderCard({
           <RetroPopup
             open={editing}
             onOpenChange={setEditing}
-            title="Sửa thư mục"
+            title={L("Sửa thư mục", "Edit folder")}
             tone="cream"
             width={300}
             trigger={(p) => <FolderEditTrigger p={p} name={folder.name} />}
           >
-            <FolderForm folder={folder} submitLabel="Lưu thay đổi" onDone={() => setEditing(false)} />
+            <FolderForm folder={folder} submitLabel={L("Lưu thay đổi", "Save changes")} onDone={() => setEditing(false)} />
           </RetroPopup>
           <button
             type="button"
-            aria-label={`Xoá thư mục ${folder.name}`}
-            title="Xoá thư mục (giữ nguyên các bài bên trong)"
+            aria-label={L(`Xoá thư mục ${folder.name}`, `Delete folder ${folder.name}`)}
+            title={L("Xoá thư mục (giữ nguyên các bài bên trong)", "Delete folder (keeps the items inside)")}
             className="press rounded-sm bg-paper/80 px-1 text-[11px] hover:bg-tile-bad"
             onClick={() => {
-              if (window.confirm(`Xoá thư mục "${folder.name}"? Các bài bên trong được giữ lại và chuyển về Chưa phân loại.`)) void remove(folder.id);
+              if (window.confirm(L(`Xoá thư mục "${folder.name}"? Các bài bên trong được giữ lại và chuyển về Chưa phân loại.`, `Delete folder "${folder.name}"? Items inside are kept and moved to Unsorted.`))) void remove(folder.id);
             }}
           >
             🗑
@@ -321,7 +322,7 @@ function FolderCard({
   );
 }
 
-/** THƯ MỤC CỦA BẠN: "Tất cả nội dung" first, then each folder; click filters, drop moves. */
+/** THƯ MỤC CỦA BẠN: L("Tất cả nội dung", "All content") first, then each folder; click filters, drop moves. */
 function FolderSection({
   items,
   folders,
@@ -338,18 +339,18 @@ function FolderSection({
   const [creating, setCreating] = useState(false);
   return (
     <WindowCard
-      title={`THƯ MỤC CỦA BẠN (${folders.length})`}
+      title={L(`THƯ MỤC CỦA BẠN (${folders.length})`, `YOUR FOLDERS (${folders.length})`)}
       tone="lavender"
       actions={
         <RetroPopup
           open={creating}
           onOpenChange={setCreating}
-          title="Tạo thư mục"
+          title={L("Tạo thư mục", "Create folder")}
           tone="cream"
           width={320}
           trigger={(p) => (
             <Button size="sm" variant="primary" className="h-6 whitespace-nowrap" {...p}>
-              + Tạo thư mục
+              {L("+ Tạo thư mục", "+ New folder")}
             </Button>
           )}
         >
@@ -358,7 +359,7 @@ function FolderSection({
       }
     >
       <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="folder-grid">
-        <FolderCard title="Tất cả nội dung" glyph="🗂" color="#FBF3E4" items={items} active={selected === null} onPick={() => onSelect(null)} />
+        <FolderCard title={L("Tất cả nội dung", "All content")} glyph="🗂" color="#FBF3E4" items={items} active={selected === null} onPick={() => onSelect(null)} />
         {folders.map((f) => (
           <FolderCard
             key={f.id}
@@ -373,7 +374,7 @@ function FolderSection({
           />
         ))}
         {folders.length === 0 && (
-          <p className="col-span-1 self-center text-[11.5px] text-charcoal/55 sm:col-span-2">Tạo thư mục rồi kéo bài từ danh sách bên dưới thả vào thẻ thư mục để sắp xếp.</p>
+          <p className="col-span-1 self-center text-[11.5px] text-charcoal/55 sm:col-span-2">{L("Tạo thư mục rồi kéo bài từ danh sách bên dưới thả vào thẻ thư mục để sắp xếp.", "Create a folder, then drag items from the list below onto a folder card to sort them.")}</p>
         )}
       </div>
     </WindowCard>
@@ -389,24 +390,24 @@ function ContentToolbar({ q, setQ, pool }: { q: ContentQuery; setQ: (p: Partial<
     <div className="space-y-2 border-b-[1.5px] border-charcoal bg-paper px-3 py-2.5" role="search" data-testid="content-toolbar">
       <div className="relative">
         <input
-          aria-label="Tìm nội dung"
+          aria-label={L("Tìm nội dung", "Search content")}
           className={cx(inputClass, "h-8 pr-8 text-xs")}
-          placeholder="🔍 Tìm tên bài đọc, video, từ khóa..."
+          placeholder={L("🔍 Tìm tên bài đọc, video, từ khóa...", "🔍 Search readings, videos, keywords...")}
           value={q.q}
           onChange={(e) => setQ({ q: e.target.value })}
         />
         {q.q && (
-          <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQ({ q: "" })} className="press absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 rounded-md text-[13px] font-bold hover:bg-blush-soft">
+          <button type="button" aria-label={L("Xoá tìm kiếm", "Clear search")} onClick={() => setQ({ q: "" })} className="press absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 rounded-md text-[13px] font-bold hover:bg-blush-soft">
             ×
           </button>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="flex gap-1" role="radiogroup" aria-label="Loại nội dung">
+        <div className="flex gap-1" role="radiogroup" aria-label={L("Loại nội dung", "Content type")}>
           {(
             [
-              ["all", "Tất cả"],
-              ["text", "📖 Văn bản"],
+              ["all", L("Tất cả", "All")],
+              ["text", L("📖 Văn bản", "📖 Text")],
               ["video", "🎬 Video"],
             ] as const
           ).map(([t, label]) => (
@@ -424,22 +425,22 @@ function ContentToolbar({ q, setQ, pool }: { q: ContentQuery; setQ: (p: Partial<
         </div>
         <span className="ml-auto flex flex-wrap items-center gap-1.5">
           <Select<string>
-            label="Cấp HSK"
+            label={L("Cấp HSK", "HSK level")}
             value={q.hsk}
             onChange={(v) => setQ({ hsk: v })}
-            options={[{ value: "any", label: "Mọi HSK" }, ...["1", "2", "3", "4", "5", "6"].map((h) => ({ value: h, label: `HSK ${h}` }))]}
+            options={[{ value: "any", label: L("Mọi HSK", "Any HSK") }, ...["1", "2", "3", "4", "5", "6"].map((h) => ({ value: h, label: `HSK ${h}` }))]}
           />
           <Select<ContentStatusFilter>
-            label="Tiến độ"
+            label={L("Tiến độ", "Progress")}
             value={q.status}
             onChange={(v) => setQ({ status: v })}
             options={(Object.keys(STATUS_LABEL) as ContentStatusFilter[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
           />
           <Select<ContentSort>
-            label="Sắp xếp"
+            label={L("Sắp xếp", "Sort")}
             value={q.sort}
             onChange={(v) => setQ({ sort: v })}
-            options={(Object.keys(SORT_LABEL) as ContentSort[]).map((s) => ({ value: s, label: `Sắp xếp: ${SORT_LABEL[s]}` }))}
+            options={(Object.keys(SORT_LABEL) as ContentSort[]).map((s) => ({ value: s, label: `${L(L("Sắp xếp", "Sort"), "Sort")}: ${SORT_LABEL[s]}` }))}
           />
         </span>
       </div>
@@ -481,19 +482,19 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
     const it = items.find((x) => x.id === id);
     if (!it || folderOf(it) === folderId) return;
     void patch(it, { folderId, folder: null });
-    setToast(`Đã chuyển “${it.title}” vào ${folderId ? `📁 ${byId.get(folderId)?.name}` : "Chưa phân loại"}`);
+    setToast(`${L("Đã chuyển", "Moved")} “${it.title}” ${L("vào", "to")} ${folderId ? `📁 ${byId.get(folderId)?.name}` : L("Chưa phân loại", "Unsorted")}`);
   };
 
   return (
     <>
       <FolderSection items={pool} folders={folders} selected={folderFilter} onSelect={(id) => setQ({ folder: id })} onMove={moveById} />
       <WindowCard
-        title={`Nội dung của bạn (${items.length - archivedCount})`}
+        title={L(`Nội dung của bạn (${items.length - archivedCount})`, `Your content (${items.length - archivedCount})`)}
         tone="cream"
         actions={
           (archivedCount > 0 || archived) && (
             <Button size="sm" variant={archived ? "primary" : "ghost"} className="h-6" aria-pressed={archived} onClick={() => setArchived(!archived)}>
-              Đã lưu trữ ({archivedCount})
+              {L("Đã lưu trữ", "Archived")} ({archivedCount})
             </Button>
           )
         }
@@ -501,27 +502,27 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
         {items.length > 0 && <ContentToolbar q={query} setQ={setQ} pool={pool} />}
         {folderFilter && (
           <div className="flex items-center gap-2 border-b border-hairline/60 bg-blush-soft px-4 py-1.5 text-[11.5px]">
-            Đang lọc theo thư mục: <b>{folderFilter === NO_FOLDER ? "Chưa phân loại" : byId.get(folderFilter)?.name}</b>
+            {L("Đang lọc theo thư mục", "Filtering by folder")}: <b>{folderFilter === NO_FOLDER ? L("Chưa phân loại", "Unsorted") : byId.get(folderFilter)?.name}</b>
             <button type="button" onClick={() => setQ({ folder: null })} className="press ml-auto rounded-md border border-charcoal bg-paper px-1.5 text-[11px] font-semibold hover:bg-blush">
-              × Bỏ lọc thư mục
+              {L("× Bỏ lọc thư mục", "× Clear folder filter")}
             </button>
           </div>
         )}
         {shown.length === 0 ? (
           items.length === 0 ? (
             <p className="p-6 text-sm text-charcoal/50">
-              Chưa có bài nào.{" "}
+              {L("Chưa có bài nào.", "Nothing here yet.")}{" "}
               <Link href="/text" className="font-bold text-rose">
-                Tạo bài đọc đầu tiên →
+                {L("Tạo bài đọc đầu tiên →", "Create your first reading →")}
               </Link>
             </p>
           ) : (
             <div className="flex flex-col items-center gap-2 p-8 text-center" data-testid="content-empty-filter">
-              <p className="font-pixel text-[13px]">Không tìm thấy nội dung phù hợp</p>
-              <p className="text-xs text-charcoal/55">{archived ? "Không có bài nào đã lưu trữ khớp bộ lọc." : "Thử từ khóa khác hoặc bỏ bớt bộ lọc."}</p>
+              <p className="font-pixel text-[13px]">{L("Không tìm thấy nội dung phù hợp", "No matching content")}</p>
+              <p className="text-xs text-charcoal/55">{archived ? L("Không có bài nào đã lưu trữ khớp bộ lọc.", "No archived items match the filters.") : L("Thử từ khóa khác hoặc bỏ bớt bộ lọc.", "Try another keyword or remove some filters.")}</p>
               {filtering && (
                 <Button size="sm" variant="primary" onClick={() => setQuery({ ...DEFAULT_QUERY, sort: query.sort })}>
-                  Xóa bộ lọc
+                  {L("Xóa bộ lọc", "Clear filters")}
                 </Button>
               )}
             </div>
@@ -541,7 +542,7 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
                     e.dataTransfer.effectAllowed = "move";
                   }}
                   className={cx("flex cursor-grab flex-wrap items-center gap-3 px-4 py-3 active:cursor-grabbing", it.archivedAt && "opacity-70")}
-                  title="Kéo thả vào một thẻ thư mục để sắp xếp"
+                  title={L("Kéo thả vào một thẻ thư mục để sắp xếp", "Drag onto a folder card to sort")}
                 >
                   <span className="text-lg">{it.type === "text" ? "📖" : "🎬"}</span>
                   <div className="min-w-0 flex-1">
@@ -550,21 +551,21 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
                     </Link>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-charcoal/45">
                       <Meter value={pct} className="h-1.5 w-24" />
-                      {pct}% · {it.sentenceCount} câu · {new Date(it.createdAt).toLocaleDateString("vi-VN")}
+                      {pct}% · {it.sentenceCount} {L("câu", "sentences")} · {new Date(it.createdAt).toLocaleDateString(L("vi-VN", "en-GB"))}
                       {it.status !== "ready" && <span className="text-amber">· {it.status}</span>}
                     </div>
                   </div>
                   {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
                   {f && <FolderBadge folder={f} />}
                   <Link href={href} draggable={false} className="text-xs font-semibold text-rose-deep hover:underline">
-                    {it.progressCursor > 0 ? `▸ Tiếp tục câu ${Math.min(it.progressCursor + 1, it.sentenceCount)}` : "▸ Mở bài"}
+                    {it.progressCursor > 0 ? L(`▸ Tiếp tục câu ${Math.min(it.progressCursor + 1, it.sentenceCount)}`, `▸ Continue at sentence ${Math.min(it.progressCursor + 1, it.sentenceCount)}`) : L("▸ Mở bài", "▸ Open")}
                   </Link>
                   <RowMenu
                     item={it}
                     folders={folders}
                     onChanged={(p) => void patch(it, p)}
                     onDelete={async () => {
-                      if (!window.confirm(`Xoá vĩnh viễn "${it.title}"? Các câu đã lưu từ bài này vẫn được giữ.`)) return;
+                      if (!window.confirm(L(`Xoá vĩnh viễn "${it.title}"? Các câu đã lưu từ bài này vẫn được giữ.`, `Delete "${it.title}" forever? Sentences you saved from it are kept.`))) return;
                       await getRepository().deleteContent(it.id);
                       refresh();
                     }}
@@ -611,16 +612,16 @@ export function LibraryView() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="font-pixel text-xl tracking-wide">THƯ VIỆN</h1>
+        <h1 className="font-pixel text-xl tracking-wide">{L("THƯ VIỆN", "LIBRARY")}</h1>
         <Segmented<Tab>
-          label="Thư viện"
+          label={L("Thư viện", "Library")}
           value={tab}
           onChange={(t) => router.replace(`/library?tab=${t}`)}
           options={[
-            { value: "content", label: "Nội dung" },
-            { value: "stats", label: "Thống kê" },
-            { value: "world", label: "Khu vườn Gaia" },
-            { value: "dictionaries", label: "Từ điển" },
+            { value: "content", label: L("Nội dung", "Content") },
+            { value: "stats", label: L("Thống kê", "Stats") },
+            { value: "world", label: L("Khu vườn Gaia", "Gaia Garden") },
+            { value: "dictionaries", label: L("Từ điển", "Dictionaries") },
           ]}
         />
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { LS } from "@/lib/storage/migrate";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
@@ -41,20 +42,20 @@ const toggleBtn =
 
 function formatDue(iso: string) {
   const days = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
-  if (days <= 0) return "hôm nay";
-  if (days === 1) return "ngày mai";
-  return `${days} ngày nữa`;
+  if (days <= 0) return L("hôm nay", "today");
+  if (days === 1) return L("ngày mai", "tomorrow");
+  return L(`${days} ngày nữa`, `in ${days} days`);
 }
 
 function EmptyState() {
   return (
-    <WindowCard title="Chưa có câu nào để luyện" tone="cream" className="mx-auto max-w-xl">
+    <WindowCard title={L("Chưa có câu nào để luyện", "Nothing to practise yet")} tone="cream" className="mx-auto max-w-xl">
       <div className="space-y-4 p-6 text-center">
         <p className="text-sm text-charcoal/70">
-          Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn <b>♡ Lưu</b> trên một câu để thêm vào hàng ôn tập.
+          {L("Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn", "Speaking practice reviews sentences you saved. While reading or watching, press")} <b>{L("♡ Lưu", "♡ Save")}</b> {L("trên một câu để thêm vào hàng ôn tập.", "on a sentence to add it to your review queue.")}
         </p>
         <Link href="/text" role="button" className={cx(primaryBtn, "bg-rose hover:bg-rose-deep")}>
-          Đi tới Đọc &amp; Nghe để lưu câu đầu tiên
+          {L("Đi tới Đọc & Nghe để lưu câu đầu tiên", "Go to READ to save your first sentence")}
         </Link>
       </div>
     </WindowCard>
@@ -159,7 +160,7 @@ export function PracticeView() {
   );
   const sources = useMemo(() => {
     const m = new Map<string, string>();
-    for (const i of pool) if (i.contentId && !m.has(i.contentId)) m.set(i.contentId, i.sourceTitle || "Không tên");
+    for (const i of pool) if (i.contentId && !m.has(i.contentId)) m.set(i.contentId, i.sourceTitle || L("Không tên", "Untitled"));
     return [...m.entries()];
   }, [pool]);
 
@@ -278,91 +279,91 @@ export function PracticeView() {
     item?.itemType === "video_snippet" ? (
       <Tag className="bg-sage">🎬 Video</Tag>
     ) : item?.itemType === "vocab" ? (
-      <Tag className="bg-lavender">Từ vựng</Tag>
+      <Tag className="bg-lavender">{L("Từ vựng", "Vocabulary")}</Tag>
     ) : (
-      <Tag className="bg-cream">Văn bản</Tag>
+      <Tag className="bg-cream">{L("Văn bản", "Text")}</Tag>
     );
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-2.5 md:h-[calc(100dvh-49px-16px-40px)]">
       {/* One slim toolbar: title · queue · source · progress · deck-wide toggles */}
       <div className="flex h-10 shrink-0 items-center gap-2">
-        <h1 className="shrink-0 font-pixel text-lg tracking-wide">🎙 LUYỆN NÓI</h1>
+        <h1 className="shrink-0 font-pixel text-lg tracking-wide">{L("🎙 LUYỆN NÓI", "🎙 SPEAKING")}</h1>
         {collection ? (
           <span className="flex h-8 shrink-0 items-center gap-1.5 border-[1.5px] border-charcoal bg-lavender px-2 text-xs font-semibold">
-            Bộ sưu tập: {collectionTitle}
-            <button type="button" aria-label="Bỏ bộ sưu tập" onClick={() => start("due", source, null)} className="press rounded-md px-1 hover:bg-paper">
+            {L("Bộ sưu tập", "Collection")}: {collectionTitle}
+            <button type="button" aria-label={L("Bỏ bộ sưu tập", "Clear collection")} onClick={() => start("due", source, null)} className="press rounded-md px-1 hover:bg-paper">
               ×
             </button>
           </span>
         ) : (
           <Select<QueueFilter>
-            label="Hàng ôn tập"
+            label={L("Hàng ôn tập", "Review queue")}
             value={filter}
             onChange={(f) => start(f)}
             className="w-[120px] shrink-0"
             options={[
-              { value: "due", label: "Đến hạn ôn" },
-              { value: "weakest", label: "Câu yếu nhất" },
-              { value: "mixed", label: "Trộn" },
-              { value: "random", label: "Ngẫu nhiên" },
-              { value: "all", label: "Tất cả đã lưu" },
+              { value: "due", label: L("Đến hạn ôn", "Due") },
+              { value: "weakest", label: L("Câu yếu nhất", "Weakest") },
+              { value: "mixed", label: L("Trộn", "Mixed") },
+              { value: "random", label: L("Ngẫu nhiên", "Random") },
+              { value: "all", label: L("Tất cả đã lưu", "All saved") },
             ]}
           />
         )}
         {sources.length > 1 && (
           <Select<string>
-            label="Nguồn"
+            label={L("Nguồn", "Source")}
             value={source}
             onChange={(v) => start(filter, v)}
             className="w-[150px] min-w-0"
-            options={[{ value: "", label: "Mọi nguồn" }, ...sources.map(([id, title]) => ({ value: id, label: title }))]}
+            options={[{ value: "", label: L("Mọi nguồn", "All sources") }, ...sources.map(([id, title]) => ({ value: id, label: title }))]}
           />
         )}
         {total > 0 && !finished && (
-          <span className="flex min-w-0 flex-1 items-center gap-2" aria-label={`Câu ${position} trên ${total}`}>
+          <span className="flex min-w-0 flex-1 items-center gap-2" aria-label={L(`Câu ${position} trên ${total}`, `Sentence ${position} of ${total}`)}>
             <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-charcoal">
-              Câu {position}/{total}
+              {L("Câu", "Sentence")} {position}/{total}
             </span>
             <Meter value={((position - 1) / total) * 100} segments={Math.min(total, 12)} className="h-2.5 min-w-[60px] flex-1" color="bg-rose" />
           </span>
         )}
-        <span className="ml-auto flex shrink-0 gap-1" aria-label="Hiển thị trên mọi thẻ">
+        <span className="ml-auto flex shrink-0 gap-1" aria-label={L("Hiển thị trên mọi thẻ", "Show on every card")}>
           <PinyinToggle />
           <button type="button" aria-pressed={showVi} onClick={() => setShowVi(!showVi)} className={cx(toggleBtn, showVi ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
-            Dịch
+            {L("Dịch", "Translation")}
           </button>
         </span>
       </div>
 
       {total === 0 && (
-        <WindowCard title={collection ? "Bộ sưu tập trống" : filter === "due" ? "Không có câu đến hạn" : "Hàng ôn trống"} tone="sage">
+        <WindowCard title={collection ? L("Bộ sưu tập trống", "Collection is empty") : filter === "due" ? L("Không có câu đến hạn", "Nothing due") : L("Hàng ôn trống", "Queue is empty")} tone="sage">
           <div className="space-y-3 p-6 text-sm text-charcoal/75">
             <p>
-              {collection ? "Không còn câu nào trong bộ sưu tập này." : <>Bạn đã ôn hết các câu đến hạn. {nextDue && <>Lượt ôn tiếp theo: <b>{formatDue(nextDue)}</b>.</>}</>}
+              {collection ? L("Không còn câu nào trong bộ sưu tập này.", "No sentences left in this collection.") : <>{L("Bạn đã ôn hết các câu đến hạn.", "You've reviewed everything that's due.")} {nextDue && <>{L("Lượt ôn tiếp theo", "Next review")}: <b>{formatDue(nextDue)}</b>.</>}</>}
             </p>
             <button type="button" onClick={() => start("all", "")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
-              Luyện tất cả câu đã lưu
+              {L("Luyện tất cả câu đã lưu", "Practise all saved sentences")}
             </button>
           </div>
         </WindowCard>
       )}
 
       {finished && total > 0 && (
-        <WindowCard title="Hoàn thành phiên luyện" tone="sage">
+        <WindowCard title={L("Hoàn thành phiên luyện", "Session complete")} tone="sage">
           <div className="space-y-3 p-6 text-sm text-charcoal/75">
-            <p className="text-base font-bold text-charcoal">Xong {session.scores.length} lượt nói 🎉</p>
+            <p className="text-base font-bold text-charcoal">{L("Xong", "Done:")} {session.scores.length} {L("lượt nói", "attempts")} 🎉</p>
             {session.scores.length > 0 && (
               <p>
-                Điểm trung bình: <b>{Math.round(session.scores.reduce((a, b) => a + b, 0) / session.scores.length)}</b> / 100. Lịch ôn của từng câu đã được cập nhật.
+                {L("Điểm trung bình", "Average score")}: <b>{Math.round(session.scores.reduce((a, b) => a + b, 0) / session.scores.length)}</b> / 100. {L("Lịch ôn của từng câu đã được cập nhật.", "Each sentence's review schedule has been updated.")}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => start("weakest")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
-                Luyện câu yếu nhất
+                {L("Luyện câu yếu nhất", "Practise the weakest")}
               </button>
               <Link href="/save" role="button" className={softBtn}>
-                Về Đã lưu
+                {L("Về Đã lưu", "Back to Saved")}
               </Link>
             </div>
           </div>
@@ -372,13 +373,13 @@ export function PracticeView() {
       {!finished && item && sentence && target && (
         // min-h-0 + overflow-y-auto only guards very short windows; at 1280×800 everything fits.
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-1 pr-1">
-          <section className="shrink-0 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Thẻ luyện nói">
+          <section className="shrink-0 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Thẻ luyện nói", "Speaking card")}>
             <TitleBar
-              title={`THẺ LUYỆN NÓI · Câu ${position}/${total}`}
+              title={L(`THẺ LUYỆN NÓI · Câu ${position}/${total}`, `SPEAKING CARD · Sentence ${position}/${total}`)}
               tone="blush"
               actions={
                 <>
-                  {item.srs?.lastScore != null && <Tag className="bg-cream">Lần trước: {item.srs.lastScore}</Tag>}
+                  {item.srs?.lastScore != null && <Tag className="bg-cream">{L("Lần trước", "Last")}: {item.srs.lastScore}</Tag>}
                   {kindTag}
                 </>
               }
@@ -431,12 +432,12 @@ export function PracticeView() {
           </section>
 
           {/* One action row: playback, speaking and navigation */}
-          <nav className="flex h-11 shrink-0 items-center justify-center gap-2" aria-label="Điều khiển thẻ">
-            <button type="button" onClick={prev} disabled={!session || session.index === 0} title="Câu trước (A / ←)" className={cx(softBtn, "disabled:cursor-not-allowed disabled:opacity-40")}>
-              ← Trước <Kbd>A</Kbd>
+          <nav className="flex h-11 shrink-0 items-center justify-center gap-2" aria-label={L("Điều khiển thẻ", "Card controls")}>
+            <button type="button" onClick={prev} disabled={!session || session.index === 0} title={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} className={cx(softBtn, "disabled:cursor-not-allowed disabled:opacity-40")}>
+              ← {L("Trước", "Prev")} <Kbd>A</Kbd>
             </button>
-            <button type="button" onClick={listen} title="Nghe mẫu (Space)" className={softBtn}>
-              ▸ Nghe <Kbd>Space</Kbd>
+            <button type="button" onClick={listen} title={L("Nghe mẫu (Space)", "Listen to the model (Space)")} className={softBtn}>
+              ▸ {L("Nghe", "Listen")} <Kbd>Space</Kbd>
             </button>
             <button
               type="button"
@@ -447,14 +448,14 @@ export function PracticeView() {
             >
               {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
               {recording && <PixelMeter />}
-              {recording ? "⏹ Dừng & Chấm" : done ? "Nói lại" : "Bắt đầu nói"}
+              {recording ? L("⏹ Dừng & Chấm", "⏹ Stop & Score") : done ? L("Nói lại", "Say it again") : L("Bắt đầu nói", "Start speaking")}
               <Kbd className="border-cream text-cream">M</Kbd>
             </button>
-            <button type="button" onClick={skip} title="Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)" className={softBtn}>
-              Bỏ qua <Kbd>S</Kbd>
+            <button type="button" onClick={skip} title={L("Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)", "Skip: move the card to the end of the queue without changing its schedule (S)")} className={softBtn}>
+              {L("Bỏ qua", "Skip")} <Kbd>S</Kbd>
             </button>
-            <button type="button" onClick={next} title="Câu tiếp (D / →)" className={cx(softBtn, "bg-lavender hover:bg-blush")}>
-              Tiếp → <Kbd>D</Kbd>
+            <button type="button" onClick={next} title={L("Câu tiếp (D / →)", "Next sentence (D / →)")} className={cx(softBtn, "bg-lavender hover:bg-blush")}>
+              {L("Tiếp", "Next")} → <Kbd>D</Kbd>
             </button>
           </nav>
 

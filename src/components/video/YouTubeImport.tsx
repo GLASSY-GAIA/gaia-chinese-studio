@@ -4,6 +4,8 @@ import { ingestVideo } from "@/lib/pipeline/ingest-video";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue } from "@/lib/video/subtitles";
 import { type CaptionsInfo, type CaptionTrack, parseYouTubeUrl } from "@/lib/video/youtube";
 import { Button, inputClass } from "../ui/primitives";
+import { activeWorkspace } from "@/lib/workspace/workspace";
+import { L, t } from "@/i18n/messages";
 
 /**
  * "🔗 Dán link YouTube": link → Kiểm tra phụ đề (title, length, thumbnail, Chinese + Vietnamese
@@ -16,9 +18,9 @@ const SUB_ACCEPT = ".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip";
 const key = (t: CaptionTrack) => `${t.lang}|${t.kind}`;
 
 async function fetchTrack(videoId: string, t: CaptionTrack): Promise<SubtitleCue[]> {
-  const res = await fetch(`/api/youtube/captions?videoId=${videoId}&lang=${encodeURIComponent(t.lang)}&kind=${t.kind}`);
+  const res = await fetch(`/api/youtube/captions?videoId=${videoId}&lang=${encodeURIComponent(t.lang)}&kind=${t.kind}&ws=${activeWorkspace()}`);
   const body = (await res.json().catch(() => ({}))) as { cues?: SubtitleCue[]; error?: string };
-  if (!res.ok || !body.cues?.length) throw new Error(body.error ?? "Không tải được phụ đề từ YouTube.");
+  if (!res.ok || !body.cues?.length) throw new Error(body.error ?? L("Không tải được phụ đề từ YouTube.", "Couldn't load subtitles from YouTube."));
   return body.cues;
 }
 
@@ -32,19 +34,19 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const videoId = parseYouTubeUrl(url);
 
   const check = async () => {
-    if (!videoId) return setError("Link chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/… hoặc youtube.com/shorts/….");
-    setBusy("Đang kiểm tra phụ đề…");
+    if (!videoId) return setError(L("Link chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/… hoặc youtube.com/shorts/….", "That link doesn't look right. Paste a youtube.com/watch?v=…, youtu.be/… or youtube.com/shorts/… link."));
+    setBusy(L("Đang kiểm tra phụ đề…", "Checking subtitles…"));
     setError(null);
     setInfo(null);
     setOwnZh(null);
     try {
-      const res = await fetch(`/api/youtube/captions?videoId=${videoId}`);
+      const res = await fetch(`/api/youtube/captions?videoId=${videoId}&ws=${activeWorkspace()}`);
       const body = (await res.json().catch(() => ({}))) as CaptionsInfo & { error?: string; notice?: string | null };
-      if (!res.ok) throw new Error(body.error ?? "Không kiểm tra được video này.");
+      if (!res.ok) throw new Error(body.error ?? L("Không kiểm tra được video này.", "Couldn't check this video."));
       setInfo(body);
       setChoice(body.chinese[0] ? key(body.chinese[0]) : "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không kiểm tra được video này.");
+      setError(err instanceof Error ? err.message : L("Không kiểm tra được video này.", "Couldn't check this video."));
     } finally {
       setBusy(null);
     }
@@ -55,15 +57,17 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     setError(null);
     try {
       const track = info.chinese.find((t) => key(t) === choice);
-      setBusy("Đang tải phụ đề tiếng Trung…");
+      setBusy(L("Đang tải phụ đề tiếng Trung…", "Loading Chinese subtitles…"));
       const cues = ownZh?.cues ?? (track ? await fetchTrack(info.videoId, track) : null);
-      if (!cues?.length) throw new Error("Chưa có phụ đề tiếng Trung để tạo phòng.");
+      if (!cues?.length) throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
       let viCues: SubtitleCue[] | null = null;
-      if (info.vietnamese) {
-        setBusy("Đang tải phụ đề tiếng Việt…");
-        viCues = await fetchTrack(info.videoId, info.vietnamese).catch(() => null);
+      // The workspace-language track (Vietnamese or English) becomes the ready-made translations.
+      const pair = info.translationTrack ?? (activeWorkspace() === "en" ? info.english : info.vietnamese);
+      if (pair) {
+        setBusy(t("yt.loadingTranslationTrack"));
+        viCues = await fetchTrack(info.videoId, pair).catch(() => null);
       }
-      setBusy("Đang tách từ & tra từ điển…");
+      setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
       let navigated = false;
       await ingestVideo(
         {
@@ -86,7 +90,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
         },
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tạo được phòng video.");
+      setError(err instanceof Error ? err.message : L("Không tạo được phòng video.", "Couldn't create the video room."));
     } finally {
       setBusy(null);
     }
@@ -112,10 +116,10 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
           className={`${inputClass} min-w-0 flex-1`}
         />
         <Button type="submit" variant="outline" disabled={Boolean(busy) || !url.trim()}>
-          Kiểm tra phụ đề
+          {L("Kiểm tra phụ đề", "Check subtitles")}
         </Button>
       </form>
-      {url.trim() && !videoId && <p className="text-[11px] font-semibold text-rose-deep">Chưa nhận ra mã video trong link này.</p>}
+      {url.trim() && !videoId && <p className="text-[11px] font-semibold text-rose-deep">{L("Chưa nhận ra mã video trong link này.", "Couldn't find a video ID in this link.")}</p>}
 
       {info && (
         <div className="flex flex-wrap gap-3 border-[1.5px] border-charcoal bg-cream p-2.5" data-testid="youtube-info">
@@ -126,11 +130,11 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
             <p className="text-[11px] text-charcoal/60">
               {info.author && <>{info.author} · </>}
               {info.durationMs ? formatClock(info.durationMs) : "—"}
-              {!info.embeddable && <b className="ml-2 text-rose-deep">⚠ Chủ video có thể chặn phát nhúng</b>}
+              {!info.embeddable && <b className="ml-2 text-rose-deep">{L("⚠ Chủ video có thể chặn phát nhúng", "⚠ The owner may block embedded playback")}</b>}
             </p>
             {info.chinese.length > 0 ? (
               <label className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
-                Chọn phụ đề tiếng Trung
+                {L("Chọn phụ đề tiếng Trung", "Choose Chinese subtitles")}
                 <select value={choice} onChange={(e) => setChoice(e.target.value)} className="h-8 border-[1.5px] border-charcoal bg-paper px-1.5 text-[12px]" disabled={Boolean(ownZh)}>
                   {info.chinese.map((t) => (
                     <option key={key(t)} value={key(t)}>
@@ -141,13 +145,13 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
               </label>
             ) : (
               <p role="status" className="border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]">
-                Video này không có sẵn phụ đề CC tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.
+                {L("Video này không có sẵn phụ đề CC tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese CC subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}
               </p>
             )}
-            <p className="text-[11px] text-charcoal/70">{info.vietnamese ? `✓ Có phụ đề ${info.vietnamese.label.toLowerCase()}: dùng làm bản dịch.` : "Không có phụ đề tiếng Việt: GAIA sẽ tự dịch từng câu."}</p>
+            <p className="text-[11px] text-charcoal/70">{info.translationTrack ? L(`✓ Có phụ đề ${info.translationTrack.label.toLowerCase()}: dùng làm bản dịch.`, `✓ ${info.translationTrack.label} subtitles found: used as the translation.`) : L("Không có phụ đề tiếng Việt: GAIA sẽ tự dịch từng câu.", "No English subtitles: GAIA will translate each sentence.")}</p>
             {(noChinese || ownZh) && (
               <label className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="font-semibold">Phụ đề tiếng Trung riêng</span>
+                <span className="font-semibold">{L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}</span>
                 <input
                   type="file"
                   accept={SUB_ACCEPT}
@@ -158,13 +162,13 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                     const { cues } = parseSubtitles(await f.text(), f.name);
                     if (!cues.length || !looksChinese(cues)) {
                       setOwnZh(null);
-                      return setError(`${f.name} không có dòng phụ đề tiếng Trung nào.`);
+                      return setError(L(`${f.name} không có dòng phụ đề tiếng Trung nào.`, `${f.name} has no Chinese subtitle lines.`));
                     }
                     setError(null);
                     setOwnZh({ name: f.name, cues });
                   }}
                 />
-                {ownZh && <span>✓ {ownZh.cues.length} dòng</span>}
+                {ownZh && <span>✓ {ownZh.cues.length} {L("dòng", "lines")}</span>}
               </label>
             )}
           </div>
@@ -174,11 +178,11 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
       {error && <p className="border-[1.5px] border-charcoal bg-tile-bad px-3 py-1.5 text-xs">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" disabled={Boolean(busy) || !info || (!choice && !ownZh)} onClick={() => void create()}>
-          {busy ?? "Tạo phòng video ✦"}
+          {busy ?? L("Tạo phòng video ✦", "Create video room ✦")}
         </Button>
       </div>
       <p className="border-t border-hairline pt-2 text-[11px] leading-relaxed text-charcoal/60">
-        Video phát qua trình phát chính thức của YouTube, không tải về máy. Câu bạn lưu chỉ là mốc thời gian, và trong Đã lưu / Luyện nói clip sẽ tự phát đúng đoạn đó.
+        {L("Video phát qua trình phát chính thức của YouTube, không tải về máy. Câu bạn lưu chỉ là mốc thời gian, và trong Đã lưu / Luyện nói clip sẽ tự phát đúng đoạn đó.", "Videos play through YouTube's official player and are never downloaded. Saved sentences are just timestamps; in SAVED / SPEAKING the clip plays that exact segment.")}
       </p>
     </div>
   );

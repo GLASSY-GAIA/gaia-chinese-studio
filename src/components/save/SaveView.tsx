@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
@@ -61,9 +62,9 @@ const smallBtn = "press inline-flex h-8 items-center gap-1 rounded-md border-[1.
 function SavedToggle({ id }: { id: string }) {
   const remove = useSaved((s) => s.remove);
   return (
-    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "gap-1.5", savedPillClass)} title="Bấm để bỏ lưu">
+    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "gap-1.5", savedPillClass)} title={L("Bấm để bỏ lưu", "Click to unsave")}>
       <PixelHeartIcon />
-      Đã lưu
+      {L("Đã lưu", "Saved")}
     </button>
   );
 }
@@ -159,7 +160,7 @@ export function SaveView() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
+        <h1 className="font-pixel text-xl tracking-wide">{L("ĐÃ LƯU", "SAVED")}</h1>
         <PinyinToggle className="ml-auto" />
         {practiceable > 0 && (
           <Link
@@ -167,8 +168,8 @@ export function SaveView() {
             role="button"
             className="press inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
           >
-            🎙 Luyện tập ngay
-            {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} đến hạn</span>}
+            {L("🎙 Luyện tập ngay", "🎙 Practise now")}
+            {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} {L("đến hạn", "due")}</span>}
           </Link>
         )}
       </div>
@@ -177,14 +178,14 @@ export function SaveView() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[220px] flex-1">
-              <span className="sr-only">Tìm trong mục đã lưu</span>
+              <span className="sr-only">{L("Tìm trong mục đã lưu", "Search saved items")}</span>
               <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-charcoal/50">⌕</span>
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-                placeholder="Tìm: 安静, ānjìng, anjing, yên tĩnh, #thẻ, hsk3…"
+                placeholder={L("Tìm: 安静, ānjìng, anjing, yên tĩnh, #thẻ, hsk3…", "Search: 安静, ānjìng, anjing, quiet, #tag, hsk3…")}
                 className={cx(inputClass, "pl-7")}
               />
             </label>
@@ -192,42 +193,42 @@ export function SaveView() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Segmented<Filter>
-              label="Loại"
+              label={L("Loại", "Type")}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: "all", label: `Tất cả (${items.length})` },
-                { value: "sentence", label: `Câu (${count("sentence")})` },
+                { value: "all", label: L(`Tất cả (${items.length})`, `All (${items.length})`) },
+                { value: "sentence", label: L(`Câu (${count("sentence")})`, `Sentences (${count("sentence")})`) },
                 { value: "video_snippet", label: `Video (${count("video_snippet")})` },
-                { value: "vocab", label: `Từ vựng (${count("vocab")})` },
+                { value: "vocab", label: L(`Từ vựng (${count("vocab")})`, `Vocabulary (${count("vocab")})`) },
               ]}
             />
             <Select<MasteryFilter>
-              label="Mức độ"
+              label={L("Mức độ", "Level")}
               value={mastery}
               onChange={setMastery}
               options={[
-                { value: "any", label: "Mọi mức độ" },
+                { value: "any", label: L("Mọi mức độ", "Any level") },
                 { value: "new", label: MASTERY_LABEL.new },
                 { value: "needs_practice", label: MASTERY_LABEL.needs_practice },
                 { value: "strong", label: `${MASTERY_LABEL.strong} ★` },
               ]}
             />
             <Select<HskFilter>
-              label="Cấp HSK"
+              label={L("Cấp HSK", "HSK level")}
               value={hsk}
               onChange={setHsk}
               options={[
-                { value: "any", label: "Mọi HSK" },
+                { value: "any", label: L("Mọi HSK", "Any HSK") },
                 ...(["1", "2", "3", "4", "5", "6"] as const).map((h) => ({ value: h, label: `HSK ${h}` })),
-                { value: "none", label: "Chưa gắn HSK" },
+                { value: "none", label: L("Chưa gắn HSK", "No HSK tag") },
               ]}
             />
             {filtered && (
               <span className="text-xs text-charcoal/60">
-                {shown.length} kết quả ·{" "}
+                {shown.length} {L("kết quả", "results")} ·{" "}
                 <button type="button" onClick={resetFilters} className="underline decoration-dotted hover:text-charcoal">
-                  xoá bộ lọc
+                  {L("xoá bộ lọc", "clear filters")}
                 </button>
               </span>
             )}
@@ -239,25 +240,25 @@ export function SaveView() {
         <div className="space-y-3 border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65" data-testid="saved-empty-filter">
           <p>
             {hsk !== "any" && !query
-              ? `Chưa có mục nào ${hsk === "none" ? "chưa gắn HSK" : `cấp HSK ${hsk}`} khớp bộ lọc này.`
-              : "Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ."}
+              ? L(`Chưa có mục nào ${hsk === "none" ? "chưa gắn HSK" : `cấp HSK ${hsk}`} khớp bộ lọc này.`, `No ${hsk === "none" ? "untagged" : `HSK ${hsk}`} items match these filters.`)
+              : L("Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ.", "Nothing found. Try characters, pinyin (with or without tones), the English meaning, or #tag.")}
           </p>
           <button
             type="button"
             onClick={resetFilters}
             className="press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-lavender"
           >
-            Xóa bộ lọc
+            {L("Xóa bộ lọc", "Clear filters")}
           </button>
         </div>
       )}
 
       {items.length === 0 && (
-        <WindowCard title="Chưa có gì" tone="cream">
+        <WindowCard title={L("Chưa có gì", "Nothing yet")} tone="cream">
           <div className="space-y-3 p-5 text-sm text-charcoal/70">
-            <p>Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.</p>
+            <p>{L("Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.", "While reading or watching, press ♡ Save on a sentence (or the S key) to add it here.")}</p>
             <Link href="/text" role="button" className="press inline-flex h-9 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-4 font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
-              Đi tới Đọc &amp; Nghe
+              {L("Đi tới Đọc & Nghe", "Go to READ")}
             </Link>
           </div>
         </WindowCard>
@@ -276,7 +277,7 @@ export function SaveView() {
               key={it.id}
               title={
                 <span className="flex items-center gap-1.5">
-                  {isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
+                  {isVocab ? L("Từ vựng", "Vocabulary") : it.itemType === "sentence" ? L("Câu", "Sentence") : "Video"}
                   {levels.map((h) => (
                     <Tag key={h} className={cx("font-sans tracking-normal", hskPill[h as keyof typeof hskPill] ?? "bg-lavender")}>
                       [{hskLabel(h)}]
@@ -288,7 +289,7 @@ export function SaveView() {
               raised={isActiveTarget}
               actions={
                 <>
-                  {query && matchField[it.id] && <span className="text-charcoal/60">khớp: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
+                  {query && matchField[it.id] && <span className="text-charcoal/60">{L("khớp", "match")}: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
                   <MasteryBadge status={it.masteryStatus} />
                 </>
               }

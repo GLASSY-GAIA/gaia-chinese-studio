@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Noto_Sans, Noto_Sans_SC, Noto_Serif_SC, Tiny5 } from "next/font/google";
-import { AppShell } from "@/components/shell/AppShell";
+import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { AppShell, WorkspaceLoading } from "@/components/shell/AppShell";
 import "./globals.css";
 
 /*
@@ -32,11 +34,20 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#FFF9F1" };
 
+/** 🇻🇳 Hoa – Việt or 🇬🇧 Chinese – English (see lib/workspace): the cookie mirrors localStorage. */
+async function WorkspaceRoot({ children }: { children: React.ReactNode }) {
+  const ws = (await cookies()).get("gaia_ws")?.value === "en" ? "en" : "vi";
+  return <AppShell workspace={ws}>{children}</AppShell>;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // The cookie is request data, so the shell streams in behind a static loading frame.
   return (
     <html lang="vi" className={`${ui.variable} ${viBody.variable} ${zhSans.variable} ${zhSerif.variable} ${pixel.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={<WorkspaceLoading />}>
+          <WorkspaceRoot>{children}</WorkspaceRoot>
+        </Suspense>
       </body>
     </html>
   );

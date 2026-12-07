@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { create } from "zustand";
 import type { GardenProject } from "../garden/engine";
@@ -13,6 +14,7 @@ import { dayKey } from "../xp/rules";
 import { onChange, readLedger, updateLedger, type BlobKind } from "./hooks";
 import { mergeContent, mergeGarden, mergeSaved, mergeStats, mergeWeeks, unionById } from "./merge";
 import { reloadStores } from "./reload";
+import { activeWorkspace, type WorkspaceId } from "../workspace/workspace";
 
 /**
  * Local-first cloud sync. The browser (IndexedDB + localStorage) stays the source of truth for
@@ -46,7 +48,34 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
-async function upsertAll(sb: SupabaseClient, table: string, rows: Row[], onConflict?: string) {
+/*
+ * Workspace scoping. Once the database has workspace_id columns (migration 20261218000001), every
+ * row of a scoped table carries the active workspace and every read filters on it, so 🇻🇳 Hoa – Việt
+ * and 🇬🇧 Chinese – English sync independently. Without the columns the vi workspace syncs exactly as
+ * before and the en workspace stays on this device.
+ */
+const SCOPED = new Set(["content_items", "saved_items", "weekly_gardens", "user_sync_records", "user_stats", "user_settings"]);
+const scope: { ws: WorkspaceId; columns: boolean } = { ws: activeWorkspace(), columns: false };
+/** Conflict keys gain workspace_id when the columns exist. */
+export const scopeConflictKey = (onConflict: string | undefined, columns: boolean) =>
+  onConflict && columns && !onConflict.includes("workspace_id") ? onConflict.replace(/^user_id/, "user_id,workspace_id") : onConflict;
+const conflictKey = (onConflict: string | undefined) => scopeConflictKey(onConflict, scope.columns);
+const scopeRow = (table: string, r: Row): Row => (scope.columns && SCOPED.has(table) ? { ...r, workspace_id: scope.ws } : r);
+
+/** Does the database know about workspaces? (One cheap probe per session.) */
+let probe: Promise<boolean> | null = null;
+export function detectWorkspaceColumns(sb: SupabaseClient): Promise<boolean> {
+  probe ??= (async () => {
+    const res = await sb.from("weekly_gardens").select("workspace_id").limit(1);
+    scope.columns = !res.error;
+    return scope.columns;
+  })().catch(() => (probe = null, false));
+  return probe;
+}
+
+async function upsertAll(sb: SupabaseClient, table: string, input: Row[], onConflictIn?: string) {
+  const rows = input.map((r) => scopeRow(table, r));
+  const onConflict = conflictKey(onConflictIn);
   for (let i = 0; i < rows.length; i += BATCH) {
     const chunk = rows.slice(i, i + BATCH);
     const res = await sb.from(table).upsert(chunk, onConflict ? { onConflict } : undefined);
@@ -70,7 +99,8 @@ async function upsertAll(sb: SupabaseClient, table: string, rows: Row[], onConfl
 async function selectAll(sb: SupabaseClient, table: string, columns = "*", within?: { column: string; values: string[] }): Promise<Row[]> {
   const out: Row[] = [];
   for (let from = 0; ; from += 1000) {
-    const base = sb.from(table).select(columns);
+    const all = sb.from(table).select(columns);
+    const base = scope.columns && SCOPED.has(table) ? all.eq("workspace_id", scope.ws) : all;
     const q = within ? base.in(within.column, within.values) : base;
     const rows = check(await q.range(from, from + 999)) as unknown as Row[];
     out.push(...rows);
@@ -157,7 +187,7 @@ export class CloudSyncEngine {
     this.timer = setTimeout(() => void this.run(() => this.flush()), ms);
   }
 
-  /** "Đồng bộ ngay": full pull + merge + push. */
+  /** L("Đồng bộ ngay", "Sync now"): full pull + merge + push. */
   syncNow() {
     return this.reconcileGuestAndCloudData();
   }
@@ -168,12 +198,17 @@ export class CloudSyncEngine {
       return this.running;
     }
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      useSync.getState().set({ status: "error", error: "Đang ngoại tuyến. Sẽ tự đồng bộ khi có mạng." });
+      useSync.getState().set({ status: "error", error: L("Đang ngoại tuyến. Sẽ tự đồng bộ khi có mạng.", "Offline. Will sync automatically when you're back online.") });
       return;
     }
     useSync.getState().set({ status: "syncing", error: null });
     this.running = (async () => {
       try {
+        // The en workspace only syncs once the database can keep it apart from vi.
+        if (!(await detectWorkspaceColumns(this.sb)) && scope.ws !== "vi") {
+          useSync.getState().set({ status: "error", error: "Cloud sync for the Chinese – English workspace needs the latest database update (migration 20261218000001_workspaces.sql). Everything is saved on this device." });
+          return;
+        }
         await job();
         const at = new Date().toISOString();
         updateLedger((l) => {
@@ -183,7 +218,7 @@ export class CloudSyncEngine {
         useSync.getState().set({ status: "idle", lastSyncedAt: at, error: null });
       } catch (err) {
         console.warn("[sync] failed", err);
-        useSync.getState().set({ status: "error", error: err instanceof Error ? err.message : "Lỗi đồng bộ" });
+        useSync.getState().set({ status: "error", error: err instanceof Error ? err.message : L("Lỗi đồng bộ", "Sync error") });
       } finally {
         this.running = null;
       }
@@ -196,7 +231,7 @@ export class CloudSyncEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Reconcile (sign-in, focus, "Đồng bộ ngay")
+  // Reconcile (sign-in, focus, L("Đồng bộ ngay", "Sync now"))
   // ---------------------------------------------------------------------------
 
   reconcileGuestAndCloudData(userId = this.userId): Promise<void> {
@@ -221,7 +256,7 @@ export class CloudSyncEngine {
       selectAll(sb, "content_items"),
       selectAll(sb, "saved_items", "*, saved_item_search(*)"),
       selectAll(sb, "weekly_gardens"),
-      sb.from("user_settings").select("settings_json, settings_updated_at").eq("user_id", userId).maybeSingle(),
+      (scope.columns ? sb.from("user_settings").select("settings_json, settings_updated_at").eq("user_id", userId).eq("workspace_id", scope.ws) : sb.from("user_settings").select("settings_json, settings_updated_at").eq("user_id", userId)).maybeSingle(),
       selectAll(sb, "user_sync_records"),
     ]);
 

@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { DB_NAMES, LEGACY_DB_NAMES } from "@/lib/storage/migrate";
 import { useState } from "react";
 import { userDb } from "@/lib/storage/localdb";
@@ -36,8 +37,8 @@ export function PrivacyCard() {
   };
 
   const wipe = async () => {
-    const answer = window.prompt('Xoá TẤT CẢ bài, câu đã lưu, lịch sử luyện nói, XP và khu vườn trên trình duyệt này? Gõ "XOÁ" để xác nhận.');
-    if (answer?.trim().toUpperCase() !== "XOÁ") return;
+    const answer = window.prompt(L('Xoá TẤT CẢ bài, câu đã lưu, lịch sử luyện nói, XP và khu vườn trên trình duyệt này? Gõ "XOÁ" để xác nhận.', 'Delete ALL content, saved items, speaking history, XP and garden in this browser? Type "DELETE" to confirm.'));
+    if (answer?.trim().toUpperCase() !== L("XOÁ", "DELETE")) return;
     (await userDb()).close();
     // The GAIA STUDIO databases go too, or the next start would migrate them right back.
     for (const name of [DB_NAMES.user, LEGACY_DB_NAMES.user])
@@ -50,19 +51,19 @@ export function PrivacyCard() {
   };
 
   return (
-    <WindowCard title="Dữ liệu & quyền riêng tư" tone="cream">
+    <WindowCard title={L("Dữ liệu & quyền riêng tư", "Data & privacy")} tone="cream">
       <div className="flex flex-wrap items-center gap-3 p-4 text-xs text-charcoal/65">
         <p className="min-w-0 flex-1">
           {local
-            ? "Mọi thứ đang nằm trong trình duyệt này, không gửi lên máy chủ. Bản ghi âm không được lưu, chỉ lưu điểm."
-            : "Dữ liệu của bạn được bảo vệ bằng Row-Level Security: chỉ tài khoản của bạn đọc được. Bản ghi âm không được lưu."}
+            ? L("Mọi thứ đang nằm trong trình duyệt này, không gửi lên máy chủ. Bản ghi âm không được lưu, chỉ lưu điểm.", "Everything lives in this browser and is never sent to a server. Recordings aren't kept, only scores.")
+            : L("Dữ liệu của bạn được bảo vệ bằng Row-Level Security: chỉ tài khoản của bạn đọc được. Bản ghi âm không được lưu.", "Your data is protected by Row-Level Security: only your account can read it. Recordings aren't kept.")}
         </p>
         <Button size="sm" onClick={() => void exportAll()} disabled={busy}>
-          {busy ? "Đang chuẩn bị…" : "⇩ Tải dữ liệu (.json)"}
+          {busy ? L("Đang chuẩn bị…", "Preparing…") : L("⇩ Tải dữ liệu (.json)", "⇩ Download data (.json)")}
         </Button>
         {local && (
           <Button size="sm" variant="ghost" className="text-rose-deep" onClick={() => void wipe()}>
-            Xoá dữ liệu trên máy này
+            {L("Xoá dữ liệu trên máy này", "Delete data on this device")}
           </Button>
         )}
       </div>
