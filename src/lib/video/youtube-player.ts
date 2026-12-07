@@ -30,6 +30,7 @@ interface YTPlayer {
   getDuration(): number;
   getPlayerState(): number;
   setPlaybackRate(r: number): void;
+  setVolume?(v: number): void;
   getAvailablePlaybackRates?(): number[];
   destroy(): void;
 }
@@ -115,6 +116,7 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
             onReady: () => {
               this.ready = true;
               this.player?.setPlaybackRate(this.rate);
+              this.player?.setVolume?.(this.vol);
               if (this.pendingSeek != null) this.currentTime = this.pendingSeek;
               this.emit("loadedmetadata");
             },
@@ -211,6 +213,15 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
   pause() {
     this.wantPaused = true;
     if (this.ready) this.player?.pauseVideo();
+  }
+  private vol = 100;
+  /** 0–100, YouTube's own player volume (its audio can't be routed through Web Audio). */
+  set volume(v: number) {
+    this.vol = Math.max(0, Math.min(100, Math.round(v)));
+    if (this.ready) this.player?.setVolume?.(this.vol);
+  }
+  get volume() {
+    return this.vol;
   }
   destroy() {
     this.stopTick();

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
 import type { AmbientLayer } from "../audio/ambient/layers";
 import { MUSIC } from "../audio/ambientEngine";
+import { GHIBLI_MUSIC_ID } from "../audio/ghibli-bgm";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
 import { putUserAudio, removeUserAudio } from "../audio/user-audio";
 import { type AmbientMix, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId } from "../types/domain";
@@ -31,6 +32,8 @@ interface AmbientState {
   togglePlay(): Promise<void>;
   setMusic(id: MusicTrackId | null): Promise<void>;
   setMusicVolume(v: number): void;
+  /** "ghibli_yt": jump to piece `i` (0–18); remembered for next time. */
+  setYtTrack(i: number): Promise<void>;
   toggleSfx(id: SfxTrackId): Promise<void>;
   setSfxVolume(id: SfxTrackId, v: number): void;
   uploadSfx(id: SfxTrackId, file: File): Promise<void>;
@@ -40,6 +43,9 @@ interface AmbientState {
   deleteCustomSfx(id: CustomSfxId): Promise<void>;
   duck(level?: number): void;
   unduck(): void;
+  /** Bumped on every explicit piece choice, so the YouTube player seeks even to the same piece. */
+  ytSeek?: number;
+  noteYtTrack(i: number): void;
   /** Why the music is ducked right now (mic recording, TTS speaking); any reason → 25%. */
   setDuckReason(reason: "mic" | "voice", on: boolean): void;
   /** Number of SFX layers switched on. */
@@ -47,7 +53,7 @@ interface AmbientState {
 }
 
 /** Only the built-in tracks exist; anything else stored by an older version maps to the default. */
-export const isMusicTrack = (id: unknown): id is MusicTrackId => typeof id === "string" && id in MUSIC;
+export const isMusicTrack = (id: unknown): id is MusicTrackId => typeof id === "string" && (id in MUSIC || id === GHIBLI_MUSIC_ID);
 const cleanMusic = (id: unknown): MusicTrackId | null => (id == null ? null : isMusicTrack(id) ? id : DEFAULT_AMBIENT.music);
 
 /** Music and effects glide to 25% of the learner's own volume while Mandarin is spoken or recorded. */
@@ -85,7 +91,8 @@ export const useAmbient = create<AmbientState>((set, get) => {
     if (musicLayer?.id === id) return;
     musicLayer?.layer.stop(900);
     musicLayer = null;
-    if (!id) return;
+    // The YouTube collection plays in its own player (components/shell/YouTubeBgm), driven by this store's state.
+    if (!id || id === GHIBLI_MUSIC_ID) return;
     e.setBusVolume("music", volume / 100, 0);
     musicLayer = { id, layer: MUSIC[id](e, e.music) };
   }
@@ -142,6 +149,19 @@ export const useAmbient = create<AmbientState>((set, get) => {
         await getAudioEngine().resume();
         startMusic(id, mix.musicVolume);
       }
+    },
+    async setYtTrack(i) {
+      const mix = { ...get().mix, music: GHIBLI_MUSIC_ID, ytTrack: Math.max(0, Math.min(18, i)) } as AmbientMix;
+      set({ mix, ytSeek: (get().ytSeek ?? 0) + 1 });
+      persist(mix);
+      if (!get().playing) await get().togglePlay();
+    },
+    /** The YouTube player reports the piece it reached by itself (no seek). */
+    noteYtTrack(i) {
+      if (get().mix.ytTrack === i) return;
+      const mix = { ...get().mix, ytTrack: i };
+      set({ mix });
+      persist(mix);
     },
     setMusicVolume(v) {
       const mix = { ...get().mix, musicVolume: v };
