@@ -85,7 +85,7 @@ function BackupButtons({ compact }: { compact?: boolean }) {
             const r = await restoreBackup(await f.text());
             setMsg(L(`Đã khôi phục: ${r.content} bài, ${r.saved} mục đã lưu, ${r.attempts} lượt luyện nói (dữ liệu trên máy được giữ nguyên).`, `Restored: ${r.content} items, ${r.saved} saved entries, ${r.attempts} speaking attempts (existing data on this device was kept).`));
           } catch {
-            setMsg(L("File này không phải bản sao lưu GAIA STUDIO.", "This file is not a GAIA STUDIO backup."));
+            setMsg(L("File này không phải bản sao lưu Gaia Chinese Studio.", "This file is not a Gaia Chinese Studio backup."));
           } finally {
             setBusy(false);
           }
@@ -200,7 +200,7 @@ export function AccountDialog() {
                     <button type="submit" className={cx(btn, "flex-1 justify-center bg-rose text-cream hover:bg-rose-deep")}>
                       {L("Đăng nhập trên máy này", "Sign in on this device")}
                     </button>
-                    <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal(L("Bạn học GAIA", "GAIA Learner"))} title={L("Tạo nhanh một hồ sơ mẫu", "Create a sample profile")}>
+                    <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal(L("Bạn học Gaia", "Gaia Learner"))} title={L("Tạo nhanh một hồ sơ mẫu", "Create a sample profile")}>
                       {L("Dùng thử 1 chạm", "One-tap trial")}
                     </button>
                   </div>

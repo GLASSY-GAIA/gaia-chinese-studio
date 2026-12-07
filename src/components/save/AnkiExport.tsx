@@ -88,7 +88,7 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
         setOpen(v);
         if (!v && !busy) setStatus(null);
       }}
-      title="XUẤT ANKI"
+      title={L("XUẤT ANKI", "ANKI EXPORT")}
       width={320}
       trigger={(p) => (
         <button type="button" className={triggerBtn} {...p} disabled={items.length === 0}>

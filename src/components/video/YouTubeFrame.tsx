@@ -37,7 +37,7 @@ export function YouTubeFrame({ videoId, start, onMedia, className, title }: { vi
       <div ref={box} className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full" />
       {error && (
         <div role="alert" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-charcoal/90 p-4 text-center text-sm text-cream">
-          <span className="font-pixel text-xs">YOUTUBE_ERROR</span>
+          <span className="font-pixel text-xs">{L("LỖI YOUTUBE", "YOUTUBE ERROR")}</span>
           {error}
           <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noreferrer" className="underline">
             {L("Mở trên YouTube →", "Open on YouTube →")}

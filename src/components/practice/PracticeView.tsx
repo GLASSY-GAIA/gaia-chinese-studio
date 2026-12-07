@@ -277,7 +277,7 @@ export function PracticeView() {
 
   const kindTag =
     item?.itemType === "video_snippet" ? (
-      <Tag className="bg-sage">🎬 Video</Tag>
+      <Tag className="bg-sage">🎬 {L("Video", "Video")}</Tag>
     ) : item?.itemType === "vocab" ? (
       <Tag className="bg-lavender">{L("Từ vựng", "Vocabulary")}</Tag>
     ) : (

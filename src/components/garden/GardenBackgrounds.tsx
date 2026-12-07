@@ -287,7 +287,7 @@ export function GardenCustomise() {
             ]}
           />
         </Row>
-        <Row label="Khung">
+        <Row label={L("Khung", "Frame")}>
           <Segmented<GardenFocus>
             label={L("Căn khung ảnh", "Image alignment")}
             size="sm"

@@ -242,7 +242,7 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
                 </Link>
               </>
             ) : (
-              <span className="animate-pulse font-pixel text-[10px]">▶ CLIP</span>
+              <span className="animate-pulse font-pixel text-[10px]">{L("▶ CLIP", "▶ CLIP")}</span>
             )}
           </div>
         </>

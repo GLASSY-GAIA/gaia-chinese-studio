@@ -94,7 +94,7 @@ function Screen() {
           <YouTubeFrame videoId={youtube} start={resumeAt} onMedia={attach} title={content?.title} />
         ) : missing ? (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
-            <span className="font-pixel text-xs">MEDIA_NOT_FOUND</span>
+            <span className="font-pixel text-xs">{L("KHÔNG TÌM THẤY VIDEO", "VIDEO NOT FOUND")}</span>
             {L("Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.", "The original video isn't on this device. The transcript below still works.")}
           </div>
         ) : (

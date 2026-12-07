@@ -28,7 +28,7 @@ export function PrivacyCard() {
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `gaia-studio-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `gaia-chinese-studio-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } finally {

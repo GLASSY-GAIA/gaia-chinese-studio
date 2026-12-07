@@ -1,4 +1,5 @@
 "use client";
+import { FilePicker } from "../ui/FilePicker";
 import { useState } from "react";
 import { ingestVideo } from "@/lib/pipeline/ingest-video";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue } from "@/lib/video/subtitles";
@@ -150,16 +151,15 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                 {L("Video này không có sẵn phụ đề CC tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese CC subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}
               </p>
             )}
-            <p className="text-[11px] text-charcoal/70">{info.translationTrack ? L(`✓ Có phụ đề ${info.translationTrack.label.toLowerCase()}: dùng làm bản dịch.`, `✓ ${info.translationTrack.label} subtitles found: used as the translation.`) : L("Không có phụ đề tiếng Việt: GAIA sẽ tự dịch từng câu.", "No English subtitles: GAIA will translate each sentence.")}</p>
+            <p className="text-[11px] text-charcoal/70">{info.translationTrack ? L(`✓ Có phụ đề ${info.translationTrack.label.toLowerCase()}: dùng làm bản dịch.`, `✓ ${info.translationTrack.label} subtitles found: used as the translation.`) : L("Không có phụ đề tiếng Việt: Gaia sẽ tự dịch từng câu.", "No English subtitles: Gaia will translate each sentence.")}</p>
             {(noChinese || ownZh) && (
-              <label className="flex flex-wrap items-center gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="font-semibold">{L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}</span>
-                <input
-                  type="file"
+                <FilePicker
+                  small
                   accept={SUB_ACCEPT}
-                  className="text-[11px] file:mr-2 file:border-[1.5px] file:border-charcoal file:bg-paper file:px-2 file:py-0.5 file:text-[11px] file:font-semibold"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
+                  label={L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}
+                  onPick={async (f) => {
                     if (!f) return setOwnZh(null);
                     const { cues } = parseSubtitles(await f.text(), f.name);
                     if (!cues.length || !looksChinese(cues)) {
@@ -171,7 +171,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                   }}
                 />
                 {ownZh && <span>✓ {ownZh.cues.length} {L("dòng", "lines")}</span>}
-              </label>
+              </div>
             )}
           </div>
         </div>

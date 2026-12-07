@@ -74,7 +74,7 @@ export async function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `gaia-studio-${data.exportedAt.slice(0, 10)}.json`;
+  a.download = `gaia-chinese-studio-${data.exportedAt.slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -82,7 +82,7 @@ export async function downloadBackup() {
 /** Accepts this format and the older THƯ VIỆN export (content / sentences / saved / attempts / xpEvents / garden). */
 export function parseBackup(text: string): Partial<Backup> {
   const raw = JSON.parse(text) as Partial<Backup> & { kind?: string };
-  if (!raw || typeof raw !== "object" || (raw.kind && raw.kind !== BACKUP_KIND)) throw new Error("not a backup");
+  if (!raw || typeof raw !== "object" || (raw.kind && raw.kind !== BACKUP_KIND && raw.kind !== "gaia-chinese-studio-backup")) throw new Error("not a backup");
   if (!Array.isArray(raw.content) && !Array.isArray(raw.saved)) throw new Error("not a backup");
   return raw;
 }
