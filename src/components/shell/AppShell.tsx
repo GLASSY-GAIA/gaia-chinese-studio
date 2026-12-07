@@ -1,4 +1,5 @@
 "use client";
+import { YouTubeBgm } from "./YouTubeBgm";
 import { installStudyDucking } from "@/lib/audio/study-duck";
 import { seedStarter } from "@/lib/workspace/seed";
 import { L, t } from "@/i18n/messages";
@@ -397,6 +398,7 @@ function Shell({ children }: { children: ReactNode }) {
       <RightSidebar />
       <MobileDictionarySheet />
       <RecordingBadge />
+      <YouTubeBgm />
       <XpToasts />
       <AccountDialog />
       <Celebrations />

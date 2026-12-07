@@ -152,3 +152,16 @@ describe("ambient soundtracks", () => {
     expect(MUSIC_GROUPS.map((g) => g.tracks.length)).toEqual([4, 5, 3]);
   });
 });
+
+describe("Ghibli background music from YouTube", () => {
+  it("maps the playhead to the 19 pieces and keeps the choice through settings merging", async () => {
+    const { GHIBLI_TRACKS, ghibliTrackAt } = await import("@/lib/audio/ghibli-bgm");
+    expect(GHIBLI_TRACKS).toHaveLength(19);
+    expect(ghibliTrackAt(0)).toBe(0);
+    expect(ghibliTrackAt(290)).toBe(1);
+    expect(ghibliTrackAt(5300)).toBe(18);
+    const { mergeSettings } = await import("@/lib/state/settings");
+    expect(mergeSettings({ ambient: { music: "ghibli_yt", ytTrack: 7 } } as never).ambient).toMatchObject({ music: "ghibli_yt", ytTrack: 7 });
+    expect(mergeSettings({ ambient: { music: "ghibli_yt", ytTrack: 99 } } as never).ambient.ytTrack).toBe(0);
+  });
+});

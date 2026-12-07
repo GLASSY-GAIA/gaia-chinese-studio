@@ -45,7 +45,8 @@ export type SynthTrackId =
   | "starlight_kalimba"
   | "wind_chimes"
   | "quiet_library";
-export type MusicTrackId = SynthTrackId;
+/** A built-in soundscape, or the Ghibli piano collection streamed from YouTube ("ghibli_yt"). */
+export type MusicTrackId = SynthTrackId | "ghibli_yt";
 /** Every built-in soundscape id (settings validation; the engine lives in lib/audio/ambientEngine). */
 export const SYNTH_TRACK_IDS: readonly SynthTrackId[] = [
   "ghibli_piano",
@@ -69,6 +70,8 @@ export type SfxTrackId = BuiltinSfxId | CustomSfxId;
 
 export interface AmbientMix {
   music: MusicTrackId | null;
+  /** "ghibli_yt": the piece last chosen (0–18). */
+  ytTrack?: number;
   musicVolume: number; // 0–100
   sfx: Record<BuiltinSfxId, { on: boolean; volume: number }> & Partial<Record<CustomSfxId, { on: boolean; volume: number }>>;
   /** Learner-uploaded effects, in the order they were added. */

@@ -2,6 +2,7 @@
 import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { MUSIC_GROUPS, MUSIC_LABELS } from "@/lib/audio/ambientEngine";
+import { GHIBLI_MUSIC_ID } from "@/lib/audio/ghibli-bgm";
 import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
 import { getUserAudio, onUserAudioChange } from "@/lib/audio/user-audio";
 import { useAmbient } from "@/lib/state/ambient";
@@ -224,6 +225,9 @@ export function UtilityStrip() {
             ))}
           </optgroup>
         ))}
+        <optgroup label={L("Ghibli piano (YouTube)", "Ghibli piano (YouTube)")}>
+          <option value={GHIBLI_MUSIC_ID}>🎬 {L("Ghibli piano · 19 bài (YouTube)", "Ghibli piano · 19 pieces (YouTube)")}</option>
+        </optgroup>
         <option value="off">{L("✕ Tắt nhạc nền", "✕ Music off")}</option>
       </select>
       <div className="hidden w-[104px] shrink-0 sm:block">
