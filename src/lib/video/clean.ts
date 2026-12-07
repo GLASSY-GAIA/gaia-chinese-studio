@@ -111,8 +111,9 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
 }
 
 /** Rough language of a secondary (stacked) line set, to use it only when it is the workspace language. */
-export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | null {
+export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | null {
   const t = cues.map((c) => c.text).join(" ");
+  if (/\p{Script=Thai}/u.test(t)) return "th";
   if (/\p{Script=Hangul}/u.test(t)) return "ko";
   if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t)) return "ja";
   if (/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(t)) return "vi";
@@ -120,5 +121,19 @@ export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr"
   if (!words.length) return null;
   const fr = words.filter((w) => /^(le|la|les|des|est|une|et|je|tu|nous|vous|pas|que|qui|ce|c'est|du|au|avec|pour|dans)$/.test(w)).length;
   const en = words.filter((w) => /^(the|and|is|are|you|i|we|to|of|it|that|this|with|for|in|not|what|my|your)$/.test(w)).length;
+  // Indonesian / Malay share most function words; a few everyday words tell them apart.
+  const malay = words.filter((w) => /^(yang|dan|ini|itu|tidak|saya|aku|kamu|dengan|untuk|ada|akan|sudah|dia|kita|kami|mereka|apa|juga)$/.test(w)).length;
+  if (malay > en && malay > fr) {
+    const ms = words.filter((w) => /^(kerana|boleh|nak|ialah|tak|awak|sahaja|betul|cakap|kenapa|macam|pun)$/.test(w)).length;
+    const id = words.filter((w) => /^(karena|bisa|nggak|gak|enggak|banget|saja|kok|dong|sih|gimana|bilang)$/.test(w)).length;
+    return ms > id ? "ms" : "id";
+  }
   return fr > en ? "fr" : en ? "en" : null;
+}
+
+/** A guessed subtitle language fits the workspace (Indonesian and Malay stand in for each other). */
+export function sameLang(guess: string | null, ws: string): boolean {
+  if (!guess) return false;
+  if (guess === ws) return true;
+  return (guess === "id" || guess === "ms") && (ws === "id" || ws === "ms");
 }

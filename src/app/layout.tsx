@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Noto_Sans, Noto_Sans_SC, Noto_Serif_SC, Tiny5 } from "next/font/google";
+import { Be_Vietnam_Pro, Noto_Sans, Noto_Sans_SC, Noto_Sans_Thai, Noto_Serif_SC, Tiny5 } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { isWorkspace } from "@/lib/workspace/workspace";
@@ -26,12 +26,14 @@ const ui = Be_Vietnam_Pro({
 const viBody = Noto_Sans({ variable: "--font-vi-face", weight: ["400", "500"], subsets: ["latin", "vietnamese"], display: "swap" });
 const zhSans = Noto_Sans_SC({ variable: "--font-zh-sans", weight: ["400", "500", "700"], preload: false, display: "swap" });
 const zhSerif = Noto_Serif_SC({ variable: "--font-zh-serif-face", weight: ["400", "600"], preload: false, display: "swap" });
+/** Thai script (th workspace): only downloaded when a page shows Thai characters. */
+const thai = Noto_Sans_Thai({ variable: "--font-th-face", weight: ["400", "500", "700"], subsets: ["thai"], preload: false, display: "swap" });
 const pixel = Tiny5({ variable: "--font-pixel-face", weight: ["400"], subsets: ["latin", "vietnamese"], display: "swap" });
 
 export const metadata: Metadata = {
   applicationName: "Gaia Chinese Studio",
   title: "Gaia Chinese Studio — Học tiếng Trung qua ngữ cảnh",
-  description: "Gaia Chinese Studio: learn Chinese in context. Read, watch, look up words and practise speaking, in English, Tiếng Việt, 日本語, 한국어 or Français.",
+  description: "Gaia Chinese Studio: learn Chinese in context. Read, watch, look up words and practise speaking, in English, Tiếng Việt, 日本語, 한국어, Français, ไทย, Bahasa Indonesia or Bahasa Melayu.",
   openGraph: { siteName: "Gaia Chinese Studio", title: "Gaia Chinese Studio", type: "website" },
   manifest: "/manifest.json",
   icons: {
@@ -46,7 +48,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#FFF9F1" };
 
-/** The workspace (vi, en, ja, ko or fr; see lib/workspace): the cookie mirrors localStorage. No cookie yet: the browser decides. */
+/** The workspace (vi, en, ja, ko, fr, th, id or ms; see lib/workspace): the cookie mirrors localStorage. No cookie yet: the browser decides. */
 async function WorkspaceRoot({ children }: { children: React.ReactNode }) {
   const v = (await cookies()).get("gaia_ws")?.value;
   return <AppShell workspace={isWorkspace(v) ? v : null}>{children}</AppShell>;
@@ -55,7 +57,7 @@ async function WorkspaceRoot({ children }: { children: React.ReactNode }) {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // The cookie is request data, so the shell streams in behind a static loading frame.
   return (
-    <html lang="vi" className={`${ui.variable} ${viBody.variable} ${zhSans.variable} ${zhSerif.variable} ${pixel.variable} h-full antialiased`}>
+    <html lang="vi" className={`${ui.variable} ${viBody.variable} ${zhSans.variable} ${zhSerif.variable} ${pixel.variable} ${thai.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Suspense fallback={<WorkspaceLoading />}>
           <WorkspaceRoot>{children}</WorkspaceRoot>

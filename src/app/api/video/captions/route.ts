@@ -1,6 +1,7 @@
 import { GET as youtubeCaptions } from "../../youtube/captions/route";
 import { mergeFragments, parseYouTubeUrl } from "@/lib/video/youtube";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
+import { isWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import {
   type BilibiliPlayer,
   type BilibiliView,
@@ -31,7 +32,7 @@ import {
  */
 const TIMEOUT_MS = 8000;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-type Ws = "vi" | "en" | "ja" | "ko" | "fr";
+type Ws = WorkspaceId;
 
 const MSG = {
   badLink: {
@@ -40,6 +41,9 @@ const MSG = {
     ja: "リンクが正しくありません。YouTube または Bilibili のリンク（bilibili.com/video/BV…、av…、b23.tv/…）を貼り付けてください。",
     ko: "링크가 올바르지 않아요. YouTube 또는 Bilibili 링크(bilibili.com/video/BV…, av…, b23.tv/…)를 붙여 넣으세요.",
     fr: "Ce lien n'est pas valide. Collez un lien YouTube ou Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
+    th: "ลิงก์ไม่ถูกต้อง วางลิงก์ YouTube หรือ Bilibili (bilibili.com/video/BV…, av…, b23.tv/…)",
+    id: "Tautan tidak valid. Tempel tautan YouTube atau Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
+    ms: "Pautan tidak sah. Tampal pautan YouTube atau Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
   },
   notFound: {
     vi: "Không tìm thấy video Bilibili này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -47,6 +51,9 @@ const MSG = {
     ja: "Bilibili の動画が見つかりません（削除、非公開、または地域制限の可能性があります）。",
     ko: "Bilibili 영상을 찾을 수 없어요 (삭제, 비공개 또는 지역 제한일 수 있어요).",
     fr: "Vidéo Bilibili introuvable (elle a peut-être été supprimée, rendue privée ou bloquée dans votre région).",
+    th: "ไม่พบวิดีโอ Bilibili นี้ (อาจถูกลบ ตั้งเป็นส่วนตัว หรือถูกบล็อกในภูมิภาคของคุณ)",
+    id: "Video Bilibili tidak ditemukan (mungkin sudah dihapus, dibuat privat, atau diblokir di wilayahmu).",
+    ms: "Video Bilibili tidak dijumpai (mungkin telah dipadam, dijadikan peribadi atau disekat di rantau anda).",
   },
   noSubs: {
     vi: "Không tải được phụ đề này từ Bilibili. Phụ đề AI thường cần đăng nhập Bilibili; bạn có thể nạp file .SRT/.VTT riêng.",
@@ -54,6 +61,9 @@ const MSG = {
     ja: "Bilibili からこの字幕を読み込めませんでした。AI字幕は Bilibili へのログインが必要なことが多いです。自分の .SRT/.VTT ファイルも使えます。",
     ko: "Bilibili에서 이 자막을 불러오지 못했어요. AI 자막은 Bilibili 로그인이 필요한 경우가 많아요. 직접 .SRT/.VTT 파일을 불러올 수도 있어요.",
     fr: "Impossible de charger ces sous-titres depuis Bilibili. Les sous-titres IA demandent souvent une connexion Bilibili ; vous pouvez charger votre propre fichier .SRT/.VTT.",
+    th: "โหลดคำบรรยายนี้จาก Bilibili ไม่ได้ คำบรรยาย AI มักต้องเข้าสู่ระบบ Bilibili คุณสามารถโหลดไฟล์ .SRT/.VTT ของคุณเองแทนได้",
+    id: "Tidak bisa memuat subtitel ini dari Bilibili. Subtitel AI sering perlu login Bilibili; kamu bisa memuat berkas .SRT/.VTT sendiri.",
+    ms: "Tidak dapat memuatkan sari kata ini dari Bilibili. Sari kata AI selalunya memerlukan log masuk Bilibili; anda boleh memuatkan fail .SRT/.VTT sendiri.",
   },
 };
 
@@ -124,7 +134,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const q = u.searchParams;
   const w = q.get("ws");
-  const ws: Ws = w === "en" || w === "ja" || w === "ko" || w === "fr" ? w : "vi";
+  const ws: Ws = isWorkspace(w) ? w : "vi";
 
   // A track request: bvid + cid + lan.
   const lan = q.get("lan");

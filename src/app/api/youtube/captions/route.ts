@@ -1,11 +1,12 @@
 import { parseSubtitles } from "@/lib/video/subtitles";
 import { captionsInfo, chineseScript, isChineseTrack, mergeFragments, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
+import { isWorkspace } from "@/lib/workspace/workspace";
 
 /**
  * GET /api/youtube/captions?videoId=<id|url>
  *   → CaptionsInfo { title, durationMs, thumbnail, tracks, chinese, vietnamese, english, translationTrack, embeddable }
- *   (&ws=en|ja|ko|fr picks a track in that language as translationTrack; default vi)
+ *   (&ws=en|ja|ko|fr|th|id|ms picks a track in that language as translationTrack; default vi)
  * GET /api/youtube/captions?videoId=<id>&lang=zh-Hans[&kind=asr]
  *   → { cues: SubtitleCue[] } for that caption track
  *
@@ -199,6 +200,9 @@ const NO_CC = {
   ja: "この動画には公開のCC字幕がありません。「端末からアップロード」タブで .SRT/.VTT 字幕ファイルを読み込んでください。",
   ko: "이 영상에는 공개 CC 자막이 없어요. '기기에서 업로드' 탭에서 .SRT/.VTT 자막 파일을 불러오세요.",
   fr: "Cette vidéo n'a pas de sous-titres CC publics. Passez à l'onglet « Importer depuis l'appareil » pour charger un fichier .SRT/.VTT.",
+  th: "วิดีโอนี้ไม่มีคำบรรยาย CC สาธารณะ เปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์' เพื่อโหลดไฟล์คำบรรยาย .SRT/.VTT",
+  id: "Video ini tidak punya subtitel CC publik. Pindah ke tab 'Unggah dari perangkat' untuk memuat berkas subtitel .SRT/.VTT.",
+  ms: "Video ini tiada sari kata CC awam. Tukar ke tab 'Muat naik dari peranti' untuk memuatkan fail sari kata .SRT/.VTT.",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -206,6 +210,9 @@ const BAD_LINK = {
   ja: "YouTubeのリンクが正しくありません。youtube.com/watch?v=…、youtu.be/…、/shorts/…、/embed/… の形式で貼り付けてください。",
   ko: "YouTube 링크가 올바르지 않아요. youtube.com/watch?v=…, youtu.be/…, /shorts/… 또는 /embed/… 링크를 붙여 넣으세요.",
   fr: "Ce lien YouTube n'est pas valide. Collez un lien youtube.com/watch?v=…, youtu.be/…, /shorts/… ou /embed/….",
+  th: "ลิงก์ YouTube ไม่ถูกต้อง วางลิงก์แบบ youtube.com/watch?v=…, youtu.be/…, /shorts/… หรือ /embed/…",
+  id: "Tautan YouTube tidak valid. Tempel tautan youtube.com/watch?v=…, youtu.be/…, /shorts/… atau /embed/….",
+  ms: "Pautan YouTube tidak sah. Tampal pautan youtube.com/watch?v=…, youtu.be/…, /shorts/… atau /embed/….",
 };
 const NOT_FOUND = {
   vi: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -213,6 +220,9 @@ const NOT_FOUND = {
   ja: "動画が見つかりません（削除、非公開、または地域制限の可能性があります）。",
   ko: "영상을 찾을 수 없어요 (삭제, 비공개 또는 지역 제한일 수 있어요).",
   fr: "Vidéo introuvable (elle a peut-être été supprimée, rendue privée ou bloquée dans votre région).",
+  th: "ไม่พบวิดีโอนี้ (อาจถูกลบ ตั้งเป็นส่วนตัว หรือถูกบล็อกในภูมิภาคของคุณ)",
+  id: "Video tidak ditemukan (mungkin sudah dihapus, dibuat privat, atau diblokir di wilayahmu).",
+  ms: "Video tidak dijumpai (mungkin telah dipadam, dijadikan peribadi atau disekat di rantau anda).",
 };
 
 /**
@@ -257,7 +267,7 @@ async function trackCues(baseUrl: string, ua: string, videoId: string, lang: str
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const w = q.get("ws");
-  const ws = w === "en" || w === "ja" || w === "ko" || w === "fr" ? w : "vi";
+  const ws = isWorkspace(w) ? w : "vi";
   const videoId = parseYouTubeUrl(q.get("videoId") ?? q.get("url") ?? "");
   if (!videoId)
     return Response.json(

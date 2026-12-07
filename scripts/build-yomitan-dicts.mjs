@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compiles the wty (Wiktionary → Yomitan) Chinese → Japanese / Korean / French archives into the
+ * Compiles the wty (Wiktionary → Yomitan) Chinese → Japanese / Korean / French / Thai / Indonesian / Malay archives into the
  * same shard layout as zh-vi-core and zh-en-yomitan, so one lookup engine reads every workspace.
  *
  *   node scripts/build-yomitan-dicts.mjs --lang ja --main <wty-zh-ja.zip|dir> [--gloss <wty-zh-ja-gloss>] [--ipa <wty-zh-ja-ipa>]
@@ -27,8 +27,8 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
 const LANG = args.lang;
-if (!["ja", "ko", "fr"].includes(LANG) || !args.main) {
-  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr --main <archive> [--gloss <archive>] [--ipa <archive>]");
+if (!["ja", "ko", "fr", "th", "id", "ms"].includes(LANG) || !args.main) {
+  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr|th|id|ms --main <archive> [--gloss <archive>] [--ipa <archive>]");
   process.exit(1);
 }
 const ID = `zh-${LANG}-yomitan`;
@@ -38,7 +38,9 @@ const CEDICT = path.resolve("public/dictionaries/zh-en-yomitan");
 const SHARDS = 64;
 const SEARCH_SHARDS = 32;
 const HAN = /\p{Script=Han}/u;
-const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français" }[LANG];
+const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français", th: "ไทย", id: "Indonesia", ms: "Melayu" }[LANG];
+/** Latin-script glosses: index single words too (French, Indonesian, Malay). */
+const LATIN = LANG === "fr" || LANG === "id" || LANG === "ms";
 
 async function readBanks(src) {
   if (!src) return { index: {}, terms: [], tags: [], meta: [] };
@@ -205,7 +207,10 @@ const tagNames = new Map(main.tags.map((t) => [t[0], t[3] || t[0]]));
 /** simp -> { rows: Map(source -> defs[]), trad:Set, pos:Set, expr } */
 const terms = new Map();
 const aliases = new Map();
-const add = (expr, src, defs, pos) => {
+/** Thai Wiktionary leaves some senses untranslated (English): keep only lines with Thai script. */
+const nativeOnly = (defs) => (LANG === "th" ? defs.filter((d) => /\p{Script=Thai}/u.test(d)) : defs);
+const add = (expr, src, defs0, pos) => {
+  const defs = nativeOnly(defs0);
   if (!defs.length || !HAN.test(expr)) return;
   const simp = toSimp(expr);
   let e = terms.get(simp);
@@ -244,7 +249,7 @@ const addSearch = (key, term, rank) => {
   const s = search[shardOf(key, SEARCH_SHARDS)];
   (s[key] ??= []).push([term, rank]);
 };
-const STOP = new Set("a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est".split(" "));
+const STOP = new Set("a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est yang dan di ke dari untuk dengan atau ini itu sebuah suatu satu adalah oleh pada dalam bagi akan tidak juga".split(" "));
 let withHsk = 0;
 let withFreq = 0;
 for (const [simp, e] of [...terms.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -274,7 +279,7 @@ for (const [simp, e] of [...terms.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 
     for (const d of defs.slice(0, 3)) {
       const head = norm(d.replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]/g, " ").split(/[;,、。；，]/)[0]);
       if (head && [...head].length <= 24) addSearch(head.replace(/^(to|se|s') /, ""), simp, rank + 1);
-      if (src === 2 || LANG === "fr") for (const w of head.split(/[^a-z']+/)) if (w.length > 2 && !STOP.has(w)) addSearch(w, simp, rank + 5);
+      if (src === 2 || LATIN) for (const w of head.split(/[^a-z']+/)) if (w.length > 2 && !STOP.has(w)) addSearch(w, simp, rank + 5);
     }
   }
 }

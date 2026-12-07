@@ -18,6 +18,9 @@ export const STARTER_TITLES: Record<Starter, { lamp: string; cafe: string }> = {
   ja: { lamp: "一盏温暖的灯 — 温かい灯り", cafe: "在咖啡馆点单 — カフェで注文" },
   ko: { lamp: "一盏温暖的灯 — 따뜻한 등불", cafe: "在咖啡馆点单 — 카페에서 주문하기" },
   fr: { lamp: "一盏温暖的灯 — Une lampe chaleureuse", cafe: "在咖啡馆点单 — Commander au café" },
+  th: { lamp: "一盏温暖的灯 — โคมไฟอันอบอุ่น", cafe: "在咖啡馆点单 — สั่งกาแฟที่คาเฟ่" },
+  id: { lamp: "一盏温暖的灯 — Lampu yang Hangat", cafe: "在咖啡馆点单 — Memesan di Kafe" },
+  ms: { lamp: "一盏温暖的灯 — Lampu yang Hangat", cafe: "在咖啡馆点单 — Membuat Pesanan di Kafe" },
 };
 
 /** The starter pack of a workspace, oldest first (the lamp story, HSK 2–3, ends up on top of READ). */
@@ -32,7 +35,7 @@ export const EN_STARTER = starterFor("en");
 let running: Promise<number> | null = null;
 
 /**
- * First visit to an empty en/ja/ko/fr workspace: add the lamp story (HSK 2–3) and the café dialogue
+ * First visit to an empty en/ja/ko/fr/th/id/ms workspace: add the lamp story (HSK 2–3) and the café dialogue
  * (HSK 1–2), with built-in translations in the workspace language. Runs once per browser and
  * workspace; never touches the 🇻🇳 workspace. Resolves to the number of items added.
  */

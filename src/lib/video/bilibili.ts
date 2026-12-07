@@ -137,6 +137,9 @@ const LANG_NAMES: Record<string, Record<string, string>> = {
   ja: { zh: "中国語", en: "英語", vi: "ベトナム語", ja: "日本語", ko: "韓国語", fr: "フランス語", asr: "AI", cc: "投稿者の字幕" },
   ko: { zh: "중국어", en: "영어", vi: "베트남어", ja: "일본어", ko: "한국어", fr: "프랑스어", asr: "AI", cc: "업로더 자막" },
   fr: { zh: "chinois", en: "anglais", vi: "vietnamien", ja: "japonais", ko: "coréen", fr: "français", asr: "IA", cc: "sous-titres du créateur" },
+  th: { zh: "จีน", en: "อังกฤษ", vi: "เวียดนาม", ja: "ญี่ปุ่น", ko: "เกาหลี", fr: "ฝรั่งเศส", th: "ไทย", id: "อินโดนีเซีย", ms: "มลายู", asr: "AI", cc: "คำบรรยายของผู้สร้าง" },
+  id: { zh: "Mandarin", en: "Inggris", vi: "Vietnam", ja: "Jepang", ko: "Korea", fr: "Prancis", th: "Thai", id: "Indonesia", ms: "Melayu", asr: "AI", cc: "subtitel kreator" },
+  ms: { zh: "Cina", en: "Inggeris", vi: "Vietnam", ja: "Jepun", ko: "Korea", fr: "Perancis", th: "Thai", id: "Indonesia", ms: "Melayu", asr: "AI", cc: "sari kata pencipta" },
 };
 
 export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: string, lanDoc?: string): string {
@@ -152,7 +155,13 @@ export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: stri
           ? "(번체 → 간체로 자동 변환)"
           : ws === "fr"
             ? " (traditionnel → converti en simplifié)"
-            : " (Traditional → auto-converted to Simplified)"
+            : ws === "th"
+              ? " (ตัวเต็ม → แปลงเป็นตัวย่ออัตโนมัติ)"
+              : ws === "id"
+                ? " (Tradisional → otomatis diubah ke Sederhana)"
+                : ws === "ms"
+                  ? " (Tradisional → ditukar automatik ke Ringkas)"
+                  : " (Traditional → auto-converted to Simplified)"
     : "";
   return `${base}${trad} · ${kind === "asr" ? n.asr : n.cc}`;
 }
