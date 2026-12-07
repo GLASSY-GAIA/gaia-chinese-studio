@@ -277,10 +277,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) break;
         i++;
       }
+      // 0s = seamless: go straight to the next (already prefetched) sentence, no timer at all.
       const pause = useSettings.getState().settings.sentencePauseMs;
-      await new Promise<void>((r) => {
-        pauseTimer = setTimeout(r, pause);
-      });
+      if (pause > 0) {
+        await new Promise<void>((r) => {
+          pauseTimer = setTimeout(r, pause);
+        });
+      }
     }
     if (myToken === token) set({ playing: false, loading: false, speakingChar: -1 });
   },

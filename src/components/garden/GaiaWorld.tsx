@@ -1,10 +1,12 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { playChime } from "@/lib/audio/chimes";
 import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, isUnlocked, MAX_PROJECT_XP, STAGE_NAME_VI, stageBand, stageSteps, tierFor } from "@/lib/garden/catalog";
-import { type GardenSnap, isoWeekKey, loadWeeks, onWeeksChange, previousWeek, type WeekRecord, weekLabel, weekMinutes, weekXp } from "@/lib/garden/weekly";
+import { type GardenSnap, isoWeekKey, loadWeeks, onWeeksChange, previousWeek, sceneForWeek, setWeekScene, type WeekRecord, weekAchievements, weekLabel, weekMinutes, weekXp } from "@/lib/garden/weekly";
+import { type GardenBgId, useGardenBg } from "@/lib/garden/backgrounds";
+import { crop, gardenSprite } from "@/lib/garden/sprites";
 import { SoundEffectsEngine } from "@/lib/audio/chiptune";
 import { celebrateOnce } from "@/lib/celebrations";
 import { dayKey } from "@/lib/xp/rules";
@@ -18,7 +20,7 @@ import { isDue } from "@/lib/srs/speaking";
 import { companionLines } from "@/lib/gamify/companion";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
-import { GardenSprite } from "./PixelArt";
+import { GardenSprite, PixelArt } from "./PixelArt";
 import { GardenBgButton, GardenSceneButton } from "./GardenBackgrounds";
 import { type DioramaEntity, GardenDiorama } from "./GardenDiorama";
 import { PixelBurst } from "./Particles";
@@ -236,8 +238,8 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
   const due = useSaved((s) => s.items.filter((i) => isDue(i)).length);
   const petIt = () => {
     if (!hero) return;
+    // The sprite itself hops, chirps and sheds hearts / leaves (GardenDiorama); here it talks.
     setHop((h) => h + 1);
-    playChime("pet");
     const band = stageBand(hero.liveXp, hero.type);
     const lines = companionLines({
       name: displayName(hero),
@@ -279,7 +281,6 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
               </motion.span>
             )}
           </AnimatePresence>
-          {hop > 0 && <PixelBurst key={hop} kind="hearts" count={hero?.type === "animal" ? 6 : 4} spread={70} seed={hop} />}
         </>
       }
       overlay={
@@ -319,7 +320,6 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
     .sort()
     .reverse();
   if (!past.includes(prev)) past.unshift(prev);
-  const rec = weeks[week];
   const label = (w: string) => (w === current ? `🗓 Tuần hiện tại · ${weekLabel(w)}` : w === prev ? `Tuần trước · ${weekLabel(w)}` : `Tuần ${w.slice(6)} · ${weekLabel(w)}`);
   const archived = week !== current;
   return (
@@ -340,21 +340,97 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
           </Button>
         </>
       )}
-      <dl className="ml-auto flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11.5px]">
-        {(
-          [
-            ["Phút nói", rec ? weekMinutes(rec) : 0],
-            ["Câu", rec?.sentences ?? 0],
-            ["XP", rec ? weekXp(rec) : 0],
-            ["Chuỗi tốt nhất", rec?.bestStreak ?? 0],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k} className="flex gap-1">
-            <dt className="text-charcoal/60">{k}</dt>
-            <dd className="font-bold tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
+    </div>
+  );
+}
+
+/**
+ * Each week keeps its own scenery. Switching weeks shows that week's background (or the last one
+ * picked before it); 🎨 Đổi cảnh nền while a week is shown saves the pick to that week. On first
+ * open the current week adopts whatever is on screen, so a pick made elsewhere is never lost.
+ */
+function applyScene(week: string) {
+  const scene = sceneForWeek(loadWeeks(), week);
+  if (!scene) return;
+  const bg = useGardenBg.getState();
+  const id = scene.backgroundId as GardenBgId;
+  const known = id.startsWith("preset:") || bg.customs.some((c) => `custom:${c.slot}` === id);
+  if (known && bg.active !== id) bg.choose(id);
+  if (scene.light && bg.light !== scene.light) bg.setLight(scene.light);
+  if (scene.fx && bg.fx !== scene.fx) bg.setFx(scene.fx);
+}
+
+function useWeekScene(week: string, current: string) {
+  const hydrated = useGardenBg((s) => s.hydrated);
+  const first = useRef(true);
+  const shown = useRef(week);
+  useEffect(() => {
+    shown.current = week;
+    if (!hydrated) return;
+    if (first.current && week === current) {
+      first.current = false;
+      const bg = useGardenBg.getState();
+      setWeekScene(week, { backgroundId: bg.active, light: bg.light, fx: bg.fx });
+      return;
+    }
+    first.current = false;
+    applyScene(week);
+  }, [hydrated, week, current]);
+  // Leaving the garden while an older week is shown puts this week's scenery back.
+  useEffect(
+    () => () => {
+      if (shown.current !== current) applyScene(current);
+    },
+    [current],
+  );
+  // Picks made while this week is shown belong to this week.
+  useEffect(() => {
+    if (!hydrated) return;
+    return useGardenBg.subscribe((s, prev) => {
+      if (s.active !== prev.active || s.light !== prev.light || s.fx !== prev.fx) setWeekScene(week, { backgroundId: s.active, light: s.light, fx: s.fx });
+    });
+  }, [hydrated, week]);
+}
+
+function Thumb({ g }: { g: GardenSnap }) {
+  const grid = crop(gardenSprite(g.catalogId, g.stage));
+  const cells = Math.max(grid.length, grid[0]?.length ?? 1);
+  return (
+    <span className="inline-flex h-4 w-4 items-end justify-center overflow-hidden" title={g.nickname || catalogEntry(g.catalogId)?.nameVi || g.catalogId}>
+      <PixelArt grid={grid} scale={16 / cells} />
+    </span>
+  );
+}
+
+/** TÓM TẮT TUẦN: one slim row under the garden. */
+function WeekSummary({ rec, prev }: { rec: WeekRecord | undefined; prev: WeekRecord | undefined }) {
+  const { plants, companions } = weekAchievements(rec, prev);
+  const got = [...plants, ...companions];
+  return (
+    <div data-testid="week-summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-[1.5px] border-charcoal bg-[#FFFDF9] px-3 py-2 text-[12px]">
+      <b className="font-pixel text-[10px] tracking-wide text-charcoal">TÓM TẮT TUẦN</b>
+      <span className="flex items-center gap-1.5">
+        <span className="text-charcoal/60">Đạt được:</span>
+        {got.length ? (
+          <>
+            <b>
+              {plants.length > 0 && `🌱 ${plants.length} cây`}
+              {plants.length > 0 && companions.length > 0 && " · "}
+              {companions.length > 0 && `🐾 ${companions.length} bạn`}
+            </b>
+            <span className="flex gap-0.5">
+              {got.slice(0, 6).map((g, i) => (
+                <Thumb key={`${g.catalogId}-${i}`} g={g} />
+              ))}
+            </span>
+          </>
+        ) : (
+          <span className="text-charcoal/50">Chưa có</span>
+        )}
+      </span>
+      <span className="font-semibold tabular-nums text-rose-deep">♥ +{rec ? weekXp(rec) : 0} XP</span>
+      <span className="tabular-nums">🎙 {rec ? weekMinutes(rec) : 0} phút</span>
+      <span className="tabular-nums">💬 {rec?.sentences ?? 0} câu</span>
     </div>
   );
 }
@@ -409,6 +485,7 @@ export function GaiaWorld() {
   const current = isoWeekKey(dayKey());
   const [week, setWeek] = useState(current);
   const weeks = useSyncExternalStore(subscribeWeeks, getWeeks, () => noWeeks);
+  useWeekScene(week, current);
 
   useEffect(() => {
     void load();
@@ -446,6 +523,7 @@ export function GaiaWorld() {
         ) : (
           <ArchivedScene snap={weeks[week]?.garden ?? []} week={week} />
         )}
+        <WeekSummary rec={weeks[week]} prev={weeks[previousWeek(week)]} />
         {active && band && (
           <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="space-y-3">

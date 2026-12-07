@@ -51,6 +51,13 @@ async function upsertAll(sb: SupabaseClient, table: string, rows: Row[], onConfl
     const chunk = rows.slice(i, i + BATCH);
     const res = await sb.from(table).upsert(chunk, onConflict ? { onConflict } : undefined);
     if (!res.error) continue;
+    // A column the database does not have yet (migration not applied): drop it and retry, so the
+    // rest of the row still syncs. PostgREST: "Could not find the 'scene' column of 'x' in the schema cache".
+    const missing = /Could not find the '([a-z_]+)' column/.exec(res.error.message)?.[1];
+    if (missing && chunk.some((r) => missing in r)) {
+      await upsertAll(sb, table, chunk.map(({ [missing]: _drop, ...rest }) => (void _drop, rest)), onConflict);
+      continue;
+    }
     // One bad row must not block the rest: retry the chunk row by row and skip what the server refuses.
     if (chunk.length === 1) {
       console.warn(`[sync] ${table} row skipped:`, res.error.message);
@@ -82,7 +89,7 @@ const readJson = <T,>(key: string): T | null => {
 const toWeekRow = (w: WeekRecord, userId: string): Row => {
   const seconds = Object.values(w.days).reduce((s, d) => s + d.seconds, 0);
   const xp = Object.values(w.days).reduce((s, d) => s + d.xp, 0);
-  return { user_id: userId, week_key: w.week, speaking_minutes: Math.floor(seconds / 60), sentences: w.sentences, xp, best_streak: w.bestStreak, garden: w.garden, days: w.days, updated_at: w.updatedAt };
+  return { user_id: userId, week_key: w.week, speaking_minutes: Math.floor(seconds / 60), sentences: w.sentences, xp, best_streak: w.bestStreak, garden: w.garden, days: w.days, ...(w.scene ? { scene: w.scene } : {}), updated_at: w.updatedAt };
 };
 const fromWeekRow = (r: Row): WeekRecord => ({
   week: r.week_key as string,
@@ -90,6 +97,7 @@ const fromWeekRow = (r: Row): WeekRecord => ({
   sentences: Number(r.sentences ?? 0),
   bestStreak: Number(r.best_streak ?? 0),
   garden: (r.garden as WeekRecord["garden"]) ?? [],
+  ...(r.scene ? { scene: r.scene as WeekRecord["scene"] } : {}),
   updatedAt: r.updated_at as string,
 });
 

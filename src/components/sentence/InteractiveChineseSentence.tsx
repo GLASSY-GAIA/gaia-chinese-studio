@@ -73,26 +73,26 @@ export interface InteractiveChineseSentenceProps {
  * The VIDEO "Phụ đề" scroll list ("list") is the same scale at 80%.
  */
 export const SENTENCE_TYPE = {
-  zh: "font-zh text-[length:var(--reading-size)] leading-[1.55] !text-[#1E1A18]",
-  py: "text-[11px] leading-[1.15] !text-[#9E5A6B]",
+  zh: "font-zh text-[length:var(--reading-size)] leading-[1.35] !text-[#1E1A18]",
+  py: "text-[11px] leading-none mb-[var(--gaia-pinyin-gap)] !text-[#9E5A6B]",
   gloss: "text-[10.5px] leading-[1.3]",
-  tr: "font-vi text-[13.5px] leading-[1.4] !text-[#5A534E]",
+  tr: "mt-[var(--gaia-translation-gap)] font-vi text-[13.5px] leading-[1.4] !text-[#5A534E]",
 };
 
 export const LIST_TYPE = {
-  zh: "font-zh text-[length:calc(var(--reading-size)*0.8)] leading-[1.4] !text-[#1E1A18]",
-  py: "text-[9px] leading-[1.15] !text-[#9E5A6B]",
+  zh: "font-zh text-[length:calc(var(--reading-size)*0.8)] leading-[1.35] !text-[#1E1A18]",
+  py: "text-[9px] leading-none mb-[calc(var(--gaia-pinyin-gap)*0.8)] !text-[#9E5A6B]",
   gloss: "text-[9px] leading-[1.3]",
-  tr: "font-vi text-[11px] leading-[1.35] !text-[#5A534E]",
+  tr: "mt-[calc(var(--gaia-translation-gap)*0.8)] font-vi text-[11px] leading-[1.35] !text-[#5A534E]",
 };
 
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
   // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
-    zh: "mb-[3px] font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
-    py: "mb-px text-[11px] leading-[1.15] !text-[#9E5A6B]",
+    zh: "font-zh-serif text-[length:var(--reading-size)] leading-[1.35] tracking-[var(--reading-tracking)]",
+    py: "mb-[var(--gaia-pinyin-gap)] text-[11px] leading-none !text-[#9E5A6B]",
     gloss: "text-[0.5em] leading-[1.3]",
-    tr: "font-vi text-[13.5px] leading-[1.4] !text-[#5C5560]",
+    tr: "mt-[var(--gaia-translation-gap)] font-vi text-[13.5px] leading-[1.4] !text-[#5C5560]",
   },
   // VIDEO, ĐÃ LƯU and LUYỆN NÓI share one type scale, so a video snippet reads exactly like a text one.
   subtitle: SENTENCE_TYPE,
@@ -283,7 +283,7 @@ function InteractiveChineseSentenceImpl({
     >
       <p
         lang="zh-Hans"
-        className={cx(styles.zh, "text-charcoal", variant !== "book" && (hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]"), variant === "subtitle" && "inline")}
+        className={cx(styles.zh, "text-charcoal", variant !== "book" && !hasRuby && pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}
       >
         {groups.map((g) => (
           // Closing punctuation stays on the same line as the word before it.
