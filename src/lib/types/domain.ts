@@ -282,6 +282,9 @@ export interface UserSettings {
   videoRate: number;
   /** VIDEO: which subtitle layers are drawn over the picture. */
   videoLayers: { zh: boolean; pinyin: boolean; vi: boolean };
+  /** HỒ SƠ HỌC TẬP: nickname and personal motto ("" = not set). */
+  profileName?: string;
+  profileMotto?: string;
 }
 
 /** One graded take. Append-only, like the Supabase table. */

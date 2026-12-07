@@ -13,6 +13,9 @@ import { unallocatedXp } from "@/lib/garden/engine";
 import { useGarden, useGardenView, usePendingMilestone } from "@/lib/state/garden";
 import { useProgress } from "@/lib/state/progress";
 import { useSettings } from "@/lib/state/settings";
+import { useSaved } from "@/lib/state/saved";
+import { isDue } from "@/lib/srs/speaking";
+import { companionLines } from "@/lib/gamify/companion";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
 import { GardenSprite } from "./PixelArt";
@@ -34,7 +37,6 @@ const subscribeWeeks = (fn: () => void) =>
 const getWeeks = () => (weeksCache ??= loadWeeks());
 const noWeeks: Record<string, WeekRecord> = {};
 
-const PET_LINES = ["加油！ Cố lên!", "你真棒！ Giỏi quá!", "再说一遍？ Nói lại nhé?", "我很开心！ Vui quá!", "慢慢来。 Từ từ thôi."];
 
 function displayName(p: GardenView) {
   return p.nickname || catalogEntry(p.catalogId)?.nameVi || p.catalogId;
@@ -228,15 +230,30 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
   const hero = active ?? (milestone ? view.find((p) => p.id === milestone.project.id) : undefined);
   const others = view.filter((p) => p !== hero);
 
+  const stats = useProgress((s) => s.stats);
+  const goalMin = useSettings((s) => s.settings.dailySpeakingGoalMin);
+  const learner = useSettings((s) => s.settings.profileName ?? "");
+  const due = useSaved((s) => s.items.filter((i) => isDue(i)).length);
   const petIt = () => {
     if (!hero) return;
     setHop((h) => h + 1);
     playChime("pet");
-    if (hero.type === "animal") setLine(PET_LINES[hop % PET_LINES.length]);
+    const band = stageBand(hero.liveXp, hero.type);
+    const lines = companionLines({
+      name: displayName(hero),
+      type: hero.type,
+      stage: hero.stage,
+      toNext: band.stage >= 4 ? 0 : Math.max(0, band.to - hero.liveXp),
+      streak: stats.currentStreak,
+      dueCards: due,
+      goalLeftMin: Math.max(0, goalMin - Math.floor(stats.dailySpeakingSeconds / 60)),
+      learner,
+    });
+    setLine(lines[hop % lines.length]);
   };
   useEffect(() => {
     if (!line) return;
-    const t = setTimeout(() => setLine(null), 2200);
+    const t = setTimeout(() => setLine(null), 3200);
     return () => clearTimeout(t);
   }, [line]);
 
@@ -254,7 +271,8 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs shadow-[2px_2px_0_#37343A]"
+                className="absolute bottom-[60%] left-full z-50 ml-2 w-max max-w-[220px] border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs leading-snug shadow-[2px_2px_0_#37343A]"
+                data-testid="companion-bubble"
                 lang="zh-Hans"
               >
                 {line}

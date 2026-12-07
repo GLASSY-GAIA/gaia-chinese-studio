@@ -4,7 +4,8 @@ import type { AssessmentResult } from "../providers/assessment/types";
 import { requestAssessment } from "../services/assess-client";
 import { outcomeLabelVi, type SrsOutcome } from "../srs/speaking";
 import type { SrsSchedule } from "../types/domain";
-import { bestScores, recordAttemptLocally } from "../xp/local-ledger";
+import { nextCombo } from "../gamify/quests";
+import { awardBonusLocally, bestScores, recordAttemptLocally } from "../xp/local-ledger";
 import type { XpAward } from "../xp/rules";
 import type { PracticeTarget } from "./recorder";
 import { useProgress } from "./progress";
@@ -28,12 +29,16 @@ export interface SentencePractice {
   /** Saved snippets: where the SRS scheduler put the card after this take. */
   srs?: SrsOutcome;
   srsLabel?: string;
+  /** 🔥 Combo: consecutive takes scored ≥ 80 (0 or 1 = no combo yet). */
+  combo?: number;
   error?: string;
   at: number;
 }
 
 interface SpeakingState {
   byKey: Record<string, SentencePractice>;
+  /** Running combo across ĐỌC, VIDEO, ĐÃ LƯU and LUYỆN NÓI. */
+  combo: number;
   /** Best score per sentence id (personal best is a property of the sentence, not the card). */
   best: Record<string, number>;
   assessTake(target: PracticeTarget, take: { blob: Blob; url: string; durationMs: number }): Promise<void>;
@@ -49,6 +54,7 @@ const visitBase = new Map<string, SrsSchedule | null>();
 
 export const useSpeaking = create<SpeakingState>((set, get) => ({
   byKey: {},
+  combo: 0,
   best: {},
   async assessTake(target, take) {
     const { key, sentence, savedItemId } = target;
@@ -61,6 +67,7 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
       const settings = useSettings.getState().settings;
       const { result, ledger } = await requestAssessment(sentence, take, settings);
       let awards: XpAward[];
+      let combo = 0;
       if (ledger) {
         awards = ledger.awards;
         useProgress.getState().apply(ledger.stats, awards, { score: result.overallScore });
@@ -81,7 +88,16 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
           { dailyGoalSeconds: settings.dailySpeakingGoalMin * 60 },
         );
         awards = local.awards;
-        useProgress.getState().apply(local.stats, awards, { score: result.overallScore });
+        // A combo only grows on takes that earned XP (no farming one sentence).
+        const step = nextCombo(get().combo, result.overallScore, local.evaluation.counted && awards.length > 0);
+        combo = step.combo;
+        let stats = local.stats;
+        if (step.bonus > 0) {
+          const bonus = await awardBonusLocally("combo", step.bonus, sentence.id);
+          stats = bonus.stats;
+          awards = [...awards, { source: "combo", xp: step.bonus }];
+        }
+        useProgress.getState().apply(stats, awards, { score: result.overallScore });
       }
       let srs: SrsOutcome | undefined;
       if (savedItemId) {
@@ -90,9 +106,10 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
         srs = (await saved.recordPractice(savedItemId, result.overallScore, visitBase.get(savedItemId))) ?? undefined;
       }
       set((s) => ({
+        combo,
         byKey: {
           ...s.byKey,
-          [key]: { status: "done", result, awards, takeUrl: take.url, previousBest, srs, srsLabel: srs && outcomeLabelVi(srs), at: Date.now() },
+          [key]: { status: "done", result, awards, takeUrl: take.url, previousBest, srs, srsLabel: srs && outcomeLabelVi(srs), combo, at: Date.now() },
         },
         best: { ...s.best, [sentence.id]: Math.max(previousBest ?? 0, result.overallScore) },
       }));
