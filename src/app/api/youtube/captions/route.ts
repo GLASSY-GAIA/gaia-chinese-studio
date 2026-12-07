@@ -1,5 +1,6 @@
 import { parseSubtitles } from "@/lib/video/subtitles";
-import { captionsInfo, mergeFragments, parseJson3, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
+import { captionsInfo, chineseScript, isChineseTrack, mergeFragments, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
+import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 
 /**
  * GET /api/youtube/captions?videoId=<id|url>
@@ -24,6 +25,13 @@ const WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KH
  * The first answer with caption tracks wins.
  */
 const CLIENTS: Array<{ name: string; header: string; version: string; ua: string; client: Record<string, unknown>; extra?: Record<string, unknown> }> = [
+  {
+    name: "IOS",
+    header: "5",
+    version: "19.29.1",
+    ua: "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X)",
+    client: { deviceMake: "Apple", deviceModel: "iPhone16,2", platform: "MOBILE", osName: "iPhone", osVersion: "17.5.1.21F90" },
+  },
   {
     name: "IOS",
     header: "5",
@@ -76,9 +84,10 @@ async function innertube(videoId: string, c: (typeof CLIENTS)[number], endpoint:
         "X-YouTube-Client-Name": c.header,
         "X-YouTube-Client-Version": c.version,
         Origin: "https://www.youtube.com",
+        ...cookie(),
       },
       body: JSON.stringify({
-        context: { client: { clientName: c.name, clientVersion: c.version, hl: "en", gl: "US", ...c.client }, user: { lockedSafetyMode: false }, request: { useSsl: true }, ...(c.extra ?? {}) },
+        context: { client: { clientName: c.name, clientVersion: c.version, hl: "zh-CN", gl: "US", ...c.client }, user: { lockedSafetyMode: false }, request: { useSsl: true }, ...(c.extra ?? {}) },
         videoId,
         contentCheckOk: true,
         racyCheckOk: true,
@@ -91,13 +100,46 @@ async function innertube(videoId: string, c: (typeof CLIENTS)[number], endpoint:
   }
 }
 
+/** Optional YOUTUBE_COOKIE (a signed-in browser's cookie header) for servers YouTube bot-walls. */
+const cookie = (): Record<string, string> => (process.env.YOUTUBE_COOKIE ? { Cookie: process.env.YOUTUBE_COOKIE } : {});
+
+/** Strategy A: the watch page's ytInitialPlayerResponse, asked for in Chinese with a consent cookie. */
 async function watchPage(videoId: string): Promise<PlayerResponse | null> {
   try {
-    const res = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=en&has_verified=1&bpctr=9999999999`, {
-      headers: { "User-Agent": WEB_UA, "Accept-Language": "en-US,en;q=0.8,zh;q=0.6,vi;q=0.5", Cookie: "CONSENT=YES+1; SOCS=CAI" },
+    const res = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=zh-CN&bpctr=9999999999&has_verified=1`, {
+      headers: {
+        "User-Agent": WEB_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        Cookie: [process.env.YOUTUBE_COOKIE, "CONSENT=YES+cb.20210328-17-p0.en+FX+678; SOCS=CAI"].filter(Boolean).join("; "),
+      },
       signal: timeout(),
     });
     return res.ok ? playerFromWatchHtml(await res.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Strategy D: the legacy timedtext track list (unsigned URLs), when every player answer was stripped. */
+async function timedTextList(videoId: string): Promise<PlayerResponse | null> {
+  try {
+    const res = await fetch(`https://www.youtube.com/api/timedtext?type=list&v=${videoId}`, { headers: { "User-Agent": WEB_UA, ...cookie() }, signal: timeout() });
+    if (!res.ok) return null;
+    const list = parseTimedTextList(await res.text());
+    if (!list.length) return null;
+    return {
+      captions: {
+        playerCaptionsTracklistRenderer: {
+          captionTracks: list.map((t) => ({
+            languageCode: t.lang,
+            kind: t.kind === "asr" ? "asr" : undefined,
+            name: { simpleText: t.name || t.lang },
+            baseUrl: `https://www.youtube.com/api/timedtext?v=${videoId}&lang=${encodeURIComponent(t.lang)}${t.kind === "asr" ? "&kind=asr" : ""}${t.name ? `&name=${encodeURIComponent(t.name)}` : ""}`,
+          })),
+        },
+      },
+    };
   } catch {
     return null;
   }
@@ -117,28 +159,38 @@ async function oembed(videoId: string): Promise<OEmbed | null> {
 }
 
 /**
- * Every client (each on both hosts) until one returns caption tracks; then the watch page. Returns
- * the first response with tracks, else the first playable one, else null. A bot-wall or "login
- * required" answer from one client never stops the search: other clients often see the video fine.
+ * Caption-track discovery cascade, run in parallel so a slow or walled strategy never holds the
+ * others up: (A) the watch page in zh-CN, (B) InnerTube IOS, (C) ANDROID_VR / ANDROID /
+ * TVHTML5_SIMPLY_EMBEDDED_PLAYER / MWEB, each on both InnerTube hosts, then (D) the legacy
+ * timedtext list. The first answer with caption tracks wins (watch page preferred when several
+ * do); otherwise the first playable answer (title, length) is returned without tracks.
  */
 async function player(videoId: string): Promise<{ p: PlayerResponse; ua: string } | null> {
-  let playable: PlayerResponse | null = null;
-  for (const c of CLIENTS) {
-    for (const ep of ENDPOINTS) {
-      const p = await innertube(videoId, c, ep);
-      if (!p) continue;
-      // Caption URLs are fetched with the same client identity that produced them.
-      if (tracksFromPlayer(p).length) return { p, ua: c.ua };
-      if (p.playabilityStatus?.status === "OK" && p.videoDetails) {
-        playable ??= p;
-        break; // this client sees the video but it has no captions: try the next client once
-      }
-    }
-  }
-  const w = await watchPage(videoId);
-  if (w && tracksFromPlayer(w).length) return { p: w, ua: WEB_UA };
-  const best = playable ?? (w?.playabilityStatus?.status === "OK" ? w : null);
-  return best ? { p: best, ua: WEB_UA } : null;
+  type Hit = { p: PlayerResponse; ua: string } | null;
+  const attempts: Array<Promise<Hit>> = [
+    watchPage(videoId).then((p) => (p ? { p, ua: WEB_UA } : null)),
+    ...CLIENTS.flatMap((c) => ENDPOINTS.map((ep) => innertube(videoId, c, ep).then((p) => (p ? { p, ua: c.ua } : null)))),
+  ];
+  const withTracks = await firstWith(attempts, (h) => Boolean(h && tracksFromPlayer(h.p).length));
+  if (withTracks) return withTracks;
+  const all = await Promise.all(attempts);
+  const playable = all.find((h) => h?.p.playabilityStatus?.status === "OK" && h.p.videoDetails) ?? null;
+  const legacy = await timedTextList(videoId);
+  if (legacy && tracksFromPlayer(legacy).length) return { p: { ...(playable?.p ?? {}), captions: legacy.captions }, ua: WEB_UA };
+  return playable;
+}
+
+/** Resolves with the first result that passes `ok` (in completion order), or null once all settle without one. */
+function firstWith<T>(ps: Array<Promise<T>>, ok: (v: T) => boolean): Promise<T | null> {
+  return new Promise((resolve) => {
+    let left = ps.length;
+    if (!left) resolve(null);
+    for (const p of ps)
+      p.then(
+        (v) => (ok(v) ? resolve(v) : --left === 0 && resolve(null)),
+        () => --left === 0 && resolve(null),
+      );
+  });
 }
 
 const NO_CC = {
@@ -163,31 +215,43 @@ const NOT_FOUND = {
   fr: "Vidéo introuvable (elle a peut-être été supprimée, rendue privée ou bloquée dans votre région).",
 };
 
-/** json3 first, then the classic XML (`<text start dur>`), then WebVTT; fragments merged into sentences. */
-async function trackCues(baseUrl: string, ua: string) {
-  const url = (fmt: string | null) => `${baseUrl.replace(/&fmt=[^&]*/g, "")}${fmt ? `&fmt=${fmt}` : ""}`;
-  const get = async (fmt: string | null) => {
+/**
+ * json3 first, then srv3 (`<p t d>`), the raw base URL (srv1 `<text start dur>`), then WebVTT;
+ * when the signed URL answers nothing (a walled server IP), the unsigned timedtext URL is tried.
+ * Fragments are merged into sentences.
+ */
+async function trackCues(baseUrl: string, ua: string, videoId: string, lang: string, kind: string) {
+  const get = async (base: string, fmt: string | null) => {
     try {
-      const res = await fetch(url(fmt), { headers: { "User-Agent": ua }, signal: timeout() });
+      const res = await fetch(`${base.replace(/&fmt=[^&]*/g, "")}${fmt ? `&fmt=${fmt}` : ""}`, { headers: { "User-Agent": ua, "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8", ...cookie() }, signal: timeout() });
       return res.ok ? await res.text() : "";
     } catch {
       return "";
     }
   };
-  const j = await get("json3");
-  if (j.trim()) {
-    try {
-      const cues = parseJson3(JSON.parse(j));
-      if (cues.length) return mergeFragments(cues);
-    } catch {
-      /* not JSON: fall through */
+  const fromBase = async (base: string) => {
+    const j = await get(base, "json3");
+    if (j.trim()) {
+      try {
+        const cues = parseJson3(JSON.parse(j));
+        if (cues.length) return cues;
+      } catch {
+        /* not JSON: fall through */
+      }
     }
-  }
-  const x = await get(null);
-  const fromXml = parseTimedTextXml(x);
-  if (fromXml.length) return mergeFragments(fromXml);
-  const v = await get("vtt");
-  return v.trim() ? mergeFragments(parseSubtitles(v, "track.vtt").cues) : [];
+    const s3 = parseSrv3(await get(base, "srv3"));
+    if (s3.length) return s3;
+    const raw = await get(base, null);
+    const x = parseTimedTextXml(raw);
+    if (x.length) return x;
+    const p = parseSrv3(raw);
+    if (p.length) return p;
+    const v = await get(base, "vtt");
+    return v.trim() ? parseSubtitles(v, "track.vtt").cues : [];
+  };
+  let cues = await fromBase(baseUrl);
+  if (!cues.length && !/\/api\/timedtext\?v=/.test(baseUrl)) cues = await fromBase(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=${encodeURIComponent(lang)}${kind === "asr" ? "&kind=asr" : ""}`);
+  return mergeFragments(cues);
 }
 
 export async function GET(req: Request) {
@@ -221,7 +285,13 @@ export async function GET(req: Request) {
   const tracks = p ? tracksFromPlayer(p) : [];
   const track = tracks.find((t) => t.lang === lang && t.kind === kind) ?? tracks.find((t) => t.lang === lang);
   if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
-  const cues = await trackCues(track.baseUrl, found!.ua);
-  if (!cues.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
-  return Response.json({ lang: track.lang, kind: track.kind, cues }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+  const raw = await trackCues(track.baseUrl, found!.ua, videoId, track.lang, track.kind);
+  if (!raw.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
+  // Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified.
+  const zh = isChineseTrack(track);
+  const prepared = zh ? prepareChineseCues(raw, { traditional: chineseScript(track) === "traditional" }) : { cues: cleanCues(raw), converted: false, secondary: null };
+  return Response.json(
+    { lang: track.lang, kind: track.kind, cues: prepared.cues, converted: prepared.converted, secondary: prepared.secondary },
+    { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+  );
 }

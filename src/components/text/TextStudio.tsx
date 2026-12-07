@@ -24,6 +24,31 @@ import { ContinueList } from "../content/ContinueList";
 import { PlayerBar } from "./PlayerBar";
 import { UtilityStrip } from "./UtilityStrip";
 
+/** "繁 → 简": the passage was pasted in Traditional characters; click to show the original. */
+function TraditionalPill({ original }: { original: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        title={L("Đã tự chuyển từ chữ Phồn thể sang Giản thể. Bấm để xem bản gốc.", "Converted from Traditional to Simplified characters. Click to see the original.")}
+        className="press rounded-md border-[1.5px] border-charcoal bg-lavender px-1.5 py-0.5 font-mixed-serif text-[11px] font-bold text-charcoal"
+        data-testid="t2s-pill"
+      >
+        繁 → 简
+      </button>
+      {open && (
+        <div className="basis-full border-[1.5px] border-charcoal bg-cream px-3 py-2 font-mixed-serif text-[14px] leading-relaxed whitespace-pre-wrap text-charcoal" data-testid="t2s-original">
+          <span className="mb-1 block font-sans text-[10px] font-bold uppercase tracking-wide text-charcoal/60">{L("Bản gốc (Phồn thể)", "Original (Traditional)")}</span>
+          {original}
+        </div>
+      )}
+    </>
+  );
+}
+
 function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -151,6 +176,7 @@ function ReadingCanvas() {
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-charcoal/60">
             <Tag>{content.sentenceCount} {L("câu", "sentences")}</Tag>
             {content.hskEstimate && <Tag className="bg-lavender">≈ HSK {content.hskEstimate}</Tag>}
+            {content.originalText && <TraditionalPill original={content.originalText} />}
             {processing && content.processedSentences < content.sentenceCount && (
               <Tag className="bg-tile-warn">
                 <span className="animate-blink">▮</span> {L("Đang xử lý", "Processing")} {content.processedSentences}/{content.sentenceCount} — {L("đọc trước được", "you can start reading")}

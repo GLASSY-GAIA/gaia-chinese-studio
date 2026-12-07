@@ -143,7 +143,17 @@ export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: stri
   const n = LANG_NAMES[ws] ?? LANG_NAMES.en;
   const lang = normLan(lan);
   const base = n[lang] ?? lanDoc ?? lan;
-  const trad = /hant|tw|hk/i.test(lan) ? (ws === "vi" ? " (phồn thể)" : ws === "ja" ? "（繁体字）" : ws === "ko" ? "(번체)" : ws === "fr" ? " (traditionnel)" : " (Traditional)") : "";
+  const trad = /hant|tw|hk/i.test(lan)
+    ? ws === "vi"
+      ? " phồn thể → tự động chuyển sang Giản thể"
+      : ws === "ja"
+        ? "（繁体字 → 簡体字に自動変換）"
+        : ws === "ko"
+          ? "(번체 → 간체로 자동 변환)"
+          : ws === "fr"
+            ? " (traditionnel → converti en simplifié)"
+            : " (Traditional → auto-converted to Simplified)"
+    : "";
   return `${base}${trad} · ${kind === "asr" ? n.asr : n.cc}`;
 }
 

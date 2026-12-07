@@ -2,7 +2,8 @@
 import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
-import { type AmbientLayer, MUSIC } from "../audio/ambient/layers";
+import type { AmbientLayer } from "../audio/ambient/layers";
+import { MUSIC } from "../audio/ambientEngine";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
 import { putUserAudio, removeUserAudio } from "../audio/user-audio";
 import { type AmbientMix, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId } from "../types/domain";
@@ -11,7 +12,7 @@ import { useSettings } from "./settings";
 /**
  * Ambient Music & Multi-SFX studio.
  *
- *   music: one of the 4 built-in synth tracks ─ music bus ─┐
+ *   music: one of the 12 built-in soundscapes ─ music bus ─┐
  *   sfx layer A ─ gain A ─┐                                │
  *   sfx layer B ─ gain B ─┼─ sfx bus ───────────────────── ambient (duck) ─ master
  *
@@ -39,6 +40,8 @@ interface AmbientState {
   deleteCustomSfx(id: CustomSfxId): Promise<void>;
   duck(level?: number): void;
   unduck(): void;
+  /** Why the music is ducked right now (mic recording, TTS speaking); any reason → 25%. */
+  setDuckReason(reason: "mic" | "voice", on: boolean): void;
   /** Number of SFX layers switched on. */
   activeSfxCount(): number;
 }
@@ -46,6 +49,10 @@ interface AmbientState {
 /** Only the built-in tracks exist; anything else stored by an older version maps to the default. */
 export const isMusicTrack = (id: unknown): id is MusicTrackId => typeof id === "string" && id in MUSIC;
 const cleanMusic = (id: unknown): MusicTrackId | null => (id == null ? null : isMusicTrack(id) ? id : DEFAULT_AMBIENT.music);
+
+/** Music and effects glide to 25% of the learner's own volume while Mandarin is spoken or recorded. */
+export const DUCK_LEVEL = 0.25;
+const duckReasons = new Set<"mic" | "voice">();
 
 let musicLayer: { id: MusicTrackId; layer: AmbientLayer } | null = null;
 const sfxLayers = new Map<SfxTrackId, { layer: AmbientLayer; gain: GainNode }>();
@@ -210,13 +217,19 @@ export const useAmbient = create<AmbientState>((set, get) => {
       set({ mix, sfxSources: sources });
       persist(mix);
     },
-    duck(level = 0) {
-      peekAudioEngine()?.duck(level, 200);
+    duck(level = DUCK_LEVEL) {
+      peekAudioEngine()?.duck(level, 220);
       set({ ducked: true });
     },
     unduck() {
-      peekAudioEngine()?.unduck(400);
+      peekAudioEngine()?.unduck(550);
       set({ ducked: false });
+    },
+    setDuckReason(reason, on) {
+      if (on) duckReasons.add(reason);
+      else duckReasons.delete(reason);
+      if (duckReasons.size && !get().ducked) get().duck();
+      else if (!duckReasons.size && get().ducked) get().unduck();
     },
     activeSfxCount() {
       return Object.values(get().mix.sfx).filter((s) => s?.on).length;

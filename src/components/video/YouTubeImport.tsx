@@ -5,6 +5,7 @@ import { ingestVideo } from "@/lib/pipeline/ingest-video";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue } from "@/lib/video/subtitles";
 import { type CaptionsInfo, parseYouTubeUrl } from "@/lib/video/youtube";
 import { type BilibiliInfo, parseVideoLink } from "@/lib/video/bilibili";
+import { guessLang, prepareChineseCues } from "@/lib/video/clean";
 import { Button, inputClass } from "../ui/primitives";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { L, t } from "@/i18n/messages";
@@ -82,12 +83,20 @@ export function toLinkInfo(body: (CaptionsInfo & { source?: "youtube" }) | Bilib
   };
 }
 
-async function fetchTrack(track: LinkTrack): Promise<SubtitleCue[]> {
+interface TrackBody {
+  cues: SubtitleCue[];
+  /** Traditional → Simplified happened on the server. */
+  converted?: boolean;
+  /** Stacked bilingual track: its other language (candidate translation). */
+  secondary?: SubtitleCue[] | null;
+}
+
+async function fetchTrack(track: LinkTrack): Promise<TrackBody> {
   const q = new URLSearchParams({ ...track.query, ws: activeWorkspace() });
   const res = await fetch(`/api/video/captions?${q.toString()}`);
-  const body = (await res.json().catch(() => ({}))) as { cues?: SubtitleCue[]; error?: string };
+  const body = (await res.json().catch(() => ({}))) as Partial<TrackBody> & { error?: string };
   if (!res.ok || !body.cues?.length) throw new Error(body.error ?? L("Không tải được phụ đề.", "Couldn't load the subtitles."));
-  return body.cues;
+  return { cues: body.cues, converted: body.converted, secondary: body.secondary ?? null };
 }
 
 const selectClass = "h-8 max-w-full border-[1.5px] border-charcoal bg-paper px-1.5 text-[12px]";
@@ -97,7 +106,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [choice, setChoice] = useState("");
   const [pair, setPair] = useState(AUTO);
-  const [ownZh, setOwnZh] = useState<{ name: string; cues: SubtitleCue[] } | null>(null);
+  const [ownZh, setOwnZh] = useState<{ name: string; cues: SubtitleCue[]; converted: boolean; secondary: SubtitleCue[] | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -135,16 +144,19 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     try {
       const track = info.chinese.find((x) => x.key === choice);
       setBusy(L("Đang tải phụ đề tiếng Trung…", "Loading Chinese subtitles…"));
-      const cues = ownZh?.cues ?? (track ? await fetchTrack(track) : null);
+      const zhBody = ownZh ? { cues: ownZh.cues, secondary: ownZh.secondary } : track ? await fetchTrack(track) : null;
+      const cues = zhBody?.cues;
       if (!cues?.length) throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
       // The workspace-language track becomes the ready-made translations; "auto" (or a track that
-      // fails to load) leaves every line to Gaia's translator.
+      // fails to load) leaves every line to Gaia's translator, unless the Chinese track stacks a
+      // second line in the workspace language.
       let viCues: SubtitleCue[] | null = null;
       const own = info.own.find((x) => x.key === pair);
       if (own) {
         setBusy(t("yt.loadingTranslationTrack"));
-        viCues = await fetchTrack(own).catch(() => null);
+        viCues = (await fetchTrack(own).catch(() => null))?.cues ?? null;
       }
+      if (!viCues && zhBody?.secondary && guessLang(zhBody.secondary) === ws) viCues = zhBody.secondary;
       setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
       let navigated = false;
       const id = info.youtubeVideoId ?? info.bilibili?.bvid ?? "video";
@@ -275,10 +287,16 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                       return setError(L(`${f.name} không có dòng phụ đề tiếng Trung nào.`, `${f.name} has no Chinese subtitle lines.`));
                     }
                     setError(null);
-                    setOwnZh({ name: f.name, cues });
+                    const p = prepareChineseCues(cues);
+                    setOwnZh({ name: f.name, cues: p.cues, converted: p.converted, secondary: p.secondary });
                   }}
                 />
-                {ownZh && <span>✓ {ownZh.cues.length} {L("dòng", "lines")}</span>}
+                {ownZh && (
+                  <span>
+                    ✓ {ownZh.cues.length} {L("dòng", "lines")}
+                    {ownZh.converted && <span className="ml-1.5 inline-block border-[1.5px] border-charcoal bg-lavender px-1 text-[10px] font-bold">繁 → 简</span>}
+                  </span>
+                )}
               </div>
             )}
           </div>

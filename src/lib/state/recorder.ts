@@ -87,7 +87,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     if (useVideo.getState().playing) useVideo.getState().pause();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
-      useAmbient.getState().duck(0);
+      useAmbient.getState().setDuckReason("mic", true);
     } catch {
       /* audio engine not yet created – nothing to duck */
     }
@@ -125,7 +125,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
         mic = null;
         target = null;
       }
-      useAmbient.getState().unduck();
+      useAmbient.getState().setDuckReason("mic", false);
       set({ recording: false, targetKey: null, error: micError(err) });
     }
   },
@@ -136,7 +136,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     const t = target;
     target = null;
     set({ recording: false, targetKey: null, level: 0 });
-    useAmbient.getState().unduck();
+    useAmbient.getState().setDuckReason("mic", false);
     const take = await capture.stop();
     const prev = get().lastTake;
     // Takes attached to a target are owned (and revoked) by the speaking store.
@@ -151,7 +151,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     mic = null;
     target = null;
     capture.cancel();
-    useAmbient.getState().unduck();
+    useAmbient.getState().setDuckReason("mic", false);
     set({ recording: false, targetKey: null, level: 0 });
   },
   async toggle(t) {

@@ -32,8 +32,35 @@ export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soo
 export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
 
 /** Synthesized, original ambient music (no film melodies, no audio files). The built-in default. */
-export type SynthTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "kyoto_lofi";
+export type SynthTrackId =
+  | "ghibli_piano"
+  | "ghibli_musicbox"
+  | "teahouse_rhodes"
+  | "kyoto_lofi"
+  | "rainy_lofi"
+  | "kyoto_rain"
+  | "lakeside_dusk"
+  | "morning_meadow"
+  | "fireplace_vinyl"
+  | "starlight_kalimba"
+  | "wind_chimes"
+  | "quiet_library";
 export type MusicTrackId = SynthTrackId;
+/** Every built-in soundscape id (settings validation; the engine lives in lib/audio/ambientEngine). */
+export const SYNTH_TRACK_IDS: readonly SynthTrackId[] = [
+  "ghibli_piano",
+  "ghibli_musicbox",
+  "teahouse_rhodes",
+  "kyoto_lofi",
+  "rainy_lofi",
+  "kyoto_rain",
+  "lakeside_dusk",
+  "morning_meadow",
+  "fireplace_vinyl",
+  "starlight_kalimba",
+  "wind_chimes",
+  "quiet_library",
+];
 /** Sound-effect layers; any number can play at once, each with its own volume. */
 export type BuiltinSfxId = "rain" | "fireplace" | "cafe" | "pour" | "garden" | "forest" | "crickets" | "ocean" | "pages";
 /** A sound effect the learner uploaded ("+ Thêm hiệu ứng"): `u:<id>`, file kept in IndexedDB. */
@@ -95,6 +122,8 @@ export interface ContentItem {
   bilibiliBvid?: string | null;
   bilibiliCid?: number | null;
   bilibiliPage?: number | null;
+  /** TEXT: the pasted Traditional-script original when it was converted to Simplified (繁 → 简). */
+  originalText?: string | null;
   /** Link videos: the cover image (Bilibili; YouTube covers are derived from the id). */
   coverUrl?: string | null;
   processedSentences: number;
@@ -225,7 +254,7 @@ export interface AmbientPreset {
 
 export const DEFAULT_AMBIENT: AmbientMix = {
   music: "ghibli_piano",
-  musicVolume: 40,
+  musicVolume: 35,
   sfx: {
     rain: { on: false, volume: 55 },
     fireplace: { on: false, volume: 50 },

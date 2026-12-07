@@ -123,9 +123,10 @@ describe("polish spec", () => {
     expect(useVideo.getState().active).toBe(2);
   });
 
-  it("offers only the 4 built-in music tracks and maps old list entries to the default", async () => {
-    const { MUSIC_LABELS } = await import("@/lib/audio/ambient/layers");
-    expect(Object.values(MUSIC_LABELS).map((m) => m.vi)).toEqual(["Piano đồng quê", "Hộp nhạc hoàng hôn", "Lofi đêm mưa", "Lofi sân vườn"]);
+  it("offers the 12 built-in soundscapes in 3 groups and maps old list entries to the default", async () => {
+    const { MUSIC_GROUPS, MUSIC_LABELS } = await import("@/lib/audio/ambientEngine");
+    expect(MUSIC_GROUPS.flatMap((g) => g.tracks)).toHaveLength(12);
+    expect(MUSIC_LABELS.ghibli_piano.label()).toBe("Piano đồng quê");
     const { mergeSettings } = await import("@/lib/state/settings");
     expect(mergeSettings({ ambient: { music: "bgm:3" } } as never).ambient.music).toBe("ghibli_piano");
   });

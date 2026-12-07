@@ -26,7 +26,7 @@ describe("YouTube links and captions", () => {
       videoDetails: { title: "你好", author: "A", lengthSeconds: "125" },
       captions: { playerCaptionsTracklistRenderer: { captionTracks: [tr("en"), tr("zh", "asr"), tr("zh-TW"), tr("zh-Hans"), tr("vi")] } },
     });
-    expect(info.chinese.map((t) => t.label)).toEqual(["Tiếng Trung giản thể", "Tiếng Trung phồn thể", "Tiếng Trung (tự động)"]);
+    expect(info.chinese.map((t) => t.label)).toEqual(["Tiếng Trung giản thể", "Tiếng Trung phồn thể (zh-TW) · tự động chuyển sang Giản thể", "Tiếng Trung (tự động)"]);
     expect(info.vietnamese?.lang).toBe("vi");
     expect(info.durationMs).toBe(125000);
     expect(info.thumbnail).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
