@@ -1,4 +1,5 @@
 "use client";
+import { warmSegmenter } from "@/lib/nlp/segmenter";
 import { YouTubeBgm } from "./YouTubeBgm";
 import { installStudyDucking } from "@/lib/audio/study-duck";
 import { seedStarter } from "@/lib/workspace/seed";
@@ -178,7 +179,7 @@ function RightSidebar() {
     <aside
       className={cx(
         "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-l-[1.5px] border-charcoal bg-paper transition-[width] duration-200 lg:flex",
-        collapsed ? "w-[40px]" : "w-[320px]",
+        collapsed ? "w-[40px]" : "w-[272px]",
       )}
       aria-label={L("Từ điển", "Dictionary")}
     >
@@ -303,6 +304,14 @@ export function AppShell({ children, workspace = "vi" }: { children: ReactNode; 
   }, [workspace]);
   // Ambient music glides to 25% whenever Mandarin is spoken (sentences, passages, word audio, device voice).
   useEffect(() => installStudyDucking(), []);
+  // Get the word segmenter (native jieba or jieba-wasm) ready while the learner is still looking around,
+  // so creating a reading or a video room never waits for it.
+  useEffect(() => {
+    const go = () => warmSegmenter();
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 2500 });
+    else setTimeout(go, 800);
+  }, []);
   if (workspace !== "vi" || (typeof window !== "undefined" && activeWorkspace() !== "vi")) {
     return mounted ? (
       <WorkspaceProvider value={activeWorkspace()}>

@@ -174,6 +174,33 @@ async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], op
   const words: string[] = [];
   const llmJobs: Promise<void>[] = [];
 
+  /**
+   * Sentences first shown with the quick split (jieba still loading) are re-segmented with jieba
+   * before their LLM step, keeping their ids; the reader just sees the words settle.
+   */
+  const settle = async (analyzed: AnalyzedSentence[]): Promise<AnalyzedSentence[]> => {
+    const rough = analyzed.filter((a) => a.provisional && a.span);
+    if (!rough.length) return analyzed;
+    const again = await analyzeSentences(
+      rough.map((a) => a.span!),
+      deps,
+      { contentId: item.id, startSeq: 0, ids: rough.map((a) => a.sentence.id) },
+    );
+    const byId = new Map(
+      again.map((a, k) => {
+        const old = rough[k].sentence;
+        return [old.id, { ...a, sentence: { ...a.sentence, seqIndex: old.seqIndex, startMs: old.startMs, endMs: old.endMs, viTranslation: old.viTranslation, ...(old.viTranslationSource ? { viTranslationSource: old.viTranslationSource } : {}) } }];
+      }),
+    );
+    const out = analyzed.map((a) => byId.get(a.sentence.id) ?? a);
+    const changed = rough.map((a) => byId.get(a.sentence.id)!.sentence).filter((s, k) => s.tokens.map((t) => t.text).join("|") !== rough[k].sentence.tokens.map((t) => t.text).join("|"));
+    if (changed.length) {
+      await repo.putSentences(changed);
+      emit(item.id);
+    }
+    return out;
+  };
+
   const enrich = async (analyzed: AnalyzedSentence[]) => {
     const wants = opts.needsTranslation ?? (() => true);
     const needsLLM = analyzed.some((a) => a.ambiguous.length > 0 || wants(a.sentence));
@@ -189,7 +216,7 @@ async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], op
     let i = 0;
     while (i < spans.length) {
       const batch = spans.slice(i, i + (i === 0 ? opts.firstChunk : opts.chunk));
-      const analyzed = (await analyzeSentences(batch, deps, { contentId: item.id, startSeq: i })).map((a, k) =>
+      const analyzed = (await analyzeSentences(batch, deps, { contentId: item.id, startSeq: i, quick: true })).map((a, k) =>
         opts.decorate ? { ...a, sentence: opts.decorate(a.sentence, i + k) } : a,
       );
       const sentences = analyzed.map((a) => a.sentence);
@@ -202,7 +229,12 @@ async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], op
       emit(item.id);
       for (let k = 0; k < analyzed.length; k += group) {
         const slice = analyzed.slice(k, k + group);
-        llmJobs.push(limit(() => enrich(slice)).catch((err) => console.warn("[ingest] LLM group failed", err)));
+        // Re-segmentation runs outside the LLM limiter so a slow translator never delays the word split.
+        const settled = settle(slice).catch((err) => {
+          console.warn("[ingest] re-segmentation failed", err);
+          return slice;
+        });
+        llmJobs.push(settled.then((s) => limit(() => enrich(s))).catch((err) => console.warn("[ingest] LLM group failed", err)));
       }
       await yieldToMain();
     }

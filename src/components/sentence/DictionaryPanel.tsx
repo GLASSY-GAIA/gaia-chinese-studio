@@ -15,6 +15,9 @@ import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence, Token } from "@/lib/types/domain";
 import { PixelHeartIcon } from "../ui/SaveHeart";
 import { TatoebaExamples } from "./TatoebaExamples";
+import { StrokeOrder } from "./StrokeOrder";
+import { prefetchStrokes } from "@/lib/dictionary/strokes";
+import { preloadExamples } from "@/lib/dictionary/examples-client";
 import { cx, Tag } from "../ui/primitives";
 
 /**
@@ -81,15 +84,15 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
     <div className="space-y-1.5">
       {g.vi.map((v) => (
         <div key={v.source}>
-          <ol className="space-y-0.5 text-[13.5px] leading-snug text-charcoal">
+          <ol className="space-y-0.5 text-[12.5px] leading-[1.45] text-charcoal">
             {v.lines.slice(0, maxVi).map((l) => (
               <li key={l} className="flex gap-1.5">
-                <span className="w-5 shrink-0 text-right font-mono text-[11px] leading-[1.6] text-rose-deep tabular-nums">{++n}.</span>
+                <span className="w-4 shrink-0 text-right font-mono text-[10.5px] leading-[1.7] text-rose-deep tabular-nums">{++n}.</span>
                 <span className="vi-safe">{l}</span>
               </li>
             ))}
           </ol>
-          <p className="ml-6 font-mono text-[9.5px] uppercase tracking-wider text-charcoal/45">— {v.source}</p>
+          <p className="ml-5 text-[9.5px] uppercase tracking-wide text-[#8A8391]">— {v.source}</p>
         </div>
       ))}
       {g.chars.map((c) => (
@@ -173,7 +176,7 @@ function SearchBox() {
   return (
     <div className="border-b-[1.5px] border-charcoal bg-cream">
       <form
-        className="flex gap-1.5 p-2"
+        className="flex gap-1.5 px-2 py-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (HAN.test(q) && !native) {
@@ -195,9 +198,9 @@ function SearchBox() {
           aria-label={L("Tra từ tiếng Trung", "Search the dictionary")}
           lang="zh-Hans"
           data-testid="dict-search"
-          className="h-8 min-w-0 flex-1 border-[1.5px] border-charcoal bg-paper px-2 font-mixed text-[13px] placeholder:text-charcoal/40"
+          className="h-8 min-w-0 flex-1 border-[1.5px] border-charcoal bg-paper px-2 font-mixed text-xs placeholder:text-charcoal/40"
         />
-        <button type="submit" disabled={!valid} className="press h-8 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-[12px] font-bold shadow-[2px_2px_0_#37343A] disabled:opacity-50">
+        <button type="submit" disabled={!valid} className="press h-8 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-xs font-bold shadow-[2px_2px_0_#37343A] disabled:opacity-50">
           {tr("dict.searchBtn")}
         </button>
       </form>
@@ -235,11 +238,15 @@ export function DictionaryPanel({ className }: { className?: string }) {
   const [moreKey, setMoreKey] = useState<string | null>(null);
   const savedId = useSaved((s) => (target ? s.byHeadword[target.token.text] : undefined));
   const toggleVocab = useSaved((s) => s.toggleVocab);
+  // Examples manifest once per workspace mount, so the first click only fetches one shard.
+  useEffect(() => preloadExamples(), []);
 
   useEffect(() => {
     if (!target) return;
     let alive = true;
     const key = targetKey;
+    // Dictionary, stroke data and Tatoeba (TatoebaExamples) all start at once; nothing waits on another.
+    prefetchStrokes(target.token.text);
     void getDictionaryLookup()
       .lookupAt(target.sentence.rawText, target.token.start, target.token.end)
       .then((r) => alive && setResult({ key, r }))
@@ -286,19 +293,19 @@ export function DictionaryPanel({ className }: { className?: string }) {
     <div className={cx("flex min-h-0 flex-1 flex-col", className)} aria-label={`${L("Từ điển", "Dictionary")}: ${t.text}`}>
       <SearchBox />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-charcoal px-3.5 pb-2.5 pt-3">
+        <div className="space-y-2 border-b border-charcoal px-3 pb-2.5 pt-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2.5">
-            <span lang="zh-Hans" className="font-zh-serif text-[40px] leading-none text-charcoal">
+            <span lang="zh-Hans" className="font-zh-serif text-[22px] font-bold leading-tight text-[#37343A]">
               {t.text}
             </span>
             {meta?.t && meta.t !== t.text && (
-              <span lang="zh-Hant" className="font-zh-serif text-xl text-charcoal/55" title={L("Phồn thể", "Traditional")}>
+              <span lang="zh-Hant" className="font-zh-serif text-[15px] text-[#8A8391]" title={L("Phồn thể", "Traditional")}>
                 {isEn() ? `[${meta.t.split("|").join(" · ")}]` : meta.t}
               </span>
             )}
           </div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <span lang="zh-Latn-pinyin" className="text-[17px] font-medium text-rose-deep">
+          <div className="-mt-1 flex items-center gap-1.5">
+            <span lang="zh-Latn-pinyin" className="text-[13px] font-medium text-[#B85A74]">
               {tokenReading || fallbackPinyin}
             </span>
             <button
@@ -306,12 +313,12 @@ export function DictionaryPanel({ className }: { className?: string }) {
               onClick={() => void speakWord(t.text)}
               aria-label={L("Nghe phát âm", "Play pronunciation")}
               title={L("Nghe phát âm", "Play pronunciation")}
-              className="press flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[11px] shadow-[1px_1px_0_#37343A]"
+              className="press flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9.5px] shadow-[1px_1px_0_#37343A]"
             >
               🔊
             </button>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1 [&>.stamp]:h-auto [&>.stamp]:px-1.5 [&>.stamp]:py-0.5 [&>.stamp]:text-[10px] [&>.stamp]:leading-none">
             {hskShown && <Tag className={cx(hskPill[hskShown] ?? "bg-sage")}>[{hskShown === 7 ? "HSK 7-9" : `HSK ${hskShown}`}]</Tag>}
             {hsk3 > 0 && hsk3 !== hskShown && <Tag className="bg-cream" title="HSK 3.0">[3.0: {hsk3 === 7 ? "7-9" : hsk3}]</Tag>}
             {[...new Set((meta?.p ?? []).map(posLabel))].slice(0, 2).map((label) => (
@@ -328,16 +335,17 @@ export function DictionaryPanel({ className }: { className?: string }) {
             onClick={() => void toggleVocab(t, target.sentence, target.sourceTitle)}
             aria-pressed={Boolean(savedId)}
             className={cx(
-              "press mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3.5 text-[13px] font-bold shadow-[2px_2px_0_#37343A]",
+              "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 py-1 text-xs font-bold shadow-[2px_2px_0_#37343A]",
               savedId ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-rose text-cream hover:bg-rose-deep",
             )}
           >
             <PixelHeartIcon filled={Boolean(savedId)} />
             {savedId ? L("Đã lưu", "Saved") : L("Lưu từ", "Save Word")}
           </button>
+          <StrokeOrder word={t.text} />
         </div>
 
-        <div className="space-y-3 px-3.5 py-3">
+        <div className="space-y-2.5 px-3 py-2.5">
           {!current && <p className="font-mono text-xs text-charcoal/50">{L("Đang tra…", "Looking up…")}</p>}
           {r?.normalizedFrom && <p className="font-mono text-[10.5px] text-charcoal/55">{L("Phồn → giản", "Traditional → Simplified")}: {primary?.entries[0]?.term}</p>}
           {main && <Senses g={main} />}
@@ -375,29 +383,31 @@ export function DictionaryPanel({ className }: { className?: string }) {
             </div>
           )}
 
-          {(inSentence || (!isEn() && meta?.x && meta.x.length > 0)) && (
-            <div className="border border-charcoal bg-cream">
-              <p className="border-b border-charcoal bg-sage px-2 font-mono text-[10px] font-bold">{L("VÍ DỤ", "EXAMPLES")}</p>
-              <ul className="divide-y divide-hairline/60">
-                {inSentence && (
-                  <li className="bg-blush-soft px-2.5 py-1.5">
-                    <p lang="zh-Hans" className="font-zh-serif text-[15px] text-charcoal">
-                      {target.sentence.rawText.slice(0, t.start)}
-                      <mark className="bg-blush px-0.5 text-rose-deep">{t.text}</mark>
-                      {target.sentence.rawText.slice(t.end)}
-                    </p>
-                    {target.sentence.viTranslation && target.sentence.viTranslationSource !== "mock" && (
-                      <p className="vi-safe text-[12.5px] text-charcoal/80">{target.sentence.viTranslation}</p>
-                    )}
-                    <p className="font-mono text-[9.5px] text-charcoal/45">{L("trong bài", "in this text")}</p>
-                  </li>
+          {inSentence && (
+            <div className="border border-charcoal bg-cream" data-testid="examples-in-text">
+              <p className="border-b border-charcoal bg-blush px-2 font-mono text-[10px] font-bold">{L("VÍ DỤ TRONG BÀI", "IN THIS TEXT")}</p>
+              <div className="p-2">
+                <p lang="zh-Hans" className="font-zh-serif text-[13px] leading-snug text-charcoal">
+                  {target.sentence.rawText.slice(0, t.start)}
+                  <mark className="bg-blush px-0.5 text-rose-deep">{t.text}</mark>
+                  {target.sentence.rawText.slice(t.end)}
+                </p>
+                {target.sentence.viTranslation && target.sentence.viTranslationSource !== "mock" && (
+                  <p className="vi-safe text-[11.5px] leading-snug text-charcoal/80">{target.sentence.viTranslation}</p>
                 )}
-                {/* Mined example phrases carry Vietnamese glosses: vi workspace only. */}
-                {!isEn() && meta?.x?.map(([zh, py, vi]) => (
-                  <li key={zh} className="px-2.5 py-1.5">
-                    <p lang="zh-Hans" className="font-zh-serif text-[15px] text-charcoal">{zh}</p>
-                    <p lang="zh-Latn-pinyin" className="text-[11px] text-rose-deep/90">{py}</p>
-                    <p className="vi-safe text-[12.5px] text-charcoal/80">{vi}</p>
+              </div>
+            </div>
+          )}
+          {/* Mined example phrases carry Vietnamese glosses: vi workspace only. */}
+          {!isEn() && meta?.x && meta.x.length > 0 && (
+            <div className="border border-charcoal bg-cream">
+              <p className="border-b border-charcoal bg-sage px-2 font-mono text-[10px] font-bold">{L("CỤM TỪ VÍ DỤ", "EXAMPLE PHRASES")}</p>
+              <ul className="divide-y divide-hairline/60">
+                {meta.x.map(([zh, py, vi]) => (
+                  <li key={zh} className="p-2">
+                    <p lang="zh-Hans" className="font-zh-serif text-[13px] text-charcoal">{zh}</p>
+                    <p lang="zh-Latn-pinyin" className="text-[10.5px] text-rose-deep/90">{py}</p>
+                    <p className="vi-safe text-[11.5px] text-charcoal/80">{vi}</p>
                   </li>
                 ))}
               </ul>
