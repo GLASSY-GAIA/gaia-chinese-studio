@@ -45,8 +45,11 @@ export type SynthTrackId =
   | "starlight_kalimba"
   | "wind_chimes"
   | "quiet_library";
-/** A built-in soundscape, or the Ghibli piano collection streamed from YouTube ("ghibli_yt"). */
-export type MusicTrackId = SynthTrackId | "ghibli_yt";
+/** Built-in YouTube soundtracks (lib/audio/bgm-catalog): Ghibli piano + six reading soundtracks. */
+export const BUILTIN_MUSIC_IDS = ["ghibli_yt", "yt_moon", "yt_daydream", "yt_quietnight", "yt_musicbox", "yt_paris", "yt_guitar"] as const;
+export type BuiltinMusicId = (typeof BUILTIN_MUSIC_IDS)[number];
+/** Background music: a built-in soundtrack, the learner's YouTube link (`yt:<id>`) or audio file (`mp3:<id>`). */
+export type MusicTrackId = BuiltinMusicId | `yt:${string}` | `mp3:${string}`;
 /** Every built-in soundscape id (settings validation; the engine lives in lib/audio/ambientEngine). */
 export const SYNTH_TRACK_IDS: readonly SynthTrackId[] = [
   "ghibli_piano",
@@ -70,7 +73,7 @@ export type SfxTrackId = BuiltinSfxId | CustomSfxId;
 
 export interface AmbientMix {
   music: MusicTrackId | null;
-  /** "ghibli_yt": the piece last chosen (0–18). */
+  /** The chapter last chosen in the current YouTube soundtrack. */
   ytTrack?: number;
   musicVolume: number; // 0–100
   sfx: Record<BuiltinSfxId, { on: boolean; volume: number }> & Partial<Record<CustomSfxId, { on: boolean; volume: number }>>;
@@ -256,7 +259,7 @@ export interface AmbientPreset {
 }
 
 export const DEFAULT_AMBIENT: AmbientMix = {
-  music: "ghibli_piano",
+  music: "ghibli_yt",
   musicVolume: 35,
   sfx: {
     rain: { on: false, volume: 55 },

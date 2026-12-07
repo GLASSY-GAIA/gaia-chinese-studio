@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { autoSimplify, looksTraditional, simplifyCues, toSimplified } from "@/lib/chinese/t2sConverter";
 import { guessLang, prepareChineseCues, splitStacked, stripFormatting, stripSoundEffects } from "@/lib/video/clean";
 import { captionsInfo, chineseScript, isChineseTrack, mergeFragments, parseSrv3, parseTimedTextList } from "@/lib/video/youtube";
-import { DEFAULT_AMBIENT, SYNTH_TRACK_IDS } from "@/lib/types/domain";
+import { DEFAULT_AMBIENT } from "@/lib/types/domain";
 
 describe("Traditional → Simplified", () => {
   it("converts phrase-aware and keeps regional vocabulary", () => {
@@ -144,15 +144,32 @@ describe("YouTube Chinese track detection", () => {
   afterEach(() => vi.unstubAllGlobals());
 });
 
-describe("ambient soundtracks", () => {
-  it("has 12 soundscapes, a 35% default volume, and keeps a saved new track through settings merging", async () => {
-    expect(SYNTH_TRACK_IDS).toHaveLength(12);
+describe("background music catalog", () => {
+  it("lists Ghibli first plus 6 reading soundtracks with chapters, and keeps custom tracks through settings merging", async () => {
     expect(DEFAULT_AMBIENT.musicVolume).toBe(35);
+    expect(DEFAULT_AMBIENT.music).toBe("ghibli_yt");
+    const { BUILTIN_SOUNDTRACKS, chapterAt, parseChapters, youTubeId } = await import("@/lib/audio/bgm-catalog");
+    expect(BUILTIN_SOUNDTRACKS[0].id).toBe("ghibli_yt");
+    expect(BUILTIN_SOUNDTRACKS.slice(1).map((s) => [s.videoId, s.chapters.length])).toEqual([
+      ["Zu_pBbCwovA", 17], ["OxqooRcaw8w", 15], ["EgJcriSSrMI", 14], ["8GLzz0m-c10", 19], ["mIK7heN1skI", 17], ["dby9Er6c2hc", 8],
+    ]);
+    for (const s of BUILTIN_SOUNDTRACKS) {
+      expect(s.chapters[0].start).toBe(0);
+      for (let i = 1; i < s.chapters.length; i++) expect(s.chapters[i].start).toBeGreaterThan(s.chapters[i - 1].start);
+    }
+    expect(chapterAt(BUILTIN_SOUNDTRACKS[1].chapters, 1e6)).toBe(16);
+    expect(parseChapters("Tracklist\n00:00 Intro\n3:15 - Rain\n1:02:03 Night walk\nthanks")).toEqual([
+      { title: "Intro", start: 0 }, { title: "Rain", start: 195 }, { title: "Night walk", start: 3723 },
+    ]);
+    expect(parseChapters("0:30 late start\n1:00 b")).toEqual([]);
+    expect(youTubeId("https://youtu.be/dby9Er6c2hc?t=4")).toBe("dby9Er6c2hc");
+    expect(youTubeId("https://www.youtube.com/watch?v=Zu_pBbCwovA&list=x")).toBe("Zu_pBbCwovA");
+    expect(youTubeId("not a link")).toBeNull();
     const { mergeSettings } = await import("@/lib/state/settings");
-    expect(mergeSettings({ ambient: { music: "starlight_kalimba" } } as never).ambient.music).toBe("starlight_kalimba");
-    const { MUSIC, MUSIC_GROUPS } = await import("@/lib/audio/ambientEngine");
-    expect(Object.keys(MUSIC).sort()).toEqual([...SYNTH_TRACK_IDS].sort());
-    expect(MUSIC_GROUPS.map((g) => g.tracks.length)).toEqual([4, 5, 3]);
+    expect(mergeSettings({ ambient: { music: "starlight_kalimba" } } as never).ambient.music).toBe("ghibli_yt");
+    expect(mergeSettings({ ambient: { music: "yt:abc" } } as never).ambient.music).toBe("yt:abc");
+    expect(mergeSettings({ ambient: { music: "mp3:1" } } as never).ambient.music).toBe("mp3:1");
+    expect(mergeSettings({ ambient: { music: null } } as never).ambient.music).toBeNull();
   });
 });
 

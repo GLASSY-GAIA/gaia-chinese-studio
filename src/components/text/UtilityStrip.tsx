@@ -1,8 +1,8 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
-import { MUSIC_GROUPS, MUSIC_LABELS } from "@/lib/audio/ambientEngine";
-import { GHIBLI_MUSIC_ID } from "@/lib/audio/ghibli-bgm";
+import { BUILTIN_SOUNDTRACKS, youTubeId } from "@/lib/audio/bgm-catalog";
+import { AUDIO_ACCEPT } from "@/lib/audio/bgm-custom";
 import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
 import { getUserAudio, onUserAudioChange } from "@/lib/audio/user-audio";
 import { useAmbient } from "@/lib/state/ambient";
@@ -172,6 +172,111 @@ function SfxMixer() {
   );
 }
 
+/** "+ Thêm nhạc YouTube / MP3": a link tab, a file tab, and the learner's list with 🗑. */
+function AddMusic({ onDone }: { onDone: () => void }) {
+  const [tab, setTab] = useState<"yt" | "file">("yt");
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const customYt = useAmbient((s) => s.customYt);
+  const customFiles = useAmbient((s) => s.customFiles);
+  const addYouTube = useAmbient((s) => s.addYouTube);
+  const addFile = useAmbient((s) => s.addFile);
+  const removeCustom = useAmbient((s) => s.removeCustom);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const input = "h-8 w-full min-w-0 border-[1.5px] border-charcoal bg-paper px-2 text-[12px] placeholder:text-charcoal/40";
+  const submit = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (tab === "yt") {
+        if (!youTubeId(url)) throw new Error(L("Link YouTube chưa đúng (youtube.com/watch?v=…, youtu.be/…, /shorts/…).", "That doesn't look like a YouTube link (youtube.com/watch?v=…, youtu.be/…, /shorts/…)."));
+        const it = await addYouTube(url, title);
+        setMsg({ ok: true, text: it.chapters.length ? L(`Đã thêm · ${it.chapters.length} bài theo mốc thời gian`, `Added · ${it.chapters.length} chapters from the timestamps`) : L("Đã thêm (video không có mốc thời gian)", "Added (the video has no timestamps)") });
+        setUrl("");
+      } else {
+        if (!file) throw new Error(L("Hãy chọn một tệp âm thanh.", "Choose an audio file."));
+        await addFile(file, title);
+        setMsg({ ok: true, text: L("Đã thêm tệp nhạc", "Music file added") });
+        setFile(null);
+      }
+      setTitle("");
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : L("Không thêm được.", "Couldn't add it.") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const tabBtn = (k: "yt" | "file", label: string) => (
+    <button type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx("press flex-1 rounded-md border-[1.5px] border-charcoal px-2 py-1 text-[11.5px] font-bold", tab === k ? "bg-lavender" : "bg-paper hover:bg-blush-soft")}>
+      {label}
+    </button>
+  );
+  const mine = [...customYt.map((x) => ({ id: x.id, label: `🎬 ${x.title} (YouTube)` })), ...customFiles.map((x) => ({ id: x.id, label: `🎵 ${x.title} (MP3)` }))];
+  return (
+    <div className="space-y-2 p-2.5" data-testid="add-music">
+      <div className="flex gap-1.5" role="tablist">
+        {tabBtn("yt", L("🔗 Link YouTube", "🔗 YouTube link"))}
+        {tabBtn("file", L("🎵 Tải file MP3", "🎵 Upload MP3"))}
+      </div>
+      <form
+        className="space-y-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        {tab === "yt" ? (
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" aria-label={L("Link YouTube", "YouTube link")} className={input} />
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => fileRef.current?.click()} className="press h-8 shrink-0 rounded-md border-[1.5px] border-charcoal bg-paper px-2.5 text-[12px] font-semibold hover:bg-blush-soft">
+              {L("Chọn tệp", "Choose File")}
+            </button>
+            <span className="min-w-0 flex-1 truncate text-[11.5px] text-charcoal/70">{file ? file.name : L("Chưa chọn tệp (.mp3 .m4a .wav .ogg .opus)", "No file chosen (.mp3 .m4a .wav .ogg .opus)")}</span>
+            <input ref={fileRef} type="file" accept={AUDIO_ACCEPT} className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </div>
+        )}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("Tên bài (không bắt buộc)", "Title (optional)")} aria-label={L("Tên bài", "Title")} className={input} />
+        <div className="flex items-center gap-2">
+          <button type="submit" disabled={busy || (tab === "yt" ? !url.trim() : !file)} className={cx(uploadBtn, "disabled:opacity-50")}>
+            {busy ? L("Đang thêm…", "Adding…") : L("+ Thêm & phát", "+ Add & play")}
+          </button>
+          {msg && (
+            <span role="status" className={cx("text-[11px] leading-snug", msg.ok ? "text-sage-deep" : "text-rose-deep")}>
+              {msg.text}
+            </span>
+          )}
+        </div>
+      </form>
+      <div className="border-t-[1.5px] border-charcoal pt-1.5">
+        <p className="font-mono text-[10px] font-bold">{L("NHẠC CỦA BẠN", "MY CUSTOM MUSIC")}</p>
+        {mine.length ? (
+          <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">
+            {mine.map((m) => (
+              <li key={m.id} className="flex items-center gap-1.5 border border-hairline bg-paper px-1.5 py-0.5 text-[11.5px]">
+                <span className="min-w-0 flex-1 truncate" title={m.label}>
+                  {m.label}
+                </span>
+                <button type="button" onClick={() => void removeCustom(m.id)} aria-label={L("Xóa", "Delete")} title={L("Xóa", "Delete")} className="press rounded-md px-1 hover:bg-blush-soft">
+                  🗑
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-0.5 text-[11px] text-charcoal/55">{L("Chưa có. Thêm link YouTube hoặc tệp MP3 ở trên.", "Nothing yet. Add a YouTube link or an MP3 above.")}</p>
+        )}
+      </div>
+      <button type="button" onClick={onDone} className="press text-[11px] font-semibold text-lavender-deep hover:text-rose">
+        {L("Xong", "Done")}
+      </button>
+    </div>
+  );
+}
+
 export function UtilityStrip() {
   const playing = useAmbient((s) => s.playing);
   const mix = useAmbient((s) => s.mix);
@@ -183,14 +288,16 @@ export function UtilityStrip() {
   const recording = useRecorder((s) => s.recording);
   const settingsHydrated = useSettings((s) => s.hydrated);
   const ttsNotice = usePlayer((s) => s.ttsNotice);
-  const [open, setOpen] = useState<"sfx" | null>(null);
+  const [open, setOpen] = useState<"sfx" | "music" | null>(null);
+  const customYt = useAmbient((s) => s.customYt);
+  const customFiles = useAmbient((s) => s.customFiles);
   const sfxCount = Object.values(mix.sfx).filter((s) => s?.on).length;
 
   useEffect(() => {
     if (settingsHydrated && !useAmbient.getState().playing) hydrateAmbient();
   }, [settingsHydrated, hydrateAmbient]);
 
-  const onOpen = (k: "sfx") => (v: boolean) => setOpen(v ? k : null);
+  const onOpen = (k: "sfx" | "music") => (v: boolean) => setOpen(v ? k : null);
 
   return (
     <div
@@ -213,23 +320,52 @@ export function UtilityStrip() {
       <select
         aria-label={L("Nhạc nền", "Background music")}
         value={mix.music ?? "off"}
-        onChange={(e) => void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId))}
+        onChange={(e) => {
+          if (e.target.value === "add") return setOpen("music");
+          void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId));
+        }}
         className="h-[26px] min-w-[150px] max-w-[260px] flex-1 border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
       >
-        {MUSIC_GROUPS.map((g) => (
-          <optgroup key={g.id} label={g.label()}>
-            {g.tracks.map((k) => (
-              <option key={k} value={k}>
-                {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].label()}
+        <option value={BUILTIN_SOUNDTRACKS[0].id}>🎬 {BUILTIN_SOUNDTRACKS[0].title()}</option>
+        <optgroup label={L("Nhạc đọc sách & Thư giãn (YouTube)", "Audiobook & Reading Soundtracks (YouTube)")}>
+          {BUILTIN_SOUNDTRACKS.slice(1).map((t) => (
+            <option key={t.id} value={t.id}>
+              🎬 {t.title()}
+            </option>
+          ))}
+        </optgroup>
+        {(customYt.length > 0 || customFiles.length > 0) && (
+          <optgroup label={L("Nhạc của bạn", "My Custom Music")}>
+            {customYt.map((t) => (
+              <option key={t.id} value={t.id}>
+                🎬 {t.title} (YouTube)
+              </option>
+            ))}
+            {customFiles.map((t) => (
+              <option key={t.id} value={t.id}>
+                🎵 {t.title} (MP3)
               </option>
             ))}
           </optgroup>
-        ))}
-        <optgroup label={L("Ghibli piano (YouTube)", "Ghibli piano (YouTube)")}>
-          <option value={GHIBLI_MUSIC_ID}>🎬 {L("Ghibli piano · 19 bài (YouTube)", "Ghibli piano · 19 pieces (YouTube)")}</option>
-        </optgroup>
+        )}
+        <option value="add">{L("+ Thêm nhạc YouTube / MP3", "+ Add YouTube / MP3")}</option>
         <option value="off">{L("✕ Tắt nhạc nền", "✕ Music off")}</option>
       </select>
+      <RetroPopup
+        open={open === "music"}
+        onOpenChange={onOpen("music")}
+        title={L("Thêm nhạc nền", "Add background music")}
+        tone="lavender"
+        align="left"
+        width={340}
+        trigger={(p) => (
+          <button type="button" className={cx(stripBtn, "px-1.5")} title={L("+ Thêm nhạc YouTube / MP3", "+ Add YouTube / MP3")} aria-label={L("+ Thêm nhạc YouTube / MP3", "+ Add YouTube / MP3")} data-testid="add-music-btn" {...p}>
+            +
+          </button>
+        )}
+      >
+        <AddMusic onDone={() => setOpen(null)} />
+      </RetroPopup>
       <div className="hidden w-[104px] shrink-0 sm:block">
         <Slider label={L("Âm lượng nhạc", "Music volume")} labelWidth="hidden" min={0} max={100} value={mix.musicVolume} onChange={setMusicVolume} format={(v) => `${v}%`} />
       </div>
