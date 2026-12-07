@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { getAudioEngine } from "../audio/engine";
 import { sanitizeForTts } from "../nlp/text";
@@ -139,7 +140,7 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
   } catch (err) {
     if (myToken !== token) throw err;
     // Server TTS down / blocked: keep reading with the device's Mandarin voice, say so quietly.
-    usePlayer.setState({ ttsNotice: "Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị" });
+    usePlayer.setState({ ttsNotice: L("Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị", "The TTS server didn't respond; using your device's zh-CN voice") });
     return speakDevice(s, onChar);
   }
   if (myToken !== token) throw new Error("superseded");

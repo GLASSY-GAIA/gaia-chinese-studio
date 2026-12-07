@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useState } from "react";
 import { GROWTH_VI, PETS, PLANTS, plantGrowth } from "@/lib/companion/catalog";
 import { COMPANION_PALETTE, petSprite, plantSprite } from "@/lib/companion/sprites";
@@ -25,7 +26,7 @@ function Option({ grid, name, locked, unlockXp, selected, onPick }: { grid: stri
       disabled={locked}
       onClick={onPick}
       aria-pressed={selected}
-      title={locked ? `${name} · mở khóa ở ${unlockXp} XP` : name}
+      title={locked ? L(`${name} · mở khóa ở ${unlockXp} XP`, `${name} · unlocks at ${unlockXp} XP`) : name}
       className={cx(
         "press flex flex-col items-center gap-1 rounded-md border-[1.5px] px-1 pb-1 pt-1.5 text-[10.5px] leading-tight",
         selected ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
@@ -71,15 +72,15 @@ export function CompanionWidget() {
     <RetroPopup
       open={open}
       onOpenChange={setOpen}
-      title="Bạn đồng hành"
+      title={L("Bạn đồng hành", "Companion")}
       tone="sage"
       width={330}
       trigger={(p) => (
         <button
           type="button"
           {...p}
-          title={egg ? `${petName} · Trứng ${egg.nickname || catalogEntry(egg.catalogId)?.nameVi} (${egg.liveXp}/40 XP)` : `${petName} · ${plantName} (${GROWTH_VI[growth]})`}
-          aria-label="Chọn thú cưng và cây"
+          title={egg ? `${petName} · ${L("Trứng", "Egg")} ${egg.nickname || catalogEntry(egg.catalogId)?.nameVi} (${egg.liveXp}/40 XP)` : `${petName} · ${plantName} (${GROWTH_VI[growth]})`}
+          aria-label={L("Chọn thú cưng và cây", "Choose pet and plant")}
           className={triggerBtn}
         >
           {/* Re-keyed on every XP gain, so the pet hops once each time. */}
@@ -98,14 +99,14 @@ export function CompanionWidget() {
     >
       <div className="space-y-2.5 p-3">
         <Segmented<"pet" | "plant" | "bg">
-          label="Loại"
+          label={L("Loại", "Type")}
           size="sm"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "pet", label: "Thú cưng" },
-            { value: "plant", label: "Cây & Hoa" },
-            { value: "bg", label: "🖼 Nền vườn" },
+            { value: "pet", label: L("Thú cưng", "Pets") },
+            { value: "plant", label: L("Cây & Hoa", "Plants & Flowers") },
+            { value: "bg", label: L("🖼 Nền vườn", "🖼 Garden background") },
           ]}
         />
         {tab === "bg" ? (
@@ -126,11 +127,11 @@ export function CompanionWidget() {
         <p className="border-t border-hairline pt-1.5 text-[11px] leading-snug text-charcoal/65">
           {tab === "pet" ? (
             <>
-              Mở khóa thêm bạn mới bằng XP · hiện có <b>{xp}</b> XP.
+              {L("Mở khóa thêm bạn mới bằng XP · hiện có", "Unlock more friends with XP · you have")} <b>{xp}</b> XP.
             </>
           ) : (
             <>
-              Cây hôm nay: <b>{GROWTH_VI[growth]}</b> ({minutes}/{goal} phút nói).
+              {L("Cây hôm nay", "Today's plant")}: <b>{GROWTH_VI[growth]}</b> ({minutes}/{goal} {L("phút nói", "min spoken")}).
             </>
           )}
         </p>

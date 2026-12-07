@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import type { AssessmentResult } from "../providers/assessment/types";
 import { requestAssessment } from "../services/assess-client";
@@ -117,7 +118,7 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
       set((s) => ({
         byKey: {
           ...s.byKey,
-          [key]: { status: "error", error: err instanceof Error ? err.message : "Lỗi chấm điểm", takeUrl: take.url, at: Date.now() },
+          [key]: { status: "error", error: err instanceof Error ? err.message : L("Lỗi chấm điểm", "Scoring error"), takeUrl: take.url, at: Date.now() },
         },
       }));
     }

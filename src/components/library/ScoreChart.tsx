@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useMemo, useRef, useState } from "react";
 import type { DayScore } from "@/lib/analytics/stats";
 
@@ -55,7 +56,7 @@ export function ScoreChart({ data }: { data: DayScore[] }) {
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-rose"
         role="img"
-        aria-label={`Điểm trung bình theo ngày, ${pts.length} ngày, gần nhất ${last.avg}`}
+        aria-label={L(`Điểm trung bình theo ngày, ${pts.length} ngày, gần nhất ${last.avg}`, `Average score by day, ${pts.length} days, latest ${last.avg}`)}
         tabIndex={0}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
@@ -97,19 +98,19 @@ export function ScoreChart({ data }: { data: DayScore[] }) {
         >
           <span className="block font-mono text-sm font-bold tabular-nums">{h.avg}</span>
           <span className="block text-[11px] text-charcoal/60">
-            {fmtDay(h.day)} · {h.attempts} lượt · cao nhất {h.best}
+            {fmtDay(h.day)} · {h.attempts} {L("lượt", "attempts")} · {L("cao nhất", "best")} {h.best}
           </span>
         </div>
       )}
       <details className="mt-2 text-xs">
-        <summary className="cursor-pointer text-charcoal/60 hover:text-charcoal">Xem dạng bảng</summary>
+        <summary className="cursor-pointer text-charcoal/60 hover:text-charcoal">{L("Xem dạng bảng", "View as table")}</summary>
         <table className="mt-2 w-full max-w-sm border-collapse font-mono tabular-nums">
           <thead>
             <tr className="text-left text-charcoal/60">
-              <th className="py-1 font-semibold">Ngày</th>
+              <th className="py-1 font-semibold">{L("Ngày", "Day")}</th>
               <th className="py-1 text-right font-semibold">TB</th>
-              <th className="py-1 text-right font-semibold">Cao nhất</th>
-              <th className="py-1 text-right font-semibold">Lượt</th>
+              <th className="py-1 text-right font-semibold">{L("Cao nhất", "Best")}</th>
+              <th className="py-1 text-right font-semibold">{L("Lượt", "Attempts")}</th>
             </tr>
           </thead>
           <tbody>

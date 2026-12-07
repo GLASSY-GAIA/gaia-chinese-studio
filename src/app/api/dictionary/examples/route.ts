@@ -4,7 +4,7 @@ import { sentencePinyin } from "@/lib/nlp/annotate";
 import { translateSentences } from "@/lib/translation/translate.server";
 
 /**
- * GET /api/dictionary/examples?term=学习 → { examples: ExampleSentence[], source, reason? }
+ * GET /api/dictionary/examples?term=学习[&lang=en] → { examples: ExampleSentence[], source, reason? }
  *
  * Live Tatoeba examples for words the bundled corpus doesn't cover. Fetch-only (no Node APIs), so
  * it runs on Vercel and on Cloudflare Workers (OpenNext) alike.
@@ -46,6 +46,15 @@ const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 export async function GET(req: Request) {
   const term = (new URL(req.url).searchParams.get("term") ?? "").replace(/[^\p{Script=Han}]/gu, "").slice(0, 12);
   if (!term) return Response.json({ examples: [], source: "none", reason: "term must contain Chinese characters" }, { status: 400 });
+
+  // English workspace: Tatoeba cmn→eng pairs as they are.
+  if (new URL(req.url).searchParams.get("lang") === "en") {
+    const eng = (await search(term, "eng")).map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" as const }));
+    return Response.json(
+      { examples: rankExamples(eng, term).slice(0, 20), source: eng.length ? "tatoeba:eng" : "none" },
+      { headers: { "Cache-Control": eng.length ? "public, max-age=3600, s-maxage=604800" : "no-store" } },
+    );
+  }
 
   let examples: ExampleSentence[] = (await search(term, "vie")).map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" }));
   let source = examples.length ? "tatoeba:vie" : "none";

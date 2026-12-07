@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
 import { type AmbientLayer, MUSIC } from "../audio/ambient/layers";
@@ -192,7 +193,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
     async addCustomSfx(file) {
       const id: CustomSfxId = `u:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       await putUserAudio(`sfx:${id}`, file);
-      const name = file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 40) || "Hiệu ứng của bạn";
+      const name = file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 40) || L("Hiệu ứng của bạn", "Your sound");
       const mix: AmbientMix = { ...get().mix, custom: [...get().mix.custom, { id, name }], sfx: { ...get().mix.sfx, [id]: { on: false, volume: 60 } } };
       set({ mix });
       persist(mix);

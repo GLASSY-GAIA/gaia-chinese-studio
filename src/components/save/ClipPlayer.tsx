@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { YouTubeMedia } from "@/lib/video/youtube-player";
@@ -128,7 +129,7 @@ function YouTubeClip({ videoId, startMs, endMs, thumbnail, title, autoPlay, hand
         <button
           type="button"
           onClick={playFromStart}
-          aria-label="Phát clip"
+          aria-label={L("Phát clip", "Play clip")}
           className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
         >
           <PixelIcon name="play" size={20} />
@@ -235,9 +236,9 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-cream">
             {missing ? (
               <>
-                <span className="bg-charcoal/80 px-2 py-1">Tải lại video gốc để phát</span>
+                <span className="bg-charcoal/80 px-2 py-1">{L("Tải lại video gốc để phát", "Reload the original video to play")}</span>
                 <Link href={`/video?c=${contentId}`} className="bg-charcoal/80 px-2 py-0.5 font-semibold underline">
-                  Mở phòng video →
+                  {L("Mở phòng video →", "Open video room →")}
                 </Link>
               </>
             ) : (
@@ -268,7 +269,7 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
             <button
               type="button"
               onClick={() => void toggle()}
-              aria-label="Phát clip"
+              aria-label={L("Phát clip", "Play clip")}
               className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
             >
               <PixelIcon name="play" size={20} />

@@ -1,5 +1,5 @@
 import "server-only";
-import { translateBatchViaMirrors, translateViaMirrors, type Fetcher } from "./google-shared";
+import { translateBatchViaMirrors, translateViaMirrors, type Fetcher, type Tl } from "./google-shared";
 
 /**
  * Zero-config fallback translator, called from the server (no browser CORS, nothing exposed to the
@@ -15,15 +15,15 @@ const HEADERS = {
 
 const serverFetch: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: HEADERS, cache: "no-store" });
 
-export async function googleTranslateOne(text: string): Promise<string> {
-  const out = await translateViaMirrors(text, serverFetch);
+export async function googleTranslateOne(text: string, tl: Tl = "vi"): Promise<string> {
+  const out = await translateViaMirrors(text, serverFetch, undefined, tl);
   if (!out) throw new Error("google unavailable");
   return out;
 }
 
 /** Translates many sentences (batched, line-verified, per-sentence retry). Failed lines come back as null. */
-export async function googleTranslateMany(texts: string[]): Promise<Array<string | null>> {
-  const out = await translateBatchViaMirrors(texts, serverFetch);
+export async function googleTranslateMany(texts: string[], tl: Tl = "vi"): Promise<Array<string | null>> {
+  const out = await translateBatchViaMirrors(texts, serverFetch, undefined, tl);
   if (texts.length && out.every((x) => x === null)) console.warn("[translate] all Google mirrors failed");
   return out;
 }

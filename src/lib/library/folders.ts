@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { LS } from "../storage/migrate";
 import { getRepository } from "../storage/repository";
@@ -23,22 +24,22 @@ export interface ContentFolder {
 }
 
 export const FOLDER_ICONS: Array<{ id: FolderIcon; glyph: string; name: string }> = [
-  { id: "general", glyph: "📁", name: "Chung" },
-  { id: "film", glyph: "🎬", name: "Phim & Video" },
-  { id: "book", glyph: "📖", name: "Truyện & Sách" },
+  { id: "general", glyph: "📁", name: L("Chung", "General") },
+  { id: "film", glyph: "🎬", name: L("Phim & Video", "Film & Video") },
+  { id: "book", glyph: "📖", name: L("Truyện & Sách", "Stories & Books") },
   { id: "podcast", glyph: "🎙", name: "Podcast" },
-  { id: "exam", glyph: "🎓", name: "Ôn thi HSK" },
-  { id: "star", glyph: "⭐", name: "Yêu thích" },
+  { id: "exam", glyph: "🎓", name: L("Ôn thi HSK", "HSK Prep") },
+  { id: "star", glyph: "⭐", name: L("Yêu thích", "Favourites") },
 ];
 export const folderGlyph = (i: FolderIcon | undefined) => FOLDER_ICONS.find((x) => x.id === i)?.glyph ?? "📁";
 
 export const FOLDER_COLORS: Array<{ id: FolderColor; name: string; hex: string }> = [
-  { id: "blush", name: "Hồng phấn", hex: "#F5D5DD" },
-  { id: "mint", name: "Xanh bạc hà", hex: "#C9E8D8" },
-  { id: "lavender", name: "Oải hương", hex: "#DDD5F1" },
-  { id: "cream", name: "Vàng kem", hex: "#F6E7B4" },
-  { id: "sky", name: "Xanh trời", hex: "#CFE6F5" },
-  { id: "peach", name: "Đào nhạt", hex: "#F9D9C4" },
+  { id: "blush", name: L("Hồng phấn", "Blush pink"), hex: "#F5D5DD" },
+  { id: "mint", name: L("Xanh bạc hà", "Mint"), hex: "#C9E8D8" },
+  { id: "lavender", name: L("Oải hương", "Lavender"), hex: "#DDD5F1" },
+  { id: "cream", name: L("Vàng kem", "Cream"), hex: "#F6E7B4" },
+  { id: "sky", name: L("Xanh trời", "Sky blue"), hex: "#CFE6F5" },
+  { id: "peach", name: L("Đào nhạt", "Peach"), hex: "#F9D9C4" },
 ];
 export const folderHex = (c: FolderColor | undefined) => FOLDER_COLORS.find((x) => x.id === c)?.hex ?? FOLDER_COLORS[0].hex;
 

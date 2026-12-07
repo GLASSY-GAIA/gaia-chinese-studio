@@ -1,4 +1,5 @@
 import { DB_NAMES } from "../storage/migrate";
+import { activeWorkspace, type WorkspaceId } from "../workspace/workspace";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { readingKey } from "../nlp/pinyin-utils";
 import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "./types";
@@ -18,6 +19,11 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
+/** The bundled dictionary of each workspace: zh-vi-core (vi) and the Yomitan CC-CEDICT build (en). */
+export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
+  vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
+  en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
+};
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
 export interface CoreSource {
@@ -77,6 +83,26 @@ const POS_VI: Record<string, string> = {
 
 export function posLabelVi(code: string): string {
   return POS_VI[code] ?? POS_VI[code[0]] ?? code;
+}
+
+const POS_EN: Record<string, string> = {
+  n: "noun", nr: "person name", ns: "place name", nt: "organization", nz: "proper noun", ng: "noun",
+  v: "verb", vn: "verbal noun", vd: "verb", vg: "verb", vi: "intransitive verb",
+  a: "adjective", ad: "adjective", an: "adjective", ag: "adjective",
+  d: "adverb", dg: "adverb", m: "numeral", mq: "numeral-classifier", q: "classifier", r: "pronoun", rr: "pronoun", rz: "pronoun",
+  p: "preposition", c: "conjunction", u: "particle", uj: "particle", ul: "particle", uz: "particle", ug: "particle", uv: "particle", ud: "particle",
+  y: "modal particle", e: "interjection", o: "onomatopoeia", i: "idiom", l: "set phrase", t: "time word",
+  f: "locative", s: "place word", b: "distinguishing word", z: "descriptive word", j: "abbreviation", k: "suffix", h: "prefix",
+  g: "morpheme", x: "other", zg: "descriptive word", tg: "time word",
+};
+
+export function posLabelEn(code: string): string {
+  return POS_EN[code] ?? POS_EN[code[0]] ?? code;
+}
+
+/** Part-of-speech label in the active workspace's language. */
+export function posLabel(code: string): string {
+  return activeWorkspace() === "en" ? posLabelEn(code) : posLabelVi(code);
 }
 
 export function coreDictId(sourceId: string) {
@@ -340,7 +366,7 @@ export class CoreDictionary {
     return m.sources.map((s, i) => ({
       id: coreDictId(s.id),
       title: s.title,
-      revision: `zh-vi-core ${m.version}`,
+      revision: `${m.id} ${m.version}`,
       format: 3,
       attribution: s.license,
       role: s.role,
@@ -357,7 +383,46 @@ export class CoreDictionary {
 }
 
 let singleton: CoreDictionary | null = null;
+/** The active workspace's bundled dictionary. */
 export function getCoreDictionary(): CoreDictionary {
-  if (!singleton) singleton = new CoreDictionary();
+  if (!singleton) {
+    const c = CORE_BY_WORKSPACE[activeWorkspace()];
+    singleton = new CoreDictionary(defaultFetcher, c.baseUrl, typeof indexedDB !== "undefined", typeof window !== "undefined" ? c.remote : null);
+  }
   return singleton;
+}
+
+/** Search the en dictionary by pinyin ("nihao", "ni3hao3") or English ("hello"): simplified headwords. */
+export async function searchCore(query: string): Promise<string[]> {
+  const key = query
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/^to /, "");
+  if (!key) return [];
+  const c = CORE_BY_WORKSPACE[activeWorkspace()];
+  const m = (await defaultFetcher(`${c.baseUrl}/manifest.json`)) as CoreManifest & { searchShardCount?: number; version: string };
+  if (!m.searchShardCount) return [];
+  const candidates = [key, key.replace(/\s+/g, ""), key.replace(/[^a-z0-9]/g, "")];
+  const out: string[] = [];
+  for (const k of [...new Set(candidates)].filter(Boolean)) {
+    const i = (k.codePointAt(0) ?? 0) % m.searchShardCount;
+    const shard = (await searchShard(c.baseUrl, i, m.version)) as Record<string, string[]>;
+    for (const t of shard[k] ?? []) if (!out.includes(t)) out.push(t);
+  }
+  return out.slice(0, 12);
+}
+const searchCache = new Map<string, Promise<unknown>>();
+function searchShard(base: string, i: number, v: string) {
+  const url = `${base}/search_${String(i).padStart(2, "0")}.json?v=${v}`;
+  let p = searchCache.get(url);
+  if (!p) {
+    p = defaultFetcher(url).catch((e) => {
+      searchCache.delete(url);
+      throw e;
+    });
+    searchCache.set(url, p);
+  }
+  return p;
 }

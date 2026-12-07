@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { removeContent } from "@/lib/content/remove";
 import type { ContentItem } from "@/lib/types/domain";
@@ -35,7 +36,7 @@ export function ContinueList({
 
   const commit = async (item: ContentItem) => {
     const how = await removeContent(item);
-    setNotice(how === "archived" ? `Đã ẩn “${item.title}” (video còn clip đã lưu — xem lại trong Thư viện → Lưu trữ).` : null);
+    setNotice(how === "archived" ? L(`Đã ẩn “${item.title}” (video còn clip đã lưu — xem lại trong Thư viện → Lưu trữ).`, `Hid “${item.title}” (the video still has saved clips; find it in Library → Archived).`) : null);
     onRemoved();
   };
 
@@ -86,8 +87,8 @@ export function ContinueList({
               <button
                 type="button"
                 onClick={() => remove(it)}
-                title={`Xoá “${it.title}”`}
-                aria-label={`Xoá ${it.title}`}
+                title={L(`${L("Xoá", "Delete")} “${it.title}”`, `Delete “${it.title}”`)}
+                aria-label={L(`${L("Xoá", "Delete")} ${it.title}`, `Delete ${it.title}`)}
                 className="press mr-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-[1.5px] border-transparent hover:border-charcoal hover:bg-tile-bad"
               >
                 <PixelIcon name="trash" />
@@ -101,16 +102,16 @@ export function ContinueList({
           {pending ? (
             <>
               <span className="min-w-0 flex-1 truncate">
-                Đã xoá <b>{pending.item.title}</b>
+                {L("Đã xoá", "Deleted")} <b>{pending.item.title}</b>
               </span>
               <button type="button" onClick={undo} className="press rounded-md border-[1.5px] border-charcoal bg-paper px-2 py-0.5 font-bold hover:bg-lavender">
-                ↺ Hoàn tác
+                {L("↺ Hoàn tác", "↺ Undo")}
               </button>
             </>
           ) : (
             <>
               <span className="min-w-0 flex-1">{notice}</span>
-              <button type="button" onClick={() => setNotice(null)} aria-label="Đóng" className="press rounded-md px-1 hover:bg-paper">
+              <button type="button" onClick={() => setNotice(null)} aria-label={L("Đóng", "Close")} className="press rounded-md px-1 hover:bg-paper">
                 <PixelIcon name="close" />
               </button>
             </>

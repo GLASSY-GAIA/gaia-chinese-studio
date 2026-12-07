@@ -8,6 +8,7 @@ const body = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("translate"),
     context: z.string().max(500).optional(),
+    targetLang: z.enum(["vi", "en"]).optional(),
     items: z.array(z.object({ id: z.string(), text: z.string().max(2000), tokens: z.array(tokenHint) })).max(40),
   }),
   z.object({
@@ -24,7 +25,7 @@ const body = z.discriminatedUnion("op", [
       )
       .max(100),
   }),
-  z.object({ op: z.literal("grammar"), sentence: z.string().max(2000), tokens: z.array(tokenHint) }),
+  z.object({ op: z.literal("grammar"), sentence: z.string().max(2000), tokens: z.array(tokenHint), targetLang: z.enum(["vi", "en"]).optional() }),
 ]);
 
 export async function POST(req: Request) {
@@ -34,11 +35,11 @@ export async function POST(req: Request) {
   try {
     switch (b.op) {
       case "translate":
-        return Response.json(await translateSentences({ items: b.items, context: b.context }));
+        return Response.json(await translateSentences({ items: b.items, context: b.context, targetLang: b.targetLang }));
       case "disambiguate":
         return Response.json(await withLLMFallback((p) => p.disambiguate({ items: b.items })));
       case "grammar":
-        return Response.json(await withLLMFallback((p) => p.explainGrammar({ sentence: b.sentence, tokens: b.tokens })));
+        return Response.json(await withLLMFallback((p) => p.explainGrammar({ sentence: b.sentence, tokens: b.tokens, targetLang: b.targetLang })));
     }
   } catch (err) {
     console.error("[api/llm]", err);

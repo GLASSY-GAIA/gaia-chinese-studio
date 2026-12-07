@@ -1,6 +1,7 @@
 "use client";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { DB_NAMES } from "../storage/migrate";
+import { activeWorkspace } from "../workspace/workspace";
 import { dedupeExamples, type ExampleSentence, type ExamplesManifest, type ExamplesShard, rankExamples, shardOf } from "./examples";
 
 /*
@@ -9,7 +10,8 @@ import { dedupeExamples, type ExampleSentence, type ExamplesManifest, type Examp
  * and in IndexedDB (shards keyed by manifest version, live answers for 14 days).
  */
 
-export const EXAMPLES_BASE_URL = "/dictionaries/tatoeba-zh-vi";
+/** Bundled Tatoeba pairs of the active workspace: cmn–vie or cmn–eng. */
+export const EXAMPLES_BASE_URL = activeWorkspace() === "en" ? "/dictionaries/tatoeba-zh-en" : "/dictionaries/tatoeba-zh-vi";
 const LIVE_TTL_MS = 14 * 24 * 3600 * 1000;
 
 interface ExamplesDB extends DBSchema {
@@ -79,7 +81,7 @@ export function liveExamples(term: string): Promise<ExampleSentence[]> {
       const d = await db();
       const hit = await d?.get("live", term).catch(() => undefined);
       if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.examples;
-      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}`);
+      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}&lang=${activeWorkspace()}`);
       if (!res.ok) throw new Error(String(res.status));
       const { examples } = (await res.json()) as { examples: ExampleSentence[] };
       void d?.put("live", { at: Date.now(), examples }, term).catch(() => undefined);

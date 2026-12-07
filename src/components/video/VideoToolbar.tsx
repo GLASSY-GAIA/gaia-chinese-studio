@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePinyinToggle, useSettings } from "@/lib/state/settings";
@@ -16,13 +17,13 @@ function SubtitleSettings() {
   const setLayer = (k: keyof typeof layers) => (k === "pinyin" ? setPinyin(!pinyinOn) : update({ videoLayers: { ...s.videoLayers, [k]: !layers[k] } }));
   return (
     <div className="max-h-[70vh] space-y-3.5 overflow-y-auto p-3">
-      <Field label="Lớp phụ đề trên video">
+      <Field label={L("Lớp phụ đề trên video", "Subtitle layers on video")}>
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ["zh", "中 Chữ Hán"],
+              ["zh", L("中 Chữ Hán", "中 Characters")],
               ["pinyin", "Pinyin"],
-              ["vi", "Tiếng Việt"],
+              ["vi", L("Tiếng Việt", "English")],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -40,45 +41,45 @@ function SubtitleSettings() {
           ))}
         </div>
       </Field>
-      <Field label="Pinyin trong bản ghi">
+      <Field label={L("Pinyin trong bản ghi", "Pinyin in transcript")}>
         <Segmented<PinyinMode>
           label="Pinyin"
           size="sm"
           value={s.pinyinMode}
           onChange={(v) => update({ pinyinMode: v })}
           options={[
-            { value: "always", label: "Luôn hiện" },
-            { value: "hover", label: "Khi rê chuột" },
+            { value: "always", label: L("Luôn hiện", "Always") },
+            { value: "hover", label: L("Khi rê chuột", "On hover") },
             { value: "hidden", label: "Ẩn" },
           ]}
         />
       </Field>
-      <Field label="Dịch nghĩa trong bản ghi">
+      <Field label={L("Dịch nghĩa trong bản ghi", "Translation in transcript")}>
         <Segmented<TranslationMode>
-          label="Dịch nghĩa"
+          label={L("Dịch nghĩa", "Translation")}
           size="sm"
           value={s.translationMode}
           onChange={(v) => update({ translationMode: v })}
           options={[
-            { value: "full", label: "Đầy đủ" },
-            { value: "sentence", label: "Câu" },
-            { value: "word", label: "Từ" },
+            { value: "full", label: L("Đầy đủ", "Full") },
+            { value: "sentence", label: L("Câu", "Sentence") },
+            { value: "word", label: L("Từ", "Word") },
             { value: "hidden", label: "Ẩn" },
           ]}
         />
       </Field>
-      <Field label="Phát">
-        <Slider label="Tốc độ" min={0.5} max={2} step={0.05} value={s.videoRate} onChange={(v) => update({ videoRate: v })} format={(v) => `${v.toFixed(2)}×`} />
+      <Field label={L("Phát", "Playback")}>
+        <Slider label={L("Tốc độ", "Speed")} min={0.5} max={2} step={0.05} value={s.videoRate} onChange={(v) => update({ videoRate: v })} format={(v) => `${v.toFixed(2)}×`} />
         <label className="flex items-center gap-2 text-xs text-charcoal/80">
           <input type="checkbox" checked={s.videoAutoPause} onChange={(e) => update({ videoAutoPause: e.target.checked })} className="gaia-check" />
-          Tự dừng sau mỗi câu phụ đề (để nhại theo)
+          {L("Tự dừng sau mỗi câu phụ đề (để nhại theo)", "Auto-pause after each subtitle line (for shadowing)")}
         </label>
       </Field>
-      <Field label="Clip khi lưu câu (♡ / S)">
-        <Slider label="Lùi trước" min={0} max={5000} step={250} value={s.clipPreRollMs} onChange={(v) => update({ clipPreRollMs: v })} format={(v) => `${(v / 1000).toFixed(2)}s`} />
-        <Slider label="Kéo dài sau" min={0} max={5000} step={250} value={s.clipPostRollMs} onChange={(v) => update({ clipPostRollMs: v })} format={(v) => `${(v / 1000).toFixed(2)}s`} />
+      <Field label={L("Clip khi lưu câu (♡ / S)", "Clip when saving (♡ / S)")}>
+        <Slider label={L("Lùi trước", "Pre-roll")} min={0} max={5000} step={250} value={s.clipPreRollMs} onChange={(v) => update({ clipPreRollMs: v })} format={(v) => `${(v / 1000).toFixed(2)}s`} />
+        <Slider label={L("Kéo dài sau", "Post-roll")} min={0} max={5000} step={250} value={s.clipPostRollMs} onChange={(v) => update({ clipPostRollMs: v })} format={(v) => `${(v / 1000).toFixed(2)}s`} />
         <span className="text-[10.5px] leading-snug text-charcoal/55">
-          Clip chỉ lưu mốc thời gian — video gốc không bị sao chép. File .mp4 chỉ được tạo khi bạn bấm “Tải clip”.
+          {L("Clip chỉ lưu mốc thời gian — video gốc không bị sao chép. File .mp4 chỉ được tạo khi bạn bấm “Tải clip”.", "Clips only store timestamps; the original video is never copied. An .mp4 is only made when you click “Download clip”.")}
         </span>
       </Field>
     </div>
@@ -95,7 +96,7 @@ export function VideoToolbar({ title }: { title?: string }) {
       {title ? (
         <>
           <button type="button" onClick={() => router.push("/video")} className={stripBtn}>
-            ← <span className="hidden sm:inline">Video khác</span>
+            ← <span className="hidden sm:inline">{L("Video khác", "Other videos")}</span>
           </button>
           <span className="vi-safe min-w-0 truncate font-mixed text-[13px] font-semibold text-charcoal">{title}</span>
         </>
@@ -106,12 +107,12 @@ export function VideoToolbar({ title }: { title?: string }) {
         <RetroPopup
           open={open === "subs"}
           onOpenChange={onOpen("subs")}
-          title="Phụ đề & phát"
+          title={L("Phụ đề & phát", "Subtitles & playback")}
           tone="lavender"
           width={360}
           trigger={(p) => (
             <button type="button" className={stripBtn} {...p}>
-              ⚙ <span className="hidden sm:inline">Phụ đề &amp; phát</span>
+              ⚙ <span className="hidden sm:inline">{L(L("Phụ đề & phát", "Subtitles & playback"), "Subtitles & playback")}</span>
             </button>
           )}
         >

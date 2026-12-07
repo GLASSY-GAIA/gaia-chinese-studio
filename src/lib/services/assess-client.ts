@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import type { AssessmentResult } from "../providers/assessment/types";
 import type { ContentSentence, UserSettings, UserStats } from "../types/domain";
 import type { XpAward } from "../xp/rules";
@@ -31,6 +32,6 @@ export async function requestAssessment(
   );
   // XP is always recorded by the on-device ledger (guest-first); signed-in learners sync it to the cloud.
   const res = await fetch("/api/assess", { method: "POST", body: form });
-  if (!res.ok) throw new Error(`Chấm điểm thất bại (${res.status})`);
+  if (!res.ok) throw new Error(L(`Chấm điểm thất bại (${res.status})`, `Scoring failed (${res.status})`));
   return res.json();
 }

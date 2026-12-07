@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useState } from "react";
 import { sentencesPractisedToday } from "@/lib/xp/today";
 import { useProgress } from "@/lib/state/progress";
@@ -24,7 +25,7 @@ export function HUD({ className }: { className?: string }) {
   const minutes = Math.floor(stats.dailySpeakingSeconds / 60);
   const pct = Math.min(100, (minutes / goal) * 100);
   const goalButton = (p: { "aria-expanded": boolean; "aria-haspopup": "dialog"; onClick: () => void }) => (
-          <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title="Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu">
+          <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title={L("Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu", "Speaking minutes today / goal · click to change the goal")}>
             <PixelIcon name="mic" />
             <span className="font-mono text-[12px] font-bold tabular-nums">
               {minutes}/{goal}p
@@ -33,28 +34,28 @@ export function HUD({ className }: { className?: string }) {
           </button>
   );
   return (
-    <div className={cx("flex shrink-0 items-center gap-1.5 text-xs", className)} aria-label="Tiến độ hôm nay">
+    <div className={cx("flex shrink-0 items-center gap-1.5 text-xs", className)} aria-label={L("Tiến độ hôm nay", "Today's progress")}>
       <RetroPopup
         open={goalOpen}
         onOpenChange={openGoal}
-        title="Mục tiêu hôm nay"
+        title={L("Mục tiêu hôm nay", "Today's goal")}
         tone="blush"
         width={300}
         trigger={goalButton}
       >
         <div className="space-y-2 p-3">
           <p className="text-[11.5px] text-charcoal/70">
-            Hôm nay: <b>{minutes}</b> / {goal} phút · <b>{sentencesToday}</b> câu
+            {L("Hôm nay", "Today")}: <b>{minutes}</b> / {goal} {L("phút", "min")} · <b>{sentencesToday}</b> {L("câu", "sentences")}
           </p>
           <GoalPicker />
         </div>
       </RetroPopup>
-      <span className={cx(box, "bg-paper")} title={`Chuỗi ${stats.currentStreak} ngày luyện nói liên tiếp`}>
+      <span className={cx(box, "bg-paper")} title={L(`Chuỗi ${stats.currentStreak} ngày luyện nói liên tiếp`, `${stats.currentStreak}-day speaking streak`)}>
         <PixelIcon name="flame" />
-        <span className="font-mono text-[12px] font-bold tabular-nums">Chuỗi {stats.currentStreak}</span>
+        <span className="font-mono text-[12px] font-bold tabular-nums">{L("Chuỗi", "Streak")} {stats.currentStreak}</span>
       </span>
       {/* Re-keyed on each XP gain so the box pulses once. */}
-      <span key={stats.dailyXp} className={cx(box, "hidden bg-paper sm:flex", stats.dailyXp > 0 && "animate-xp-pop")} title="XP hôm nay">
+      <span key={stats.dailyXp} className={cx(box, "hidden bg-paper sm:flex", stats.dailyXp > 0 && "animate-xp-pop")} title={L("XP hôm nay", "XP today")}>
         <PixelIcon name="heart" />
         <span className="font-mono text-[12px] tabular-nums">+{stats.dailyXp} XP</span>
       </span>

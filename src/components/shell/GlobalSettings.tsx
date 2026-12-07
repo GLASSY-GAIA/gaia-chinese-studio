@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useState } from "react";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { ReadingSettings } from "../text/ReadingSettings";
@@ -18,18 +19,18 @@ export function GlobalSettings() {
   const [open, setOpen] = useState<"read" | "speak" | null>(null);
   const onOpen = (k: "read" | "speak") => (v: boolean) => setOpen(v ? k : null);
   return (
-    <div className="flex shrink-0 items-center gap-1.5" aria-label="Cài đặt chung">
+    <div className="flex shrink-0 items-center gap-1.5" aria-label={L("Cài đặt chung", "General settings")}>
       <RetroPopup
         open={open === "read"}
         onOpenChange={onOpen("read")}
-        title="Giọng & Đọc"
+        title={L("Giọng & Đọc", "Voice & Reading")}
         tone="lavender"
         width={380}
         placement="topbar"
         align="left"
         trigger={(p) => (
-          <button type="button" className={cx(btn, "bg-lavender")} title="Giọng đọc, tốc độ, Pinyin, bản dịch, cỡ chữ" aria-label="Giọng & Đọc" {...p}>
-            <PixelIcon name="gear" /> <span className="hidden @min-[720px]:inline">Giọng &amp; Đọc</span>
+          <button type="button" className={cx(btn, "bg-lavender")} title={L("Giọng đọc, tốc độ, Pinyin, bản dịch, cỡ chữ", "Voice, speed, pinyin, translation, text size")} aria-label={L("Giọng & Đọc", "Voice & Reading")} {...p}>
+            <PixelIcon name="gear" /> <span className="hidden @min-[720px]:inline">{L("Giọng & Đọc", "Voice & Reading")}</span>
           </button>
         )}
       >
@@ -38,14 +39,14 @@ export function GlobalSettings() {
       <RetroPopup
         open={open === "speak"}
         onOpenChange={onOpen("speak")}
-        title="Cài đặt luyện nói"
+        title={L("Cài đặt luyện nói", "Speaking settings")}
         tone="blush"
         width={360}
         placement="topbar"
         align="left"
         trigger={(p) => (
-          <button type="button" className={cx(btn, "bg-blush")} title="Trọng số chấm điểm, tự dừng, mục tiêu mỗi ngày" aria-label="Cài đặt luyện nói" {...p}>
-            <PixelIcon name="mic" /> <span className="hidden @min-[720px]:inline">Luyện nói</span>
+          <button type="button" className={cx(btn, "bg-blush")} title={L("Trọng số chấm điểm, tự dừng, mục tiêu mỗi ngày", "Score weights, auto-stop, daily goal")} aria-label={L("Cài đặt luyện nói", "Speaking settings")} {...p}>
+            <PixelIcon name="mic" /> <span className="hidden @min-[720px]:inline">{L("Luyện nói", "Speaking")}</span>
           </button>
         )}
       >

@@ -1,4 +1,6 @@
 "use client";
+import { L } from "@/i18n/messages";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { saveUserTranslation } from "@/lib/pipeline/run";
@@ -224,7 +226,7 @@ function InteractiveChineseSentenceImpl({
   // reserves above the line), so long words never overlap each other.
   const pm: PinyinMode = (variant === "book" || variant === "subtitle") && pmSetting === "hover" && active ? "always" : pmSetting;
   const tm = translationMode ?? settings.translationMode;
-  const hv = showHanViet ?? settings.showHanViet;
+  const hv = (showHanViet ?? settings.showHanViet) && activeWorkspace() === "vi";
   const saved = useSaved((s) => Boolean(savedFor(s, sentence)));
   const toggleSentence = useSaved((s) => s.toggleSentence);
   const recording = useRecorder((s) => s.recording && s.targetKey === practiceKey);
@@ -327,7 +329,7 @@ function InteractiveChineseSentenceImpl({
             />
           ) : (
             <p lang="vi" className={cx("min-w-0 flex-1 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
-              {tr ?? (translating ? <span className="animate-pulse italic text-charcoal/40">Đang dịch…</span> : null)}
+              {tr ?? (translating ? <span className="animate-pulse italic text-charcoal/40">{L("Đang dịch…", "Translating…")}</span> : null)}
               {showActions && variant !== "subtitle" && (
                 <button
                   type="button"
@@ -335,8 +337,8 @@ function InteractiveChineseSentenceImpl({
                     e.stopPropagation();
                     setEditing(true);
                   }}
-                  title={tr ? "Sửa bản dịch" : "Tự thêm bản dịch"}
-                  aria-label={tr ? "Sửa bản dịch" : "Thêm bản dịch"}
+                  title={tr ? L("Sửa bản dịch", "Edit translation") : L("Tự thêm bản dịch", "Add your own translation")}
+                  aria-label={tr ? L("Sửa bản dịch", "Edit translation") : L("Thêm bản dịch", "Add translation")}
                   className={cx(
                     "press ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md align-[-2px] text-[12px] text-charcoal/50 hover:bg-lavender hover:text-charcoal",
                     !active && "opacity-0 group-hover/sentence:opacity-100 focus-visible:opacity-100",
@@ -460,12 +462,12 @@ function SentenceActions({
         }}
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
-        title="Luyện nói câu này (M)"
+        title={L("Luyện nói câu này (M)", "Practice this sentence (M)")}
         className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
       >
         {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
         {recording && <PixelMeter />}
-        {recording ? "⏹ Dừng & chấm" : "Luyện nói"}
+        {recording ? L("⏹ Dừng & chấm", "⏹ Stop & score") : L("Luyện nói", "Speak")}
         {!compact && <Kbd className="border-cream/80 text-cream">M</Kbd>}
       </button>
       {onPlay && (
@@ -475,10 +477,10 @@ function SentenceActions({
             e.stopPropagation();
             onPlay();
           }}
-          title={playing ? "Dừng phát" : "Nghe câu (Space)"}
+          title={playing ? L("Dừng phát", "Stop playback") : L("Nghe câu (Space)", "Play sentence (Space)")}
           className={cx(actBtn, h, "bg-paper text-charcoal hover:bg-lavender")}
         >
-          {playing ? "◼ Dừng" : playLabel}
+          {playing ? L("◼ Dừng", "◼ Stop") : playLabel}
         </button>
       )}
       <button
@@ -488,11 +490,11 @@ function SentenceActions({
           onSave();
         }}
         aria-pressed={saved}
-        title="Lưu câu (S)"
+        title={L("Lưu câu (S)", "Save sentence (S)")}
         className={cx(actBtn, h, "gap-1.5", saved ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
       >
         <PixelHeartIcon filled={saved} />
-        {saved ? "Đã lưu" : "Lưu"}
+        {saved ? L("Đã lưu", "Saved") : L("Lưu", "Save")}
       </button>
       </div>
       {sourceHref && (
@@ -503,7 +505,7 @@ function SentenceActions({
             title={sourceTitle ?? undefined}
             className="max-w-full truncate px-1 text-xs text-[#6E6875] underline decoration-dotted hover:text-[#37343A]"
           >
-            ↗ {sourceTitle ?? "Nguồn"}
+            ↗ {sourceTitle ?? L("Nguồn", "Source")}
           </Link>
         </div>
       )}
@@ -527,8 +529,8 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         rows={1}
         value={value}
         lang="vi"
-        aria-label="Bản dịch tiếng Việt"
-        placeholder="Nhập bản dịch tiếng Việt…"
+        aria-label={L("Bản dịch tiếng Việt", "English translation")}
+        placeholder={L("Nhập bản dịch tiếng Việt…", "Type an English translation…")}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
@@ -540,10 +542,10 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         className="min-h-[28px] flex-1 resize-y border-[1.5px] border-charcoal bg-paper px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
       />
       <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-rose px-2 text-[12px] text-cream shadow-[2px_2px_0_#37343A]")}>
-        Lưu
+        {L("Lưu", "Save")}
       </button>
       <button type="button" onClick={onCancel} className={cx(actBtn, "h-7 bg-paper px-2 text-[12px]")}>
-        Hủy
+        {L("Hủy", "Cancel")}
       </button>
     </div>
   );

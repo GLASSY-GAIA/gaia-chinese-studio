@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { MUSIC_LABELS } from "@/lib/audio/ambient/layers";
 import { SFX_ORDER, SFX_SLOTS } from "@/lib/audio/ambient/sfx";
@@ -66,7 +67,7 @@ function FilePick({
   );
 }
 
-const SOURCE_TAG: Record<string, string> = { user: "file của bạn", bundled: "bản thu", synth: "tổng hợp", none: "chưa có file" };
+const SOURCE_TAG: Record<string, string> = { user: L("file của bạn", "your file"), bundled: L("bản thu", "recording"), synth: L("tổng hợp", "synth"), none: L("chưa có file", "no file") };
 
 function SfxRow({
   id,
@@ -96,7 +97,7 @@ function SfxRow({
         type="button"
         onClick={() => void toggle(id)}
         aria-pressed={s.on}
-        title={`${s.on ? "Tắt" : "Bật"} ${label}${mine ? ` · file của bạn: ${mine}` : ""}`}
+        title={`${s.on ? L("Tắt", "Turn off") : L("Bật", "Turn on")} ${label}${mine ? ` · ${L("file của bạn", "your file")}: ${mine}` : ""}`}
         className={cx(
           "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold",
           s.on ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
@@ -105,16 +106,16 @@ function SfxRow({
         <span aria-hidden className="w-4 text-center">{emoji}</span>
         <span className="truncate">{label}</span>
       </button>
-      <Slider label={`Âm lượng ${label}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="min-w-0 flex-1" />
+      <Slider label={`${L("Âm lượng", "Volume")} ${label}`} labelWidth="hidden" min={0} max={100} value={s.volume} onChange={(v) => setVol(id, v)} format={(v) => `${v}%`} className="min-w-0 flex-1" />
       {custom ? (
-        <button type="button" onClick={() => void remove(id as CustomSfxId)} title={`Xoá “${label}”`} aria-label={`Xoá ${label}`} className={tinyBtn}>
+        <button type="button" onClick={() => void remove(id as CustomSfxId)} title={`${L("Xoá", "Delete")} “${label}”`} aria-label={`${L("Xoá", "Delete")} ${label}`} className={tinyBtn}>
           🗑
         </button>
       ) : (
         <>
-          <FilePick accept="audio/*" label="⤒" title={`Thay “${label}” bằng file của bạn`} onFile={(f) => void upload(id, f)} />
+          <FilePick accept="audio/*" label="⤒" title={L(`Thay “${label}” bằng file của bạn`, `Replace “${label}” with your file`)} onFile={(f) => void upload(id, f)} />
           {mine && (
-            <button type="button" onClick={() => void reset(id)} title="Bỏ file của bạn, dùng âm mặc định" aria-label="Bỏ file của bạn" className={tinyBtn}>
+            <button type="button" onClick={() => void reset(id)} title={L("Bỏ file của bạn, dùng âm mặc định", "Remove your file and use the default sound")} aria-label={L("Bỏ file của bạn", "Remove your file")} className={tinyBtn}>
               ↺
             </button>
           )}
@@ -157,14 +158,14 @@ function SfxMixer() {
         <FilePick
           accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/*"
           className={uploadBtn}
-          label={adding ? "Đang thêm…" : "+ Thêm hiệu ứng MP3/WAV"}
-          title="Thêm một lớp âm thanh từ file của bạn (lưu trong trình duyệt)"
+          label={adding ? L("Đang thêm…", "Adding…") : L("+ Thêm hiệu ứng MP3/WAV", "+ Add MP3/WAV effect")}
+          title={L("Thêm một lớp âm thanh từ file của bạn (lưu trong trình duyệt)", "Add a sound layer from your own file (kept in this browser)")}
           onFile={(f) => {
             setAdding(true);
             void add(f).finally(() => setAdding(false));
           }}
         />
-        <span className="text-[10.5px] leading-snug text-charcoal/60">{ducked ? "🎙 Đang ghi âm — âm thanh nền tạm tắt." : "Bật nhiều lớp cùng lúc."}</span>
+        <span className="text-[10.5px] leading-snug text-charcoal/60">{ducked ? L("🎙 Đang ghi âm — âm thanh nền tạm tắt.", "🎙 Recording — ambience muted.") : L("Bật nhiều lớp cùng lúc.", "Layer several sounds at once.")}</span>
       </div>
     </div>
   );
@@ -193,12 +194,12 @@ export function UtilityStrip() {
   return (
     <div
       className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6]"
-      aria-label="Thanh âm thanh nền và cài đặt"
+      aria-label={L("Thanh âm thanh nền và cài đặt", "Ambient sound and settings")}
     >
       <button
         type="button"
         onClick={() => void togglePlay()}
-        aria-label={playing ? "Tạm dừng nhạc nền" : "Phát nhạc nền"}
+        aria-label={playing ? L("Tạm dừng nhạc nền", "Pause music") : L("Phát nhạc nền", "Play music")}
         aria-pressed={playing}
         className={cx(
           "press flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal text-[11px] shadow-[2px_2px_0_#37343A]",
@@ -209,7 +210,7 @@ export function UtilityStrip() {
       </button>
       <PixelIcon name="note" className="hidden sm:inline-block" />
       <select
-        aria-label="Nhạc nền"
+        aria-label={L("Nhạc nền", "Background music")}
         value={mix.music ?? "off"}
         onChange={(e) => void setMusic(e.target.value === "off" ? null : (e.target.value as MusicTrackId))}
         className="h-[26px] min-w-[150px] max-w-[260px] flex-1 border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
@@ -219,21 +220,21 @@ export function UtilityStrip() {
             {MUSIC_LABELS[k].emoji} {MUSIC_LABELS[k].vi}
           </option>
         ))}
-        <option value="off">✕ Tắt nhạc nền</option>
+        <option value="off">{L("✕ Tắt nhạc nền", "✕ Music off")}</option>
       </select>
       <div className="hidden w-[104px] shrink-0 sm:block">
-        <Slider label="Âm lượng nhạc" labelWidth="hidden" min={0} max={100} value={mix.musicVolume} onChange={setMusicVolume} format={(v) => `${v}%`} />
+        <Slider label={L("Âm lượng nhạc", "Music volume")} labelWidth="hidden" min={0} max={100} value={mix.musicVolume} onChange={setMusicVolume} format={(v) => `${v}%`} />
       </div>
       <RetroPopup
         open={open === "sfx"}
         onOpenChange={onOpen("sfx")}
-        title="Hiệu ứng âm thanh"
+        title={L("Hiệu ứng âm thanh", "Sound effects")}
         tone="sage"
         align="left"
         width={440}
         trigger={(p) => (
-          <button type="button" className={stripBtn} title="Hiệu ứng âm thanh" aria-label="Hiệu ứng âm thanh" {...p}>
-            <PixelIcon name="headphones" /> <span className="hidden 2xl:inline">Hiệu ứng âm thanh</span>
+          <button type="button" className={stripBtn} title={L("Hiệu ứng âm thanh", "Sound effects")} aria-label={L("Hiệu ứng âm thanh", "Sound effects")} {...p}>
+            <PixelIcon name="headphones" /> <span className="hidden 2xl:inline">{L("Hiệu ứng âm thanh", "Sound effects")}</span>
             <span className="stamp h-4 bg-cream px-1 text-[10px]">[{sfxCount}]</span>
           </button>
         )}
@@ -242,14 +243,14 @@ export function UtilityStrip() {
       </RetroPopup>
       {(ducked || recording) && (
         <span className="stamp hidden shrink-0 animate-blink bg-rose text-cream xl:inline-flex" role="status">
-          ● REC · nền đã giảm
+          {L("● REC · nền đã giảm", "● REC · ambience lowered")}
         </span>
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {ttsNotice && (
           <span className="stamp hidden max-w-[220px] truncate bg-amber/40 xl:inline-flex" role="status" title={ttsNotice}>
-            ⚠ Giọng thiết bị
+            {L("⚠ Giọng thiết bị", "⚠ Device voice")}
           </span>
         )}
       </div>

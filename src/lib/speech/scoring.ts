@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { AssessmentResult, AssessmentWeights, WordStatus } from "../providers/assessment/types";
 
 export const DEFAULT_WEIGHTS: AssessmentWeights = { pronunciation: 0.4, tone: 0.3, fluency: 0.2, completeness: 0.1 };
@@ -35,8 +36,8 @@ export function statusForScore(score: number): WordStatus {
 }
 
 export const STATUS_LABEL_VI: Record<WordStatus, string> = {
-  correct: "Chuẩn",
-  needs_improvement: "Cần luyện thêm",
-  mispronounced: "Phát âm sai",
-  undetected: "Chưa nghe thấy",
+  correct: L("Chuẩn", "Correct"),
+  needs_improvement: L("Cần luyện thêm", "Needs practice"),
+  mispronounced: L("Phát âm sai", "Mispronounced"),
+  undetected: L("Chưa nghe thấy", "Not heard"),
 };

@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 /**
  * Offset-preserving normalization and sentence splitting.
  *
@@ -150,7 +151,7 @@ export function sanitizeForTts(input: string): string {
 }
 
 /** Shown instead of a sentence translation when only the offline word-gloss fallback exists. */
-export const UNTRANSLATED_VI = "Chưa có bản dịch câu — nhấn vào từng từ để tra nghĩa";
+export const UNTRANSLATED_VI = L("Chưa có bản dịch câu — nhấn vào từng từ để tra nghĩa", "No sentence translation yet. Tap any word to look it up");
 
 /**
  * A natural Vietnamese sentence translation, or null. The offline mock "translation" is a

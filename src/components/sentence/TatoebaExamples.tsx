@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { ExampleSentence } from "@/lib/dictionary/examples";
 import { bundledExamples, liveExamples } from "@/lib/dictionary/examples-client";
@@ -11,7 +12,7 @@ import { cx } from "../ui/primitives";
 
 /**
  * VÍ DỤ TATOEBA in the dictionary sidebar: 3 sentences containing the word (6–18 characters
- * preferred), "+ Xem thêm ví dụ" for more. Words in an example are clickable, each line has
+ * preferred), L("+ Xem thêm ví dụ", "+ Show more examples") for more. Words in an example are clickable, each line has
  * pinyin, Vietnamese, 🔊 and a [Tatoeba] source tag (CC BY 2.0 FR).
  */
 
@@ -67,8 +68,8 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
         <button
           type="button"
           onClick={() => void speakWord(e.zh)}
-          aria-label="Nghe câu ví dụ"
-          title="Nghe câu ví dụ"
+          aria-label={L("Nghe câu ví dụ", "Play example")}
+          title={L("Nghe câu ví dụ", "Play example")}
           className="press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9px] shadow-[1px_1px_0_#37343A]"
         >
           🔊
@@ -79,10 +80,10 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
       </p>
       <p className="vi-safe text-[12.5px] text-charcoal/80">{e.vi}</p>
       <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] text-charcoal/45">
-        <a href={tatoebaUrl(e)} target="_blank" rel="noreferrer" className="border border-charcoal/40 bg-paper px-1 font-bold text-charcoal/70 hover:bg-sage" title="Câu từ Tatoeba · CC BY 2.0 FR">
+        <a href={tatoebaUrl(e)} target="_blank" rel="noreferrer" className="border border-charcoal/40 bg-paper px-1 font-bold text-charcoal/70 hover:bg-sage" title={L("Câu từ Tatoeba · CC BY 2.0 FR", "Sentence from Tatoeba · CC BY 2.0 FR")}>
           [Tatoeba]
         </a>
-        {e.viFrom === "mt" && <span title="Tatoeba chỉ có bản tiếng Anh; bản tiếng Việt do máy dịch">dịch máy</span>}
+        {e.viFrom === "mt" && <span title={L("Tatoeba chỉ có bản tiếng Anh; bản tiếng Việt do máy dịch", "Tatoeba only had another language; this translation is machine-made")}>{L("dịch máy", "machine translated")}</span>}
       </p>
     </li>
   );
@@ -122,7 +123,7 @@ export function TatoebaExamples({ term }: { term: string }) {
   return (
     <div className="border border-charcoal bg-cream" data-testid="tatoeba-examples">
       <p className="flex items-center justify-between border-b border-charcoal bg-lavender px-2 font-mono text-[10px] font-bold">
-        <span>VÍ DỤ TATOEBA</span>
+        <span>{L("VÍ DỤ TATOEBA", "TATOEBA EXAMPLES")}</span>
         {current.list.length > 0 && <span className="font-normal text-charcoal/60">{Math.min(current.shown, current.list.length)}/{current.list.length}{current.live ? "" : "+"}</span>}
       </p>
       {visible.length > 0 && (
@@ -132,11 +133,11 @@ export function TatoebaExamples({ term }: { term: string }) {
           ))}
         </ul>
       )}
-      {current.loading && !visible.length && <p className="px-2.5 py-1.5 font-mono text-[11px] text-charcoal/50">Đang tìm ví dụ…</p>}
-      {!current.loading && !visible.length && <p className="px-2.5 py-1.5 text-[12px] text-charcoal/55">Chưa có câu ví dụ cho từ này.</p>}
+      {current.loading && !visible.length && <p className="px-2.5 py-1.5 font-mono text-[11px] text-charcoal/50">{L("Đang tìm ví dụ…", "Finding examples…")}</p>}
+      {!current.loading && !visible.length && <p className="px-2.5 py-1.5 text-[12px] text-charcoal/55">{L("Chưa có câu ví dụ cho từ này.", "No example sentences for this word yet.")}</p>}
       {canMore && (visible.length > 0 || !current.live) && !(current.loading && !visible.length) && (
         <button type="button" onClick={() => void more()} disabled={current.loading} className="w-full border-t border-hairline px-2.5 py-1 text-left font-mono text-[11px] font-bold text-lavender-deep hover:bg-blush-soft hover:text-rose disabled:opacity-60">
-          {current.loading ? "Đang tải thêm…" : "+ Xem thêm ví dụ"}
+          {current.loading ? L("Đang tải thêm…", "Loading more…") : L("+ Xem thêm ví dụ", "+ Show more examples")}
         </button>
       )}
     </div>

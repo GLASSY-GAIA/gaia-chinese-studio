@@ -3,7 +3,8 @@ import { captionsInfo, mergeFragments, parseJson3, parseTimedTextXml, parseYouTu
 
 /**
  * GET /api/youtube/captions?videoId=<id|url>
- *   → CaptionsInfo { title, durationMs, thumbnail, tracks, chinese, vietnamese, embeddable }
+ *   → CaptionsInfo { title, durationMs, thumbnail, tracks, chinese, vietnamese, english, translationTrack, embeddable }
+ *   (&ws=en picks the English track as translationTrack; default vi)
  * GET /api/youtube/captions?videoId=<id>&lang=zh-Hans[&kind=asr]
  *   → { cues: SubtitleCue[] } for that caption track
  *
@@ -140,8 +141,10 @@ async function player(videoId: string): Promise<{ p: PlayerResponse; ua: string 
   return best ? { p: best, ua: WEB_UA } : null;
 }
 
-const NO_CC =
-  "Video này không có sẵn phụ đề CC công khai — bạn có thể chuyển sang tab 'Tải file từ máy' để nạp file phụ đề .SRT/.VTT";
+const NO_CC = {
+  vi: "Video này không có sẵn phụ đề CC công khai — bạn có thể chuyển sang tab 'Tải file từ máy' để nạp file phụ đề .SRT/.VTT",
+  en: "This video has no public CC subtitles. Switch to the 'Upload from device' tab to load an .SRT/.VTT subtitle file.",
+};
 
 /** json3 first, then the classic XML (`<text start dur>`), then WebVTT; fragments merged into sentences. */
 async function trackCues(baseUrl: string, ua: string) {
@@ -172,8 +175,13 @@ async function trackCues(baseUrl: string, ua: string) {
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
+  const ws = q.get("ws") === "en" ? "en" : "vi";
   const videoId = parseYouTubeUrl(q.get("videoId") ?? q.get("url") ?? "");
-  if (!videoId) return Response.json({ error: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/…." }, { status: 400 });
+  if (!videoId)
+    return Response.json(
+      { error: ws === "en" ? "That YouTube link isn't valid. Paste a youtube.com/watch?v=…, youtu.be/…, /shorts/… or /embed/… link." : "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/…." },
+      { status: 400 },
+    );
   const lang = q.get("lang");
   const kind = q.get("kind") === "asr" ? "asr" : "manual";
 
@@ -181,20 +189,21 @@ export async function GET(req: Request) {
   const p = found?.p ?? null;
 
   if (!lang) {
-    if (!p && !meta) return Response.json({ error: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực)." }, { status: 404 });
-    const info = captionsInfo(videoId, p ?? {}, meta?.title);
+    if (!p && !meta) return Response.json({ error: ws === "en" ? "Video not found (it may be deleted, private or region-blocked)." : "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực)." }, { status: 404 });
+    // ws=en: pair the Chinese track with an English one (vi: Vietnamese) when the video has it.
+    const info = captionsInfo(videoId, p ?? {}, meta?.title, ws);
     if (!info.author && meta?.author_name) info.author = meta.author_name;
     // YouTube's own bot-wall wording never reaches the learner: no tracks → one helpful notice.
     return Response.json(
-      { ...info, notice: info.chinese.length ? null : NO_CC },
+      { ...info, notice: info.chinese.length ? null : NO_CC[ws] },
       { headers: { "Cache-Control": info.tracks.length ? "public, max-age=300, s-maxage=3600" : "no-store" } },
     );
   }
 
   const tracks = p ? tracksFromPlayer(p) : [];
   const track = tracks.find((t) => t.lang === lang && t.kind === kind) ?? tracks.find((t) => t.lang === lang);
-  if (!track) return Response.json({ error: NO_CC }, { status: 404 });
+  if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
   const cues = await trackCues(track.baseUrl, found!.ua);
-  if (!cues.length) return Response.json({ error: NO_CC }, { status: 422 });
+  if (!cues.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
   return Response.json({ lang: track.lang, kind: track.kind, cues }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
 }

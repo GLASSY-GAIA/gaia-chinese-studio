@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,9 +8,11 @@ import { loadHskData } from "@/lib/nlp/hsk";
 import { ingestText } from "@/lib/pipeline/ingest";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
-import { SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
+import { SAMPLE_EN_LAMP_TEXT, SAMPLE_EN_LAMP_TITLE, SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
+import { isEn } from "@/i18n/messages";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
+import { DATA_SYNCED_EVENT } from "@/lib/sync/reload";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { ISSUE_TEXT, useTranslationStatus } from "@/lib/translation/status";
 import type { ContentItem, ContentSentence } from "@/lib/types/domain";
@@ -41,24 +44,24 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   return (
-    <WindowCard title="BÀI ĐỌC MỚI" tone="blush">
+    <WindowCard title={L("BÀI ĐỌC MỚI", "NEW READING")} tone="blush">
       <div className="space-y-3 p-4">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("Tiêu đề (không bắt buộc)", "Title (optional)")} className={inputClass} />
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Dán văn bản tiếng Trung giản thể vào đây… 在这里粘贴中文文章"
+          placeholder={L("Dán văn bản tiếng Trung giản thể vào đây… 在这里粘贴中文文章", "Paste Simplified Chinese text here… 在这里粘贴中文文章")}
           rows={9}
           className="w-full resize-y border-[1.5px] border-charcoal bg-paper p-3 font-mixed text-base leading-relaxed placeholder:text-charcoal/40"
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
-            {busy ? "Đang xử lý…" : "Tạo bài đọc & luyện nói"}
+            {busy ? L("Đang xử lý…", "Processing…") : L("Tạo bài đọc & luyện nói", "Create reading & practice")}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={() => void start(SAMPLE_TITLE, SAMPLE_TEXT)}>
-            Dùng bài mẫu
+          <Button variant="outline" disabled={busy} onClick={() => void (isEn() ? start(SAMPLE_EN_LAMP_TITLE, SAMPLE_EN_LAMP_TEXT) : start(SAMPLE_TITLE, SAMPLE_TEXT))}>
+            {L("Dùng bài mẫu", "Load Sample Story")}
           </Button>
-          <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} ký tự</span>
+          <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} {L("ký tự", "characters")}</span>
         </div>
       </div>
     </WindowCard>
@@ -141,23 +144,23 @@ function ReadingCanvas() {
       <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]">
         <header className="border-b border-charcoal px-5 pb-3 pt-4 md:px-10">
           <Link href="/text" className="font-mono text-[11px] text-charcoal/60 hover:text-rose">
-            ← Bài mới
+            {L("← Bài mới", "← New text")}
           </Link>
           <h1 className="font-mixed-serif text-[26px] leading-snug text-charcoal">{content.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-charcoal/60">
-            <Tag>{content.sentenceCount} câu</Tag>
+            <Tag>{content.sentenceCount} {L("câu", "sentences")}</Tag>
             {content.hskEstimate && <Tag className="bg-lavender">≈ HSK {content.hskEstimate}</Tag>}
             {processing && content.processedSentences < content.sentenceCount && (
               <Tag className="bg-tile-warn">
-                <span className="animate-blink">▮</span> Đang xử lý {content.processedSentences}/{content.sentenceCount} — đọc trước được
+                <span className="animate-blink">▮</span> {L("Đang xử lý", "Processing")} {content.processedSentences}/{content.sentenceCount} — {L("đọc trước được", "you can start reading")}
               </Tag>
             )}
             {processing && content.processedSentences >= content.sentenceCount && (
               <Tag className="bg-cream-deep">
-                <span className="animate-blink">▮</span> Đang dịch câu {translated}/{content.sentenceCount} — vẫn đọc, nghe, tra từ bình thường
+                <span className="animate-blink">▮</span> {L("Đang dịch câu", "Translating sentence")} {translated}/{content.sentenceCount} — {L("vẫn đọc, nghe, tra từ bình thường", "reading, audio and lookup still work")}
               </Tag>
             )}
-            {content.status === "error" && <Tag className="bg-tile-bad">Lỗi xử lý</Tag>}
+            {content.status === "error" && <Tag className="bg-tile-bad">{L("Lỗi xử lý", "Processing error")}</Tag>}
             {processing && content.processedSentences >= content.sentenceCount ? null : <TranslationNotice sentences={sentences} />}
           </div>
         </header>
@@ -193,6 +196,11 @@ export function TextStudio() {
   // Đọc tiếp lists texts only; videos live in VIDEO → Xem tiếp.
   const refreshRecent = useCallback(() => void getRepository().listContent().then((all) => setRecent(all.filter((c) => c.type === "text"))), []);
   useEffect(refreshRecent, [refreshRecent]);
+  useEffect(() => {
+    // A cloud merge or the 🇬🇧 starter pack added readings while this page was open.
+    window.addEventListener(DATA_SYNCED_EVENT, refreshRecent);
+    return () => window.removeEventListener(DATA_SYNCED_EVENT, refreshRecent);
+  }, [refreshRecent]);
   // Fetch the HSK list while the learner is still pasting, so ingestion never waits on it.
   useEffect(() => void loadHskData(), []);
   // Warm the dictionary shards for the open text so the first hover is instant.
@@ -251,11 +259,11 @@ export function TextStudio() {
           <div className="flex items-end gap-4">
             <Sprite name="mochi" size={5} title="Mochi" className="shrink-0" />
             <div>
-              <h1 className="font-pixel text-xl tracking-wide text-charcoal">ĐỌC &amp; NGHE</h1>
-              <p className="text-sm text-charcoal/65">Dán văn bản tiếng Trung để đọc, nghe và luyện nói từng câu.</p>
+              <h1 className="font-pixel text-xl tracking-wide text-charcoal">{L("ĐỌC & NGHE", "READ & LISTEN")}</h1>
+              <p className="text-sm text-charcoal/65">{L("Dán văn bản tiếng Trung để đọc, nghe và luyện nói từng câu.", "Paste Chinese text to read, listen and practise speaking sentence by sentence.")}</p>
             </div>
           </div>
-          <ContinueList title="Đọc tiếp" items={recent} limit={6} onOpen={openId} onRemoved={refreshRecent} />
+          <ContinueList title={L("Đọc tiếp", "Continue reading")} items={recent} limit={6} onOpen={openId} onRemoved={refreshRecent} />
           <NewTextPanel onCreated={openId} />
         </div>
       )}

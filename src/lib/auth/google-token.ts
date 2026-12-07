@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 /** Google ID token (Google Identity Services) → verified profile, via Google's tokeninfo endpoint. */
 export interface GoogleProfile {
   sub: string;
@@ -16,7 +17,7 @@ export function profileFromTokenInfo(info: Record<string, unknown>, clientId: st
   if (typeof info.sub !== "string" || !info.sub) return null;
   const verified = info.email_verified === true || info.email_verified === "true";
   const email = verified && typeof info.email === "string" ? info.email : null;
-  const name = (typeof info.name === "string" && info.name) || (typeof info.given_name === "string" && info.given_name) || email?.split("@")[0] || "Bạn";
+  const name = (typeof info.name === "string" && info.name) || (typeof info.given_name === "string" && info.given_name) || email?.split("@")[0] || L("Bạn", "Friend");
   return { sub: info.sub, email, name, picture: typeof info.picture === "string" ? info.picture : null };
 }
 

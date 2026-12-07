@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { GardenCatalogId, GardenEntityType, GardenStage } from "./catalog";
 
 /**
@@ -16,14 +17,14 @@ export function reactionLine(e: { type: GardenEntityType; stage: GardenStage; ca
   const kind = reactionKind(e);
   const lines =
     kind === "egg"
-      ? ["🥚 Trứng khẽ rung rinh!", "🥚 Có gì đó cựa quậy bên trong…", "🥚 Ấm áp quá, sắp nở rồi chăng?"]
+      ? [L("🥚 Trứng khẽ rung rinh!", "🥚 The egg wobbles a little!"), L("🥚 Có gì đó cựa quậy bên trong…", "🥚 Something is stirring inside…"), L("🥚 Ấm áp quá, sắp nở rồi chăng?", "🥚 So warm… hatching soon?")]
       : kind === "plant"
         ? e.stage === 0
-          ? [`🌱 ${e.name} đang ngủ ngon trong đất…`, `🌱 ${e.name} khẽ cựa mình!`]
-          : [`🌸 ${e.name} tỏa hương dịu nhẹ!`, `🍃 ${e.name} khẽ đung đưa trong gió!`, `🌱 ${e.name} cảm ơn bạn đã chăm sóc!`]
+          ? [L(`🌱 ${e.name} đang ngủ ngon trong đất…`, `🌱 ${e.name} is sleeping snugly in the soil…`), L(`🌱 ${e.name} khẽ cựa mình!`, `🌱 ${e.name} stirs a little!`)]
+          : [L(`🌸 ${e.name} tỏa hương dịu nhẹ!`, `🌸 ${e.name} gives off a gentle scent!`), L(`🍃 ${e.name} khẽ đung đưa trong gió!`, `🍃 ${e.name} sways in the breeze!`), L(`🌱 ${e.name} cảm ơn bạn đã chăm sóc!`, `🌱 ${e.name} thanks you for the care!`)]
         : WATER.has(e.catalogId)
-          ? [`♥ ${e.name} quẫy nước tung tăng!`, `♥ ${e.name} thích được xoa đầu!`, `♥ ${e.name} thổi bong bóng chào bạn!`]
-          : [`♥ ${e.name} thích được xoa đầu!`, `♥ ${e.name} dụi vào tay bạn!`, `♥ ${e.name} vui quá, nhảy tưng tưng!`];
+          ? [L(`♥ ${e.name} quẫy nước tung tăng!`, `♥ ${e.name} splashes happily!`), L(`♥ ${e.name} thích được xoa đầu!`, `♥ ${e.name} loves a head pat!`), L(`♥ ${e.name} thổi bong bóng chào bạn!`, `♥ ${e.name} blows you a bubble hello!`)]
+          : [L(`♥ ${e.name} thích được xoa đầu!`, `♥ ${e.name} loves a head pat!`), L(`♥ ${e.name} dụi vào tay bạn!`, `♥ ${e.name} nuzzles your hand!`), L(`♥ ${e.name} vui quá, nhảy tưng tưng!`, `♥ ${e.name} is so happy it bounces around!`)];
   return lines[Math.abs(n) % lines.length];
 }
 

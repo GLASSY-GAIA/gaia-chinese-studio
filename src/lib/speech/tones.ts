@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { Tone } from "./phonetics";
 import { toneOf } from "../nlp/pinyin-utils";
 
@@ -91,20 +92,20 @@ export function syllablesFromTokens(tokens: ReadonlyArray<{ text: string; pinyin
 }
 
 export const TONE_NAME_VI: Record<Tone, string> = {
-  1: "thanh 1",
-  2: "thanh 2",
-  3: "thanh 3",
-  4: "thanh 4",
-  5: "thanh nhẹ",
+  1: L("thanh 1", "Tone 1"),
+  2: L("thanh 2", "Tone 2"),
+  3: L("thanh 3", "Tone 3"),
+  4: L("thanh 4", "Tone 4"),
+  5: L("thanh nhẹ", "neutral tone"),
 };
 
 /** Contour as Vietnamese learners hear it, anchored to Vietnamese tones they already know. */
 export const TONE_SHAPE_VI: Record<Tone, string> = {
-  1: "cao và đều, cao hơn thanh ngang tiếng Việt",
-  2: "đi lên từ giữa lên cao, giống dấu sắc",
-  3: "xuống thấp rồi mới lên, gần dấu hỏi",
-  4: "rơi mạnh từ cao xuống thấp, dứt khoát hơn dấu huyền",
-  5: "ngắn và nhẹ, không nhấn",
+  1: L("cao và đều, cao hơn thanh ngang tiếng Việt", "high and level, like holding a sung note"),
+  2: L("đi lên từ giữa lên cao, giống dấu sắc", "rising from mid to high, like asking \"huh?\""),
+  3: L("xuống thấp rồi mới lên, gần dấu hỏi", "dipping low before rising"),
+  4: L("rơi mạnh từ cao xuống thấp, dứt khoát hơn dấu huyền", "falling sharply from high to low, like a firm \"No!\""),
+  5: L("ngắn và nhẹ, không nhấn", "short and light, unstressed"),
 };
 
 /** Pitch contour (Chao numerals scaled 1–5) for drawing tone curves. */

@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 /**
  * XP rules engine — pure and shared by the local ledger (IndexedDB) and the server route that
  * writes `user_xp_events` with the service role. XP is only ever ADDED: every award is ≥ 0 and a
@@ -60,17 +61,17 @@ export const XP_LIMITS = {
 };
 
 export const XP_SOURCE_LABEL_VI: Record<XpSource, string> = {
-  sentence_practiced: "Luyện một câu",
-  score_60_79: "Điểm 60–79",
-  score_80_89: "Điểm 80–89",
-  score_90_100: "Điểm 90–100",
-  personal_best: "Kỷ lục mới",
-  ten_sentences: "10 câu khác nhau",
-  daily_goal: "Đạt mục tiêu ngày",
-  streak_7: "Chuỗi 7 ngày",
-  streak_milestone: "Mốc chuỗi ngày",
+  sentence_practiced: L("Luyện một câu", "Practised a sentence"),
+  score_60_79: L("Điểm 60–79", "Score 60–79"),
+  score_80_89: L("Điểm 80–89", "Score 80–89"),
+  score_90_100: L("Điểm 90–100", "Score 90–100"),
+  personal_best: L("Kỷ lục mới", "New best"),
+  ten_sentences: L("10 câu khác nhau", "10 different sentences"),
+  daily_goal: L("Đạt mục tiêu ngày", "Daily goal reached"),
+  streak_7: L("Chuỗi 7 ngày", "7-day streak"),
+  streak_milestone: L("Mốc chuỗi ngày", "Streak milestone"),
   combo: "Combo",
-  quest: "Nhiệm vụ hôm nay",
+  quest: L("Nhiệm vụ hôm nay", "Today's quest"),
 };
 
 const ATTEMPT_SOURCES = new Set<XpSource>(["sentence_practiced", "score_60_79", "score_80_89", "score_90_100", "personal_best"]);

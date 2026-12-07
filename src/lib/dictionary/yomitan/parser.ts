@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import JSZip from "jszip";
 import type {
   DictionaryInfo,
@@ -189,12 +190,12 @@ export async function openYomitanZip(
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new YomitanImportError("Không đọc được file ZIP (not a valid ZIP archive).");
+    throw new YomitanImportError(L("Không đọc được file ZIP (not a valid ZIP archive).", "Not a valid ZIP archive."));
   }
 
   const files = Object.values(zip.files).filter((f) => !f.dir);
   const indexFile = files.find((f) => baseName(f.name) === "index.json");
-  if (!indexFile) throw new YomitanImportError("Thiếu index.json — not a Yomitan dictionary.");
+  if (!indexFile) throw new YomitanImportError(L("Thiếu index.json — not a Yomitan dictionary.", "Missing index.json: not a Yomitan dictionary."));
 
   let indexJson: unknown;
   try {

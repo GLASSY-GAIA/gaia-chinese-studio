@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useShallow } from "zustand/react/shallow";
 import { motion, useReducedMotion } from "framer-motion";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
@@ -95,7 +96,7 @@ function Tip({ e }: { e: DioramaEntity }) {
     <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 text-left text-[11px] leading-tight shadow-[2px_2px_0_#37343A] group-hover/ent:block group-focus-visible/ent:block">
       <b className="block">{e.name}</b>
       <span className="text-charcoal/70">
-        {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? " · tạm dừng" : ""}
+        {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? L(" · tạm dừng", " · paused") : ""}
       </span>
     </span>
   );
@@ -107,7 +108,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
   return (
     <div
       role="dialog"
-      aria-label={`${e.name}: tăng trưởng và vị trí`}
+      aria-label={L(`${e.name}: tăng trưởng và vị trí`, `${e.name}: growth and position`)}
       data-testid="garden-inspect"
       className={cx(
         "absolute bottom-full z-40 mb-2 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]",
@@ -120,21 +121,21 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
       {bubble}
       <div className="flex items-start justify-between gap-2">
         <b className="text-[12.5px]">{e.name}</b>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="press -mr-0.5 -mt-0.5 rounded-md px-1 text-[13px] font-bold leading-none hover:bg-blush-soft">
+        <button type="button" onClick={onClose} aria-label={L("Đóng", "Close")} className="press -mr-0.5 -mt-0.5 rounded-md px-1 text-[13px] font-bold leading-none hover:bg-blush-soft">
           ×
         </button>
       </div>
       <p className="text-charcoal/70">
-        {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? " · tạm dừng" : ""}
+        {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? L(" · tạm dừng", " · paused") : ""}
       </p>
       <Meter value={band.pct} segments={10} className="mt-1 h-2" color="bg-sage-deep" />
       <p className="mt-0.5 text-[10.5px] text-charcoal/60">
-        {band.stage >= 4 ? "Đã tiến hóa rực rỡ" : `còn ${band.to - e.xp} XP tới ${STAGE_NAME_VI[e.type][band.next]}`}
+        {band.stage >= 4 ? L("Đã tiến hóa rực rỡ", "Fully evolved") : L(`còn ${band.to - e.xp} XP tới ${STAGE_NAME_VI[e.type][band.next]}`, `${band.to - e.xp} XP to ${STAGE_NAME_VI[e.type][band.next]}`)}
       </p>
       {onZone && (
         <div className="mt-1.5">
-          <span className="block font-semibold">Chuyển tới</span>
-          <div className="mt-0.5 flex gap-1" role="radiogroup" aria-label="Khu vực trong vườn">
+          <span className="block font-semibold">{L("Chuyển tới", "Move to")}</span>
+          <div className="mt-0.5 flex gap-1" role="radiogroup" aria-label={L("Khu vực trong vườn", "Garden zone")}>
             {ZONE_ORDER.map((z) => (
               <button
                 key={z}
@@ -582,8 +583,8 @@ export function GardenDiorama({
       {/* ◀ ▶ at the edges. */}
       {(
         [
-          ["left", "◀", "Xem bên trái", Math.ceil(pan - 0.01) - 1, pan <= 0.001],
-          ["right", "▶", "Xem bên phải", Math.floor(pan + 0.01) + 1, pan >= MAX_PAN - 0.001],
+          ["left", "◀", L("Xem bên trái", "Look left"), Math.ceil(pan - 0.01) - 1, pan <= 0.001],
+          ["right", "▶", L("Xem bên phải", "Look right"), Math.floor(pan + 0.01) + 1, pan >= MAX_PAN - 0.001],
         ] as const
       ).map(([side, glyph, label, target, off]) => (
         <button
@@ -603,7 +604,7 @@ export function GardenDiorama({
       ))}
       {/* Where am I: the three wings, with the visible window marked. */}
       <div className="absolute bottom-1.5 left-1/2 z-[190] -translate-x-1/2" data-testid="garden-pan-indicator">
-        <div className="flex border-[1.5px] border-charcoal bg-paper/90 shadow-[2px_2px_0_#37343A]" role="group" aria-label="Vị trí trong vườn">
+        <div className="flex border-[1.5px] border-charcoal bg-paper/90 shadow-[2px_2px_0_#37343A]" role="group" aria-label={L("Vị trí trong vườn", "Position in the garden")}>
           {ZONE_ORDER.map((z, i) => (
             <button
               key={z}

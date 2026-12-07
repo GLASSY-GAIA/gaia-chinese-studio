@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 /**
  * Gaia World catalog (mirrors public.garden_catalog in supabase/seed.sql).
  * All sprites are original pixel art generated in ./sprites.ts.
@@ -50,10 +51,10 @@ export interface GardenCatalogEntry {
 
 /** The 4 unlock tiers (by lifetime speaking XP). */
 export const UNLOCK_TIERS = [
-  { tier: 1, name: "Khởi đầu", from: 0 },
-  { tier: 2, name: "Tinh tế", from: 60 },
-  { tier: 3, name: "Quý hiếm", from: 180 },
-  { tier: 4, name: "Huyền thoại", from: 420 },
+  { tier: 1, name: L("Khởi đầu", "Starter"), from: 0 },
+  { tier: 2, name: L("Tinh tế", "Refined"), from: 60 },
+  { tier: 3, name: L("Quý hiếm", "Rare"), from: 180 },
+  { tier: 4, name: L("Huyền thoại", "Legendary"), from: 420 },
 ] as const;
 export const tierFor = (unlockXp: number) => [...UNLOCK_TIERS].reverse().find((t) => unlockXp >= t.from)!;
 
@@ -93,34 +94,34 @@ const UNLOCK_XP: Record<GardenCatalogId, number> = {
 export const isUnlocked = (c: Pick<GardenCatalogEntry, "unlockXp">, lifetimeXp: number) => lifetimeXp >= c.unlockXp;
 
 const CATALOG_BASE: Array<Omit<GardenCatalogEntry, "unlockXp">> = [
-  { id: "sakura", type: "tree", nameVi: "Hoa Anh Đào", nameEn: "Sakura", blurbVi: "Nở hồng rực rỡ khi bạn nói đều mỗi ngày." },
-  { id: "oak", type: "tree", nameVi: "Cây Sồi", nameEn: "Oak", blurbVi: "Chậm mà chắc, tán rộng che cả khu vườn." },
-  { id: "pine", type: "tree", nameVi: "Cây Thông", nameEn: "Pine", blurbVi: "Xanh quanh năm, như chuỗi ngày luyện tập." },
-  { id: "tropical_palm", type: "tree", nameVi: "Cây Dừa Nhiệt Đới", nameEn: "Tropical Palm", blurbVi: "Gió biển, lá dài và vài trái dừa." },
-  { id: "golden_flower", type: "tree", nameVi: "Cây Hoa Vàng", nameEn: "Golden Flower", blurbVi: "Một khóm hoa vàng như nắng sớm." },
-  { id: "autumn_maple", type: "tree", nameVi: "Phong Lá Đỏ", nameEn: "Autumn Maple", blurbVi: "Lá cam đỏ, rơi nhẹ quanh gốc." },
-  { id: "rose", type: "tree", nameVi: "Hoa Hồng Nhung", nameEn: "Rose", blurbVi: "Đỏ thắm, thơm dịu, nở theo từng câu bạn nói." },
-  { id: "sunflower", type: "tree", nameVi: "Hoa Hướng Dương", nameEn: "Sunflower", blurbVi: "Luôn quay về phía mặt trời, như bạn hướng về mục tiêu." },
-  { id: "lily", type: "tree", nameVi: "Hoa Ly Trắng", nameEn: "Lily", blurbVi: "Trắng tinh, thanh khiết, thơm cả góc vườn." },
-  { id: "cactus", type: "tree", nameVi: "Xương Rồng Sa Mạc", nameEn: "Cactus", blurbVi: "Kiên nhẫn, ít nước mà vẫn nở hoa hồng." },
-  { id: "lotus", type: "tree", nameVi: "Hoa Sen Hồng", nameEn: "Lotus", blurbVi: "Nở trên mặt hồ nhỏ giữa vườn." },
-  { id: "bamboo", type: "tree", nameVi: "Trúc Xanh Thanh Nhã", nameEn: "Bamboo", blurbVi: "Thẳng và mềm, lớn nhanh khi bạn luyện đều." },
-  { id: "mochi_cat", type: "animal", nameVi: "Mèo Mochi", nameEn: "Mochi the Cat", blurbVi: "Mèo trắng tròn, thích nằm cạnh bàn học." },
-  { id: "mimi_bunny", type: "animal", nameVi: "Thỏ Mimi", nameEn: "Mimi the Bunny", blurbVi: "Tai dài, nghe bạn nói từng thanh điệu." },
-  { id: "bobo_bear", type: "animal", nameVi: "Gấu Bobo", nameEn: "Bobo the Bear", blurbVi: "Gấu nâu hiền lành, mê mật ong." },
-  { id: "pipi_duck", type: "animal", nameVi: "Vịt Pipi", nameEn: "Pipi the Duck", blurbVi: "Vịt vàng nhỏ, kêu mỗi khi bạn đạt điểm cao." },
-  { id: "luna_unicorn", type: "animal", nameVi: "Kỳ lân Luna", nameEn: "Luna the Unicorn", blurbVi: "Bờm tím lấp lánh, sừng vàng như ánh trăng." },
-  { id: "milo_dog", type: "animal", nameVi: "Cún con Milo", nameEn: "Milo the Dog", blurbVi: "Tai cụp, đuôi vẫy mỗi khi bạn mở bài mới." },
-  { id: "hatde_hamster", type: "animal", nameVi: "Chuột Hamster Hạt Dẻ", nameEn: "Chestnut the Hamster", blurbVi: "Hai má phồng, giấu hạt cho những ngày bận." },
-  { id: "bongbong_fish", type: "animal", nameVi: "Cá vàng Bong Bóng", nameEn: "Bubbles the Goldfish", blurbVi: "Thổi bong bóng theo nhịp câu bạn đọc." },
-  { id: "chip_bird", type: "animal", nameVi: "Chim sẻ Chíp", nameEn: "Chip the Sparrow", blurbVi: "Hót ríu rít mỗi sáng bạn luyện nói." },
-  { id: "tihon_mouse", type: "animal", nameVi: "Chuột nhắt Tí Hon", nameEn: "Tiny the Mouse", blurbVi: "Bé xíu, tai tròn, nghe rất kỹ." },
-  { id: "gomuc_beaver", type: "animal", nameVi: "Hải ly Gỗ Mục", nameEn: "Driftwood the Beaver", blurbVi: "Chăm chỉ xây đập, từng khúc gỗ một." },
-  { id: "songnho_otter", type: "animal", nameVi: "Rái cá Sóng Nhỏ", nameEn: "Ripple the Otter", blurbVi: "Nổi ngửa trên mặt nước, ôm viên sỏi yêu thích." },
-  { id: "xanh_dolphin", type: "animal", nameVi: "Cá heo Xanh", nameEn: "Blue the Dolphin", blurbVi: "Nhảy khỏi mặt nước khi bạn đạt điểm cao." },
-  { id: "maytrang_whale", type: "animal", nameVi: "Cá voi Mây Trắng", nameEn: "Cloud the Whale", blurbVi: "To lớn, hiền hoà, phun nước thành mây." },
-  { id: "perry_platypus", type: "animal", nameVi: "Thú mỏ vịt Perry", nameEn: "Perry the Platypus", blurbVi: "Mỏ vịt, đuôi hải ly, luôn làm bạn bất ngờ." },
-  { id: "leo_sealion", type: "animal", nameVi: "Sư tử biển Leo", nameEn: "Leo the Sea Lion", blurbVi: "Vỗ vây tán thưởng mỗi câu bạn nói tròn vành." },
+  { id: "sakura", type: "tree", nameVi: L("Hoa Anh Đào", "Sakura"), nameEn: "Sakura", blurbVi: L("Nở hồng rực rỡ khi bạn nói đều mỗi ngày.", "Bursts into pink bloom when you speak every day.") },
+  { id: "oak", type: "tree", nameVi: L("Cây Sồi", "Oak"), nameEn: "Oak", blurbVi: L("Chậm mà chắc, tán rộng che cả khu vườn.", "Slow and steady; its wide canopy shades the whole garden.") },
+  { id: "pine", type: "tree", nameVi: L("Cây Thông", "Pine"), nameEn: "Pine", blurbVi: L("Xanh quanh năm, như chuỗi ngày luyện tập.", "Evergreen, like your practice streak.") },
+  { id: "tropical_palm", type: "tree", nameVi: L("Cây Dừa Nhiệt Đới", "Tropical Palm"), nameEn: "Tropical Palm", blurbVi: L("Gió biển, lá dài và vài trái dừa.", "Sea breeze, long fronds and a few coconuts.") },
+  { id: "golden_flower", type: "tree", nameVi: L("Cây Hoa Vàng", "Golden Flower"), nameEn: "Golden Flower", blurbVi: L("Một khóm hoa vàng như nắng sớm.", "A clump of golden flowers like morning sun.") },
+  { id: "autumn_maple", type: "tree", nameVi: L("Phong Lá Đỏ", "Autumn Maple"), nameEn: "Autumn Maple", blurbVi: L("Lá cam đỏ, rơi nhẹ quanh gốc.", "Orange-red leaves drifting around its roots.") },
+  { id: "rose", type: "tree", nameVi: L("Hoa Hồng Nhung", "Rose"), nameEn: "Rose", blurbVi: L("Đỏ thắm, thơm dịu, nở theo từng câu bạn nói.", "Deep red and fragrant, blooming with every sentence you say.") },
+  { id: "sunflower", type: "tree", nameVi: L("Hoa Hướng Dương", "Sunflower"), nameEn: "Sunflower", blurbVi: L("Luôn quay về phía mặt trời, như bạn hướng về mục tiêu.", "Always facing the sun, like you facing your goals.") },
+  { id: "lily", type: "tree", nameVi: L("Hoa Ly Trắng", "Lily"), nameEn: "Lily", blurbVi: L("Trắng tinh, thanh khiết, thơm cả góc vườn.", "Pure white, perfuming a whole corner of the garden.") },
+  { id: "cactus", type: "tree", nameVi: L("Xương Rồng Sa Mạc", "Cactus"), nameEn: "Cactus", blurbVi: L("Kiên nhẫn, ít nước mà vẫn nở hoa hồng.", "Patient: little water, yet still pink blossoms.") },
+  { id: "lotus", type: "tree", nameVi: L("Hoa Sen Hồng", "Lotus"), nameEn: "Lotus", blurbVi: L("Nở trên mặt hồ nhỏ giữa vườn.", "Blooms on the little pond in the garden.") },
+  { id: "bamboo", type: "tree", nameVi: L("Trúc Xanh Thanh Nhã", "Bamboo"), nameEn: "Bamboo", blurbVi: L("Thẳng và mềm, lớn nhanh khi bạn luyện đều.", "Straight and supple; grows fast when you practise regularly.") },
+  { id: "mochi_cat", type: "animal", nameVi: L("Mèo Mochi", "Mochi the Cat"), nameEn: "Mochi the Cat", blurbVi: L("Mèo trắng tròn, thích nằm cạnh bàn học.", "A round white cat who loves lounging by your desk.") },
+  { id: "mimi_bunny", type: "animal", nameVi: L("Thỏ Mimi", "Mimi the Bunny"), nameEn: "Mimi the Bunny", blurbVi: L("Tai dài, nghe bạn nói từng thanh điệu.", "Long ears that catch every tone you say.") },
+  { id: "bobo_bear", type: "animal", nameVi: L("Gấu Bobo", "Bobo the Bear"), nameEn: "Bobo the Bear", blurbVi: L("Gấu nâu hiền lành, mê mật ong.", "A gentle brown bear who adores honey.") },
+  { id: "pipi_duck", type: "animal", nameVi: L("Vịt Pipi", "Pipi the Duck"), nameEn: "Pipi the Duck", blurbVi: L("Vịt vàng nhỏ, kêu mỗi khi bạn đạt điểm cao.", "A little yellow duck who quacks at every high score.") },
+  { id: "luna_unicorn", type: "animal", nameVi: L("Kỳ lân Luna", "Luna the Unicorn"), nameEn: "Luna the Unicorn", blurbVi: L("Bờm tím lấp lánh, sừng vàng như ánh trăng.", "Sparkly purple mane and a horn golden as moonlight.") },
+  { id: "milo_dog", type: "animal", nameVi: L("Cún con Milo", "Milo the Dog"), nameEn: "Milo the Dog", blurbVi: L("Tai cụp, đuôi vẫy mỗi khi bạn mở bài mới.", "Floppy ears and a wagging tail whenever you open a new lesson.") },
+  { id: "hatde_hamster", type: "animal", nameVi: L("Chuột Hamster Hạt Dẻ", "Chestnut the Hamster"), nameEn: "Chestnut the Hamster", blurbVi: L("Hai má phồng, giấu hạt cho những ngày bận.", "Puffy cheeks, stashing seeds for busy days.") },
+  { id: "bongbong_fish", type: "animal", nameVi: L("Cá vàng Bong Bóng", "Bubbles the Goldfish"), nameEn: "Bubbles the Goldfish", blurbVi: L("Thổi bong bóng theo nhịp câu bạn đọc.", "Blows bubbles in rhythm with your reading.") },
+  { id: "chip_bird", type: "animal", nameVi: L("Chim sẻ Chíp", "Chip the Sparrow"), nameEn: "Chip the Sparrow", blurbVi: L("Hót ríu rít mỗi sáng bạn luyện nói.", "Chirps every morning you practise speaking.") },
+  { id: "tihon_mouse", type: "animal", nameVi: L("Chuột nhắt Tí Hon", "Tiny the Mouse"), nameEn: "Tiny the Mouse", blurbVi: L("Bé xíu, tai tròn, nghe rất kỹ.", "Tiny, round-eared, and a very careful listener.") },
+  { id: "gomuc_beaver", type: "animal", nameVi: L("Hải ly Gỗ Mục", "Driftwood the Beaver"), nameEn: "Driftwood the Beaver", blurbVi: L("Chăm chỉ xây đập, từng khúc gỗ một.", "Busy building a dam, one log at a time.") },
+  { id: "songnho_otter", type: "animal", nameVi: L("Rái cá Sóng Nhỏ", "Ripple the Otter"), nameEn: "Ripple the Otter", blurbVi: L("Nổi ngửa trên mặt nước, ôm viên sỏi yêu thích.", "Floats on its back hugging a favourite pebble.") },
+  { id: "xanh_dolphin", type: "animal", nameVi: L("Cá heo Xanh", "Blue the Dolphin"), nameEn: "Blue the Dolphin", blurbVi: L("Nhảy khỏi mặt nước khi bạn đạt điểm cao.", "Leaps out of the water when you score high.") },
+  { id: "maytrang_whale", type: "animal", nameVi: L("Cá voi Mây Trắng", "Cloud the Whale"), nameEn: "Cloud the Whale", blurbVi: L("To lớn, hiền hoà, phun nước thành mây.", "Huge and gentle, spouting water into clouds.") },
+  { id: "perry_platypus", type: "animal", nameVi: L("Thú mỏ vịt Perry", "Perry the Platypus"), nameEn: "Perry the Platypus", blurbVi: L("Mỏ vịt, đuôi hải ly, luôn làm bạn bất ngờ.", "Duck bill, beaver tail, always full of surprises.") },
+  { id: "leo_sealion", type: "animal", nameVi: L("Sư tử biển Leo", "Leo the Sea Lion"), nameEn: "Leo the Sea Lion", blurbVi: L("Vỗ vây tán thưởng mỗi câu bạn nói tròn vành.", "Claps its flippers for every clearly spoken sentence.") },
 ];
 
 export const GARDEN_CATALOG: GardenCatalogEntry[] = CATALOG_BASE.map((c) => ({ ...c, unlockXp: UNLOCK_XP[c.id] }));
@@ -161,8 +162,8 @@ export function stageFor(xp: number, type: GardenEntityType = "tree"): GardenSta
 export const stageSteps = (type: GardenEntityType): Array<{ xp: number; stage: GardenStage }> => STEPS[type];
 
 export const STAGE_NAME_VI: Record<GardenEntityType, Record<GardenStage, string>> = {
-  tree: { 0: "Hạt giống", 1: "Mầm", 2: "Cây non", 3: "Cây non", 4: "Trưởng thành rực rỡ" },
-  animal: { 0: "Trứng", 1: "Trứng", 2: "Con non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
+  tree: { 0: L("Hạt giống", "Seed"), 1: L("Mầm", "Sprout"), 2: L("Cây non", "Sapling"), 3: L("Cây non", "Sapling"), 4: L("Trưởng thành rực rỡ", "Radiant Bloom") },
+  animal: { 0: L("Trứng", "Egg"), 1: L("Trứng", "Egg"), 2: L("Con non", "Hatchling"), 3: L("Trưởng thành", "Juvenile"), 4: L("Tiến hóa rực rỡ", "Mythic Evolution") },
 };
 
 /** XP band of the current stage: [from, to) and the stage that comes next. At full evolution the band is complete. */

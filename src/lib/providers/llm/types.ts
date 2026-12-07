@@ -19,8 +19,13 @@ export interface TranslateItem {
   tokens: TokenHint[];
 }
 
+/** Language translations are written in: the workspace language. */
+export type TargetLang = "vi" | "en";
+
 export interface TranslateRequest {
   items: TranslateItem[];
+  /** vi (default) in the Hoa – Việt workspace, en in Chinese – English. */
+  targetLang?: TargetLang;
   /** Optional surrounding text (e.g. article title) for better context. */
   context?: string;
 }
@@ -50,6 +55,8 @@ export interface DisambiguateResponse {
 export interface GrammarRequest {
   sentence: string;
   tokens: TokenHint[];
+  /** Language of the explanation (default vi). */
+  targetLang?: TargetLang;
 }
 
 export interface GrammarResponse {

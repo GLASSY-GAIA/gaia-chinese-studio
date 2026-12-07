@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { YouTubeMedia } from "@/lib/video/youtube-player";
 import { cx } from "../ui/primitives";
@@ -39,7 +40,7 @@ export function YouTubeFrame({ videoId, start, onMedia, className, title }: { vi
           <span className="font-pixel text-xs">YOUTUBE_ERROR</span>
           {error}
           <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noreferrer" className="underline">
-            Mở trên YouTube →
+            {L("Mở trên YouTube →", "Open on YouTube →")}
           </a>
         </div>
       )}

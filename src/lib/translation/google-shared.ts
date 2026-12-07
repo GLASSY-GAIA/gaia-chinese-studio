@@ -14,13 +14,14 @@ export type Mirror = "gtx" | "clients5" | "mobile";
 export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 const SL = "zh-CN";
-const TL = "vi";
+/** Target language: vi (Hoa – Việt workspace) or en (Chinese – English). */
+export type Tl = "vi" | "en";
 
-export function mirrorUrl(m: Mirror, text: string): string {
+export function mirrorUrl(m: Mirror, text: string, tl: Tl = "vi"): string {
   const q = encodeURIComponent(text);
-  if (m === "gtx") return `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${SL}&tl=${TL}&dt=t&q=${q}`;
-  if (m === "clients5") return `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${SL}&tl=${TL}&q=${q}`;
-  return `https://translate.google.com/m?sl=${SL}&tl=${TL}&q=${q}`;
+  if (m === "gtx") return `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${SL}&tl=${tl}&dt=t&q=${q}`;
+  if (m === "clients5") return `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${SL}&tl=${tl}&q=${q}`;
+  return `https://translate.google.com/m?sl=${SL}&tl=${tl}&q=${q}`;
 }
 
 export function decodeHtml(s: string): string {
@@ -69,10 +70,10 @@ export function parseMobile(body: string): string {
 const PARSE: Record<Mirror, (b: string) => string> = { gtx: parseGtx, clients5: parseClients5, mobile: parseMobile };
 
 /** One text through the mirrors in order; the first non-empty answer wins. */
-export async function translateViaMirrors(text: string, fetcher: Fetcher, mirrors: Mirror[] = ["gtx", "clients5", "mobile"]): Promise<string | null> {
+export async function translateViaMirrors(text: string, fetcher: Fetcher, mirrors: Mirror[] = ["gtx", "clients5", "mobile"], tl: Tl = "vi"): Promise<string | null> {
   for (const m of mirrors) {
     try {
-      const res = await fetcher(mirrorUrl(m, text));
+      const res = await fetcher(mirrorUrl(m, text, tl));
       if (!res.ok) continue;
       const out = PARSE[m](await res.text()).trim();
       if (out) return out;
@@ -103,14 +104,14 @@ export const BATCH_SIZE = 6;
  * Many sentences: batches of 6 joined by "\n" (one request per batch), line-count verified; a
  * mismatched or failed batch falls back to one request per sentence (concurrency 3).
  */
-export async function translateBatchViaMirrors(texts: string[], fetcher: Fetcher, mirrors?: Mirror[]): Promise<Array<string | null>> {
+export async function translateBatchViaMirrors(texts: string[], fetcher: Fetcher, mirrors?: Mirror[], tl: Tl = "vi"): Promise<Array<string | null>> {
   const clean = texts.map((t) => t.replace(/\s*\n+\s*/g, " ").trim());
   const batches: number[][] = [];
   for (let i = 0; i < clean.length; i += BATCH_SIZE) batches.push(Array.from({ length: Math.min(BATCH_SIZE, clean.length - i) }, (_, k) => i + k));
   const out: Array<string | null> = clean.map(() => null);
   await pool(batches, 3, async (idx) => {
     if (idx.length > 1) {
-      const joined = await translateViaMirrors(idx.map((i) => clean[i]).join("\n"), fetcher, mirrors);
+      const joined = await translateViaMirrors(idx.map((i) => clean[i]).join("\n"), fetcher, mirrors, tl);
       const lines = joined?.split("\n").map((l) => l.trim()) ?? [];
       if (lines.length === idx.length && lines.every(Boolean)) {
         idx.forEach((i, k) => (out[i] = lines[k]));
@@ -118,7 +119,7 @@ export async function translateBatchViaMirrors(texts: string[], fetcher: Fetcher
       }
     }
     await pool(idx, 3, async (i) => {
-      out[i] = clean[i] ? await translateViaMirrors(clean[i], fetcher, mirrors) : null;
+      out[i] = clean[i] ? await translateViaMirrors(clean[i], fetcher, mirrors, tl) : null;
     });
   });
   return out;

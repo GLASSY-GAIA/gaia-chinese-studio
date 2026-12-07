@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useState } from "react";
 import { type AnkiMedia, audioExt, buildApkg, exportFileName, toAnkiRows, toTsv } from "@/lib/save/anki";
 import { loadSqlJs } from "@/lib/save/sqljs";
@@ -23,7 +24,7 @@ type Format = "apkg" | "tsv";
 const triggerBtn =
   "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold shadow-[2px_2px_0_#37343A] hover:bg-lavender disabled:opacity-40";
 
-/** SAVE → "⇩ Xuất Anki": exports exactly the cards currently shown (search + filters applied). */
+/** SAVE → L("⇩ Xuất Anki", "⇩ Export to Anki"): exports exactly the cards currently shown (search + filters applied). */
 export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences: Record<string, ContentSentence> }) {
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<Format>("apkg");
@@ -37,7 +38,7 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
       const rows = toAnkiRows(items, sentences);
       if (format === "tsv") {
         download(toTsv(rows), "text/tab-separated-values;charset=utf-8", exportFileName("tsv"));
-        setStatus(`Đã xuất ${rows.length} thẻ (.tsv).`);
+        setStatus(L(`Đã xuất ${rows.length} thẻ (.tsv).`, `Exported ${rows.length} cards (.tsv).`));
         return;
       }
       const media: AnkiMedia[] = [];
@@ -54,17 +55,17 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
             } catch {
               missing++;
             }
-            setStatus(`Đang tạo âm thanh ${++done} / ${rows.length}…`);
+            setStatus(L(`Đang tạo âm thanh ${++done} / ${rows.length}…`, `Generating audio ${++done} / ${rows.length}…`));
           }
         };
         await Promise.all([worker(), worker(), worker()]);
       }
-      setStatus("Đang đóng gói .apkg…");
+      setStatus(L("Đang đóng gói .apkg…", "Packing .apkg…"));
       const bytes = await buildApkg(rows, { SQL: await loadSqlJs(), media });
       download(bytes as Uint8Array<ArrayBuffer>, "application/octet-stream", exportFileName("apkg"));
-      setStatus(`Đã xuất ${rows.length} thẻ (.apkg${withAudio ? `, ${media.length} âm thanh` : ""}).${missing ? ` ${missing} câu không tạo được âm thanh.` : ""}`);
+      setStatus(L(`Đã xuất ${rows.length} thẻ (.apkg${withAudio ? `, ${media.length} âm thanh` : ""}).${missing ? ` ${missing} câu không tạo được âm thanh.` : ""}`, `Exported ${rows.length} cards (.apkg${withAudio ? `, ${media.length} audio files` : ""}).${missing ? ` ${missing} sentences had no audio.` : ""}`));
     } catch (err) {
-      setStatus(`Xuất thất bại: ${err instanceof Error ? err.message : "lỗi không rõ"}`);
+      setStatus(`${L("Xuất thất bại", "Export failed")}: ${err instanceof Error ? err.message : L("lỗi không rõ", "unknown error")}`);
     } finally {
       setBusy(false);
     }
@@ -91,20 +92,20 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
       width={320}
       trigger={(p) => (
         <button type="button" className={triggerBtn} {...p} disabled={items.length === 0}>
-          ⇩ Xuất Anki
+          {L("⇩ Xuất Anki", "⇩ Export to Anki")}
         </button>
       )}
     >
       <div className="space-y-3 p-3 text-sm">
         <p className="text-xs text-charcoal/70">
-          Xuất <b>{items.length}</b> mục đang hiển thị (theo tìm kiếm và bộ lọc).
+          {L("Xuất", "Export")} <b>{items.length}</b> {L("mục đang hiển thị (theo tìm kiếm và bộ lọc).", "items currently shown (by search and filters).")}
         </p>
-        {option("apkg", "Gói Anki (.apkg)", "Mở trực tiếp bằng Anki: chữ Hán, pinyin, nghĩa, câu ngữ cảnh, nguồn, ghi chú.")}
-        {option("tsv", "Bảng văn bản (.tsv)", "Nhập qua File → Import trong Anki, hoặc mở bằng Excel.")}
+        {option("apkg", L("Gói Anki (.apkg)", "Anki package (.apkg)"), L("Mở trực tiếp bằng Anki: chữ Hán, pinyin, nghĩa, câu ngữ cảnh, nguồn, ghi chú.", "Opens directly in Anki: characters, pinyin, meaning, context sentence, source, notes."))}
+        {option("tsv", L("Bảng văn bản (.tsv)", "Text table (.tsv)"), L("Nhập qua File → Import trong Anki, hoặc mở bằng Excel.", "Import via File → Import in Anki, or open in Excel."))}
         {format === "apkg" && (
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={withAudio} onChange={(e) => setWithAudio(e.target.checked)} className="accent-rose" />
-            Kèm âm thanh đọc mẫu
+            {L("Kèm âm thanh đọc mẫu", "Include model audio")}
           </label>
         )}
         <button
@@ -113,7 +114,7 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
           disabled={busy || items.length === 0}
           className="press inline-flex h-9 w-full items-center justify-center rounded-md border-[1.5px] border-charcoal bg-rose px-4 font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep disabled:opacity-50"
         >
-          {busy ? "Đang xuất…" : "Tải xuống"}
+          {busy ? L("Đang xuất…", "Exporting…") : L("Tải xuống", "Download")}
         </button>
         {status && (
           <p role="status" className="text-xs text-charcoal/75">

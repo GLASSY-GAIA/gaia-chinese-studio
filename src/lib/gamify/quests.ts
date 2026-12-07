@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 /** NHIỆM VỤ HÔM NAY: three daily quests, reset each local day. Pure. */
 
 export type QuestId = "warmup" | "goal" | "collect";
@@ -31,25 +32,25 @@ export function questsFor(d: QuestDay): Quest[] {
   const spokenMin = Math.floor(d.speakingSeconds / 60);
   const collectDone = d.savedToday >= 2 || d.bestToday >= 85;
   return [
-    { id: "warmup", title: "Khởi động giọng nói", desc: "Luyện nói 5 câu hôm nay", xp: QUEST_XP.warmup, have: Math.min(5, d.sentences), need: 5, label: `${Math.min(5, d.sentences)}/5 câu`, done: d.sentences >= 5 },
+    { id: "warmup", title: L("Khởi động giọng nói", "Voice Warm-up"), desc: L("Luyện nói 5 câu hôm nay", "Speak 5 sentences today"), xp: QUEST_XP.warmup, have: Math.min(5, d.sentences), need: 5, label: L(`${Math.min(5, d.sentences)}/5 câu`, `${Math.min(5, d.sentences)}/5 sentences`), done: d.sentences >= 5 },
     {
       id: "goal",
-      title: "Chinh phục mục tiêu",
-      desc: "Đạt mục tiêu luyện nói trong ngày",
+      title: L("Chinh phục mục tiêu", "Goal Getter"),
+      desc: L("Đạt mục tiêu luyện nói trong ngày", "Hit today's speaking goal"),
       xp: QUEST_XP.goal,
       have: Math.min(d.goalSeconds, d.speakingSeconds),
       need: Math.max(1, d.goalSeconds),
-      label: `${Math.min(goalMin, spokenMin)}/${goalMin} phút`,
+      label: L(`${Math.min(goalMin, spokenMin)}/${goalMin} phút`, `${Math.min(goalMin, spokenMin)}/${goalMin} min`),
       done: d.goalSeconds > 0 && d.speakingSeconds >= d.goalSeconds,
     },
     {
       id: "collect",
-      title: "Tích lũy & Ghi nhớ",
-      desc: "Lưu 2 câu/từ mới hoặc đạt điểm ≥ 85",
+      title: L("Tích lũy & Ghi nhớ", "Collect & Remember"),
+      desc: L("Lưu 2 câu/từ mới hoặc đạt điểm ≥ 85", "Save 2 new sentences/words or score ≥ 85"),
       xp: QUEST_XP.collect,
       have: collectDone ? 2 : Math.min(2, d.savedToday),
       need: 2,
-      label: collectDone ? "Xong!" : `${d.savedToday}/2 đã lưu · cao nhất ${d.bestToday}đ`,
+      label: collectDone ? L("Xong!", "Done!") : L(`${d.savedToday}/2 đã lưu · cao nhất ${d.bestToday}đ`, `${d.savedToday}/2 saved · best ${d.bestToday}`),
       done: collectDone,
     },
   ];

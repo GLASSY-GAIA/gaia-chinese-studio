@@ -1,3 +1,4 @@
+import { L } from "@/i18n/messages";
 import type { SyllableResult, WordResult } from "../providers/assessment/types";
 import { finalIssue, initialIssue, toneIssue } from "../speech/feedback";
 import type { Tone } from "../speech/phonetics";
@@ -62,10 +63,10 @@ export interface ToneReport {
 export const MIN_SAMPLES = 5;
 
 const SANDHI_LABEL: Record<SandhiStat["rule"], string> = {
-  third_tone: "Hai thanh 3 liền nhau (你好 → ní hǎo)",
-  bu: "不 trước thanh 4 (不是 → bú shì)",
-  yi: "一 đổi thanh (一个 yí gè · 一天 yì tiān)",
-  half_third: "Nửa thanh 3 (trước thanh 1/2/4)",
+  third_tone: L("Hai thanh 3 liền nhau (你好 → ní hǎo)", "Two Tone 3s in a row (你好 → ní hǎo)"),
+  bu: L("不 trước thanh 4 (不是 → bú shì)", "不 before Tone 4 (不是 → bú shì)"),
+  yi: L("一 đổi thanh (一个 yí gè · 一天 yì tiān)", "一 tone change (一个 yí gè · 一天 yì tiān)"),
+  half_third: L("Nửa thanh 3 (trước thanh 1/2/4)", "Half third tone (before Tones 1/2/4)"),
 };
 
 const asTone = (n: number | undefined): Tone => (n && n >= 1 && n <= 5 ? (n as Tone) : 5);

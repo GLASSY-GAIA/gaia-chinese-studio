@@ -1,4 +1,6 @@
 "use client";
+import { L } from "@/i18n/messages";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
@@ -58,20 +60,20 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
     if (!f) return set(null);
     try {
       const t = await readTrack(f);
-      if (!t.cues.length) throw new Error(`Không đọc được dòng phụ đề nào trong ${f.name}`);
+      if (!t.cues.length) throw new Error(L(`Không đọc được dòng phụ đề nào trong ${f.name}`, `No subtitle lines could be read from ${f.name}`));
       set(t);
     } catch (err) {
       set(null);
-      setError(err instanceof Error ? err.message : "Phụ đề không hợp lệ");
+      setError(err instanceof Error ? err.message : L("Phụ đề không hợp lệ", "Invalid subtitles"));
     }
   };
 
   const start = async (input: { title: string; media: Blob; mediaName: string; zh: ParsedTrack; vi: ParsedTrack | null }) => {
-    setBusy("Đang đọc video…");
+    setBusy(L("Đang đọc video…", "Reading video…"));
     setError(null);
     try {
       const durationMs = await probeDuration(input.media);
-      setBusy("Đang tách từ & tra từ điển…");
+      setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
       let navigated = false;
       await ingestVideo(
         { title: input.title, media: input.media, mediaName: input.mediaName, durationMs, cues: input.zh.cues, format: input.zh.format, viCues: input.vi?.cues ?? null },
@@ -85,31 +87,31 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
         },
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tạo được phòng video");
+      setError(err instanceof Error ? err.message : L("Không tạo được phòng video", "Couldn't create the video room"));
     } finally {
       setBusy(null);
     }
   };
 
   const trySample = async () => {
-    setBusy("Đang tải video mẫu…");
+    setBusy(L("Đang tải video mẫu…", "Loading sample video…"));
     try {
       const [media, zhSrc, viSrc] = await Promise.all([
         fetch("/samples/video/gaia-cafe.mp4").then((r) => r.blob()),
         fetch("/samples/video/gaia-cafe.zh.srt").then((r) => r.text()),
-        fetch("/samples/video/gaia-cafe.vi.srt").then((r) => r.text()),
+        fetch(`/samples/video/gaia-cafe.${activeWorkspace()}.srt`).then((r) => r.text()),
       ]);
       const z = parseSubtitles(zhSrc, "gaia-cafe.zh.srt");
       const v = parseSubtitles(viSrc, "gaia-cafe.vi.srt");
       await start({
-        title: "雨天的咖啡馆 · Video mẫu",
+        title: L("雨天的咖啡馆 · Video mẫu", "雨天的咖啡馆 · Sample video"),
         media: new File([media], "gaia-cafe.mp4", { type: "video/mp4" }),
         mediaName: "gaia-cafe.mp4",
         zh: { name: "gaia-cafe.zh.srt", format: z.format, cues: z.cues, chinese: true },
         vi: { name: "gaia-cafe.vi.srt", format: v.format, cues: v.cues, chinese: false },
       });
     } catch {
-      setError("Không tải được video mẫu");
+      setError(L("Không tải được video mẫu", "Couldn't load the sample video"));
       setBusy(null);
     }
   };
@@ -117,19 +119,19 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const trackInfo = (t: ParsedTrack | null, wantChinese: boolean) =>
     t ? (
       <>
-        ✓ {t.cues.length} dòng · {t.format.toUpperCase()} · {formatClock(t.cues[0].startMs)}–{formatClock(t.cues[t.cues.length - 1].endMs)}
-        {wantChinese && !t.chinese && <b className="ml-2 text-rose-deep">⚠ Có vẻ không phải phụ đề tiếng Trung</b>}
-        {!wantChinese && t.chinese && <b className="ml-2 text-rose-deep">⚠ Đây có vẻ là phụ đề tiếng Trung</b>}
+        ✓ {t.cues.length} {L("dòng", "lines")} · {t.format.toUpperCase()} · {formatClock(t.cues[0].startMs)}–{formatClock(t.cues[t.cues.length - 1].endMs)}
+        {wantChinese && !t.chinese && <b className="ml-2 text-rose-deep">{L("⚠ Có vẻ không phải phụ đề tiếng Trung", "⚠ This doesn't look like Chinese subtitles")}</b>}
+        {!wantChinese && t.chinese && <b className="ml-2 text-rose-deep">{L("⚠ Đây có vẻ là phụ đề tiếng Trung", "⚠ These look like Chinese subtitles")}</b>}
       </>
     ) : null;
 
   return (
-    <WindowCard title="NEW_VIDEO — Video mới" tone="blush">
-      <div role="tablist" aria-label="Nguồn video" className="flex border-b-[1.5px] border-charcoal bg-paper">
+    <WindowCard title={L("NEW_VIDEO — Video mới", "NEW_VIDEO — New video")} tone="blush">
+      <div role="tablist" aria-label={L("Nguồn video", "Video source")} className="flex border-b-[1.5px] border-charcoal bg-paper">
         {(
           [
-            ["youtube", "🔗 Dán link YouTube"],
-            ["file", "📁 Tải file từ máy"],
+            ["youtube", L("🔗 Dán link YouTube", "🔗 Paste a YouTube link")],
+            ["file", L("📁 Tải file từ máy", "📁 Upload from device")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -145,7 +147,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
         ))}
       </div>
       <div className="space-y-2.5 p-4">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tiêu đề (không bắt buộc)" className={inputClass} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("Tiêu đề (không bắt buộc)", "Title (optional)")} className={inputClass} />
         {tab === "youtube" ? (
           <YouTubeImport title={title} onCreated={onCreated} />
         ) : (
@@ -157,10 +159,10 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
           onPick={(f) => setVideo(f)}
           picked={video ? `✓ ${video.name} · ${(video.size / 1048576).toFixed(1)} MB` : null}
         />
-        <FilePick label="2. Phụ đề tiếng Trung" hint="SRT · VTT · ASS (bắt buộc)" accept={SUB_ACCEPT} onPick={(f) => void pickTrack(setZh)(f)} picked={trackInfo(zh, true)} />
+        <FilePick label={L("2. Phụ đề tiếng Trung", "2. Chinese subtitles")} hint={L("SRT · VTT · ASS (bắt buộc)", "SRT · VTT · ASS (required)")} accept={SUB_ACCEPT} onPick={(f) => void pickTrack(setZh)(f)} picked={trackInfo(zh, true)} />
         <FilePick
-          label="3. Phụ đề tiếng Việt"
-          hint="Tuỳ chọn — bỏ trống thì GAIA tự dịch"
+          label={L("3. Phụ đề tiếng Việt", "3. English subtitles")}
+          hint={L("Tuỳ chọn — bỏ trống thì GAIA tự dịch", "Optional; leave empty and GAIA translates")}
           accept={SUB_ACCEPT}
           onPick={(f) => void pickTrack(setVi)(f)}
           picked={trackInfo(vi, false)}
@@ -172,15 +174,15 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
             disabled={Boolean(busy) || !video || !zh}
             onClick={() => video && zh && void start({ title, media: video, mediaName: video.name, zh, vi })}
           >
-            {busy ?? "Tạo phòng video ✦"}
+            {busy ?? L("Tạo phòng video ✦", "Create video room ✦")}
           </Button>
           <Button variant="outline" disabled={Boolean(busy)} onClick={() => void trySample()}>
-            Thử video mẫu
+            {L("Thử video mẫu", "Try the sample video")}
           </Button>
         </div>
         <p className="border-t border-hairline pt-2 text-[11px] leading-relaxed text-charcoal/60">
-          Video được giữ trong trình duyệt của bạn (hoặc kho riêng của bạn khi đăng nhập) và không bao giờ bị sao chép: câu bạn lưu chỉ là mốc thời gian.
-          Mỗi dòng phụ đề đi qua cùng bộ tách từ, từ điển zh-vi-core và pinyin như phần TEXT.
+          {L("Video được giữ trong trình duyệt của bạn (hoặc kho riêng của bạn khi đăng nhập) và không bao giờ bị sao chép: câu bạn lưu chỉ là mốc thời gian.", "Videos stay in your browser (or your own storage when signed in) and are never copied: saved sentences are just timestamps.")}
+          {L("Mỗi dòng phụ đề đi qua cùng bộ tách từ, từ điển zh-vi-core và pinyin như phần TEXT.", "Each subtitle line goes through the same segmenter, dictionary and pinyin as READ.")}
         </p>
         </>
         )}
@@ -250,13 +252,13 @@ export function VideoStudio() {
       ) : (
         <div className="mx-auto mt-5 max-w-4xl space-y-5">
           <div className="flex items-end gap-4">
-            <Sprite name="clapper" size={5} title="Phòng video" className="shrink-0" />
+            <Sprite name="clapper" size={5} title={L("Phòng video", "Video room")} className="shrink-0" />
             <div>
-              <h1 className="font-pixel text-xl tracking-wide text-charcoal">PHÒNG VIDEO · NGHE · NHẠI</h1>
-              <p className="text-sm text-charcoal/65">Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp câu, gộp nhiều câu, tự dừng sau mỗi câu và luyện nói theo từng dòng.</p>
+              <h1 className="font-pixel text-xl tracking-wide text-charcoal">{L("PHÒNG VIDEO · NGHE · NHẠI", "VIDEO ROOM · LISTEN · SHADOW")}</h1>
+              <p className="text-sm text-charcoal/65">{L("Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp câu, gộp nhiều câu, tự dừng sau mỗi câu và luyện nói theo từng dòng.", "Bring your Chinese videos in: interactive subtitles, sentence loops, line merging, auto-pause after each line and line-by-line speaking practice.")}</p>
             </div>
           </div>
-          <ContinueList title="Xem tiếp" items={recent} limit={8} onOpen={openId} onRemoved={refresh} />
+          <ContinueList title={L("Xem tiếp", "Continue watching")} items={recent} limit={8} onOpen={openId} onRemoved={refresh} />
           <NewVideoPanel onCreated={openId} />
         </div>
       )}

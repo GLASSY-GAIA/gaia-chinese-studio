@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/supabase/client";
@@ -34,30 +35,30 @@ export function CloudSyncCard() {
   const { user, configured, signInWithGoogle, signOut } = useAuth();
   const { status, lastSyncedAt } = useSync();
   return (
-    <WindowCard title="Đồng bộ đám mây" tone="cream">
+    <WindowCard title={L("Đồng bộ đám mây", "Cloud sync")} tone="cream">
       <div className="space-y-2 p-4 text-sm">
         {!configured ? (
-          <p className="text-xs text-charcoal/55">Mọi dữ liệu đang nằm trong trình duyệt này. Đăng nhập Google sẽ bật khi trang được kết nối kho đám mây.</p>
+          <p className="text-xs text-charcoal/55">{L("Mọi dữ liệu đang nằm trong trình duyệt này. Đăng nhập Google sẽ bật khi trang được kết nối kho đám mây.", "All data is in this browser. Google sign-in turns on once the site is connected to cloud storage.")}</p>
         ) : user ? (
           <>
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">Đã đăng nhập: {user.email ?? user.name}</span>
+              <span className="min-w-0 flex-1 truncate">{L("Đã đăng nhập", "Signed in")}: {user.email ?? user.name}</span>
               <Button size="sm" variant="ghost" onClick={() => void syncNow()}>
-                Đồng bộ ngay
+                {L("Đồng bộ ngay", "Sync now")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => void signOut()}>
-                Đăng xuất
+                {L("Đăng xuất", "Sign out")}
               </Button>
             </div>
             <p className="text-xs text-charcoal/55">
-              {status === "error" ? "Lần đồng bộ gần nhất bị lỗi, bấm Đồng bộ ngay để thử lại." : lastSyncedAt ? `Đã lưu lên đám mây lúc ${new Date(lastSyncedAt).toLocaleTimeString("vi-VN")}.` : "Đang đồng bộ…"}
+              {status === "error" ? L("Lần đồng bộ gần nhất bị lỗi, bấm Đồng bộ ngay để thử lại.", "The last sync failed. Click Sync now to retry.") : lastSyncedAt ? `${L("Đã lưu lên đám mây lúc", "Saved to the cloud at")} ${new Date(lastSyncedAt).toLocaleTimeString(L("vi-VN", "en-GB"))}.` : L("Đang đồng bộ…", "Syncing…")}
             </p>
           </>
         ) : (
           <>
-            <p className="text-xs text-charcoal/55">Bạn đang dùng chế độ khách: mọi thứ được lưu trong trình duyệt này. Đăng nhập để giữ dữ liệu khi đổi máy.</p>
+            <p className="text-xs text-charcoal/55">{L("Bạn đang dùng chế độ khách: mọi thứ được lưu trong trình duyệt này. Đăng nhập để giữ dữ liệu khi đổi máy.", "You're in guest mode: everything is stored in this browser. Sign in to keep your data when you change devices.")}</p>
             <Button size="sm" variant="primary" onClick={() => void signInWithGoogle()}>
-              Đăng nhập Google
+              {L("Đăng nhập Google", "Sign in with Google")}
             </Button>
           </>
         )}

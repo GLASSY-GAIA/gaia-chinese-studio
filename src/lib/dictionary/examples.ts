@@ -14,6 +14,7 @@ export interface ExampleSentence {
   id: string;
   zh: string;
   pinyin: string;
+  /** The translation in the workspace language: Vietnamese (vi workspace) or English (en workspace). */
   vi: string;
   source: "tatoeba";
   /** Vietnamese is a machine translation (Tatoeba had only an English translation). */
@@ -21,7 +22,7 @@ export interface ExampleSentence {
 }
 
 export interface ExamplesManifest {
-  id: "tatoeba-zh-vi";
+  id: "tatoeba-zh-vi" | "tatoeba-zh-en";
   version: string;
   builtAt: string;
   shardCount: number;
