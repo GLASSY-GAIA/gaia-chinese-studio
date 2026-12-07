@@ -7,7 +7,7 @@ import { LS } from "../storage/migrate";
  */
 
 export type RecordKind = "content" | "sentences" | "saved";
-export type BlobKind = "garden" | "settings" | "stats" | "weeks" | "prefs" | "attempts";
+export type BlobKind = "garden" | "settings" | "stats" | "weeks" | "prefs" | "attempts" | "folders";
 export type Change = { kind: RecordKind; id: string } | { kind: "deleteContent" | "deleteSaved"; id: string } | { kind: BlobKind };
 
 export interface SyncLedger {

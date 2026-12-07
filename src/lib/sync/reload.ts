@@ -1,5 +1,6 @@
 "use client";
 import { useGardenBg } from "../garden/backgrounds";
+import { useFolders } from "../library/folders";
 import { useGarden } from "../state/garden";
 import { useProgress } from "../state/progress";
 import { useSaved } from "../state/saved";
@@ -26,5 +27,6 @@ export async function reloadStores() {
     useGardenBg.setState({ hydrated: false });
     await useGardenBg.getState().hydrate();
   }
+  useFolders.getState().reload();
   window.dispatchEvent(new Event(DATA_SYNCED_EVENT));
 }

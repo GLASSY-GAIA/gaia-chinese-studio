@@ -270,6 +270,13 @@ export class CloudSyncEngine {
     if (cloudPrefs && (cloudPrefs.updated_at as string) > prefsAt) localStorage.setItem(LS.gardenBg, JSON.stringify(cloudPrefs.payload));
     else if (cloudPrefs && prefsAt > (cloudPrefs.updated_at as string)) pushPrefs = true;
 
+    // Content folders: one record, the newer edit wins (like the background prefs).
+    const cloudFolders = recs("content_folders")[0];
+    const foldersAt = ledger.stamps.folders ?? "";
+    let pushFolders: boolean = Boolean(readJson(LS.folders)) && !cloudFolders;
+    if (cloudFolders && (cloudFolders.updated_at as string) > foldersAt) localStorage.setItem(LS.folders, JSON.stringify(cloudFolders.payload));
+    else if (cloudFolders && foldersAt > (cloudFolders.updated_at as string)) pushFolders = true;
+
     // --- weekly gardens --------------------------------------------------------
     const cloudWeeks = Object.fromEntries(weekRows.map((r) => [r.week_key as string, fromWeekRow(r)]));
     const weeks = mergeWeeks(loadWeeks(), cloudWeeks);
@@ -292,6 +299,7 @@ export class CloudSyncEngine {
       ...events.onlyA.map((e) => record(userId, "xp_event", e.id, e, e.createdAt)),
     ];
     if (pushPrefs) rows.push(record(userId, "garden_prefs", "main", readJson(LS.gardenBg), prefsAt || new Date().toISOString()));
+    if (pushFolders) rows.push(record(userId, "content_folders", "main", readJson(LS.folders) ?? [], foldersAt || new Date().toISOString()));
     await upsertAll(sb, "user_sync_records", rows, "user_id,kind,id");
     await upsertAll(sb, "user_stats", [toStatsRow(stats, userId, totalSeconds)], "user_id");
     await upsertAll(sb, "weekly_gardens", Object.values(weeks).map((w) => toWeekRow(w, userId)), "user_id,week_key");
@@ -377,6 +385,7 @@ export class CloudSyncEngine {
     const rows: Row[] = [];
     if (blobs.includes("garden")) rows.push(record(userId, "garden", "main", (await kv.get<GardenProject[]>(KV_GARDEN)) ?? []));
     if (blobs.includes("prefs")) rows.push(record(userId, "garden_prefs", "main", readJson(LS.gardenBg), readLedger().stamps.prefs));
+    if (blobs.includes("folders")) rows.push(record(userId, "content_folders", "main", readJson(LS.folders) ?? [], readLedger().stamps.folders));
     if (blobs.includes("stats") || blobs.includes("attempts")) {
       const db = await userDb();
       const stats = { ...DEFAULT_STATS, ...((await kv.get<UserStats>(KV_STATS)) ?? {}) };

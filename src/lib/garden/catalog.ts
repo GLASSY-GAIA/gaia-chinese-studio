@@ -51,9 +51,9 @@ export interface GardenCatalogEntry {
 /** The 4 unlock tiers (by lifetime speaking XP). */
 export const UNLOCK_TIERS = [
   { tier: 1, name: "Khởi đầu", from: 0 },
-  { tier: 2, name: "Tinh tế", from: 200 },
-  { tier: 3, name: "Quý hiếm", from: 500 },
-  { tier: 4, name: "Huyền thoại", from: 1200 },
+  { tier: 2, name: "Tinh tế", from: 60 },
+  { tier: 3, name: "Quý hiếm", from: 180 },
+  { tier: 4, name: "Huyền thoại", from: 420 },
 ] as const;
 export const tierFor = (unlockXp: number) => [...UNLOCK_TIERS].reverse().find((t) => unlockXp >= t.from)!;
 
@@ -62,32 +62,32 @@ const UNLOCK_XP: Record<GardenCatalogId, number> = {
   pine: 0,
   sakura: 0,
   lily: 0,
-  oak: 200,
-  golden_flower: 250,
-  sunflower: 300,
-  cactus: 350,
-  bamboo: 500,
-  rose: 650,
-  autumn_maple: 800,
-  tropical_palm: 900,
-  lotus: 1200,
+  oak: 60,
+  golden_flower: 80,
+  sunflower: 100,
+  cactus: 120,
+  bamboo: 180,
+  rose: 220,
+  autumn_maple: 270,
+  tropical_palm: 320,
+  lotus: 420,
   // Companions
   milo_dog: 0,
   mimi_bunny: 0,
   pipi_duck: 0,
-  mochi_cat: 200,
-  hatde_hamster: 250,
-  chip_bird: 300,
-  bongbong_fish: 300,
-  tihon_mouse: 350,
-  songnho_otter: 500,
-  gomuc_beaver: 600,
-  bobo_bear: 750,
-  perry_platypus: 900,
-  xanh_dolphin: 1200,
-  leo_sealion: 1400,
-  maytrang_whale: 1700,
-  luna_unicorn: 2000,
+  mochi_cat: 60,
+  hatde_hamster: 80,
+  chip_bird: 100,
+  bongbong_fish: 100,
+  tihon_mouse: 120,
+  songnho_otter: 180,
+  gomuc_beaver: 220,
+  bobo_bear: 270,
+  perry_platypus: 320,
+  xanh_dolphin: 420,
+  leo_sealion: 480,
+  maytrang_whale: 560,
+  luna_unicorn: 650,
 };
 
 export const isUnlocked = (c: Pick<GardenCatalogEntry, "unlockXp">, lifetimeXp: number) => lifetimeXp >= c.unlockXp;
@@ -127,38 +127,53 @@ export const GARDEN_CATALOG: GardenCatalogEntry[] = CATALOG_BASE.map((c) => ({ .
 
 export const catalogEntry = (id: string) => GARDEN_CATALOG.find((c) => c.id === id);
 
-/** Cumulative XP needed for stages 1–4 (Sprout/Egg, Sapling/Baby, Blossom/Young, Full/Special). */
-export const STAGE_THRESHOLDS: readonly number[] = [100, 300, 600, 1000];
-export const MAX_PROJECT_XP = 1000;
+/**
+ * Growth curve: 4 visible stages at 0 → 40 → 120 → 250 XP (full evolution at 250).
+ * Sprite stages (0–4) per step: trees Hạt giống 0 · Mầm 1 · Cây non 2 · Trưởng thành rực rỡ 4;
+ * animals Trứng 0 · Con non 2 · Trưởng thành 3 · Tiến hóa rực rỡ 4.
+ */
+export const MAX_PROJECT_XP = 250;
+const STEPS: Record<GardenEntityType, Array<{ xp: number; stage: GardenStage }>> = {
+  tree: [
+    { xp: 40, stage: 1 },
+    { xp: 120, stage: 2 },
+    { xp: 250, stage: 4 },
+  ],
+  animal: [
+    { xp: 40, stage: 2 },
+    { xp: 120, stage: 3 },
+    { xp: 250, stage: 4 },
+  ],
+};
+/** XP milestones after the starting stage: 40, 120, 250. */
+export const STAGE_THRESHOLDS: readonly number[] = STEPS.tree.map((s) => s.xp);
 
 export type GardenStage = 0 | 1 | 2 | 3 | 4;
 
-/**
- * Stage for an XP total. Animals have no 100 XP step: they hatch from Trứng (0–299 XP, stage 0)
- * straight to Con non at 300, so an animal never reports stage 1.
- */
+/** Sprite stage for an XP total (see the curve above). */
 export function stageFor(xp: number, type: GardenEntityType = "tree"): GardenStage {
-  let s = 0;
-  for (const t of STAGE_THRESHOLDS) if (xp >= t) s++;
-  if (type === "animal" && s === 1) s = 0;
-  return s as GardenStage;
+  let s: GardenStage = 0;
+  for (const step of STEPS[type]) if (xp >= step.xp) s = step.stage;
+  return s;
 }
 
-/** The XP milestones a project type goes through (animals skip 100). */
-export const stageSteps = (type: GardenEntityType): Array<{ xp: number; stage: GardenStage }> =>
-  STAGE_THRESHOLDS.map((xp, i) => ({ xp, stage: (i + 1) as GardenStage })).filter((s) => type === "tree" || s.stage !== 1);
+/** The XP milestones a project type goes through after its starting stage. */
+export const stageSteps = (type: GardenEntityType): Array<{ xp: number; stage: GardenStage }> => STEPS[type];
 
 export const STAGE_NAME_VI: Record<GardenEntityType, Record<GardenStage, string>> = {
-  tree: { 0: "Hạt giống", 1: "Mầm", 2: "Cây non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
+  tree: { 0: "Hạt giống", 1: "Mầm", 2: "Cây non", 3: "Cây non", 4: "Trưởng thành rực rỡ" },
   animal: { 0: "Trứng", 1: "Trứng", 2: "Con non", 3: "Trưởng thành", 4: "Tiến hóa rực rỡ" },
 };
 
-/** XP band of the current stage: [from, to) and the stage that comes next. At stage 4 the band is complete. */
+/** XP band of the current stage: [from, to) and the stage that comes next. At full evolution the band is complete. */
 export function stageBand(xp: number, type: GardenEntityType = "tree"): { stage: GardenStage; next: GardenStage; from: number; to: number; pct: number } {
+  const steps = STEPS[type];
   const stage = stageFor(xp, type);
-  const from = stage === 0 ? 0 : STAGE_THRESHOLDS[stage - 1];
-  const next = (type === "animal" && stage === 0 ? 2 : Math.min(4, stage + 1)) as GardenStage;
-  const to = stage >= 4 ? MAX_PROJECT_XP : STAGE_THRESHOLDS[next - 1];
-  const pct = stage >= 4 ? 100 : Math.round(((xp - from) / (to - from)) * 100);
+  const idx = steps.filter((st) => xp >= st.xp).length; // steps reached
+  const done = idx >= steps.length;
+  const from = idx === 0 ? 0 : steps[idx - 1].xp;
+  const to = done ? MAX_PROJECT_XP : steps[idx].xp;
+  const next = done ? 4 : steps[idx].stage;
+  const pct = done ? 100 : Math.round(((xp - from) / (to - from)) * 100);
   return { stage, next, from, to, pct };
 }

@@ -2,7 +2,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { motion, useReducedMotion } from "framer-motion";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { type GardenZone, propsFor, useGardenBg, ZONE_NAME_VI } from "@/lib/garden/backgrounds";
+import { type GardenZone, propsFor, resolveBackground, useGardenBg, ZONE_NAME_VI, ZONE_ORDER, ZONE_SHORT_VI } from "@/lib/garden/backgrounds";
 import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI, stageBand } from "@/lib/garden/catalog";
 import { cx, Meter } from "../ui/primitives";
 import { AmbientFx, LightTint, PhotoOverlay } from "./Atmosphere";
@@ -41,7 +41,11 @@ export const defaultZone = (e: Pick<DioramaEntity, "type" | "catalogId">): Garde
 export const AQUATIC = new Set<GardenCatalogId>(["bongbong_fish", "xanh_dolphin", "maytrang_whale", "songnho_otter", "perry_platypus", "leo_sealion", "pipi_duck"]);
 const SWIMMERS = new Set<GardenCatalogId>(["bongbong_fish", "xanh_dolphin", "maytrang_whale"]);
 
-// Slots in % of the scene: left = centre x, bottom = feet.
+/*
+ * The garden is a panorama three views wide: Bờ hồ bên trái · Vườn hoa trung tâm · Đồi cỏ bên phải.
+ * Positions are in "view %": 0..100 is the centre view, −100..0 the left wing, 100..200 the right
+ * wing (positions saved before the panorama all fall in the centre). left = centre x, bottom = feet.
+ */
 const BED_SLOTS = [
   [9, 44],
   [20, 45],
@@ -53,26 +57,31 @@ const BED_SLOTS = [
   [43, 45],
 ] as const;
 const LAND_SLOTS = [
-  [28, 14],
-  [70, 40],
-  [18, 24],
-  [62, 46],
-  [40, 26],
-  [8, 12],
-  [56, 34],
-  [34, 8],
+  [128, 14],
+  [170, 40],
+  [118, 24],
+  [162, 46],
+  [140, 26],
+  [108, 12],
+  [156, 34],
+  [184, 10],
 ] as const;
 const POND_SLOTS = [
-  [79, 15],
-  [88, 22],
-  [72, 23],
-  [93, 12],
-  [84, 9],
-  [67, 14],
+  [-21, 15],
+  [-12, 22],
+  [-28, 23],
+  [-7, 12],
+  [-16, 9],
+  [-33, 14],
 ] as const;
 
 const ZONE_SLOTS: Record<GardenZone, readonly (readonly [number, number])[]> = { bed: BED_SLOTS, grass: LAND_SLOTS, pond: POND_SLOTS };
-const HERO_SPOT: Record<GardenZone, [number, number]> = { grass: [50, 10], pond: [80, 12], bed: [25, 42] };
+const HERO_SPOT: Record<GardenZone, [number, number]> = { grass: [150, 12], pond: [-20, 12], bed: [50, 14] };
+/** Views across the panorama: 0 = left wing, 1 = centre, 2 = right wing. */
+const MAX_PAN = 2;
+/** view % ⇄ % of the 3-wide world. */
+const toWorld = (v: number) => (v + 100) / 3;
+const toView = (w: number) => w * 3 - 100;
 
 const CLOUD = ["..cccc....", ".cccccc.cc", "cccccccccc", ".cccccccc."];
 const CLOUD_PAL = { c: "#FFFFFF" };
@@ -123,16 +132,17 @@ function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zo
         <div className="mt-1.5">
           <span className="block font-semibold">Chuyển tới</span>
           <div className="mt-0.5 flex gap-1" role="radiogroup" aria-label="Khu vực trong vườn">
-            {(Object.keys(ZONE_NAME_VI) as GardenZone[]).map((z) => (
+            {ZONE_ORDER.map((z) => (
               <button
                 key={z}
                 type="button"
                 role="radio"
                 aria-checked={zone === z}
                 onClick={() => onZone(z)}
+                title={ZONE_NAME_VI[z]}
                 className={cx("press flex-1 rounded-md border-[1.5px] border-charcoal px-1 py-0.5 text-[10.5px] font-semibold", zone === z ? "bg-sage" : "bg-paper hover:bg-blush-soft")}
               >
-                {ZONE_NAME_VI[z]}
+                {ZONE_SHORT_VI[z]}
               </button>
             ))}
           </div>
@@ -216,7 +226,7 @@ function Entity({
       d.moved = true;
       ev.currentTarget.setPointerCapture(d.id);
     }
-    setLive([clamp(left + (dx / box.width) * 100, 3, 97), clamp(bottom - (dy / box.height) * 100, 0, 88)]);
+    setLive([clamp(left + (dx / box.width) * 100, 1, 99), clamp(bottom - (dy / box.height) * 100, 0, 88)]);
   };
   const up = () => {
     const d = drag.current;
@@ -231,6 +241,7 @@ function Entity({
 
   return (
     <div
+      data-entity
       className={cx("group/ent absolute touch-none", onMove && "cursor-grab", live && "cursor-grabbing")}
       style={{ left: `${l}%`, bottom: `${b}%`, zIndex: open ? 180 : live ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
       onPointerDown={down}
@@ -247,7 +258,7 @@ function Entity({
       <motion.button
         type="button"
         onClick={() => {
-          // The hero is petted on every click; everyone else's action lives in the card.
+          // The hero is petted on every click; for everyone else the action lives in the card.
           if (e.active && e.onClick && !open) e.onClick();
           onToggle();
         }}
@@ -273,7 +284,7 @@ export function GardenDiorama({
   heroSlot,
   overlay,
   week,
-  height = 360,
+  height,
 }: {
   entities: DioramaEntity[];
   hero?: DioramaEntity;
@@ -281,15 +292,20 @@ export function GardenDiorama({
   overlay?: ReactNode;
   /** ISO week key: zone moves are saved for this week. */
   week?: string;
+  /** Fixed height in px; by default the scene is 16:9 (300–520px tall). */
   height?: number;
 }) {
   const reduce = useReducedMotion();
   const region = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const bgId = useGardenBg((s) => s.active);
   const focus = useGardenBg((s) => s.focus);
   const render = useGardenBg((s) => s.render);
   const saved = useGardenBg((s) => s.positions[s.active]);
-  const meadow = useGardenBg((s) => s.active === "preset:default-meadow" && !s.files["default-meadow"]);
+  const kind = useGardenBg((s) => resolveBackground(s.active, s).kind);
+  const meadow = kind === "meadow" && bgId === "preset:default-meadow";
+  // Painted panoramas and the meadow pan with the garden; photos and older scenes stay put behind it.
+  const panoBackdrop = kind === "art";
   const place = useGardenBg((s) => s.place);
   const hydrate = useGardenBg((s) => s.hydrate);
   const light = useGardenBg((s) => s.light);
@@ -299,7 +315,64 @@ export function GardenDiorama({
   const weekZones = useGardenBg((s) => (week ? s.zones[week] : undefined));
   const setZone = useGardenBg((s) => s.setZone);
   const [inspecting, setInspecting] = useState<string | null>(null);
+  // 0 = left wing … 2 = right wing; the garden opens on the centre.
+  const [pan, setPan] = useState(1);
+  const [glide, setGlide] = useState(false);
+  const [grabbing, setGrabbing] = useState(false);
+  const panRef = useRef(pan);
+  useEffect(() => {
+    panRef.current = pan;
+  }, [pan]);
+  const drag = useRef<{ x: number; pan: number; id: number; moved: boolean } | null>(null);
   useEffect(() => void hydrate(), [hydrate]);
+
+  const panTo = (v: number, animate: boolean) => {
+    setGlide(animate && !reduce);
+    setPan(clamp(v, 0, MAX_PAN));
+  };
+
+  // Wheel / trackpad: horizontal deltas always pan; vertical ones pan until an edge, then the page scrolls.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const onWheel = (ev: WheelEvent) => {
+      const d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+      const p = panRef.current;
+      if (!d || (d > 0 && p >= MAX_PAN) || (d < 0 && p <= 0)) return;
+      ev.preventDefault();
+      setGlide(false);
+      setPan(clamp(p + (d * (ev.deltaMode === 1 ? 16 : 1)) / el.clientWidth, 0, MAX_PAN));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // Drag the scene itself (not a sprite, a button or a card) to look around.
+  const onDown = (ev: ReactPointerEvent<HTMLDivElement>) => {
+    if (ev.button !== 0 || (ev.target as Element).closest("[data-entity],button,[role=dialog],a,input")) return;
+    drag.current = { x: ev.clientX, pan: panRef.current, id: ev.pointerId, moved: false };
+  };
+  const onMove = (ev: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const w = stage.current?.clientWidth;
+    if (!d || !w) return;
+    const dx = ev.clientX - d.x;
+    if (!d.moved) {
+      if (Math.abs(dx) < 4) return;
+      d.moved = true;
+      setGrabbing(true);
+      ev.currentTarget.setPointerCapture(d.id);
+    }
+    panTo(d.pan - dx / w, false);
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    setGrabbing(false);
+    // A plain click on the scene closes an open card.
+    if (d && !d.moved) setInspecting(null);
+  };
+
   const at = (e: DioramaEntity, slot: readonly [number, number]): [number, number] => saved?.[e.key] ?? [slot[0], slot[1]];
   const zoneOf = (e: DioramaEntity) => weekZones?.[e.key] ?? defaultZone(e);
   const used: Record<GardenZone, number> = { bed: 0, grass: 0, pond: 0 };
@@ -310,80 +383,161 @@ export function GardenDiorama({
     // Land animals read a little bigger than plants and swimmers.
     return { e, l, b, s: e.type === "animal" && zone !== "pond" && !AQUATIC.has(e.catalogId) ? 3 : 2 };
   });
-  const heroZone = hero ? zoneOf(hero) : "grass";
+  // The active project stands centre stage unless the learner sent it to another wing.
+  const heroZone: GardenZone = hero ? (weekZones?.[hero.key] ?? "bed") : "bed";
   const posOf = new Map(placed.map((p) => [p.e.key, p.l]));
-  const heroSpot = hero ? at(hero, HERO_SPOT[heroZone]) : ([50, 10] as [number, number]);
+  const heroSpot = hero ? at(hero, HERO_SPOT[heroZone]) : ([50, 14] as [number, number]);
   if (hero) posOf.set(hero.key, heroSpot[0]);
   const card = (e: DioramaEntity) => (
-    <Inspect e={e} left={posOf.get(e.key)} zone={zoneOf(e)} onZone={week ? (z) => setZone(week, e.key, z) : undefined} onClose={() => setInspecting(null)} />
+    <Inspect
+      e={e}
+      left={(posOf.get(e.key) ?? 50) + 100 - pan * 100}
+      zone={e === hero ? heroZone : zoneOf(e)}
+      onZone={
+        week
+          ? (z) => {
+              setZone(week, e.key, z);
+              // Follow it to its new wing.
+              panTo(ZONE_ORDER.indexOf(z), true);
+            }
+          : undefined
+      }
+      onClose={() => setInspecting(null)}
+    />
   );
   const toggle = (key: string) => setInspecting((k) => (k === key ? null : key));
   // Every sprite shares the 64×64 grid, so one scale rule keeps plants and companions in proportion.
   const heroScale = hero ? (hero.type === "tree" ? (hero.stage <= 2 ? 6 : hero.stage === 3 ? 5 : 4) : 5) : 0;
+  const view = Math.round(pan);
+  const sized = height ? { height } : { aspectRatio: "16 / 9", minHeight: 300, maxHeight: 520 };
 
   return (
     <div
-      className="relative isolate overflow-hidden border-b-[1.5px] border-charcoal pt-4"
-      style={{ height, background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)" }}
+      ref={stage}
+      className={cx("relative isolate select-none overflow-hidden border-b-[1.5px] border-charcoal", grabbing ? "cursor-grabbing" : "cursor-grab")}
+      style={{ ...sized, background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)", touchAction: "pan-y" }}
       data-garden-bg={bgId}
+      data-testid="garden-panorama"
+      data-pan={pan.toFixed(2)}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
     >
-      {!meadow && <GardenBackdrop id={bgId} focus={focus} render={render} />}
+      {!meadow && !panoBackdrop && <GardenBackdrop id={bgId} focus={focus} render={render} />}
       <PhotoOverlay overlay={photoOverlay} />
       {/* sun + drifting clouds (classic meadow) */}
-      {meadow && <div aria-hidden className="absolute right-[9%] top-4">
-        <PixelArt grid={SUN} palette={SUN_PAL} scale={4} />
-      </div>}
-      {meadow && [
-        { top: 18, scale: 5, dur: 70, delay: 0 },
-        { top: 52, scale: 4, dur: 95, delay: -40 },
-        { top: 30, scale: 3, dur: 120, delay: -80 },
-      ].map((c, i) => (
-        <motion.div
-          key={i}
-          aria-hidden
-          className="pointer-events-none absolute opacity-90"
-          style={{ top: c.top, left: reduce ? `${15 + i * 30}%` : undefined }}
-          animate={reduce ? undefined : { left: ["-12%", "104%"] }}
-          transition={{ repeat: Infinity, duration: c.dur, ease: "linear", delay: c.delay }}
-        >
-          <PixelArt grid={CLOUD} palette={CLOUD_PAL} scale={c.scale} />
-        </motion.div>
-      ))}
-      <div ref={region} className="absolute inset-x-0 bottom-0" style={{ top: "38%" }}>
-        {meadow && <Terrain />}
-        <GardenProps fence={props.fence} pond={props.pond} lantern={props.lantern} />
-        {placed.map(({ e, l, b, s }) => (
-          <Entity
-            key={e.key}
-            e={e}
-            left={l}
-            bottom={b}
-            scale={s}
-            region={region}
-            onMove={(pos) => place(bgId, e.key, pos)}
-            open={inspecting === e.key}
-            onToggle={() => toggle(e.key)}
-            card={card(e)}
-          />
-        ))}
-        {hero && (
-          <Entity
-            e={hero}
-            left={heroSpot[0]}
-            bottom={heroSpot[1]}
-            scale={heroScale}
-            region={region}
-            onMove={(pos) => place(bgId, hero.key, pos)}
-            open={inspecting === hero.key}
-            onToggle={() => toggle(hero.key)}
-            card={card(hero)}
+      {meadow && (
+        <div aria-hidden className="absolute right-[9%] top-4">
+          <PixelArt grid={SUN} palette={SUN_PAL} scale={4} />
+        </div>
+      )}
+      {meadow &&
+        [
+          { top: 18, scale: 5, dur: 70, delay: 0 },
+          { top: 52, scale: 4, dur: 95, delay: -40 },
+          { top: 30, scale: 3, dur: 120, delay: -80 },
+        ].map((c, i) => (
+          <motion.div
+            key={i}
+            aria-hidden
+            className="pointer-events-none absolute opacity-90"
+            style={{ top: c.top, left: reduce ? `${15 + i * 30}%` : undefined }}
+            animate={reduce ? undefined : { left: ["-12%", "104%"] }}
+            transition={{ repeat: Infinity, duration: c.dur, ease: "linear", delay: c.delay }}
           >
-            {heroSlot}
-          </Entity>
-        )}
+            <PixelArt grid={CLOUD} palette={CLOUD_PAL} scale={c.scale} />
+          </motion.div>
+        ))}
+      {/* The world: three views wide, slid sideways by `pan`. */}
+      <div
+        className={cx("absolute inset-y-0 left-0 w-[300%] will-change-transform", glide && "transition-transform duration-500 ease-out")}
+        style={{ transform: `translateX(${(-pan * 100) / 3}%)` }}
+        data-testid="garden-world"
+      >
+        {panoBackdrop && <GardenBackdrop id={bgId} focus={focus} render={render} />}
+        <div ref={region} className="absolute inset-x-0 bottom-0" style={{ top: "38%" }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="absolute inset-y-0" style={{ left: `${(i * 100) / 3}%`, width: `${100 / 3}%` }}>
+                {meadow && <Terrain />}
+                <GardenProps fence={props.fence} pond={props.pond && (i === 0 || !meadow)} lantern={props.lantern && i === 1} />
+              </div>
+            ))}
+            {placed.map(({ e, l, b, s }) => (
+              <Entity
+                key={e.key}
+                e={e}
+                left={toWorld(l)}
+                bottom={b}
+                scale={s}
+                region={region}
+                onMove={(pos) => place(bgId, e.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
+                open={inspecting === e.key}
+                onToggle={() => toggle(e.key)}
+                card={card(e)}
+              />
+            ))}
+            {hero && (
+              <Entity
+                e={hero}
+                left={toWorld(heroSpot[0])}
+                bottom={heroSpot[1]}
+                scale={heroScale}
+                region={region}
+                onMove={(pos) => place(bgId, hero.key, [Math.round(toView(pos[0]) * 10) / 10, pos[1]])}
+                open={inspecting === hero.key}
+                onToggle={() => toggle(hero.key)}
+                card={card(hero)}
+              >
+                {heroSlot}
+              </Entity>
+            )}
+        </div>
       </div>
       <LightTint light={light} lantern={props.lantern} />
       <AmbientFx fx={fx} />
+      {/* ◀ ▶ at the edges. */}
+      {(
+        [
+          ["left", "◀", "Xem bên trái", Math.ceil(pan - 0.01) - 1, pan <= 0.001],
+          ["right", "▶", "Xem bên phải", Math.floor(pan + 0.01) + 1, pan >= MAX_PAN - 0.001],
+        ] as const
+      ).map(([side, glyph, label, target, off]) => (
+        <button
+          key={side}
+          type="button"
+          aria-label={label}
+          title={label}
+          disabled={off}
+          onClick={() => panTo(target, true)}
+          className={cx(
+            "press absolute top-1/2 z-[190] flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-paper/90 text-[13px] text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush disabled:pointer-events-none disabled:opacity-0",
+            side === "left" ? "left-2" : "right-2",
+          )}
+        >
+          {glyph}
+        </button>
+      ))}
+      {/* Where am I: the three wings, with the visible window marked. */}
+      <div className="absolute bottom-1.5 left-1/2 z-[190] -translate-x-1/2" data-testid="garden-pan-indicator">
+        <div className="flex border-[1.5px] border-charcoal bg-paper/90 shadow-[2px_2px_0_#37343A]" role="group" aria-label="Vị trí trong vườn">
+          {ZONE_ORDER.map((z, i) => (
+            <button
+              key={z}
+              type="button"
+              aria-pressed={view === i}
+              title={ZONE_NAME_VI[z]}
+              onClick={() => panTo(i, true)}
+              className={cx("px-2 py-0.5 text-[10.5px] font-semibold leading-tight", i > 0 && "border-l-[1.5px] border-charcoal", view === i ? "bg-sage text-charcoal" : "text-charcoal/70 hover:bg-blush-soft")}
+            >
+              {ZONE_SHORT_VI[z]}
+            </button>
+          ))}
+        </div>
+        <div aria-hidden className="relative mx-auto mt-0.5 h-1 w-full bg-charcoal/15">
+          <span className="absolute inset-y-0 w-1/3 bg-charcoal/70" style={{ left: `${(pan / 3) * 100}%` }} />
+        </div>
+      </div>
       {overlay}
     </div>
   );

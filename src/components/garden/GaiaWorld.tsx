@@ -22,7 +22,7 @@ import { PixelBurst } from "./Particles";
 
 /*
  * THE GAIA WORLD — one active project at a time (a tree or a companion), grown only by speaking XP.
- * Milestones at 100 / 300 / 600 / 1000 XP. Finished projects stay in the garden as decorations.
+ * Milestones at 40 / 120 / 250 XP. Finished projects stay in the garden as decorations.
  */
 
 let weeksCache: Record<string, WeekRecord> | null = null;

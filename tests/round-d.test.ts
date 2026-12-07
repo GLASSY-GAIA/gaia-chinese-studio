@@ -81,8 +81,8 @@ describe("Chọn dự án mới unlock tiers", () => {
     expect(GARDEN_CATALOG.every((c) => Number.isFinite(c.unlockXp))).toBe(true);
     const open = GARDEN_CATALOG.filter((c) => isUnlocked(c, 0)).map((c) => c.id).sort();
     expect(open).toEqual(["lily", "milo_dog", "mimi_bunny", "pine", "pipi_duck", "sakura"]);
-    expect(GARDEN_CATALOG.find((c) => c.id === "luna_unicorn")?.unlockXp).toBe(2000);
-    expect(tierFor(350).name).toBe("Tinh tế");
-    expect(tierFor(1200).name).toBe("Huyền thoại");
+    expect(GARDEN_CATALOG.find((c) => c.id === "luna_unicorn")?.unlockXp).toBe(650);
+    expect(tierFor(120).name).toBe("Tinh tế");
+    expect(tierFor(420).name).toBe("Huyền thoại");
   });
 });

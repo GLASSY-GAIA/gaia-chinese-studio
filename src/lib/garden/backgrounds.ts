@@ -22,6 +22,10 @@ export type GardenPresetId =
   | "mushroom-forest"
   | "greenhouse"
   | "windmill-hills"
+  | "lantern-town"
+  | "cloud-valley"
+  | "autumn-orchard"
+  | "snowy-onsen"
   | "sunset-lakeside"
   | "starry-night"
   | "zen-courtyard"
@@ -32,7 +36,7 @@ export type GardenPresetId =
   | "classical-pavilion";
 
 /**
- * The 8 detailed 320×160 pixel scenes first (the "🎨 Đổi cảnh nền" pop-up, painted by lib/garden/scenes320.ts),
+ * The 12 detailed 960×180 panoramic pixel scenes first (the "🎨 Đổi cảnh nền" pop-up, painted by lib/garden/scenes320.ts),
  * then the classic meadow diorama and the extra scenes from earlier rounds (⚙ Tùy chỉnh vườn → Cảnh khác).
  */
 export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: string; featured?: boolean }> = [
@@ -44,6 +48,10 @@ export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: str
   { id: "mushroom-forest", name: "Khu rừng nấm cổ tích", desc: "Rừng sâu, nấm đốm đỏ, suối nhỏ & tia nắng", featured: true },
   { id: "greenhouse", name: "Nhà kính thực vật", desc: "Vòm kính, kệ chậu cây, giỏ treo & dương xỉ", featured: true },
   { id: "windmill-hills", name: "Thảo nguyên cối xay gió", desc: "Đồi xanh, cối xay gió, nhà nhỏ, hàng rào & hoa tulip", featured: true },
+  { id: "lantern-town", name: "Phố đèn lồng cổ trấn", desc: "Kênh đào & cầu đá vòm, hiên trà quán, ngõ đá treo đèn lồng đỏ", featured: true },
+  { id: "cloud-valley", name: "Thung lũng mây & khinh khí cầu", desc: "Đảo bay, thác sương cầu vồng, khinh khí cầu pastel", featured: true },
+  { id: "autumn-orchard", name: "Vườn thu hoạch mùa thu", desc: "Phong đỏ, cây hồng, xe thu hoạch, nhà gạch & ruộng bí ngô", featured: true },
+  { id: "snowy-onsen", name: "Suối nước nóng tuyết rơi", desc: "Tre phủ tuyết, suối nóng bốc hơi, nhà tắm gỗ tuyết tùng, đèn đá & đồi thông", featured: true },
   { id: "default-meadow", name: "Đồng cỏ cổ điển", desc: "Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào" },
   { id: "sakura-courtyard", name: "Vườn Anh Đào", desc: "Anh đào hồng, lối đá, hàng rào trắng, ghế gỗ & nhà nhỏ" },
   { id: "lakeside-picnic", name: "Bờ Sông Dã Ngoại", desc: "Đồng cỏ nắng, cẩm tú cầu, bàn picnic, bờ sông & cầu gỗ" },
@@ -59,7 +67,10 @@ export type GardenFx = "off" | "petals" | "fireflies" | "bubbles";
 export type GardenProp = "fence" | "pond" | "lantern";
 /** Where a plant or companion lives in the scene. */
 export type GardenZone = "grass" | "pond" | "bed";
-export const ZONE_NAME_VI: Record<GardenZone, string> = { grass: "Bãi cỏ", pond: "Bờ ao", bed: "Luống hoa" };
+/** The panorama's three wings, left to right: pond · flower beds · grass. */
+export const ZONE_NAME_VI: Record<GardenZone, string> = { pond: "Bờ hồ bên trái", bed: "Vườn hoa trung tâm", grass: "Đồi cỏ bên phải" };
+export const ZONE_SHORT_VI: Record<GardenZone, string> = { pond: "Bờ hồ", bed: "Vườn hoa", grass: "Đồi cỏ" };
+export const ZONE_ORDER: GardenZone[] = ["pond", "bed", "grass"];
 
 export type GardenBgId = `preset:${GardenPresetId}` | `custom:${string}`;
 export type GardenFocus = "top" | "center" | "bottom";
