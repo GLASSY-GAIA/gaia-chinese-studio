@@ -446,11 +446,12 @@ function SentenceActions({
   return (
     <div
       className={cx(
-        "flex min-w-0 max-w-full flex-wrap items-center gap-1.5",
-        subtitle ? "justify-center" : "justify-end",
+        "min-w-0 max-w-full",
         !visible && "pointer-events-none opacity-0 group-hover/sentence:pointer-events-auto group-hover/sentence:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
       )}
     >
+      {/* The 3 actions on one row; the source link always sits below them (text and video cards alike). */}
+      <div className={cx("flex min-w-0 max-w-full flex-wrap items-center gap-2", subtitle ? "justify-center" : "justify-end")}>
       <button
         type="button"
         onClick={(e) => {
@@ -493,10 +494,18 @@ function SentenceActions({
         <PixelHeartIcon filled={saved} />
         {saved ? "Đã lưu" : "Lưu"}
       </button>
+      </div>
       {sourceHref && (
-        <Link href={sourceHref} onClick={(e) => e.stopPropagation()} className="px-1 font-mono text-[11px] text-charcoal/60 underline decoration-dotted hover:text-charcoal">
-          ↗ {sourceTitle ?? "Nguồn"}
-        </Link>
+        <div className={cx("mt-1.5 flex min-w-0", subtitle ? "justify-center" : "justify-end")}>
+          <Link
+            href={sourceHref}
+            onClick={(e) => e.stopPropagation()}
+            title={sourceTitle ?? undefined}
+            className="max-w-full truncate px-1 text-xs text-[#6E6875] underline decoration-dotted hover:text-[#37343A]"
+          >
+            ↗ {sourceTitle ?? "Nguồn"}
+          </Link>
+        </div>
       )}
     </div>
   );

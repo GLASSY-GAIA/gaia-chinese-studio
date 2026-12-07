@@ -4,13 +4,13 @@ import { type GardenCatalogId, type GardenEntityType, MAX_PROJECT_XP, type Garde
  * Gaia World growth model. Garden XP is DERIVED from the speaking XP ledger (lifetime XP), never
  * written by the UI, so the only thing a learner chooses is which project the XP flows into:
  *
- *   active project XP = min(1000, lifetimeXp − Σ XP frozen in every other project)
+ *   active project XP = min(250, lifetimeXp − Σ XP frozen in every other project)
  *
  * - Exactly one project is active at a time. Switching freezes the old one at its current XP.
  * - Resuming a paused project picks up its frozen XP plus every XP not yet allocated anywhere.
  * - XP earned while nothing is active is not lost: it flows into the next project you start.
- * - A project that reaches 1000 XP is completed (Stage 4), frozen at 1000, and stays in the garden;
- *   anything beyond 1000 waits for the next project.
+ * - A project that reaches 250 XP is completed (full evolution), frozen at 250, and stays in the garden;
+ *   anything beyond 250 waits for the next project.
  */
 
 export interface GardenProject {
@@ -33,12 +33,15 @@ export interface GardenView extends GardenProject {
   stage: GardenStage;
 }
 
+/** XP a project holds; anything above the full-evolution cap (older 1000 XP projects) flows back. */
+const frozen = (p: GardenProject) => Math.min(MAX_PROJECT_XP, Math.max(0, p.xp));
+
 const frozenOthers = (projects: GardenProject[], exceptId: string) =>
-  projects.filter((p) => p.id !== exceptId).reduce((s, p) => s + Math.max(0, p.xp), 0);
+  projects.filter((p) => p.id !== exceptId).reduce((s, p) => s + frozen(p), 0);
 
 /** XP that is not in any project yet (what a newly started project begins with). */
 export function unallocatedXp(projects: GardenProject[], lifetimeXp: number): number {
-  return Math.max(0, lifetimeXp - projects.reduce((s, p) => s + (p.isActive ? 0 : Math.max(0, p.xp)), 0) - activeXp(projects, lifetimeXp));
+  return Math.max(0, lifetimeXp - projects.reduce((s, p) => s + (p.isActive ? 0 : frozen(p)), 0) - activeXp(projects, lifetimeXp));
 }
 
 function activeXp(projects: GardenProject[], lifetimeXp: number): number {
@@ -56,7 +59,7 @@ export function viewGarden(projects: GardenProject[], lifetimeXp: number): Garde
 }
 
 /**
- * Bring stored state in line with the ledger: snapshot the active XP and complete it at 1000.
+ * Bring stored state in line with the ledger: snapshot the active XP and complete it at 250.
  * Returns the same array when nothing changed (so callers can skip persisting).
  */
 export function settle(projects: GardenProject[], lifetimeXp: number, now = new Date()): GardenProject[] {

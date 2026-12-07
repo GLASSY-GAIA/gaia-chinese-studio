@@ -93,8 +93,10 @@ export interface ContentItem {
   sourceType?: "upload" | "youtube";
   youtubeVideoId?: string | null;
   processedSentences: number;
-  /** LIBRARY: optional folder name (null = no folder). */
+  /** LIBRARY: legacy folder NAME (migrated to folderId on first load of THƯ VIỆN). */
   folder?: string | null;
+  /** LIBRARY: the ContentFolder it belongs to (null = Chưa phân loại). */
+  folderId?: string | null;
   /** LIBRARY: archived items are hidden from TEXT / VIDEO recents but kept with their progress. */
   archivedAt?: string | null;
   createdAt: string;

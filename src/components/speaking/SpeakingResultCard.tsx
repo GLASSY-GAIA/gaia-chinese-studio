@@ -26,16 +26,16 @@ function verdict(score: number) {
 }
 
 /** Rubber-stamp score: "80 / 100" in a square, tilted, double-ruled frame. */
-function ScoreStamp({ score }: { score: number }) {
+function ScoreStamp({ score, small }: { score: number; small?: boolean }) {
   const color = statusColors[statusForScore(score)];
   return (
     <div
-      className="flex h-[60px] w-[84px] shrink-0 -rotate-3 flex-col items-center justify-center border-2 border-charcoal outline outline-1 outline-offset-2 outline-charcoal"
+      className={cx(small ? "h-[44px] w-[62px]" : "h-[60px] w-[84px]", "flex shrink-0 -rotate-3 flex-col items-center justify-center border-2 border-charcoal outline outline-1 outline-offset-2 outline-charcoal")}
       style={{ background: color }}
       role="img"
       aria-label={`${score} trên 100 điểm`}
     >
-      <span className="font-pixel text-[26px] leading-none tabular-nums text-charcoal">{score}</span>
+      <span className={cx("font-pixel leading-none tabular-nums text-charcoal", small ? "text-[20px]" : "text-[26px]")}>{score}</span>
       <span className="font-mono text-[10px] font-bold tracking-widest text-charcoal">/ 100</span>
     </div>
   );
@@ -82,9 +82,35 @@ function Breakdown({ r, w, cols }: { r: AssessmentResult; w: typeof DEFAULT_WEIG
   );
 }
 
+/** Four tiny bars in one row: "Phát âm 41". The weakest one is outlined. */
+function MiniBars({ r, w }: { r: AssessmentResult; w: typeof DEFAULT_WEIGHTS }) {
+  const scores = SUBSCORES.map((s) => r[s.key] as number);
+  const weakest = Math.min(...scores);
+  const weakIdx = scores.every((x) => x === weakest) ? -1 : scores.indexOf(weakest);
+  return (
+    <dl className="grid grid-cols-4 gap-2">
+      {SUBSCORES.map((s, i) => {
+        const v = r[s.key] as number;
+        return (
+          <div key={s.key} className={cx("min-w-0", i === weakIdx && "outline outline-1 outline-offset-1 outline-rose-deep")} title={`${s.label} (${Math.round(w[s.w] * 100)}%): ${v} → +${Math.round(v * w[s.w])}đ`}>
+            <dt className="flex items-baseline justify-between gap-1 font-mono text-[10px] text-charcoal/70">
+              <span className="truncate">{s.label}</span>
+              <b className="tabular-nums text-charcoal">{v}</b>
+            </dt>
+            <dd className="mt-0.5 h-1.5 border border-charcoal bg-cream">
+              <span className="block h-full" style={{ width: `${v}%`, background: statusColors[statusForScore(v)] }} />
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 /** "+10 XP · +5 XP luyện một câu · +5 XP điểm 80–89", or why nothing was earned. */
-function XpReceipt({ awards, completeness }: { awards: XpAward[]; completeness: number }) {
+function XpReceipt({ awards, completeness, compact }: { awards: XpAward[]; completeness: number; compact?: boolean }) {
   const total = awards.reduce((s, a) => s + a.xp, 0);
+  if (total > 0 && compact) return <Tag className="bg-lavender font-bold">+{total} XP</Tag>;
   if (total > 0)
     return (
       <p className="flex flex-wrap items-center gap-1 text-[11px] leading-tight text-charcoal/70">
@@ -133,8 +159,11 @@ export function SpeakingResultCard({
   layout = "stack",
 }: {
   practice: SentencePractice;
-  /** "wide": one short two-column panel (Luyện nói stage); retry / next live in the stage's own action row. */
-  layout?: "stack" | "wide";
+  /**
+   * "wide": one short two-column panel (Luyện nói stage); retry / next live in the stage's own action row.
+   * "strip": a low horizontal band for the VIDEO room, so player + bar + result fit one screen.
+   */
+  layout?: "stack" | "wide" | "strip";
   onRetry: () => void;
   /** Omit for a card that cannot be closed (the Luyện nói stage). */
   onDismiss?: () => void;
@@ -164,6 +193,60 @@ export function SpeakingResultCard({
   const gained = awards.reduce((s, a) => s + a.xp, 0);
   const isBest = practice.previousBest !== undefined && r.overallScore > practice.previousBest;
   const tip = r.tips[0];
+
+  if (layout === "strip")
+    return (
+      <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Kết quả luyện nói">
+        <TitleBar title="KẾT QUẢ LUYỆN NÓI" tone="blush" onClose={onDismiss} />
+        <div className="space-y-1.5 px-3 py-2">
+          <div className="flex items-center gap-3">
+            <span className="relative">
+              <ScoreStamp score={r.overallScore} small />
+              <XpFloat xp={gained} id={practice.at} />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="truncate text-[13.5px] font-bold leading-tight text-charcoal">
+                {verdict(r.overallScore)}
+                {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục</span>}
+                {r.provider !== "azure" && (
+                  <span className="ml-1.5 text-[10.5px] font-normal text-charcoal/55" title="Điểm ước lượng offline. Cấu hình Azure Speech để chấm phát âm và thanh điệu thật.">
+                    · ước lượng
+                  </span>
+                )}
+              </p>
+              <div className="flex flex-wrap items-center gap-1">
+                <XpReceipt awards={awards} completeness={r.completenessScore} compact />
+                {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
+              </div>
+            </div>
+            {practice.takeUrl && (
+              <>
+                <audio ref={audioRef} src={practice.takeUrl} preload="none" />
+                <button
+                  type="button"
+                  title="Nghe lại giọng bạn"
+                  aria-label="Nghe lại giọng bạn"
+                  onClick={() => {
+                    const a = audioRef.current;
+                    if (!a) return;
+                    a.currentTime = 0;
+                    void a.play();
+                  }}
+                  className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-xs font-semibold hover:bg-lavender"
+                >
+                  ▸ Nghe lại
+                </button>
+              </>
+            )}
+          </div>
+          <MiniBars r={r} w={w} />
+          <p className="line-clamp-2 text-[12px] leading-snug text-charcoal/85" title={tip}>
+            <span className="mr-1.5 font-mono text-[10px] font-bold text-rose-deep">CHẨN ĐOÁN ▸</span>
+            {tip ?? "Không có lỗi nổi bật. Giữ nhịp này nhé!"}
+          </p>
+        </div>
+      </section>
+    );
 
   if (layout === "wide")
     return (

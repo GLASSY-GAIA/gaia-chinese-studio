@@ -78,7 +78,7 @@ export function CompanionWidget() {
         <button
           type="button"
           {...p}
-          title={egg ? `${petName} · Trứng ${egg.nickname || catalogEntry(egg.catalogId)?.nameVi} (${egg.liveXp}/300 XP)` : `${petName} · ${plantName} (${GROWTH_VI[growth]})`}
+          title={egg ? `${petName} · Trứng ${egg.nickname || catalogEntry(egg.catalogId)?.nameVi} (${egg.liveXp}/40 XP)` : `${petName} · ${plantName} (${GROWTH_VI[growth]})`}
           aria-label="Chọn thú cưng và cây"
           className={triggerBtn}
         >

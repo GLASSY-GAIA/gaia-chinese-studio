@@ -1,6 +1,7 @@
 "use client";
 import { withPinyin } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { create } from "zustand";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { savedFor, useSaved } from "@/lib/state/saved";
@@ -17,6 +18,13 @@ import { PixelIcon } from "../ui/PixelIcon";
 import { EdgeControls } from "../ui/ChunkEdge";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { YouTubeFrame } from "./YouTubeFrame";
+
+/** Practice key whose KẾT QUẢ LUYỆN NÓI is open under the transport bar (the video shrinks meanwhile). */
+const useSlot = create<{ key: string | null; setKey(k: string | null): void }>((set) => ({ key: null, setKey: (key) => set({ key }) }));
+const useResultOpen = () => {
+  const key = useSlot((s) => s.key);
+  return useSpeaking((s) => Boolean(key && s.byKey[key]));
+};
 
 /** The picture + interactive subtitle band. */
 function Screen() {
@@ -76,9 +84,11 @@ function Screen() {
   const pinyinMode = useSettings((s) => s.settings.pinyinMode);
   const anyLayer = layers.zh || pinyinMode !== "hidden" || layers.vi;
 
+  const compact = useResultOpen();
   return (
     <div className="relative bg-charcoal">
-      <div className="relative">
+      {/* 16:9 capped at 235px tall (168px while KẾT QUẢ LUYỆN NÓI is open), so the room fits one screen. */}
+      <div className={cx("relative mx-auto w-full transition-[max-width] duration-300", compact ? "max-w-[299px]" : "max-w-[418px]")} data-testid="video-frame">
         {youtube ? (
           <YouTubeFrame videoId={youtube} start={resumeAt} onMedia={attach} title={content?.title} />
         ) : missing ? (
@@ -109,7 +119,7 @@ function Screen() {
         )}
       </div>
       {line && anyLayer && (
-        <div className="border-t-[1.5px] border-charcoal bg-paper px-2 py-2">
+        <div className="border-t-[1.5px] border-charcoal bg-paper px-3 py-2">
           {range && line.startMs != null && (
             <div className="mb-1 flex items-center justify-center gap-2" role="status">
               <span className="stamp bg-lavender">
@@ -199,7 +209,7 @@ function Scrubber() {
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
-/** ⏮ ▶ [🎙 Luyện nói] ⏭ ↻ 🔁 ⏸ ½× ♡ — the mic stays the hero, like TEXT. */
+/** ONE control row: ⏮ ▶ [🎙 Luyện nói M] ⏭ 🔁 ⏸ [1×] ♡ — the mic stays the hero. R still replays the line. */
 function Transport() {
   const v = useVideo();
   const rate = useSettings((s) => s.settings.videoRate);
@@ -211,19 +221,21 @@ function Transport() {
   const line = selectedUnit(v);
   const saved = useSaved((s) => (line ? Boolean(savedFor(s, line)) : false));
   const toggleSave = useSaved((s) => s.toggleSentence);
+  const small = "h-7! w-7! @[400px]:h-8! @[400px]:w-8!";
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-charcoal px-3 py-2.5">
-      <IconButton label="Câu trước (A / ←)" onClick={v.prev}>
-        <PixelIcon name="skip-back" size={20} />
+    <div className="@container border-t-[1.5px] border-charcoal px-2 py-2" data-testid="video-transport">
+      <div className="flex flex-nowrap items-center justify-center gap-1 @[400px]:gap-1.5">
+      <IconButton label="Câu trước (A / ←)" onClick={v.prev} className={small}>
+        <PixelIcon name="skip-back" size={18} />
       </IconButton>
       <button
         type="button"
         onClick={() => void v.toggle()}
         aria-label={v.playing ? "Tạm dừng (Space)" : "Phát (Space)"}
-        className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
+        className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender @[400px]:h-9 @[400px]:w-9 text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
       >
-        <PixelIcon name={v.playing ? "pause" : "play"} size={20} />
+        <PixelIcon name={v.playing ? "pause" : "play"} size={18} />
       </button>
       <button
         type="button"
@@ -233,11 +245,11 @@ function Transport() {
         data-rec-stop={recording || undefined}
         aria-label={recording ? "Dừng & chấm điểm (M)" : "Nhại theo câu này (M)"}
         className={cx(
-          "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
+          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
           recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
         )}
       >
-        <PixelIcon name="mic" size={20} />
+        <PixelIcon name="mic" size={18} />
         {recording ? (
           <>
             <RecElapsed />
@@ -246,39 +258,36 @@ function Transport() {
             Dừng &amp; chấm
           </>
         ) : (
-          "Luyện nói"
+          <span className="hidden @[380px]:inline">Luyện nói</span>
         )}
         <Kbd className="border-cream text-cream">M</Kbd>
       </button>
-      <IconButton label="Câu sau (→)" onClick={v.next}>
-        <PixelIcon name="skip-forward" size={20} />
+      <IconButton label="Câu sau (→)" onClick={v.next} className={small}>
+        <PixelIcon name="skip-forward" size={18} />
       </IconButton>
-      <IconButton label="Phát lại câu (R)" onClick={v.repeatSentence}>
-        <PixelIcon name="repeat-one" size={20} />
+      <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
+        <PixelIcon name="loop" size={18} />
       </IconButton>
-      <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)}>
-        <PixelIcon name="loop" size={20} />
+      <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })} className={small}>
+        <PixelIcon name="pause" size={18} />
       </IconButton>
-      <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })}>
-        <PixelIcon name="pause" size={20} />
-      </IconButton>
-      <div role="radiogroup" aria-label="Tốc độ" className="inline-flex border-[1.5px] border-charcoal bg-paper">
-        {RATES.map((r, i) => (
-          <button
-            key={r}
-            type="button"
-            role="radio"
-            aria-checked={Math.abs(rate - r) < 0.01}
-            onClick={() => v.setRate(r)}
-            className={cx("h-[33px] px-2 font-mono text-[11px] font-bold", i > 0 && "border-l border-charcoal", Math.abs(rate - r) < 0.01 ? "bg-rose text-cream" : "text-charcoal hover:bg-blush-soft")}
-          >
-            {r === 1 ? "1×" : `${r}×`}
-          </button>
+      <select
+        aria-label="Tốc độ phát"
+        title="Tốc độ phát"
+        value={String(RATES.find((r) => Math.abs(rate - r) < 0.01) ?? 1)}
+        onChange={(e) => v.setRate(Number(e.target.value))}
+        className="h-7 shrink-0 cursor-pointer border-[1.5px] border-charcoal bg-paper px-0.5 font-mono @[400px]:h-8 @[400px]:px-1 text-[11.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft"
+      >
+        {RATES.map((r) => (
+          <option key={r} value={r}>
+            {r}×
+          </option>
         ))}
-      </div>
-      <IconButton label="Lưu câu thành clip (S)" active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)}>
-        <PixelIcon name={saved ? "heart" : "heart-empty"} size={20} />
+      </select>
+      <IconButton label="Lưu câu thành clip (S)" active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)} className={small}>
+        <PixelIcon name={saved ? "heart" : "heart-empty"} size={18} />
       </IconButton>
+      </div>
     </div>
   );
 }
@@ -290,14 +299,16 @@ const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.
  * shows KẾT QUẢ LUYỆN NÓI for the line or merged chunk that was practised, until [×] closes it.
  */
 function SpeakingSlot() {
-  const [key, setKey] = useState<string | null>(null);
+  const key = useSlot((s) => s.key);
+  const setKey = useSlot((s) => s.setKey);
   useEffect(
     () =>
       useRecorder.subscribe((s, prev) => {
         if (s.recording && !prev.recording && s.targetKey) setKey(s.targetKey);
       }),
-    [],
+    [setKey],
   );
+  useEffect(() => () => setKey(null), [setKey]);
   const practice = useSpeaking((s) => (key ? s.byKey[key] : undefined));
   const dismiss = useSpeaking((s) => s.dismiss);
   const toggleRec = useRecorder((s) => s.toggle);
@@ -307,7 +318,7 @@ function SpeakingSlot() {
     <div data-testid="video-speaking-slot">
       <SpeakingResultCard
         practice={practice}
-        layout="wide"
+        layout="strip"
         onRetry={() => {
           const line = selectedUnit(useVideo.getState());
           void toggleRec(line ? targetFor(line) : null);
@@ -337,6 +348,11 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
 }
 
 /** Scrollable synchronized transcript. Click a line to seek; the current line keeps itself in view. */
+function ShortcutHint() {
+  if (useResultOpen()) return null;
+  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu</p>;
+}
+
 function Transcript() {
   const content = useVideo((s) => s.content);
   const sentences = useVideo((s) => s.sentences);
@@ -368,7 +384,7 @@ function Transcript() {
       actions={<FollowToggle on={follow} onChange={setFollow} />}
       // A grid item stretches to the row (the player column) by default, which left the card taller than
       // its scroll box: a blank band under the list. Pin it to the top and let the list fill the card.
-      className="flex flex-col lg:sticky lg:top-[100px] lg:h-[calc(100dvh-116px)] lg:self-start"
+      className="flex flex-col lg:h-full lg:min-h-0"
       bodyClassName="flex min-h-0 flex-1 flex-col"
     >
       <div ref={box} className="max-h-[46vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
@@ -430,8 +446,9 @@ export function VideoPlayerView() {
   const content = useVideo((s) => s.content);
   if (!content) return null;
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
-      <div className="space-y-4">
+    // lg+: locked to the viewport — the player column fits, only the Phụ đề list scrolls.
+    <div className="mt-3 grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:overflow-hidden">
+      <div className="space-y-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
         <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
           <header className="titlebar bg-lavender">
             <h2 className="min-w-0 flex-1 truncate">TRÌNH PHÁT</h2>
@@ -451,9 +468,7 @@ export function VideoPlayerView() {
           />
         </section>
         <SpeakingSlot />
-        <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">
-          Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu
-        </p>
+        <ShortcutHint />
       </div>
       <Transcript />
     </div>

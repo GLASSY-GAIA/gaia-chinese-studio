@@ -38,6 +38,8 @@ export const LS = {
   sync: "gaia_studio_sync",
   /** Local profile ("Đăng nhập nhanh trên máy này"). */
   profile: "gaia_studio_profile",
+  /** THƯ VIỆN content folders (ContentFolder[]). */
+  folders: "gaia_studio_folders",
 } as const;
 
 const LEGACY_LS: Record<string, string[]> = {
