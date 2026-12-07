@@ -20,10 +20,11 @@ const NOTE: Record<string, number> = {
   C6: 1046.5,
   E6: 1318.51,
   F6: 1396.91,
+  G6: 1567.98,
 };
 
 export const JINGLES: Record<JingleKind, { notes: string[]; step: number; mute: "chimes" | "garden" }> = {
-  xp_gain: { notes: ["C6", "E6"], step: 0.07, mute: "chimes" },
+  xp_gain: { notes: ["C6", "E6", "G6"], step: 0.08, mute: "chimes" },
   stage_up: { notes: ["C5", "E5", "G5", "C6"], step: 0.11, mute: "garden" },
   streak_achieved: { notes: ["G4", "C5", "E5", "G5", "E5", "G5"], step: 0.1, mute: "chimes" },
   daily_goal: { notes: ["F5", "A5", "C6", "F6"], step: 0.12, mute: "chimes" },

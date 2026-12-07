@@ -1,4 +1,5 @@
 "use client";
+import { GoalPicker } from "./GoalPicker";
 import { normalizeWeights } from "@/lib/speech/scoring";
 import { useSettings } from "@/lib/state/settings";
 import type { ScoreWeights } from "@/lib/types/domain";
@@ -53,15 +54,7 @@ export function SpeakingSettings() {
             ]}
           />
         </Field>
-        <Slider
-          label="Mục tiêu/ngày"
-          min={1}
-          max={60}
-          step={1}
-          value={s.dailySpeakingGoalMin}
-          onChange={(v) => update({ dailySpeakingGoalMin: v })}
-          format={(v) => `${v} phút`}
-        />
+        <GoalPicker />
       </div>
   );
 }

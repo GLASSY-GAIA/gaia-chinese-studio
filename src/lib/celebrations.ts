@@ -1,5 +1,6 @@
+import { LS } from "./storage/migrate";
 /** One-time celebrations ("celebratedMilestones" in localStorage): each key fires at most once. */
-export const CELEBRATED_KEY = "celebratedMilestones";
+export const CELEBRATED_KEY = LS.celebrated;
 
 function read(): string[] {
   if (typeof localStorage === "undefined") return [];

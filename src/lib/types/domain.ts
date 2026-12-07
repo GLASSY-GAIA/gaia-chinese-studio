@@ -1,5 +1,5 @@
 /**
- * Core domain types for GLASSY-GAIA.
+ * Core domain types for GAIA STUDIO.
  *
  * Invariant: raw user text is never mutated. Every derived layer
  * (tokens, pinyin, translations, dictionary matches) references the
@@ -327,8 +327,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   ambient: DEFAULT_AMBIENT,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
-  dailySpeakingGoalMin: 2,
-  settingsRev: 2,
+  dailySpeakingGoalMin: 5,
+  settingsRev: 3,
   assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
   autoStopOnSilence: true,
   clipPreRollMs: 1500,

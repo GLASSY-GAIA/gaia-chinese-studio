@@ -1,4 +1,5 @@
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { type DBSchema, type IDBPDatabase, openDB, unwrap } from "idb";
+import { DB_NAMES, LEGACY_DB_NAMES, migrateFromLegacy } from "../storage/migrate";
 import type { CoreDictionary } from "./core";
 import type { DictionaryInfo, DictionaryTag, TermMetaRecord, TermRecord } from "./types";
 import { openYomitanZip, type ParseProgress } from "./yomitan/parser";
@@ -25,7 +26,7 @@ interface DictDB extends DBSchema {
   tags: { key: [string, string]; value: DictionaryTag; indexes: { dictId: string } };
 }
 
-export const DICT_DB_NAME = "glassy-gaia-dict";
+export const DICT_DB_NAME = DB_NAMES.dict;
 const DICT_DB_VERSION = 1;
 
 export interface ImportProgress extends Partial<ParseProgress> {
@@ -43,8 +44,10 @@ export class DictionaryStore {
 
   private db() {
     if (!this.dbPromise) {
+      let fresh = false;
       this.dbPromise = openDB<DictDB>(this.dbName, DICT_DB_VERSION, {
         upgrade(db) {
+          fresh = true;
           db.createObjectStore("dictionaries", { keyPath: "id" });
           const terms = db.createObjectStore("terms", { autoIncrement: true });
           terms.createIndex("term", "term");
@@ -56,6 +59,10 @@ export class DictionaryStore {
           const tags = db.createObjectStore("tags", { keyPath: ["dictId", "name"] });
           tags.createIndex("dictId", "dictId");
         },
+      }).then(async (db) => {
+        // A brand-new GAIA STUDIO dictionary DB picks up the learner's GAIA STUDIO imports.
+        if (fresh && this.dbName === DB_NAMES.dict) await migrateFromLegacy(LEGACY_DB_NAMES.dict, unwrap(db) as IDBDatabase);
+        return db;
       });
     }
     return this.dbPromise;

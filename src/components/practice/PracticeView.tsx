@@ -1,4 +1,5 @@
 "use client";
+import { LS } from "@/lib/storage/migrate";
 import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
@@ -102,7 +103,7 @@ export function PracticeView() {
     return isAutoCollectionId(c) ? c : null;
   });
   const [picked, setSession] = useState<Session | null>(null);
-  const [showVi, setShowVi] = useStoredFlag("gg.practice.vi");
+  const [showVi, setShowVi] = useStoredFlag(LS.practiceVi);
   const clipRef = useRef<ClipHandle | null>(null);
 
   const pool = useMemo(() => items.filter(isPracticeable), [items]);

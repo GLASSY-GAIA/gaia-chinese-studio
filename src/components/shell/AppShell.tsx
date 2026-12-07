@@ -113,13 +113,13 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       </div>
       <Link
         href="/text"
-        title="GLASSY-GAIA"
+        title="GAIA STUDIO"
         className={cx("mb-3 flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
           <span className="leading-tight">
-            <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GLASSY-GAIA</span>
+            <span className="block font-pixel text-[13px] tracking-wide text-rose-deep">GAIA STUDIO</span>
             <span className="block text-[10.5px] text-charcoal/60">Nội dung của bạn · Ngôn ngữ của bạn · Thế giới nhỏ của bạn</span>
           </span>
         )}

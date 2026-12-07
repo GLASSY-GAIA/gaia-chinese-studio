@@ -1,12 +1,13 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { useGardenBg } from "@/lib/garden/backgrounds";
-import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI } from "@/lib/garden/catalog";
-import { cx } from "../ui/primitives";
+import { type GardenZone, useGardenBg, ZONE_NAME_VI } from "@/lib/garden/backgrounds";
+import { type GardenCatalogId, type GardenEntityType, type GardenStage, STAGE_NAME_VI, stageBand } from "@/lib/garden/catalog";
+import { cx, Meter } from "../ui/primitives";
+import { AmbientFx, LightTint, PhotoOverlay } from "./Atmosphere";
 import { GardenBackdrop } from "./GardenBackgrounds";
 import { GardenSprite, PixelArt } from "./PixelArt";
-import { Terrain } from "./Terrain";
+import { GardenProps, Terrain } from "./Terrain";
 
 /*
  * Khu vườn Gaia as a little pixel diorama. The backdrop is the learner's choice (🖼 Đổi nền vườn):
@@ -28,7 +29,12 @@ export interface DioramaEntity {
   active: boolean;
   paused: boolean;
   onClick?: () => void;
+  /** Label for onClick in the inspect card (e.g. "▶ Tiếp tục dự án"). */
+  action?: string;
 }
+
+/** Zone an entity lives in unless the learner moved it. */
+export const defaultZone = (e: Pick<DioramaEntity, "type" | "catalogId">): GardenZone => (e.type === "tree" ? "bed" : AQUATIC.has(e.catalogId) ? "pond" : "grass");
 
 /** Companions that live in (or at the edge of) the pond. */
 export const AQUATIC = new Set<GardenCatalogId>(["bongbong_fish", "xanh_dolphin", "maytrang_whale", "songnho_otter", "perry_platypus", "leo_sealion", "pipi_duck"]);
@@ -64,6 +70,9 @@ const POND_SLOTS = [
   [67, 14],
 ] as const;
 
+const ZONE_SLOTS: Record<GardenZone, readonly (readonly [number, number])[]> = { bed: BED_SLOTS, grass: LAND_SLOTS, pond: POND_SLOTS };
+const HERO_SPOT: Record<GardenZone, [number, number]> = { grass: [50, 10], pond: [80, 12], bed: [25, 42] };
+
 const CLOUD = ["..cccc....", ".cccccc.cc", "cccccccccc", ".cccccccc."];
 const CLOUD_PAL = { c: "#FFFFFF" };
 const SUN = ["...kkkk...", ".kkyyyykk.", ".kyyYYyyk.", "kyyYYYyyyk", "kyYYyyyyyk", "kyyyyyyyyk", "kyyyyyyyyk", ".kyyyyyyk.", ".kkyyyykk.", "...kkkk..."];
@@ -77,6 +86,59 @@ function Tip({ e }: { e: DioramaEntity }) {
         {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? " · tạm dừng" : ""}
       </span>
     </span>
+  );
+}
+
+/** Growth + zone card shown when a plant or companion is clicked. */
+function Inspect({ e, zone, onZone, onClose }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void }) {
+  const band = stageBand(e.xp);
+  return (
+    <div
+      role="dialog"
+      aria-label={`${e.name}: tăng trưởng và vị trí`}
+      data-testid="garden-inspect"
+      className="absolute bottom-full left-1/2 z-40 mb-2 w-56 -translate-x-1/2 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]"
+      onPointerDown={(ev) => ev.stopPropagation()}
+      onClick={(ev) => ev.stopPropagation()}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <b className="text-[12.5px]">{e.name}</b>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="press -mr-0.5 -mt-0.5 rounded-md px-1 text-[13px] font-bold leading-none hover:bg-blush-soft">
+          ×
+        </button>
+      </div>
+      <p className="text-charcoal/70">
+        {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? " · tạm dừng" : ""}
+      </p>
+      <Meter value={band.pct} segments={10} className="mt-1 h-2" color="bg-sage-deep" />
+      <p className="mt-0.5 text-[10.5px] text-charcoal/60">
+        {band.stage >= 4 ? "Đã tiến hóa rực rỡ" : `còn ${band.to - e.xp} XP tới ${STAGE_NAME_VI[e.type][(band.stage + 1) as 1 | 2 | 3 | 4]}`}
+      </p>
+      {onZone && (
+        <div className="mt-1.5">
+          <span className="block font-semibold">Chuyển tới</span>
+          <div className="mt-0.5 flex gap-1" role="radiogroup" aria-label="Khu vực trong vườn">
+            {(Object.keys(ZONE_NAME_VI) as GardenZone[]).map((z) => (
+              <button
+                key={z}
+                type="button"
+                role="radio"
+                aria-checked={zone === z}
+                onClick={() => onZone(z)}
+                className={cx("press flex-1 rounded-md border-[1.5px] border-charcoal px-1 py-0.5 text-[10.5px] font-semibold", zone === z ? "bg-sage" : "bg-paper hover:bg-blush-soft")}
+              >
+                {ZONE_NAME_VI[z]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {e.onClick && e.action && (
+        <button type="button" onClick={e.onClick} className="press mt-1.5 w-full rounded-md border-[1.5px] border-charcoal bg-rose px-2 py-0.5 text-[11px] font-bold text-cream hover:bg-rose-deep">
+          {e.action}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -101,6 +163,9 @@ function Entity({
   region,
   onMove,
   children,
+  open,
+  onToggle,
+  card,
 }: {
   e: DioramaEntity;
   left: number;
@@ -109,6 +174,9 @@ function Entity({
   region: RefObject<HTMLDivElement | null>;
   onMove?: (pos: [number, number]) => void;
   children?: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  card: ReactNode;
 }) {
   const reduce = useReducedMotion();
   const aquatic = AQUATIC.has(e.catalogId);
@@ -159,7 +227,7 @@ function Entity({
   return (
     <div
       className={cx("group/ent absolute touch-none", onMove && "cursor-grab", live && "cursor-grabbing")}
-      style={{ left: `${l}%`, bottom: `${b}%`, zIndex: live ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
+      style={{ left: `${l}%`, bottom: `${b}%`, zIndex: live || open ? 150 : 100 - Math.round(b), transform: "translateX(-50%)" }}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -173,23 +241,43 @@ function Entity({
       {!(aquatic && swim) && <Shadow width={Math.max(18, scale * 11)} />}
       <motion.button
         type="button"
-        onClick={e.onClick}
-        disabled={!e.onClick}
+        onClick={() => {
+          // The hero is petted on every click; everyone else's action lives in the card.
+          if (e.active && e.onClick && !open) e.onClick();
+          onToggle();
+        }}
+        aria-expanded={open}
         aria-label={`${e.name} · ${STAGE_NAME_VI[e.type][e.stage]} · ${e.xp} XP`}
-        className={cx("press relative block origin-bottom disabled:cursor-default", e.paused && "opacity-80 hover:opacity-100", live && "scale-105")}
+        className={cx("press relative block origin-bottom", e.paused && "opacity-80 hover:opacity-100", live && "scale-105")}
         animate={idle}
         transition={{ repeat: Infinity, duration: swim ? 7 + (seed % 4) : 2.6 + (seed % 5) * 0.4, ease: "easeInOut", delay: (seed % 7) * 0.2 }}
       >
         <GardenSprite catalogId={e.catalogId} stage={e.stage} scale={scale} />
         {aquatic && swim && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-[#8FC1E3]/55" />}
       </motion.button>
-      <Tip e={e} />
+      {!open && <Tip e={e} />}
+      {open && card}
       {children}
     </div>
   );
 }
 
-export function GardenDiorama({ entities, hero, heroSlot, overlay, height = 360 }: { entities: DioramaEntity[]; hero?: DioramaEntity; heroSlot?: ReactNode; overlay?: ReactNode; height?: number }) {
+export function GardenDiorama({
+  entities,
+  hero,
+  heroSlot,
+  overlay,
+  week,
+  height = 360,
+}: {
+  entities: DioramaEntity[];
+  hero?: DioramaEntity;
+  heroSlot?: ReactNode;
+  overlay?: ReactNode;
+  /** ISO week key: zone moves are saved for this week. */
+  week?: string;
+  height?: number;
+}) {
   const reduce = useReducedMotion();
   const region = useRef<HTMLDivElement>(null);
   const bgId = useGardenBg((s) => s.active);
@@ -199,24 +287,30 @@ export function GardenDiorama({ entities, hero, heroSlot, overlay, height = 360 
   const meadow = useGardenBg((s) => s.active === "preset:default-meadow" && !s.files["default-meadow"]);
   const place = useGardenBg((s) => s.place);
   const hydrate = useGardenBg((s) => s.hydrate);
+  const light = useGardenBg((s) => s.light);
+  const fx = useGardenBg((s) => s.fx);
+  const props = useGardenBg((s) => s.props);
+  const photoOverlay = useGardenBg((s) => (s.active.startsWith("custom:") ? s.overlay : "none"));
+  const weekZones = useGardenBg((s) => (week ? s.zones[week] : undefined));
+  const setZone = useGardenBg((s) => s.setZone);
+  const [inspecting, setInspecting] = useState<string | null>(null);
   useEffect(() => void hydrate(), [hydrate]);
   const at = (e: DioramaEntity, slot: readonly [number, number]): [number, number] => saved?.[e.key] ?? [slot[0], slot[1]];
-  let bed = 0;
-  let land = 0;
-  let pond = 0;
+  const zoneOf = (e: DioramaEntity) => weekZones?.[e.key] ?? defaultZone(e);
+  const used: Record<GardenZone, number> = { bed: 0, grass: 0, pond: 0 };
   const placed = entities.map((e) => {
-    if (e.type === "tree") {
-      const [l, b] = at(e, BED_SLOTS[bed++ % BED_SLOTS.length]);
-      return { e, l, b, s: 2 };
-    }
-    if (AQUATIC.has(e.catalogId)) {
-      const [l, b] = at(e, POND_SLOTS[pond++ % POND_SLOTS.length]);
-      return { e, l, b, s: 2 };
-    }
-    const [l, b] = at(e, LAND_SLOTS[land++ % LAND_SLOTS.length]);
-    return { e, l, b, s: 3 };
+    const zone = zoneOf(e);
+    const slots = ZONE_SLOTS[zone];
+    const [l, b] = at(e, slots[used[zone]++ % slots.length]);
+    // Land animals read a little bigger than plants and swimmers.
+    return { e, l, b, s: e.type === "animal" && zone !== "pond" && !AQUATIC.has(e.catalogId) ? 3 : 2 };
   });
-  const heroAquatic = hero && AQUATIC.has(hero.catalogId);
+  const heroZone = hero ? zoneOf(hero) : "grass";
+  const heroSpot = hero ? at(hero, HERO_SPOT[heroZone]) : ([50, 10] as [number, number]);
+  const card = (e: DioramaEntity) => (
+    <Inspect e={e} zone={zoneOf(e)} onZone={week ? (z) => setZone(week, e.key, z) : undefined} onClose={() => setInspecting(null)} />
+  );
+  const toggle = (key: string) => setInspecting((k) => (k === key ? null : key));
   // Every sprite shares the 64×64 grid, so one scale rule keeps plants and companions in proportion.
   const heroScale = hero ? (hero.type === "tree" ? (hero.stage <= 2 ? 6 : hero.stage === 3 ? 5 : 4) : 5) : 0;
 
@@ -227,6 +321,7 @@ export function GardenDiorama({ entities, hero, heroSlot, overlay, height = 360 
       data-garden-bg={bgId}
     >
       {!meadow && <GardenBackdrop id={bgId} focus={focus} render={render} />}
+      <PhotoOverlay overlay={photoOverlay} />
       {/* sun + drifting clouds (classic meadow) */}
       {meadow && <div aria-hidden className="absolute right-[9%] top-4">
         <PixelArt grid={SUN} palette={SUN_PAL} scale={4} />
@@ -249,22 +344,39 @@ export function GardenDiorama({ entities, hero, heroSlot, overlay, height = 360 
       ))}
       <div ref={region} className="absolute inset-x-0 bottom-0" style={{ top: "38%" }}>
         {meadow && <Terrain />}
+        <GardenProps fence={props.fence} pond={props.pond} lantern={props.lantern} />
         {placed.map(({ e, l, b, s }) => (
-          <Entity key={e.key} e={e} left={l} bottom={b} scale={s} region={region} onMove={(pos) => place(bgId, e.key, pos)} />
+          <Entity
+            key={e.key}
+            e={e}
+            left={l}
+            bottom={b}
+            scale={s}
+            region={region}
+            onMove={(pos) => place(bgId, e.key, pos)}
+            open={inspecting === e.key}
+            onToggle={() => toggle(e.key)}
+            card={card(e)}
+          />
         ))}
         {hero && (
           <Entity
             e={hero}
-            left={at(hero, heroAquatic ? [80, 12] : [50, 10])[0]}
-            bottom={at(hero, heroAquatic ? [80, 12] : [50, 10])[1]}
+            left={heroSpot[0]}
+            bottom={heroSpot[1]}
             scale={heroScale}
             region={region}
             onMove={(pos) => place(bgId, hero.key, pos)}
+            open={inspecting === hero.key}
+            onToggle={() => toggle(hero.key)}
+            card={card(hero)}
           >
             {heroSlot}
           </Entity>
         )}
       </div>
+      <LightTint light={light} lantern={props.lantern} />
+      <AmbientFx fx={fx} />
       {overlay}
     </div>
   );

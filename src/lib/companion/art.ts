@@ -1,5 +1,5 @@
 /**
- * Raw fill grids for the original GLASSY-GAIA pets and plants (no outline yet). Shared by the HUD
+ * Raw fill grids for the original GAIA STUDIO pets and plants (no outline yet). Shared by the HUD
  * companion widget and the Khu vườn Gaia sprites. "." is transparent; letters map to the palette.
  */
 export type Grid = string[];

@@ -33,7 +33,7 @@ export class AzureTTSProvider implements ITTSProvider {
         "Ocp-Apim-Subscription-Key": process.env.AZURE_SPEECH_KEY!,
         "Content-Type": "application/ssml+xml",
         "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-        "User-Agent": "glassy-gaia",
+        "User-Agent": "gaia-studio",
       },
       body: ssml,
       signal: AbortSignal.timeout(15000),

@@ -65,7 +65,7 @@ describe("XP rules", () => {
 
 describe("local ledger (IndexedDB)", () => {
   beforeEach(() => {
-    indexedDB.deleteDatabase("glassy-gaia");
+    indexedDB.deleteDatabase("gaia_studio_db");
   });
   const base = { contentId: null, pronunciationScore: 90, toneScore: 90, fluencyScore: 90, completenessScore: 100, words: [], durationMs: 4000, provider: "mock" };
   it("records attempts, accumulates XP and speaking time, keeps the streak", async () => {

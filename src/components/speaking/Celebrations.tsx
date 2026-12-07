@@ -5,11 +5,18 @@ import { type JingleKind, SoundEffectsEngine } from "@/lib/audio/chiptune";
 import { celebrateOnce } from "@/lib/celebrations";
 import { useProgress } from "@/lib/state/progress";
 import { dayKey, STREAK_MILESTONES } from "@/lib/xp/rules";
+import { useActiveProject } from "@/lib/state/garden";
+import { useSettings } from "@/lib/state/settings";
+import { LS } from "@/lib/storage/migrate";
+import { sentencesPractisedToday } from "@/lib/xp/today";
+import { PixelBurst } from "../garden/Particles";
+import { GardenSprite } from "../garden/PixelArt";
 import { PixelIcon } from "../ui/PixelIcon";
 
 /*
  * Milestone celebrations, driven by the XP ledger's awards:
- *   daily goal        → banner + "+20 XP"            (daily_goal jingle)
+ *   daily goal        → "🎉 Hoàn thành mục tiêu N phút hôm nay!" banner: minutes, sentences, +20 XP,
+ *                       pixel confetti round the garden badge (daily_goal jingle F5 A5 C6 F6), once a day
  *   streak 1/3/5/7/14/30 → flame card + bonus XP     (streak_achieved jingle)
  *   score ≥ 90        → "Phát âm xuất sắc! 94/100 · +8 XP"
  * Every other award plays the short xp_gain blip. Daily-goal and streak cards fire once each
@@ -17,7 +24,7 @@ import { PixelIcon } from "../ui/PixelIcon";
  */
 
 type Card =
-  | { id: string; kind: "daily"; xp: number }
+  | { id: string; kind: "daily"; xp: number; goal: number; minutes: number; sentences: number | null }
   | { id: string; kind: "streak"; days: number; xp: number }
   | { id: string; kind: "excellent"; score: number; xp: number };
 
@@ -25,6 +32,7 @@ const LIFETIME_MS = { daily: 6000, streak: 6000, excellent: 3800 } as const;
 
 export function Celebrations() {
   const [cards, setCards] = useState<Card[]>([]);
+  const active = useActiveProject();
 
   // Subscribe to the ledger's toasts directly (state updates happen in the store callback).
   useEffect(
@@ -38,7 +46,14 @@ export function Celebrations() {
         const next: Card[] = [];
         let jingle: JingleKind = "xp_gain";
         if (t.awards.some((a) => a.source === "daily_goal") && celebrateOnce(`daily:${today}`)) {
-          next.push({ id: `daily-${t.id}`, kind: "daily", xp: xpOf("daily_goal") });
+          const id = `daily-${t.id}`;
+          next.push({ id, kind: "daily", xp: xpOf("daily_goal"), goal: useSettings.getState().settings.dailySpeakingGoalMin, minutes: Math.floor(st.stats.dailySpeakingSeconds / 60), sentences: null });
+          try {
+            localStorage.setItem(LS.goalCelebrated, today);
+          } catch {
+            /* private mode */
+          }
+          void sentencesPractisedToday().then((n) => setCards((cs) => cs.map((c) => (c.id === id && c.kind === "daily" ? { ...c, sentences: n } : c))));
           jingle = "daily_goal";
         }
         const streakXp = xpOf("streak_7", "streak_milestone");
@@ -83,10 +98,23 @@ export function Celebrations() {
           >
             {c.kind === "daily" && (
               <>
-                <PixelIcon name="mic" size={32} />
+                <span className="relative flex h-12 w-12 shrink-0 items-end justify-center border-[1.5px] border-charcoal bg-paper">
+                  {active ? <GardenSprite catalogId={active.catalogId} stage={active.stage} scale={1.5} /> : <PixelIcon name="mic" size={32} />}
+                  <PixelBurst count={22} spread={110} seed={c.minutes + 3} />
+                </span>
                 <div>
-                  <p className="text-[15px] font-extrabold leading-snug">Chúc mừng! Bạn đã hoàn thành mục tiêu luyện nói hôm nay!</p>
-                  <p className="mt-0.5 font-pixel text-[12px] text-rose-deep">+{c.xp} XP</p>
+                  <p className="text-[15px] font-extrabold leading-snug">🎉 Hoàn thành mục tiêu {c.goal} phút hôm nay!</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-charcoal/75">
+                    <span>
+                      Đã nói <b>{c.minutes}</b> phút
+                    </span>
+                    {c.sentences !== null && (
+                      <span>
+                        · <b>{c.sentences}</b> câu
+                      </span>
+                    )}
+                    <span className="stamp bg-lavender font-pixel text-[12px] text-rose-deep">+{c.xp} XP</span>
+                  </p>
                 </div>
               </>
             )}

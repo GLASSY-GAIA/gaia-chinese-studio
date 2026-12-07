@@ -1,3 +1,4 @@
+import { LS } from "../storage/migrate";
 import type { UserStats } from "../types/domain";
 import type { XpAward } from "../xp/rules";
 import { dayKey } from "../xp/rules";
@@ -29,7 +30,7 @@ export interface WeekRecord {
   updatedAt: string;
 }
 
-export const WEEKLY_KEY = "gg.weeklyGardens";
+export const WEEKLY_KEY = LS.weeklyGardens;
 
 /** ISO-8601 week key ("YYYY-Www") of a local day key "YYYY-MM-DD". */
 export function isoWeekKey(day: string): string {

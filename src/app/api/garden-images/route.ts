@@ -6,7 +6,17 @@ import path from "node:path";
  * time (synchronous fs keeps this handler prerendered). The client asks here instead of probing
  * for files, so a missing image never shows up as a 404. Order of preference: .jpg, .png, .webp.
  */
-const IDS = ["default-meadow", "sakura-courtyard", "lakeside-picnic", "pixel-tea-shop", "classical-pavilion"];
+const IDS = [
+  "default-meadow",
+  "sunset-lakeside",
+  "starry-night",
+  "zen-courtyard",
+  "coral-cove",
+  "sakura-courtyard",
+  "lakeside-picnic",
+  "pixel-tea-shop",
+  "classical-pavilion",
+];
 const EXT = [".jpg", ".png", ".webp"];
 
 export function GET() {

@@ -6,7 +6,7 @@ export { COMPANION_PALETTE, type PetId, type PlantId } from "./art";
 /**
  * Original 16×16 (pets) and 16×24 (plants) pixel art for the companion widget. Each sprite is a
  * fill grid; `outline()` adds the 1px ink border the rest of the app uses. "." is transparent.
- * Drawn for GLASSY-GAIA (side-view chibi style); no third-party tiles are traced or copied.
+ * Drawn for GAIA STUDIO (side-view chibi style); no third-party tiles are traced or copied.
  */
 
 /** Which fill characters are flowers (hidden while the plant is still growing). */

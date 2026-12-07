@@ -156,7 +156,7 @@ describe("Anki export", () => {
     expect(r.vietnamese).toBe("Hôm nay trời mưa rồi.");
     expect(w.hanzi).toBe("安静");
     expect(w.context).toBe("我喜欢安静。");
-    expect(q.tags).toEqual(["glassy-gaia", "cau", "muc-do::mới", "ôn-thi"]);
+    expect(q.tags).toEqual(["gaia-studio", "cau", "muc-do::mới", "ôn-thi"]);
     const tsv = toTsv(rows);
     expect(tsv.split("\n").slice(0, 4)).toEqual(["#separator:tab", "#html:true", "#columns:Hanzi\tPinyin\tVietnamese\tContext\tSource\tNotes\tTags", "#tags column:7"]);
     expect(tsv.split("\n")[6].split("\t")).toHaveLength(7);
@@ -172,7 +172,7 @@ describe("Anki export", () => {
     const [col] = db.exec("select ver, models, decks from col")[0].values;
     expect(col[0]).toBe(11);
     expect(Object.values(JSON.parse(col[1] as string) as Record<string, { flds: unknown[] }>)[0].flds).toHaveLength(7);
-    expect(Object.values(JSON.parse(col[2] as string) as Record<string, { name: string }>).map((d) => d.name)).toContain("GLASSY-GAIA");
+    expect(Object.values(JSON.parse(col[2] as string) as Record<string, { name: string }>).map((d) => d.name)).toContain("GAIA STUDIO");
     const notes = db.exec("select guid, flds, sfld, csum from notes order by id")[0].values;
     expect(notes.map((n) => n[0])).toEqual(["quiet", "rain", "word"]);
     expect(String(notes[2][1]).split("\x1f")[3]).toBe("[sound:gaia-word.mp3]");

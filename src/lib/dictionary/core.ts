@@ -1,3 +1,4 @@
+import { DB_NAMES } from "../storage/migrate";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { readingKey } from "../nlp/pinyin-utils";
 import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "./types";
@@ -116,7 +117,7 @@ export class CoreDictionary {
   private db() {
     if (!this.useIdb) return Promise.resolve(null);
     if (!this.dbP)
-      this.dbP = openDB<CoreDB>("glassy-gaia-dict-core", 1, {
+      this.dbP = openDB<CoreDB>(DB_NAMES.dictCore, 1, {
         upgrade(db) {
           db.createObjectStore("shards");
           db.createObjectStore("files");

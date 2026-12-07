@@ -1,11 +1,12 @@
 "use client";
+import { motion } from "framer-motion";
 import { useRef } from "react";
 import { statusColors } from "@/lib/design/tokens";
 import type { AssessmentResult } from "@/lib/providers/assessment/types";
 import { DEFAULT_WEIGHTS, statusForScore } from "@/lib/speech/scoring";
 import type { SentencePractice } from "@/lib/state/speaking";
-import { XP_LIMITS, XP_SOURCE_LABEL_VI } from "@/lib/xp/rules";
-import { Kbd, Meter, Tag, TitleBar } from "../ui/primitives";
+import { XP_LIMITS, XP_SOURCE_LABEL_VI, type XpAward } from "@/lib/xp/rules";
+import { cx, Kbd, Meter, Tag, TitleBar } from "../ui/primitives";
 import { StatusLegend } from "./StatusLegend";
 
 /*
@@ -46,6 +47,78 @@ const SUBSCORES: Array<{ key: keyof AssessmentResult & `${string}Score`; w: keyo
   { key: "fluencyScore", w: "fluency", label: "Lưu loát" },
   { key: "completenessScore", w: "completeness", label: "Đầy đủ" },
 ];
+
+/**
+ * The four weighted bars, each with its contribution to the overall score ("87 → +35đ"), and
+ * the weakest one badged "Cần cải thiện nhất".
+ */
+function Breakdown({ r, w, cols }: { r: AssessmentResult; w: typeof DEFAULT_WEIGHTS; cols: string }) {
+  const scores = SUBSCORES.map((s) => r[s.key] as number);
+  const weakest = Math.min(...scores);
+  const weakIdx = scores.every((x) => x === weakest) ? -1 : scores.indexOf(weakest);
+  return (
+    <dl className={cx("grid gap-x-4 gap-y-1.5", cols)}>
+      {SUBSCORES.map((s, i) => {
+        const v = r[s.key] as number;
+        const pts = Math.round(v * w[s.w]);
+        return (
+          <div key={s.key} className={cx(i === weakIdx && "outline outline-1 outline-offset-2 outline-rose-deep")}>
+            <dt className="flex items-baseline justify-between gap-1 font-mono text-[10.5px] text-charcoal/70">
+              <span className="truncate">
+                {s.label} ({Math.round(w[s.w] * 100)}%)
+              </span>
+              <span className="shrink-0 tabular-nums text-charcoal">
+                <b>{v}</b> → <b className="text-rose-deep">+{pts}đ</b>
+              </span>
+            </dt>
+            <dd className="mt-0.5 h-2 border border-charcoal bg-cream">
+              <span className="block h-full" style={{ width: `${v}%`, background: statusColors[statusForScore(v)] }} />
+            </dd>
+            {i === weakIdx && <span className="mt-0.5 inline-block bg-rose px-1 font-mono text-[9.5px] font-bold text-cream">Cần cải thiện nhất</span>}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** "+10 XP · +5 XP luyện một câu · +5 XP điểm 80–89", or why nothing was earned. */
+function XpReceipt({ awards, completeness }: { awards: XpAward[]; completeness: number }) {
+  const total = awards.reduce((s, a) => s + a.xp, 0);
+  if (total > 0)
+    return (
+      <p className="flex flex-wrap items-center gap-1 text-[11px] leading-tight text-charcoal/70">
+        <Tag className="bg-lavender font-bold">+{total} XP</Tag>
+        {awards.map((a) => (
+          <span key={a.source} className="whitespace-nowrap">
+            · +{a.xp} XP {XP_SOURCE_LABEL_VI[a.source].toLowerCase()}
+          </span>
+        ))}
+      </p>
+    );
+  return (
+    <span className="text-[11px] leading-tight text-charcoal/55">
+      {completeness < XP_LIMITS.minCompleteness ? "Đọc trọn cả câu để nhận XP." : "Đã nhận đủ XP cho câu này hôm nay."}
+    </span>
+  );
+}
+
+/** "+N XP ♥" rising 36px and fading over 950ms above the score stamp. */
+function XpFloat({ xp, id }: { xp: number; id: number }) {
+  if (xp <= 0) return null;
+  return (
+    <motion.span
+      key={id}
+      aria-hidden
+      initial={{ y: 0, opacity: 1 }}
+      animate={{ y: -36, opacity: 0 }}
+      transition={{ duration: 0.95, ease: "easeOut" }}
+      className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-pixel text-[12px] text-[#D77992]"
+    >
+      +{xp} XP ♥
+    </motion.span>
+  );
+}
 
 const retryCls =
   "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3.5 text-[13px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
@@ -98,42 +171,21 @@ export function SpeakingResultCard({
         <TitleBar title="KẾT QUẢ LUYỆN NÓI" tone="blush" onClose={onDismiss} />
         <div className="flex gap-4 px-3.5 py-2.5">
           <div className="flex w-[170px] shrink-0 flex-col items-start gap-1.5">
-            <ScoreStamp score={r.overallScore} />
+            <span className="relative">
+              <ScoreStamp score={r.overallScore} />
+              <XpFloat xp={gained} id={practice.at} />
+            </span>
             <p className="text-[14px] font-bold leading-tight text-charcoal">
               {verdict(r.overallScore)}
               {isBest && <span className="ml-1 text-[11px] font-semibold text-rose-deep">★ Kỷ lục</span>}
             </p>
-            <p className="flex flex-wrap gap-1">
-              {gained > 0 ? (
-                awards.map((a) => (
-                  <Tag key={a.source} className="bg-lavender" title={XP_SOURCE_LABEL_VI[a.source]}>
-                    [+{a.xp} XP]
-                  </Tag>
-                ))
-              ) : (
-                <span className="text-[11px] leading-tight text-charcoal/55">
-                  {r.completenessScore < XP_LIMITS.minCompleteness ? "Đọc trọn cả câu để nhận XP." : "Đã nhận đủ XP cho câu này hôm nay."}
-                </span>
-              )}
-            </p>
+            <div className="flex flex-wrap gap-1">
+              <XpReceipt awards={awards} completeness={r.completenessScore} />
+            </div>
             {practice.srsLabel && <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>}
           </div>
           <div className="min-w-0 flex-1 space-y-2">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-              {SUBSCORES.map((s) => (
-                <div key={s.key}>
-                  <dt className="flex justify-between font-mono text-[10.5px] text-charcoal/70">
-                    <span>
-                      {s.label} {Math.round(w[s.w] * 100)}%
-                    </span>
-                    <span className="font-semibold tabular-nums text-charcoal">{r[s.key]}</span>
-                  </dt>
-                  <dd className="mt-0.5 h-2 border border-charcoal bg-cream">
-                    <span className="block h-full" style={{ width: `${r[s.key]}%`, background: statusColors[statusForScore(r[s.key] as number)] }} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <Breakdown r={r} w={w} cols="grid-cols-2" />
             <p className="line-clamp-2 text-[12.5px] leading-snug text-charcoal/85" title={tip}>
               <span className="mr-1.5 font-mono text-[10.5px] font-bold text-rose-deep">CHẨN ĐOÁN ▸</span>
               {tip ?? "Không có lỗi nổi bật. Giữ nhịp này nhé!"}
@@ -181,7 +233,10 @@ export function SpeakingResultCard({
       <div className="divide-y divide-hairline">
         {/* Row 1: score, verdict, XP, SRS, actions */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-          <ScoreStamp score={r.overallScore} />
+          <span className="relative">
+              <ScoreStamp score={r.overallScore} />
+              <XpFloat xp={gained} id={practice.at} />
+            </span>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-[15px] font-bold leading-tight text-charcoal">
               {verdict(r.overallScore)}
@@ -195,22 +250,12 @@ export function SpeakingResultCard({
                 </span>
               )}
             </p>
-            <p className="flex flex-wrap gap-1">
-              {gained > 0 ? (
-                awards.map((a) => (
-                  <Tag key={a.source} className="bg-lavender" title={XP_SOURCE_LABEL_VI[a.source]}>
-                    [+{a.xp} XP]
-                  </Tag>
-                ))
-              ) : (
-                <span className="text-[11px] text-charcoal/55">
-                  {r.completenessScore < XP_LIMITS.minCompleteness ? "Đọc trọn cả câu để nhận XP." : "Đã nhận đủ XP cho câu này hôm nay."}
-                </span>
-              )}
+            <div className="flex flex-wrap gap-1">
+              <XpReceipt awards={awards} completeness={r.completenessScore} />
               {practice.srsLabel && (
                 <Tag className={practice.srs?.kind === "requeue" ? "bg-tile-warn" : "bg-sage"}>⟳ {practice.srsLabel}</Tag>
               )}
-            </p>
+            </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-1.5">
             <button type="button" onClick={onRetry} className={retryCls}>
@@ -226,21 +271,7 @@ export function SpeakingResultCard({
 
         {/* Row 2: weighted bars + underline legend */}
         <div className="space-y-2 px-3 py-2.5">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
-            {SUBSCORES.map((s) => (
-              <div key={s.key}>
-                <dt className="flex justify-between font-mono text-[10.5px] text-charcoal/70">
-                  <span>
-                    {s.label} {Math.round(w[s.w] * 100)}%
-                  </span>
-                  <span className="font-semibold tabular-nums text-charcoal">{r[s.key]}</span>
-                </dt>
-                <dd className="mt-0.5 h-2 border border-charcoal bg-cream">
-                  <span className="block h-full" style={{ width: `${r[s.key]}%`, background: statusColors[statusForScore(r[s.key] as number)] }} />
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Breakdown r={r} w={w} cols="grid-cols-2 sm:grid-cols-4" />
           <StatusLegend />
         </div>
 

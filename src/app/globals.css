@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * GLASSY-GAIA design tokens — 1990s/2000s stationery, print dictionary and cozy pixel desktop.
+ * GAIA STUDIO design tokens — 1990s/2000s stationery, print dictionary and cozy pixel desktop.
  *  - Flat, solid surfaces. 1–1.5px charcoal ink borders, #9C8B93 hairlines, hard offset shadows.
  *  - SHARP CORNERS on every element. Only <button> may be rounded (rounded-md / rounded-full).
  *  - Window title bars (26px) on every popup and card; pixel/mono titles.

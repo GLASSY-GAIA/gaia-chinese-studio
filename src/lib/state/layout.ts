@@ -1,11 +1,12 @@
 "use client";
+import { LS } from "../storage/migrate";
 import { create } from "zustand";
 
 /**
  * Collapsible shell sidebars ([ and ] toggle them). Persisted in localStorage so the reading width
  * the learner picked survives reloads.
  */
-const KEY = "gg:layout:v1";
+const KEY = LS.layout;
 
 interface LayoutState {
   leftCollapsed: boolean;

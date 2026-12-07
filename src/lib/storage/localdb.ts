@@ -1,4 +1,5 @@
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { type DBSchema, type IDBPDatabase, openDB, unwrap } from "idb";
+import { DB_NAMES, LEGACY_DB_NAMES, migrateFromLegacy } from "./migrate";
 import type { ContentItem, ContentSentence, SavedItem, SpeakingAttempt, UserSettings, UserStats, XpEventRecord } from "../types/domain";
 
 /**
@@ -37,12 +38,24 @@ interface UserDB extends DBSchema {
   media_blobs: { key: string; value: MediaBlobRecord };
 }
 
-const NAME = "glassy-gaia";
+const NAME = DB_NAMES.user;
+const MIGRATED = "migratedFrom:glassy-gaia";
 let dbp: Promise<IDBPDatabase<UserDB>> | null = null;
 
+/** GAIA STUDIO's database. On first use it copies everything over from the GAIA STUDIO one. */
 export function userDb() {
-  if (!dbp)
-    dbp = openDB<UserDB>(NAME, 3, {
+  if (!dbp) dbp = openUserDb().then(async (db) => {
+    if (typeof indexedDB !== "undefined" && !(await db.get("kv", MIGRATED))) {
+      await migrateFromLegacy(LEGACY_DB_NAMES.user, unwrap(db) as IDBDatabase);
+      await db.put("kv", new Date().toISOString(), MIGRATED);
+    }
+    return db;
+  });
+  return dbp;
+}
+
+function openUserDb() {
+  return openDB<UserDB>(NAME, 3, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) createV1(db);
         if (oldVersion < 2) {
@@ -59,7 +72,6 @@ export function userDb() {
         }
       },
     });
-  return dbp;
 }
 
 function createV1(db: IDBPDatabase<UserDB>) {
