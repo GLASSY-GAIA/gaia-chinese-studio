@@ -1,5 +1,5 @@
 import { GET as youtubeCaptions } from "../../youtube/captions/route";
-import { mergeFragments, parseYouTubeUrl } from "@/lib/video/youtube";
+import { parseYouTubeUrl, tidyCues } from "@/lib/video/youtube";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 import { isWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import {
@@ -150,7 +150,7 @@ export async function GET(req: Request) {
     const json = await getJson<{ body?: Array<{ from?: number; to?: number; content?: string }> }>(track.url);
     const raw = json ? parseBilibiliSubtitle(json, false) : [];
     // Chinese: cleaned, stacked translations split off, Traditional → Simplified, fragments merged.
-    const prepared = track.lang === "zh" ? prepareChineseCues(raw, { traditional: /hant|tw|hk|mo/i.test(track.lan) }) : { cues: mergeFragments(cleanCues(raw)), converted: false, secondary: null };
+    const prepared = track.lang === "zh" ? prepareChineseCues(raw, { traditional: /hant|tw|hk|mo/i.test(track.lan) }) : { cues: tidyCues(cleanCues(raw)), converted: false, secondary: null };
     const cues = prepared.cues;
     if (!cues.length) return Response.json({ error: MSG.noSubs[ws] }, { status: 422 });
     return Response.json({ lan: track.lan, kind: track.kind, cues, converted: prepared.converted, secondary: prepared.secondary }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });

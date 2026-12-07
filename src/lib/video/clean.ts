@@ -1,6 +1,6 @@
 import { simplifyCues } from "../chinese/t2sConverter";
 import type { SubtitleCue } from "./subtitles";
-import { mergeFragments } from "./youtube";
+import { mergeFragments, tidyCues } from "./youtube";
 
 /*
  * Subtitle cleaning shared by every Chinese track (YouTube, Bilibili, uploaded files):
@@ -9,7 +9,7 @@ import { mergeFragments } from "./youtube";
  *   3. stacked bilingual cues split: "大王说了 / Our king has commanded" → Chinese line + a
  *      secondary line kept as a candidate translation
  *   4. Traditional → Simplified (forced for a Traditional track, otherwise only when the text looks Traditional)
- *   5. mid-clause fragments merged (no 。！？…； at the end, gap < 450 ms, ≤ 28 characters)
+ *   5. line breaks kept exactly as in the source (one cue = one line; merging is opt-in only)
  */
 
 const SFX_WORDS =
@@ -93,7 +93,7 @@ export interface PreparedCues {
   secondary: SubtitleCue[] | null;
 }
 
-/** The full Chinese-track pipeline: clean → split stacked lines → Simplified → merge mid-clause fragments. */
+/** The full Chinese-track pipeline: clean → split stacked lines → Simplified. Cue boundaries match the source. */
 export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: boolean; merge?: boolean } = {}): PreparedCues {
   const secondary: SubtitleCue[] = [];
   const zh: SubtitleCue[] = [];
@@ -104,7 +104,7 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
   }
   const { cues: simple, converted } = simplifyCues(zh, opts.traditional);
   return {
-    cues: opts.merge === false ? simple : mergeFragments(simple),
+    cues: opts.merge ? mergeFragments(simple) : tidyCues(simple),
     converted,
     secondary: secondary.length >= Math.max(2, zh.length * 0.3) ? secondary : null,
   };

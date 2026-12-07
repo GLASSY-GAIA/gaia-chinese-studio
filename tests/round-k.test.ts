@@ -35,7 +35,7 @@ describe("subtitle cleaning", () => {
     expect(splitStacked("大王说了Our king has commanded")).toEqual({ zh: "大王说了", other: "Our king has commanded" });
     expect(splitStacked("我用iPhone拍照")).toEqual({ zh: "我用iPhone拍照", other: null });
   });
-  it("prepares a Chinese track: drops SFX, keeps the translation line, converts and merges", () => {
+  it("prepares a Chinese track: drops SFX, keeps the translation line, converts, keeps source line breaks", () => {
     const p = prepareChineseCues(
       [
         { startMs: 0, endMs: 1000, text: "[音樂]" },
@@ -46,8 +46,11 @@ describe("subtitle cleaning", () => {
       { traditional: true },
     );
     expect(p.converted).toBe(true);
-    expect(p.cues.map((c) => c.text)).toEqual(["大王说了我们要去山上找吃的。"]);
-    expect(p.cues[0]).toMatchObject({ startMs: 1000, endMs: 4500 });
+    expect(p.cues.map((c) => c.text)).toEqual(["大王说了", "我们要去", "山上找吃的。"]);
+    expect(p.cues[0]).toMatchObject({ startMs: 1000, endMs: 2000 });
+    expect(p.cues[2]).toMatchObject({ startMs: 3200, endMs: 4500 });
+    // Merging stays available only as an explicit opt-in.
+    expect(prepareChineseCues([{ startMs: 0, endMs: 900, text: "大王说了" }, { startMs: 1000, endMs: 2000, text: "我们要去" }], { merge: true }).cues).toHaveLength(1);
     expect(p.secondary?.map((c) => c.text)).toEqual(["Our king has commanded", "We must go", "to the mountain for food."]);
     expect(guessLang(p.secondary!)).toBe("en");
   });

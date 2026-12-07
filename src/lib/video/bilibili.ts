@@ -1,5 +1,5 @@
 import type { SubtitleCue } from "./subtitles";
-import { mergeFragments } from "./youtube";
+import { mergeFragments, tidyCues } from "./youtube";
 
 /*
  * Bilibili helpers shared by the VIDEO studio (client) and /api/video/captions (server):
@@ -193,8 +193,8 @@ export function bilibiliOwnTracks(tracks: BilibiliTrack[], ws: string): Bilibili
 interface BiliSubtitleJson {
   body?: Array<{ from?: number; to?: number; content?: string }>;
 }
-/** Bilibili subtitle JSON `{ body: [{ from, to, content }] }` (seconds) → ms cues, fragments merged into lines. */
-export function parseBilibiliSubtitle(json: BiliSubtitleJson, merge = true): SubtitleCue[] {
+/** Bilibili subtitle JSON `{ body: [{ from, to, content }] }` (seconds) → ms cues, one cue per source line (merging is opt-in). */
+export function parseBilibiliSubtitle(json: BiliSubtitleJson, merge = false): SubtitleCue[] {
   const cues: SubtitleCue[] = [];
   for (const b of json.body ?? []) {
     const text = (b.content ?? "").replace(/\s*\n\s*/g, " ").trim();
@@ -204,7 +204,7 @@ export function parseBilibiliSubtitle(json: BiliSubtitleJson, merge = true): Sub
     cues.push({ startMs, endMs, text });
   }
   cues.sort((a, b) => a.startMs - b.startMs);
-  return merge ? mergeFragments(cues) : cues;
+  return merge ? mergeFragments(cues) : tidyCues(cues);
 }
 
 export interface BilibiliInfo {
