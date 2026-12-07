@@ -29,7 +29,7 @@ export function GlobalSettings() {
         align="left"
         trigger={(p) => (
           <button type="button" className={cx(btn, "bg-lavender")} title="Giọng đọc, tốc độ, Pinyin, bản dịch, cỡ chữ" aria-label="Giọng & Đọc" {...p}>
-            <PixelIcon name="gear" /> <span className="hidden xl:inline">Giọng &amp; Đọc</span>
+            <PixelIcon name="gear" /> <span className="hidden @min-[720px]:inline">Giọng &amp; Đọc</span>
           </button>
         )}
       >
@@ -45,7 +45,7 @@ export function GlobalSettings() {
         align="left"
         trigger={(p) => (
           <button type="button" className={cx(btn, "bg-blush")} title="Trọng số chấm điểm, tự dừng, mục tiêu mỗi ngày" aria-label="Cài đặt luyện nói" {...p}>
-            <PixelIcon name="mic" /> <span className="hidden xl:inline">Luyện nói</span>
+            <PixelIcon name="mic" /> <span className="hidden @min-[720px]:inline">Luyện nói</span>
           </button>
         )}
       >

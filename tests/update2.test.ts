@@ -4,7 +4,6 @@ import { gardenSprite } from "@/lib/garden/sprites";
 import { mergeSettings } from "@/lib/state/settings";
 import { translateSentences } from "@/lib/translation/translate.server";
 
-const gtx = (vi: string) => new Response(JSON.stringify([[[vi, "原文", null, null, 10]], null, "zh-CN"]), { status: 200, headers: { "content-type": "application/json" } });
 
 describe("sentence translation fallback", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -13,7 +12,9 @@ describe("sentence translation fallback", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const fetchMock = vi.fn(async (url: string) => {
       expect(url).toContain("translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=");
-      return gtx(decodeURIComponent(url.split("q=")[1]) === "你好。" ? "Xin chào." : "Hôm nay trời đẹp.");
+      // One batched request: sentences joined by "\n" come back line by line.
+      expect(decodeURIComponent(url.split("q=")[1])).toBe("你好。\n今天天气很好。");
+      return new Response(JSON.stringify([[["Xin chào.\n", "你好。\n"], ["Hôm nay trời đẹp.", "今天天气很好。"]], null, "zh-CN"]), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
     const res = await translateSentences({ items: [{ id: "0", text: "你好。", tokens: [] }, { id: "1", text: "今天天气很好。", tokens: [] }] });
@@ -23,7 +24,7 @@ describe("sentence translation fallback", () => {
       { id: "0", vi: "Xin chào." },
       { id: "1", vi: "Hôm nay trời đẹp." },
     ]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to the untranslated mock (with a reason) when Google is unreachable too", async () => {

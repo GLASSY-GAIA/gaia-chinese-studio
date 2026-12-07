@@ -8,7 +8,7 @@ import { PixelIcon } from "../ui/PixelIcon";
 import { GoalPicker } from "../speaking/GoalPicker";
 import { cx, Meter, RetroPopup } from "../ui/primitives";
 
-const box = "flex h-8 shrink-0 items-center whitespace-nowrap gap-1.5 border-[1.5px] border-charcoal px-2 shadow-[2px_2px_0_#DDD0D6]";
+const box = "flex h-8 shrink-0 items-center whitespace-nowrap gap-1 border-[1.5px] border-charcoal px-1.5 shadow-[2px_2px_0_#DDD0D6]";
 
 /** Top HUD: speaking minutes + streak lead (speaking drives progress), then XP and HSK. */
 export function HUD({ className }: { className?: string }) {
@@ -26,13 +26,13 @@ export function HUD({ className }: { className?: string }) {
           <button type="button" {...p} className={cx(box, "press rounded-md bg-blush hover:bg-blush-soft")} title="Phút luyện nói hôm nay / mục tiêu · bấm để đổi mục tiêu">
             <PixelIcon name="mic" />
             <span className="font-mono text-[12px] font-bold tabular-nums">
-              {minutes} / {goal} phút
+              {minutes}/{goal}p
             </span>
-            <Meter value={pct} segments={5} className="hidden h-3 w-16 bg-cream sm:block" color="bg-rose" />
+            <Meter value={pct} segments={5} className="hidden h-3 w-12 bg-cream @min-[880px]:block" color="bg-rose" />
           </button>
   );
   return (
-    <div className={cx("flex items-center gap-2 text-xs", className)} aria-label="Tiến độ hôm nay">
+    <div className={cx("flex shrink-0 items-center gap-1.5 text-xs", className)} aria-label="Tiến độ hôm nay">
       <RetroPopup
         open={goalOpen}
         onOpenChange={openGoal}
@@ -48,9 +48,9 @@ export function HUD({ className }: { className?: string }) {
           <GoalPicker />
         </div>
       </RetroPopup>
-      <span className={cx(box, "bg-paper")} title="Chuỗi ngày luyện nói">
+      <span className={cx(box, "bg-paper")} title={`Chuỗi ${stats.currentStreak} ngày luyện nói liên tiếp`}>
         <PixelIcon name="flame" />
-        <span className="font-mono text-[12px] font-bold tabular-nums">Chuỗi {stats.currentStreak} ngày</span>
+        <span className="font-mono text-[12px] font-bold tabular-nums">Chuỗi {stats.currentStreak}</span>
       </span>
       {/* Re-keyed on each XP gain so the box pulses once. */}
       <span key={stats.dailyXp} className={cx(box, "hidden bg-paper sm:flex", stats.dailyXp > 0 && "animate-xp-pop")} title="XP hôm nay">

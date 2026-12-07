@@ -29,7 +29,7 @@ import { PixelHeartIcon, SaveHeartButton } from "../ui/SaveHeart";
  *  - inline speaking practice: word-status underlines + the result card (Phase 2)
  */
 
-export type SentenceVariant = "book" | "subtitle" | "card";
+export type SentenceVariant = "book" | "subtitle" | "card" | "list";
 
 export interface InteractiveChineseSentenceProps {
   sentence: ContentSentence;
@@ -64,27 +64,36 @@ export interface InteractiveChineseSentenceProps {
 }
 
 /**
- * The shared sentence typography (the "SentenceRubyBlock" scale) for every card / subtitle line,
- * TEXT or VIDEO alike: pinyin 13px, hanzi 22px Noto Sans SC, Vietnamese 14.5px.
+ * The shared sentence typography for every card / subtitle line, TEXT or VIDEO alike: hanzi at the
+ * learner's Cỡ chữ (default 18px, line-height 1.55), pinyin 11px, Vietnamese 13.5px (1.4).
+ * The VIDEO "Phụ đề" scroll list ("list") is the same scale at 80%.
  */
 export const SENTENCE_TYPE = {
-  zh: "font-zh text-[22px] leading-[1.35] !text-[#1E1A18]",
-  py: "text-[13px] leading-[1.15] !text-[#9E5A6B]",
-  gloss: "text-[11px] leading-[1.3]",
-  tr: "font-vi text-[14.5px] leading-[1.4] !text-[#5A534E]",
+  zh: "font-zh text-[length:var(--reading-size)] leading-[1.55] !text-[#1E1A18]",
+  py: "text-[11px] leading-[1.15] !text-[#9E5A6B]",
+  gloss: "text-[10.5px] leading-[1.3]",
+  tr: "font-vi text-[13.5px] leading-[1.4] !text-[#5A534E]",
+};
+
+export const LIST_TYPE = {
+  zh: "font-zh text-[length:calc(var(--reading-size)*0.8)] leading-[1.4] !text-[#1E1A18]",
+  py: "text-[9px] leading-[1.15] !text-[#9E5A6B]",
+  gloss: "text-[9px] leading-[1.3]",
+  tr: "font-vi text-[11px] leading-[1.35] !text-[#5A534E]",
 };
 
 const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: string; tr: string }> = {
   // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
     zh: "mb-[3px] font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
-    py: "mb-px text-[12px] leading-[1.15] !text-[#9E5A6B]",
+    py: "mb-px text-[11px] leading-[1.15] !text-[#9E5A6B]",
     gloss: "text-[0.5em] leading-[1.3]",
-    tr: "font-vi text-[14px] leading-[1.35] !text-[#5C5560]",
+    tr: "font-vi text-[13.5px] leading-[1.4] !text-[#5C5560]",
   },
   // VIDEO, ĐÃ LƯU and LUYỆN NÓI share one type scale, so a video snippet reads exactly like a text one.
   subtitle: SENTENCE_TYPE,
   card: SENTENCE_TYPE,
+  list: LIST_TYPE,
 };
 
 function TokenView({
@@ -255,6 +264,7 @@ function InteractiveChineseSentenceImpl({
         "group/sentence relative border-2",
         variant === "book" && "-mx-3.5 py-2.5 pl-3.5 pr-12",
         variant === "card" && "p-1.5",
+        variant === "list" && "px-1 py-0.5",
         variant === "subtitle" && "text-center",
         practicing
           ? "border-rose bg-practice"
@@ -361,8 +371,8 @@ function InteractiveChineseSentenceImpl({
           <>
             {translation}
             {actions && <div className="pt-1.5">{actions}</div>}
-            {variant === "card" && (
-              <span className="mt-1 hidden gap-1 sm:flex">
+            {(variant === "card" || variant === "list") && (
+              <span className={cx("hidden gap-1 sm:flex", variant === "list" ? "mt-0.5 [&>*]:text-[9.5px]" : "mt-1")}>
                 {[...new Set(sentence.tokens.map((t) => t.hsk).filter(Boolean))]
                   .sort()
                   .slice(-2)

@@ -57,16 +57,21 @@ export function settingsUpdatedAt(): string | null {
 
 /** Merge stored settings over defaults (nested objects too) so new fields appear for old users. */
 export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
-  // v2 compact reading rhythm: the old loose default (1.9) becomes the new 1.3.
-  const legacy = stored?.readingLineHeight === undefined || stored.readingLineHeight >= 1.85 || stored.readingLineHeight === 1.3 ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
-    // rev 2 → 3: an untouched old default goal (20 min in rev 1, 2 min in rev 2) becomes the 5-minute default.
   const rev = stored?.settingsRev ?? 1;
+  // rev 4 type scale: an untouched old default size (21px) / rhythm (1.45, 1.3 or the loose 1.9) becomes
+  // the new 18px / 1.55; sizes the learner picked stay, clamped to the 15–24px slider.
+  const oldLine = stored?.readingLineHeight === undefined || (rev < 4 && (stored.readingLineHeight >= 1.85 || stored.readingLineHeight === 1.3 || stored.readingLineHeight === 1.45));
+  const legacy = oldLine ? { readingLineHeight: DEFAULT_SETTINGS.readingLineHeight } : {};
+  const oldSize = stored?.readingFontSize === undefined || (rev < 4 && stored.readingFontSize === 21);
+  const size = { readingFontSize: oldSize ? DEFAULT_SETTINGS.readingFontSize : Math.min(24, Math.max(15, stored?.readingFontSize ?? DEFAULT_SETTINGS.readingFontSize)) };
+  // rev 2 → 3: an untouched old default goal (20 min in rev 1, 2 min in rev 2) becomes the 5-minute default.
   const oldDefault = (rev < 2 && stored?.dailySpeakingGoalMin === 20) || (rev === 2 && stored?.dailySpeakingGoalMin === 2);
   const goal = stored && oldDefault ? { dailySpeakingGoalMin: DEFAULT_SETTINGS.dailySpeakingGoalMin } : {};
   return {
     ...DEFAULT_SETTINGS,
     ...(stored ?? {}),
     ...legacy,
+    ...size,
     ...goal,
     settingsRev: DEFAULT_SETTINGS.settingsRev,
     voice: {

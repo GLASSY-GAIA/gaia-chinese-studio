@@ -8,6 +8,35 @@ import type {
   TranslateRequest,
   TranslateResponse,
 } from "../providers/llm/types";
+import { translateBatchViaMirrors, type Fetcher } from "../translation/google-shared";
+
+const browserFetch: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(8000), credentials: "omit", referrerPolicy: "no-referrer" });
+
+/**
+ * When the server couldn't translate some lines (its network blocked Google, no LLM key…), ask
+ * Google Translate straight from the learner's browser for just those lines.
+ */
+export async function withBrowserFallback(req: TranslateRequest, res: TranslateResponse, fetcher: Fetcher = browserFetch): Promise<TranslateResponse> {
+  const real = res.provider !== "mock";
+  const have = new Map(real ? res.translations.filter((t) => t.vi?.trim()).map((t) => [t.id, t.vi]) : []);
+  const missing = req.items.filter((i) => !have.has(i.id));
+  if (!missing.length || typeof fetch === "undefined") return res;
+  const got = await translateBatchViaMirrors(
+    missing.map((i) => i.text),
+    fetcher,
+    ["gtx", "clients5"],
+  ).catch(() => missing.map(() => null));
+  missing.forEach((i, k) => {
+    const vi = got[k];
+    if (vi) have.set(i.id, vi);
+  });
+  if (!have.size) return res;
+  const added = have.size > (real ? res.translations.length : 0);
+  return {
+    translations: req.items.filter((i) => have.has(i.id)).map((i) => ({ id: i.id, vi: have.get(i.id)! })),
+    provider: !added ? res.provider : real ? `${res.provider}+google-browser` : "google-browser",
+  };
+}
 
 /**
  * Browser-side ILLMProvider that proxies to /api/llm (server holds API keys)
@@ -28,11 +57,13 @@ export class LLMClient implements ILLMProvider {
   }
 
   async translate(req: TranslateRequest): Promise<TranslateResponse> {
+    let res: TranslateResponse;
     try {
-      return await this.post<TranslateResponse>({ op: "translate", ...req });
+      res = await this.post<TranslateResponse>({ op: "translate", ...req });
     } catch (err) {
-      return { ...(await this.mock.translate(req)), reason: "network", detail: err instanceof Error ? err.message : String(err) };
+      res = { ...(await this.mock.translate(req)), reason: "network", detail: err instanceof Error ? err.message : String(err) };
     }
+    return withBrowserFallback(req, res);
   }
   async disambiguate(req: { items: DisambiguateItem[] }): Promise<DisambiguateResponse> {
     if (req.items.length === 0) return { choices: [], provider: "none" };

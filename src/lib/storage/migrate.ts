@@ -36,6 +36,8 @@ export const LS = {
   settings: "gaia_studio_settings",
   /** Cloud sync bookkeeping (last pull, pending deletes). */
   sync: "gaia_studio_sync",
+  /** Local profile ("Đăng nhập nhanh trên máy này"). */
+  profile: "gaia_studio_profile",
 } as const;
 
 const LEGACY_LS: Record<string, string[]> = {
