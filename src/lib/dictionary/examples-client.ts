@@ -40,6 +40,11 @@ const manifest = () =>
       return null;
     }));
 
+/** Fetch the manifest early (on workspace mount) so the first word click only needs its shard. */
+export function preloadExamples() {
+  void manifest();
+}
+
 const shardMem = new Map<string, Promise<ExamplesShard | null>>();
 function shard(m: ExamplesManifest, i: number): Promise<ExamplesShard | null> {
   const key = `${m.version}:${i}`;
@@ -81,7 +86,8 @@ export function liveExamples(term: string): Promise<ExampleSentence[]> {
       const d = await db();
       const hit = await d?.get("live", term).catch(() => undefined);
       if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.examples;
-      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}&lang=${activeWorkspace()}`);
+      // Hard cap so a stuck upstream never holds the request open; the UI stops waiting after 2.5 s (see LIVE_WAIT_MS).
+      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}&lang=${activeWorkspace()}`, { signal: AbortSignal.timeout(9000) });
       if (!res.ok) throw new Error(String(res.status));
       const { examples } = (await res.json()) as { examples: ExampleSentence[] };
       void d?.put("live", { at: Date.now(), examples }, term).catch(() => undefined);
@@ -101,4 +107,33 @@ export async function getExamples(term: string, want = 3): Promise<ExampleSenten
   if (local.length >= want) return local;
   const live = await liveExamples(term);
   return rankExamples(dedupeExamples([...local, ...live]), term);
+}
+
+/** How long the sidebar waits for live examples before showing what it has (the answer still lands later). */
+export const LIVE_WAIT_MS = 2500;
+
+/** Resolves with the live answer, or with null after `ms` (the request keeps going and stays cached). */
+export function liveExamplesWithin(term: string, ms = LIVE_WAIT_MS): Promise<ExampleSentence[] | null> {
+  return Promise.race([liveExamples(term), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
+
+/**
+ * Character-level fallback for a rare word with no example of its own: up to 3 short sentences
+ * containing one of its characters (bundled first, live if needed).
+ */
+export async function characterExamples(term: string, want = 3): Promise<ExampleSentence[]> {
+  const chars = [...new Set([...term].filter((c) => /\p{Script=Han}/u.test(c)))];
+  if (chars.length < 2) return [];
+  const per = await Promise.all(chars.map(async (c) => ({ c, list: await bundledExamples(c) })));
+  const pick = (lists: Array<{ c: string; list: ExampleSentence[] }>) => {
+    const out: ExampleSentence[] = [];
+    // Round-robin so each character gets a turn, shortest sentences first.
+    const sorted = lists.map((x) => [...x.list].sort((a, b) => a.zh.length - b.zh.length));
+    for (let i = 0; out.length < want && sorted.some((l) => l[i]); i++) for (const l of sorted) if (l[i] && out.length < want && !out.some((o) => o.zh === l[i].zh)) out.push(l[i]);
+    return out;
+  };
+  const local = pick(per);
+  if (local.length >= want) return local;
+  const live = await Promise.all(chars.map(async (c) => ({ c, list: (await liveExamplesWithin(c)) ?? [] })));
+  return pick(per.map((x, i) => ({ c: x.c, list: dedupeExamples([...x.list, ...live[i].list]) })));
 }

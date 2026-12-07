@@ -40,7 +40,13 @@ export interface AnalyzedSentence {
   sentence: ContentSentence;
   /** Tokens whose readings conflict (kept in memory only, for the LLM tie-break). */
   ambiguous: AmbiguousToken[];
+  /** Cut with the quick dictionary split while jieba was still loading: re-segment before enrichment. */
+  provisional?: boolean;
+  /** The source span (kept so a provisional sentence can be re-analyzed). */
+  span?: SentenceSpan;
 }
+
+type QuickSegmenter = ISegmenter & { quickCut?: (texts: string[]) => Promise<{ cuts: string[][]; exact: boolean }> };
 
 /**
  * Stages 1–4: everything deterministic (jieba + dictionaries). No network calls to an LLM, so a
@@ -49,13 +55,22 @@ export interface AnalyzedSentence {
 export async function analyzeSentences(
   spans: SentenceSpan[],
   deps: Pick<PipelineDeps, "segmenter" | "lexicon">,
-  opts: Omit<ProcessOptions, "translate" | "context">,
+  opts: Omit<ProcessOptions, "translate" | "context"> & {
+    /** Don't wait for a cold segmenter (first paint); results may be provisional. */
+    quick?: boolean;
+    /** Re-analysis: keep these sentence ids (same order as spans). */
+    ids?: string[];
+  },
 ): Promise<AnalyzedSentence[]> {
   if (spans.length === 0) return [];
   const normalized = spans.map((s) => normalizeForLookup(s.text));
 
   // 2. Segment (one batched call).
-  const cuts = await deps.segmenter.cutMany(normalized);
+  const seg = deps.segmenter as QuickSegmenter;
+  let cuts: string[][];
+  let exact = true;
+  if (opts.quick && seg.quickCut) ({ cuts, exact } = await seg.quickCut(normalized));
+  else cuts = await seg.cutMany(normalized);
 
   // 3. Refine each sentence with the dictionaries.
   const refined = await Promise.all(
@@ -80,8 +95,9 @@ export async function analyzeSentences(
 
   return spans.map((s, i) => ({
     ambiguous: annotated[i].ambiguous,
+    ...(exact ? {} : { provisional: true, span: s }),
     sentence: {
-      id: newId(),
+      id: opts.ids?.[i] ?? newId(),
       contentId: opts.contentId,
       seqIndex: opts.startSeq + i,
       paragraphIndex: s.paragraphIndex,

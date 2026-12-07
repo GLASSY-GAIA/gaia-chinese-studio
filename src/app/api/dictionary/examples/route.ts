@@ -17,8 +17,12 @@ import { isWorkspace } from "@/lib/workspace/workspace";
  * Pinyin is added with the same deterministic annotate stage as the rest of the app.
  * Sentences: Tatoeba (https://tatoeba.org), CC BY 2.0 FR.
  */
-const TIMEOUT_MS = 6000;
-const UA = { "User-Agent": "gaia-studio (language-learning app)", Accept: "application/json" };
+// Tight per-request budget: the sidebar stops waiting at 2.5 s, so a slow upstream must not hold the route.
+const TIMEOUT_MS = 2200;
+const UA = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  Accept: "application/json",
+};
 
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -31,16 +35,14 @@ const v1 = (term: string, lang: TatoebaLang) =>
 const v0 = (term: string, lang: TatoebaLang) =>
   `https://tatoeba.org/en/api_v0/search?from=cmn&query=${encodeURIComponent(term)}&to=${lang}&trans_to=${lang}&trans_filter=limit`;
 
+/** Both Tatoeba endpoints at once; the first one with matches wins. */
 async function search(term: string, lang: TatoebaLang) {
-  for (const url of [v1(term, lang), v0(term, lang)]) {
-    try {
-      const rows = parseTatoebaSearch(await getJson(url), lang).filter((r) => r.zh.includes(term));
-      if (rows.length) return rows;
-    } catch {
-      /* try the next endpoint */
-    }
-  }
-  return [];
+  const one = async (url: string) => {
+    const rows = parseTatoebaSearch(await getJson(url), lang).filter((r) => r.zh.includes(term));
+    if (!rows.length) throw new Error("empty");
+    return rows;
+  };
+  return Promise.any([one(v1(term, lang)), one(v0(term, lang))]).catch(() => []);
 }
 
 const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm" } as const;
@@ -54,12 +56,15 @@ export async function GET(req: Request) {
   const ws = new URL(req.url).searchParams.get("lang");
   const target = isWorkspace(ws) ? ws : "vi";
   const lang = TATOEBA_LANG[target];
-  let examples: ExampleSentence[] = (await search(term, lang)).map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" }));
+  // Workspace-language and English searches run together; English only fills a gap.
+  const [rows, engRows] = await Promise.all([search(term, lang), target === "en" ? Promise.resolve([]) : search(term, "eng")]);
+  let examples: ExampleSentence[] = rows.map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" }));
   let source = examples.length ? `tatoeba:${lang}` : "none";
 
-  if (examples.length < 6 && target !== "en") {
+  if (examples.length < 3 && target !== "en") {
     const known = new Set(examples.map((e) => e.zh));
-    const eng = (await search(term, "eng")).filter((r) => !known.has(r.zh)).slice(0, 12);
+    // Three short sentences, machine-translated with the cached translator.
+    const eng = engRows.filter((r) => !known.has(r.zh)).sort((a, b) => a.zh.length - b.zh.length).slice(0, 3);
     if (eng.length) {
       const res = await translateSentences({ context: `Câu ví dụ có từ ${term}`, targetLang: target, items: eng.map((r, i) => ({ id: String(i), text: r.zh, tokens: [] })) }).catch(() => null);
       if (res && res.provider !== "mock") {

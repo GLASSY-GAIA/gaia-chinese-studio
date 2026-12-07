@@ -2,7 +2,7 @@
 import { L } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { ExampleSentence } from "@/lib/dictionary/examples";
-import { bundledExamples, liveExamples } from "@/lib/dictionary/examples-client";
+import { bundledExamples, characterExamples, liveExamples, liveExamplesWithin } from "@/lib/dictionary/examples-client";
 import { dedupeExamples, rankExamples } from "@/lib/dictionary/examples";
 import { annotateRaw } from "@/lib/nlp/ensure";
 import { speakWord } from "@/lib/services/speak-word";
@@ -45,9 +45,9 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
   }, [e]);
   const hit = e.zh.indexOf(term);
   return (
-    <li className="px-2.5 py-1.5" data-testid="tatoeba-example">
+    <li className="p-2" data-testid="tatoeba-example">
       <div className="flex items-start gap-1.5">
-        <p lang="zh-Hans" className="min-w-0 flex-1 font-zh-serif text-[15px] leading-snug text-charcoal">
+        <p lang="zh-Hans" className="min-w-0 flex-1 font-zh-serif text-[13px] leading-snug text-charcoal">
           {sentence.tokens.map((t, i) => {
             const inTerm = hit >= 0 && t.start < hit + term.length && t.end > hit;
             return t.isHan ? (
@@ -75,10 +75,10 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
           🔊
         </button>
       </div>
-      <p lang="zh-Latn-pinyin" className="text-[11px] text-rose-deep/90">
+      <p lang="zh-Latn-pinyin" className="text-[10.5px] text-rose-deep/90">
         {e.pinyin}
       </p>
-      <p className="vi-safe text-[12.5px] text-charcoal/80">{e.vi}</p>
+      <p className="vi-safe text-[11.5px] leading-snug text-charcoal/80">{e.vi}</p>
       <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] text-charcoal/45">
         <a href={tatoebaUrl(e)} target="_blank" rel="noreferrer" className="border border-charcoal/40 bg-paper px-1 font-bold text-charcoal/70 hover:bg-sage" title={L("Câu từ Tatoeba · CC BY 2.0 FR", "Sentence from Tatoeba · CC BY 2.0 FR")}>
           [Tatoeba]
@@ -89,24 +89,38 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
   );
 }
 
-export function TatoebaExamples({ term }: { term: string }) {
-  const [state, setState] = useState<{ term: string; list: ExampleSentence[]; live: boolean; loading: boolean; shown: number }>({ term: "", list: [], live: false, loading: true, shown: FIRST });
-  const current = state.term === term ? state : { term, list: [], live: false, loading: true, shown: FIRST };
+type State = { term: string; list: ExampleSentence[]; live: boolean; loading: boolean; shown: number; chars: string[] | null };
 
+export function TatoebaExamples({ term }: { term: string }) {
+  const fresh = (t: string): State => ({ term: t, list: [], live: false, loading: true, shown: FIRST, chars: null });
+  const [state, setState] = useState<State>(fresh(""));
+  const current = state.term === term ? state : fresh(term);
+
+  // Runs alongside the dictionary lookup (never awaited by it): bundled shard → live route (2.5 s) → per-character.
   useEffect(() => {
     let alive = true;
+    const set = (s: Partial<State>) => alive && setState((p) => ({ ...(p.term === term ? p : fresh(term)), ...s }));
     void (async () => {
       const local = await bundledExamples(term);
       if (!alive) return;
-      if (local.length >= FIRST) return setState({ term, list: local, live: false, loading: false, shown: FIRST });
-      setState({ term, list: local, live: false, loading: true, shown: FIRST });
-      const live = await liveExamples(term);
-      if (alive) setState({ term, list: rankExamples(dedupeExamples([...local, ...live]), term), live: true, loading: false, shown: FIRST });
+      if (local.length >= FIRST) return set({ list: local, loading: false });
+      set({ list: local, loading: true });
+      const settle = (live: ExampleSentence[]) => set({ list: rankExamples(dedupeExamples([...local, ...live]), term), live: true, loading: false, chars: null });
+      const quick = await liveExamplesWithin(term);
+      if (!alive) return;
+      if (quick) settle(quick);
+      // Too slow: show what we have now; the late answer still fills in when it lands.
+      else void liveExamples(term).then((l) => alive && l.length && settle(l));
+      if ((quick?.length ?? 0) + local.length > 0) return;
+      const byChar = await characterExamples(term);
+      if (!alive) return;
+      if (byChar.length) set({ list: byChar, chars: [...new Set(byChar.flatMap((e) => [...term].filter((c) => e.zh.includes(c))))], live: true, loading: false });
+      else set({ loading: false, live: true });
     })();
     return () => {
       alive = false;
     };
-  }, [term]);
+  }, [term]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const more = async () => {
     const shown = current.shown + STEP;
@@ -118,7 +132,6 @@ export function TatoebaExamples({ term }: { term: string }) {
 
   const visible = current.list.slice(0, current.shown);
   const canMore = current.list.length > current.shown || !current.live;
-  if (!current.loading && !current.list.length && current.live) return null;
 
   return (
     <div className="border border-charcoal bg-cream" data-testid="tatoeba-examples">
@@ -126,6 +139,11 @@ export function TatoebaExamples({ term }: { term: string }) {
         <span>{L("VÍ DỤ TATOEBA", "TATOEBA EXAMPLES")}</span>
         {current.list.length > 0 && <span className="font-normal text-charcoal/60">{Math.min(current.shown, current.list.length)}/{current.list.length}{current.live ? "" : "+"}</span>}
       </p>
+      {current.chars && (
+        <p className="border-b border-hairline px-2 py-1 text-[10.5px] text-charcoal/60" data-testid="tatoeba-char-note">
+          {L(`Ví dụ chứa chữ ${current.chars.map((c) => `"${c}"`).join(" / ")}`, `Examples with ${current.chars.map((c) => `"${c}"`).join(" / ")}`)}
+        </p>
+      )}
       {visible.length > 0 && (
         <ul className="divide-y divide-hairline/60">
           {visible.map((e) => (

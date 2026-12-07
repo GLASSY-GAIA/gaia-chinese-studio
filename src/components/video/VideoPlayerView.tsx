@@ -1,4 +1,5 @@
 "use client";
+import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
 import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -416,7 +417,49 @@ function Transcript() {
   }, [active, follow]);
 
   const processing = content?.status === "processing";
-  const rows = useMemo(() => sentences.map((s, i) => ({ s, i })), [sentences]);
+  const [query, setQuery] = useState("");
+  const index = useMemo(() => sentences.map((s) => indexLine({ zh: s.rawText, pinyin: s.pinyinText ?? "", tr: s.viTranslation })), [sentences]);
+  const q = useMemo(() => parseQuery(query), [query]);
+  const rows = useMemo(() => sentences.map((s, i) => ({ s, i })).filter(({ i }) => !q || matchLine(index[i], q)), [sentences, index, q]);
+
+  // Soft highlight of the matched text in the visible rows (CSS Custom Highlight API; no-op where unsupported).
+  useEffect(() => {
+    const hl = typeof CSS !== "undefined" ? (CSS as unknown as { highlights?: Map<string, unknown> }).highlights : undefined;
+    const H = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+    if (!hl || !H) return;
+    hl.delete("sub-search");
+    const el = box.current;
+    if (!q || !el) return;
+    const ranges: Range[] = [];
+    for (const li of Array.from(el.querySelectorAll<HTMLElement>("li[data-line]")).slice(0, 200)) {
+      const nodes: Text[] = [];
+      const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.parentElement?.closest('[lang="zh-Latn-pinyin"],button[aria-label]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      });
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n as Text);
+      const text = nodes.map((n) => n.data).join("");
+      const at = (pos: number): [Text, number] | null => {
+        let o = 0;
+        for (const n of nodes) {
+          if (pos <= o + n.data.length) return [n, pos - o];
+          o += n.data.length;
+        }
+        return null;
+      };
+      const spans = q.zh ? findFolded(text, q.zh, true) : findFolded(text, q.tr);
+      for (const [a, b] of spans) {
+        const s0 = at(a);
+        const s1 = at(b);
+        if (!s0 || !s1) continue;
+        const r = document.createRange();
+        r.setStart(s0[0], s0[1]);
+        r.setEnd(s1[0], s1[1]);
+        ranges.push(r);
+      }
+    }
+    hl.set("sub-search", new H(...ranges));
+    return () => void hl.delete("sub-search");
+  }, [q, rows]);
 
   return (
     <WindowCard
@@ -428,6 +471,7 @@ function Transcript() {
       className="flex flex-col lg:-ml-[1.5px] lg:h-full lg:min-h-0 lg:shadow-none!"
       bodyClassName="flex min-h-0 flex-1 flex-col"
     >
+      <SubtitleSearch value={query} onChange={setQuery} matches={q ? rows.length : null} total={sentences.length} />
       <div ref={box} className="max-h-[46vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
         <ol className="divide-y divide-hairline/50">
           {rows.map(({ s, i }) => {
@@ -476,10 +520,50 @@ function Transcript() {
               </li>
             );
           })}
+          {q && rows.length === 0 && (
+            <li className="px-3 py-4 text-center text-[12px] text-charcoal/60" data-testid="subtitle-search-empty">
+              {L("Không có dòng phụ đề nào khớp.", "No subtitle lines match.")}
+            </li>
+          )}
           {processing && <li className="h-8 animate-pulse bg-cream-deep" />}
         </ol>
       </div>
     </WindowCard>
+  );
+}
+
+/** Compact search strip under the Phụ đề header: Hanzi (simplified/traditional), toneless pinyin, translation. */
+function SubtitleSearch({ value, onChange, matches, total }: { value: string; onChange: (v: string) => void; matches: number | null; total: number }) {
+  return (
+    <label className="flex h-7 shrink-0 items-center gap-1.5 rounded-none border-b-[1.5px] border-charcoal bg-[#FFFDF9] px-2.5" data-testid="subtitle-search">
+      <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" shapeRendering="crispEdges" className="shrink-0 text-charcoal/70">
+        <path fill="currentColor" d="M3 0h4v1H3zM2 1h1v1H2zM7 1h1v1H7zM1 2h1v4H1zM8 2h1v4H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3zM8 7h1v1H8zM9 8h1v1H9zM10 9h1v1h-1zM11 10h1v1h-1z" />
+      </svg>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Escape") {
+            onChange("");
+            e.currentTarget.blur();
+          }
+        }}
+        placeholder={L("Tìm phụ đề (Hán, pinyin, nghĩa)…", "Search subtitles (Hanzi, pinyin, meaning)…")}
+        aria-label={L("Tìm trong phụ đề", "Search subtitles")}
+        className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-charcoal/40"
+      />
+      {matches !== null && (
+        <>
+          <span className="stamp h-4 shrink-0 bg-lavender font-mono text-[10px] tabular-nums" data-testid="subtitle-search-count">
+            {matches}/{total}
+          </span>
+          <button type="button" onClick={() => onChange("")} aria-label={L("Xóa tìm kiếm", "Clear search")} className="press flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-bold leading-none hover:bg-blush-soft">
+            ×
+          </button>
+        </>
+      )}
+    </label>
   );
 }
 

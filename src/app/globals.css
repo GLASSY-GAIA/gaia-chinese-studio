@@ -373,3 +373,9 @@ vercel-live-feedback,
 #vercel-live-feedback {
   display: none !important;
 }
+
+/* Phụ đề search: matched text in the visible subtitle rows. */
+::highlight(sub-search) {
+  background-color: #F5D5DD;
+  color: #B85A74;
+}
