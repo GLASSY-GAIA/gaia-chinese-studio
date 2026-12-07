@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ContentItem, ContentSentence } from "@/lib/types/domain";
 import { itemSentence, linesInRange, mergeSentences, stableUuid } from "@/lib/video/merge";
 import { SPEED_MAX, SPEED_MIN } from "@/lib/providers/tts/types";
@@ -140,4 +140,43 @@ describe("polish spec", () => {
     expect(mergeSettings({ dailySpeakingGoalMin: 2, settingsRev: 3 }).dailySpeakingGoalMin).toBe(2);
   });
 
+});
+
+describe("video chunk follows playback", () => {
+  const fakeMedia = () => ({ currentTime: 0, paused: false, playbackRate: 1, duration: 10, currentSrc: "x", play: async () => undefined, pause() {}, addEventListener() {}, removeEventListener() {} });
+
+  it("drops a merged chunk once playback moves past it (loop off), keeps it while looping", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    const { useVideo } = await import("@/lib/state/video");
+    const { useSettings } = await import("@/lib/state/settings");
+    useSettings.getState().update({ videoAutoPause: false });
+    const media = fakeMedia();
+    const v = useVideo.getState();
+    v.open(video, lines);
+    v.attach(media);
+    v.seekToLine(0);
+    useVideo.getState().extendRange();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    expect(media.currentTime).toBeCloseTo(0.92); // +/− replays the chunk from its first line
+
+    media.currentTime = 3; // inside line 1: still the chunk
+    useVideo.getState().sync();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+
+    media.currentTime = 4.7; // line 2: the subtitle box follows the spoken line
+    useVideo.getState().sync();
+    expect(useVideo.getState().range).toBeNull();
+    expect(useVideo.getState().active).toBe(2);
+
+    useVideo.getState().seekToLine(0);
+    useVideo.getState().extendRange();
+    useVideo.getState().setLoop(true);
+    media.currentTime = 4.2; // past the chunk end with Lặp đoạn on: loops back
+    useVideo.getState().sync();
+    expect(useVideo.getState().range).toEqual({ start: 0, end: 1 });
+    expect(media.currentTime).toBeCloseTo(0.92);
+    useVideo.getState().setLoop(false);
+    useVideo.getState().attach(null);
+  });
 });

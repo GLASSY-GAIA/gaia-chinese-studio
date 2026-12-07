@@ -663,22 +663,131 @@ function critter(p: Pix, c: Critter, s: number, baby: boolean) {
   return { hcx, hcy, hrx, hry, bcy, bry, brx };
 }
 
-function nest(p: Pix) {
-  ground(p, 15, "grass");
-  p.oval(32, 52.5, 13, 3.6, T.bark, { ink: true });
-  for (let x = 21; x <= 43; x += 3) {
-    p.set(x, 51, "B");
-    p.set(x + 1, 52, "h");
-    p.set(x - 1, 53, "m");
-  }
+/** Egg shell patterns, one per species family. */
+type EggPattern =
+  | { kind: "stars" }
+  | { kind: "spots"; on: [string, string] }
+  | { kind: "stripes"; on: [string, string] }
+  | { kind: "waves"; on: [string, string] }
+  | { kind: "speckles"; on: [string, string] }
+  | { kind: "sunny" };
+
+const EGG_PATTERN: Record<AnimalKind, EggPattern> = {
+  luna_unicorn: { kind: "stars" },
+  milo_dog: { kind: "spots", on: ["C", "b"] },
+  bobo_bear: { kind: "spots", on: ["C", "b"] },
+  mimi_bunny: { kind: "stripes", on: ["P", "r"] },
+  mochi_cat: { kind: "stripes", on: ["P", "r"] },
+  xanh_dolphin: { kind: "waves", on: ["W", "a"] },
+  maytrang_whale: { kind: "waves", on: ["W", "a"] },
+  songnho_otter: { kind: "waves", on: ["W", "a"] },
+  bongbong_fish: { kind: "waves", on: ["W", "a"] },
+  leo_sealion: { kind: "waves", on: ["W", "a"] },
+  perry_platypus: { kind: "spots", on: ["W", "a"] },
+  pipi_duck: { kind: "sunny" },
+  chip_bird: { kind: "sunny" },
+  hatde_hamster: { kind: "speckles", on: ["M", "Q"] },
+  gomuc_beaver: { kind: "speckles", on: ["M", "Q"] },
+  tihon_mouse: { kind: "speckles", on: ["M", "Q"] },
+};
+
+/** Egg outline: 27 wide × 32 tall (rows 24–55), round bottom, gently tapered top. */
+const EGG = { cx: 32, top: 24, bottom: 55, rx: 13 };
+function eggHalfWidth(y: number): number {
+  const ry = (EGG.bottom - EGG.top + 1) / 2;
+  const cy = EGG.top + ry - 0.5;
+  const v = (y - cy) / ry;
+  if (Math.abs(v) > 1) return -1;
+  // Widest a little below the middle; the top narrows like a real egg.
+  return EGG.rx * Math.sqrt(1 - v * v) * (0.9 + 0.12 * Math.min(1, v + 0.55));
 }
 
-function egg(p: Pix, spot: string) {
-  nest(p);
-  p.oval(32, 44, 7, 9, T.cream, { ink: true });
-  for (const [x, y] of [[29, 39], [35, 43], [30, 47], [34, 37]] as const) {
-    p.set(x, y, spot);
-    p.set(x + 1, y, spot);
+/**
+ * Trứng (0–299 XP): a 64×64 egg nestled in a slender grass and straw tuft on the ground strip.
+ * Shell in three tones (#FFFDF9 highlight, #F5ECE0 base, #DFD0BE shadow) with the species' pattern.
+ */
+function egg(p: Pix, kind: AnimalKind) {
+  ground(p, 16, "grass");
+  const pat = EGG_PATTERN[kind] ?? { kind: "spots", on: ["l", "L"] };
+  const shell: Tones = pat.kind === "sunny" ? ["I", "J", "K"] : ["E", "F", "Z"];
+  const ry = (EGG.bottom - EGG.top + 1) / 2;
+  const cy = EGG.top + ry - 0.5;
+  const inside = (x: number, y: number) => {
+    const hw = eggHalfWidth(y);
+    return hw >= 0 && Math.abs(x - EGG.cx) <= hw;
+  };
+  for (let y = EGG.top; y <= EGG.bottom; y++) {
+    const hw = eggHalfWidth(y);
+    for (let x = Math.floor(EGG.cx - hw); x <= Math.ceil(EGG.cx + hw); x++) {
+      if (!inside(x, y)) continue;
+      const nx = (x - EGG.cx) / EGG.rx;
+      const ny = (y - cy) / ry;
+      const d = nx * 0.6 + ny * 0.8;
+      p.set(x, y, d < -0.38 ? shell[0] : d > 0.42 ? shell[2] : shell[1]);
+    }
+  }
+  const shade = (x: number, y: number, on: [string, string]) => {
+    if (!inside(x, y)) return;
+    p.set(x, y, p.get(x, y) === shell[2] ? on[1] : on[0]);
+  };
+  const blob = (x: number, y: number, r: number, on: [string, string]) => {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * 0.6) shade(x + dx, y + dy, on);
+  };
+  switch (pat.kind) {
+    case "stars": {
+      // Lavender blotches and little gold four-point stars.
+      for (const [x, y, r] of [[26, 33, 2], [37, 41, 2], [29, 49, 2], [38, 30, 1], [24, 43, 1]] as const) blob(x, y, r, ["v", "L"]);
+      for (const [x, y] of [[33, 30], [27, 40], [35, 48], [40, 36], [31, 37]] as const) {
+        shade(x, y, ["y", "u"]);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) shade(x + dx, y + dy, ["Y", "y"]);
+      }
+      break;
+    }
+    case "spots":
+      for (const [x, y, r] of [[28, 31, 2], [36, 36, 3], [26, 42, 2], [35, 47, 2], [41, 43, 1], [31, 52, 1], [33, 27, 1]] as const) blob(x, y, r, pat.on);
+      break;
+    case "stripes":
+      // Two soft zig-zag bands around the egg's middle.
+      for (const by of [36, 44])
+        for (let x = 18; x <= 46; x++) {
+          const z = (x >> 1) % 2;
+          shade(x, by + z, pat.on);
+          shade(x, by + z + 1, pat.on);
+        }
+      break;
+    case "waves":
+      for (const by of [34, 42, 50])
+        for (let x = 18; x <= 46; x++) {
+          const w = Math.round(Math.sin((x + by) * 0.75) * 1.2);
+          shade(x, by + w, pat.on);
+          shade(x, by + w + 1, pat.on);
+          if (by !== 50 && x % 4 === 0) shade(x, by + w - 3, [pat.on[0], pat.on[0]]);
+        }
+      break;
+    case "speckles": {
+      const R = rng(hash(kind));
+      for (let i = 0; i < 46; i++) {
+        const x = Math.round(EGG.cx - 12 + R() * 24);
+        const y = Math.round(EGG.top + 3 + R() * 28);
+        shade(x, y, pat.on);
+        if (R() < 0.35) shade(x + 1, y, pat.on);
+      }
+      break;
+    }
+    case "sunny":
+      for (const [x, y] of [[29, 33], [36, 39], [27, 46], [38, 49], [33, 44]] as const) shade(x, y, ["E", "I"]);
+      break;
+  }
+  // Glossy highlight on the upper left.
+  for (const [x, y] of [[26, 30], [25, 31], [25, 32], [24, 33], [24, 34], [27, 29]] as const) if (inside(x, y)) p.set(x, y, "w");
+  // Grass and straw tuft cupping the base (in front of the shell, rows 48–55).
+  const R = rng(hash(`${kind}-tuft`));
+  const STRAW = ["y", "u", "Y", "g", "G", "u", "g", "y"];
+  for (let x = 17; x <= 47; x += 1 + Math.round(R())) {
+    const edge = Math.abs(x - 32) / 15;
+    const h = Math.round(2 + (1 - edge) * 3 + R() * 3);
+    const lean = (x - 32) / 9 + (R() - 0.5) * 1.5;
+    p.stroke(x, FOOT, x + lean, FOOT - h, STRAW[Math.floor(R() * STRAW.length)]);
   }
 }
 
@@ -777,13 +886,9 @@ function whale(p: Pix, s: number) {
 function animal(kind: AnimalKind, stage: GardenStage): Pix {
   const p = new Pix();
   const c = CRITTERS[kind];
-  const spot = c ? c.fur[1] : kind === "bongbong_fish" ? "o" : "a";
-  if (stage === 0) {
-    nest(p);
-    return p;
-  }
-  if (stage === 1) {
-    egg(p, spot);
+  // Animals start as an egg (stage 0 = Trứng; stage 1 is only reached by old saved data).
+  if (stage <= 1) {
+    egg(p, kind);
     return p;
   }
   const s = stage === 2 ? 0.66 : stage === 3 ? 1 : 1.12;
@@ -806,7 +911,7 @@ function animal(kind: AnimalKind, stage: GardenStage): Pix {
 
 const PLANTS = new Set<string>(["sakura", "oak", "pine", "tropical_palm", "golden_flower", "autumn_maple", "rose", "sunflower", "lily", "cactus", "lotus", "bamboo"]);
 
-/** 64×64 sprite rows for a catalog species at a growth stage (0 seed/nest → 4 full/special). */
+/** 64×64 sprite rows for a catalog species at a growth stage (0 seed/egg → 4 full/special). */
 export function sprite64(id: GardenCatalogId, stage: GardenStage): string[] {
   const p = PLANTS.has(id) ? plant(id as PlantKind, stage) : animal(id as AnimalKind, stage);
   p.outline();

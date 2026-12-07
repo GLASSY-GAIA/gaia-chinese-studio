@@ -6,7 +6,7 @@ import { useAmbient } from "./ambient";
 import { usePlayer } from "./player";
 import { useSettings } from "./settings";
 import { useSpeaking } from "./speaking";
-import { useVideo } from "./video";
+import { setPracticeLock, useVideo } from "./video";
 
 /**
  * Microphone state for speaking practice. There is exactly ONE MicCapture at a time, bound to one
@@ -161,3 +161,6 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     await get().start(t);
   },
 }));
+
+// While a take is being recorded the merged video chunk is locked in place.
+useRecorder.subscribe((s) => setPracticeLock(s.recording));

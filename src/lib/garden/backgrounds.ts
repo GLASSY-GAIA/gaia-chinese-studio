@@ -3,6 +3,7 @@ import { markDirty } from "../sync/hooks";
 import { LS } from "../storage/migrate";
 import { create } from "zustand";
 import { kv, userDb } from "../storage/localdb";
+import { isScene320, type Scene320Id } from "./scenes320";
 
 /*
  * Gaia garden backgrounds: 5 built-in presets plus the learner's own uploads.
@@ -17,6 +18,10 @@ import { kv, userDb } from "../storage/localdb";
 
 export type GardenPresetId =
   | "default-meadow"
+  | "sakura-meadow"
+  | "mushroom-forest"
+  | "greenhouse"
+  | "windmill-hills"
   | "sunset-lakeside"
   | "starry-night"
   | "zen-courtyard"
@@ -26,13 +31,20 @@ export type GardenPresetId =
   | "pixel-tea-shop"
   | "classical-pavilion";
 
-/** The 5 headline themes first (the "🎨 Cảnh nền vườn" bar), then the extra scenes from the earlier round. */
+/**
+ * The 8 detailed 320×160 pixel scenes first (the "🎨 Đổi cảnh nền" pop-up, painted by lib/garden/scenes320.ts),
+ * then the classic meadow diorama and the extra scenes from earlier rounds (⚙ Tùy chỉnh vườn → Cảnh khác).
+ */
 export const GARDEN_PRESETS: Array<{ id: GardenPresetId; name: string; desc: string; featured?: boolean }> = [
-  { id: "default-meadow", name: "Đồng cỏ mùa xuân", desc: "Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào", featured: true },
-  { id: "sunset-lakeside", name: "Hoàng hôn bên hồ", desc: "Trời cam hồng, mặt trời lặn, hồ lấp lánh & bến gỗ", featured: true },
-  { id: "starry-night", name: "Vườn đêm đầy sao", desc: "Trời tím than, sao lấp lánh, trăng tròn & cỏ đêm", featured: true },
-  { id: "zen-courtyard", name: "Sân vườn trà đạo", desc: "Cát cào gợn sóng, đá rêu, tre & hiên trà", featured: true },
-  { id: "coral-cove", name: "Bờ biển san hô", desc: "Biển ngọc, cát vàng, san hô hồng & vỏ sò", featured: true },
+  { id: "sakura-meadow", name: "Đồng cỏ hoa anh đào", desc: "Đồi cỏ xuân, cây anh đào, lối đá, hàng rào trắng & ao nhỏ", featured: true },
+  { id: "sunset-lakeside", name: "Hoàng hôn bên hồ", desc: "Trời cam hồng, mặt trời lặn, hồ lấp lánh, bến gỗ & đèn lồng", featured: true },
+  { id: "starry-night", name: "Vườn đêm đom đóm", desc: "Trời tím than, trăng tròn, sao, đèn đá & đom đóm", featured: true },
+  { id: "zen-courtyard", name: "Sân vườn trà đạo Kyoto", desc: "Cát cào gợn sóng, tre, đá rêu, cầu son & ao cá koi", featured: true },
+  { id: "coral-cove", name: "Bờ biển san hô", desc: "Biển ngọc, cát vàng, san hô hồng, dừa & vỏ sò", featured: true },
+  { id: "mushroom-forest", name: "Khu rừng nấm cổ tích", desc: "Rừng sâu, nấm đốm đỏ, suối nhỏ & tia nắng", featured: true },
+  { id: "greenhouse", name: "Nhà kính thực vật", desc: "Vòm kính, kệ chậu cây, giỏ treo & dương xỉ", featured: true },
+  { id: "windmill-hills", name: "Thảo nguyên cối xay gió", desc: "Đồi xanh, cối xay gió, nhà nhỏ, hàng rào & hoa tulip", featured: true },
+  { id: "default-meadow", name: "Đồng cỏ cổ điển", desc: "Đồi cỏ pastel, hoa anh đào xa, lối đá & hàng rào" },
   { id: "sakura-courtyard", name: "Vườn Anh Đào", desc: "Anh đào hồng, lối đá, hàng rào trắng, ghế gỗ & nhà nhỏ" },
   { id: "lakeside-picnic", name: "Bờ Sông Dã Ngoại", desc: "Đồng cỏ nắng, cẩm tú cầu, bàn picnic, bờ sông & cầu gỗ" },
   { id: "pixel-tea-shop", name: "Tiệm Trà Phố Cổ", desc: "Phố tiệm trà gỗ, sàn hiên, đèn đá & hoa anh đào" },
@@ -252,7 +264,7 @@ export const useGardenBg = create<GardenBgState>((set, get) => {
 export function resolveBackground(
   id: GardenBgId,
   s: Pick<GardenBgState, "urls" | "files">,
-): { kind: "image"; url: string } | { kind: "scene"; scene: GardenPresetId } | { kind: "meadow" } {
+): { kind: "image"; url: string } | { kind: "art"; scene: Scene320Id } | { kind: "scene"; scene: GardenPresetId } | { kind: "meadow" } {
   if (id.startsWith("custom:")) {
     const url = s.urls[id.slice(7)];
     return url ? { kind: "image", url } : { kind: "meadow" };
@@ -260,5 +272,6 @@ export function resolveBackground(
   const preset = id.slice(7) as GardenPresetId;
   const file = s.files[preset];
   if (file) return { kind: "image", url: file };
+  if (isScene320(preset)) return { kind: "art", scene: preset };
   return preset === "default-meadow" ? { kind: "meadow" } : { kind: "scene", scene: preset };
 }

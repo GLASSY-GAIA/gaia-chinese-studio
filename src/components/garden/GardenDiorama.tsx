@@ -92,7 +92,7 @@ function Tip({ e }: { e: DioramaEntity }) {
 
 /** Growth + zone card shown when a plant or companion is clicked. */
 function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zone: GardenZone; onZone?: (z: GardenZone) => void; onClose: () => void; left?: number }) {
-  const band = stageBand(e.xp);
+  const band = stageBand(e.xp, e.type);
   return (
     <div
       role="dialog"
@@ -117,7 +117,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50 }: { e: DioramaEntity; zo
       </p>
       <Meter value={band.pct} segments={10} className="mt-1 h-2" color="bg-sage-deep" />
       <p className="mt-0.5 text-[10.5px] text-charcoal/60">
-        {band.stage >= 4 ? "Đã tiến hóa rực rỡ" : `còn ${band.to - e.xp} XP tới ${STAGE_NAME_VI[e.type][(band.stage + 1) as 1 | 2 | 3 | 4]}`}
+        {band.stage >= 4 ? "Đã tiến hóa rực rỡ" : `còn ${band.to - e.xp} XP tới ${STAGE_NAME_VI[e.type][band.next]}`}
       </p>
       {onZone && (
         <div className="mt-1.5">
@@ -323,7 +323,7 @@ export function GardenDiorama({
 
   return (
     <div
-      className="relative overflow-hidden border-b-[1.5px] border-charcoal pt-4"
+      className="relative isolate overflow-hidden border-b-[1.5px] border-charcoal pt-4"
       style={{ height, background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)" }}
       data-garden-bg={bgId}
     >

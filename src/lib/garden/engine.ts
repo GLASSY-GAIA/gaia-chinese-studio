@@ -51,7 +51,7 @@ function activeXp(projects: GardenProject[], lifetimeXp: number): number {
 export function viewGarden(projects: GardenProject[], lifetimeXp: number): GardenView[] {
   return projects.map((p) => {
     const liveXp = p.isActive ? activeXp(projects, lifetimeXp) : Math.min(MAX_PROJECT_XP, Math.max(0, p.xp));
-    return { ...p, liveXp, stage: stageFor(liveXp) };
+    return { ...p, liveXp, stage: stageFor(liveXp, p.type) };
   });
 }
 

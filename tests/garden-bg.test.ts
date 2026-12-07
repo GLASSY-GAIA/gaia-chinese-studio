@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFS, GARDEN_PRESETS, propsFor, resolveBackground, useGardenBg } from "@/lib/garden/backgrounds";
 import { SCENE_H, SCENE_W, sceneRects } from "@/lib/garden/scenes";
+import { ART_H, ART_W, SCENE320_IDS, scenePixels } from "@/lib/garden/scenes320";
 
 describe("garden backgrounds", () => {
-  it("leads with the 5 featured themes, every non-meadow preset is a procedural scene inside the grid", () => {
-    expect(GARDEN_PRESETS.filter((p) => p.featured).map((p) => p.name)).toEqual(["Đồng cỏ mùa xuân", "Hoàng hôn bên hồ", "Vườn đêm đầy sao", "Sân vườn trà đạo", "Bờ biển san hô"]);
-    expect(GARDEN_PRESETS).toHaveLength(9);
-    for (const p of GARDEN_PRESETS.slice(1)) {
+  it("paints the 8 Đổi cảnh nền scenes as detailed 320×160 pixel art", () => {
+    expect(SCENE320_IDS).toHaveLength(8);
+    expect(GARDEN_PRESETS.filter((p) => p.featured).map((p) => p.id).sort()).toEqual([...SCENE320_IDS].sort());
+    for (const id of SCENE320_IDS) {
+      const px = scenePixels(id);
+      expect(px).toHaveLength(ART_W * ART_H);
+      expect(px.every((c) => /^#[0-9a-f]{6}$/i.test(c)), id).toBe(true);
+      expect(new Set(px).size, id).toBeGreaterThan(30);
+    }
+  });
+  it("legacy procedural scenes stay inside the grid", () => {
+    expect(GARDEN_PRESETS.filter((p) => p.featured).map((p) => p.name)).toEqual(["Đồng cỏ hoa anh đào", "Hoàng hôn bên hồ", "Vườn đêm đom đóm", "Sân vườn trà đạo Kyoto", "Bờ biển san hô", "Khu rừng nấm cổ tích", "Nhà kính thực vật", "Thảo nguyên cối xay gió"]);
+    expect(GARDEN_PRESETS).toHaveLength(13);
+    for (const p of GARDEN_PRESETS.filter((q) => !q.featured && q.id !== "default-meadow")) {
       const r = sceneRects(p.id)!;
       expect(r.length).toBeGreaterThan(200);
       for (const [x, y, w, h] of r) {
@@ -27,6 +38,7 @@ describe("garden backgrounds", () => {
     expect(resolveBackground("preset:sakura-courtyard", { urls: {}, files: { "sakura-courtyard": "/images/garden/sakura-courtyard.jpg" } })).toEqual({ kind: "image", url: "/images/garden/sakura-courtyard.jpg" });
     expect(resolveBackground("preset:sakura-courtyard", { urls: {}, files: {} })).toEqual({ kind: "scene", scene: "sakura-courtyard" });
     expect(resolveBackground("preset:default-meadow", { urls: {}, files: {} })).toEqual({ kind: "meadow" });
+    expect(resolveBackground("preset:greenhouse", { urls: {}, files: {} })).toEqual({ kind: "art", scene: "greenhouse" });
     expect(resolveBackground("custom:abc", { urls: { abc: "blob:x" }, files: {} })).toEqual({ kind: "image", url: "blob:x" });
     expect(resolveBackground("custom:gone", { urls: {}, files: {} })).toEqual({ kind: "meadow" });
   });

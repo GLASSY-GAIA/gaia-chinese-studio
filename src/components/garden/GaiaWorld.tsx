@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { playChime } from "@/lib/audio/chimes";
-import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, MAX_PROJECT_XP, STAGE_NAME_VI, STAGE_THRESHOLDS, stageBand } from "@/lib/garden/catalog";
+import { catalogEntry, GARDEN_CATALOG, type GardenCatalogId, type GardenEntityType, type GardenStage, MAX_PROJECT_XP, STAGE_NAME_VI, stageBand, stageSteps } from "@/lib/garden/catalog";
 import { type GardenSnap, isoWeekKey, loadWeeks, onWeeksChange, previousWeek, type WeekRecord, weekLabel, weekMinutes, weekXp } from "@/lib/garden/weekly";
 import { SoundEffectsEngine } from "@/lib/audio/chiptune";
 import { celebrateOnce } from "@/lib/celebrations";
@@ -16,7 +16,7 @@ import { useSettings } from "@/lib/state/settings";
 import { XP_RULES } from "@/lib/xp/rules";
 import { Button, cx, Meter, RetroPopup, Segmented, WindowCard } from "../ui/primitives";
 import { GardenSprite } from "./PixelArt";
-import { GardenBgButton, GardenThemeBar } from "./GardenBackgrounds";
+import { GardenBgButton, GardenSceneButton } from "./GardenBackgrounds";
 import { type DioramaEntity, GardenDiorama } from "./GardenDiorama";
 import { PixelBurst } from "./Particles";
 
@@ -279,6 +279,7 @@ function WeekBar({ week, setWeek, weeks, current }: { week: string; setWeek: (w:
           </option>
         ))}
       </select>
+      <GardenSceneButton />
       {archived && (
         <>
           <span className="stamp bg-tile-warn text-[11px]">Đang xem lưu trữ tuần trước</span>
@@ -320,7 +321,8 @@ function ArchivedScene({ snap, week }: { snap: GardenSnap[]; week: string }) {
 }
 
 function StageTrack({ p }: { p: GardenView }) {
-  const band = stageBand(p.liveXp);
+  const band = stageBand(p.liveXp, p.type);
+  const steps = stageSteps(p.type);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
@@ -329,12 +331,11 @@ function StageTrack({ p }: { p: GardenView }) {
           {p.liveXp} / {MAX_PROJECT_XP} XP
         </span>
       </div>
-      <ol className="grid grid-cols-4 gap-1 text-center text-[11px]">
-        {STAGE_THRESHOLDS.map((t, i) => {
+      <ol className={cx("grid gap-1 text-center text-[11px]", steps.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
+        {steps.map(({ xp: t, stage }) => {
           const reached = p.liveXp >= t;
-          const stage = (i + 1) as 1 | 2 | 3 | 4;
           return (
-            <li key={t} className={cx("border-[1.5px] px-1 py-1", reached ? "border-charcoal bg-sage" : band.stage + 1 === stage ? "border-charcoal bg-paper" : "border-hairline text-charcoal/50")}>
+            <li key={t} className={cx("border-[1.5px] px-1 py-1", reached ? "border-charcoal bg-sage" : band.next === stage ? "border-charcoal bg-paper" : "border-hairline text-charcoal/50")}>
               <span className="block font-pixel text-[10px]">{t} XP</span>
               {STAGE_NAME_VI[p.type][stage]}
             </li>
@@ -373,7 +374,7 @@ export function GaiaWorld() {
     setPicking(false);
   };
   const showPicker = picking || (!active && !view.some((p) => p.stage > p.seenStage));
-  const band = active ? stageBand(active.liveXp) : null;
+  const band = active ? stageBand(active.liveXp, active.type) : null;
 
   return (
     <div className="space-y-5">
@@ -387,7 +388,6 @@ export function GaiaWorld() {
           </>
         }
       >
-        <GardenThemeBar />
         <WeekBar week={week} setWeek={setWeek} weeks={weeks} current={current} />
         {week === current ? (
           <Scene view={view} active={active} week={week} onPickNext={() => setPicking(true)} />
@@ -401,7 +401,7 @@ export function GaiaWorld() {
                 <h3 className="text-lg font-bold">{displayName(active)}</h3>
                 <span className="stamp bg-lavender text-[11px]">{STAGE_NAME_VI[active.type][active.stage]}</span>
                 <span className="text-xs text-charcoal/55">
-                  {band.stage >= 4 ? "Đã hoàn thành" : `còn ${band.to - active.liveXp} XP tới ${STAGE_NAME_VI[active.type][(band.stage + 1) as 1 | 2 | 3 | 4]}`}
+                  {band.stage >= 4 ? "Đã hoàn thành" : `còn ${band.to - active.liveXp} XP tới ${STAGE_NAME_VI[active.type][band.next]}`}
                 </span>
               </div>
               <StageTrack p={active} />
