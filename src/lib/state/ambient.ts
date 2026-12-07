@@ -3,17 +3,18 @@ import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { createSfxLayer, isCustomSfx, type SfxSource } from "../audio/ambient/sfx";
 import type { AmbientLayer } from "../audio/ambient/layers";
-import { MUSIC } from "../audio/ambientEngine";
-import { GHIBLI_MUSIC_ID } from "../audio/ghibli-bgm";
+import { BUILTIN_SOUNDTRACKS, type YtSoundtrack } from "../audio/bgm-catalog";
+import { type CustomFile, type CustomYt, deleteBgmFile, loadCustomFiles, loadCustomYt, putBgmFile, saveCustomFiles, saveCustomYt } from "../audio/bgm-custom";
 import { getAudioEngine, peekAudioEngine } from "../audio/engine";
 import { putUserAudio, removeUserAudio } from "../audio/user-audio";
-import { type AmbientMix, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId } from "../types/domain";
+import { type AmbientMix, BUILTIN_MUSIC_IDS, type CustomSfxId, DEFAULT_AMBIENT, type MusicTrackId, type SfxTrackId } from "../types/domain";
 import { useSettings } from "./settings";
 
 /**
  * Ambient Music & Multi-SFX studio.
  *
- *   music: one of the 12 built-in soundscapes ─ music bus ─┐
+ *   music: a YouTube soundtrack (components/shell/YouTubeBgm) or the learner's audio file
+ *          (components/shell/FileBgm), outside the Web Audio graph ─┐
  *   sfx layer A ─ gain A ─┐                                │
  *   sfx layer B ─ gain B ─┼─ sfx bus ───────────────────── ambient (duck) ─ master
  *
@@ -32,8 +33,16 @@ interface AmbientState {
   togglePlay(): Promise<void>;
   setMusic(id: MusicTrackId | null): Promise<void>;
   setMusicVolume(v: number): void;
-  /** "ghibli_yt": jump to piece `i` (0–18); remembered for next time. */
+  /** Jump to chapter `i` of the current YouTube soundtrack; remembered for next time. */
   setYtTrack(i: number): Promise<void>;
+  /** "Nhạc của bạn": the learner's YouTube links and audio files. */
+  customYt: CustomYt[];
+  customFiles: CustomFile[];
+  /** Adds a YouTube link (title + chapters fetched from the video) and starts it. */
+  addYouTube(url: string, title?: string): Promise<CustomYt>;
+  /** Stores an audio file (IndexedDB) and starts it. */
+  addFile(file: File, title?: string): Promise<CustomFile>;
+  removeCustom(id: MusicTrackId): Promise<void>;
   toggleSfx(id: SfxTrackId): Promise<void>;
   setSfxVolume(id: SfxTrackId, v: number): void;
   uploadSfx(id: SfxTrackId, file: File): Promise<void>;
@@ -52,15 +61,27 @@ interface AmbientState {
   activeSfxCount(): number;
 }
 
-/** Only the built-in tracks exist; anything else stored by an older version maps to the default. */
-export const isMusicTrack = (id: unknown): id is MusicTrackId => typeof id === "string" && (id in MUSIC || id === GHIBLI_MUSIC_ID);
-const cleanMusic = (id: unknown): MusicTrackId | null => (id == null ? null : isMusicTrack(id) ? id : DEFAULT_AMBIENT.music);
+/** A built-in soundtrack or one of the learner's own; anything else (old synth tracks) maps to the default. */
+export function isMusicTrack(id: unknown, st?: Pick<AmbientState, "customYt" | "customFiles">): id is MusicTrackId {
+  if (typeof id !== "string") return false;
+  if ((BUILTIN_MUSIC_IDS as readonly string[]).includes(id)) return true;
+  if (!st) return /^(yt|mp3):/.test(id);
+  return st.customYt.some((x) => x.id === id) || st.customFiles.some((x) => x.id === id);
+}
+
+/** The YouTube soundtrack behind a music id (built-in or the learner's link), if it is one. */
+export function soundtrackFor(id: MusicTrackId | null, customYt: CustomYt[]): YtSoundtrack | undefined {
+  if (!id) return undefined;
+  const b = BUILTIN_SOUNDTRACKS.find((x) => x.id === id);
+  if (b) return b;
+  const c = customYt.find((x) => x.id === id);
+  return c ? { id: c.id, videoId: c.videoId, title: () => c.title, short: c.title.toUpperCase().slice(0, 22), chapters: c.chapters } : undefined;
+}
 
 /** Music and effects glide to 25% of the learner's own volume while Mandarin is spoken or recorded. */
 export const DUCK_LEVEL = 0.25;
 const duckReasons = new Set<"mic" | "voice">();
 
-let musicLayer: { id: MusicTrackId; layer: AmbientLayer } | null = null;
 const sfxLayers = new Map<SfxTrackId, { layer: AmbientLayer; gain: GainNode }>();
 
 const curve = (v: number) => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6);
@@ -86,23 +107,19 @@ export const useAmbient = create<AmbientState>((set, get) => {
     cur.layer.stop(600);
     setTimeout(() => cur.gain.disconnect(), 900);
   }
-  function startMusic(id: MusicTrackId | null, volume: number) {
-    const e = getAudioEngine();
-    if (musicLayer?.id === id) return;
-    musicLayer?.layer.stop(900);
-    musicLayer = null;
-    // The YouTube collection plays in its own player (components/shell/YouTubeBgm), driven by this store's state.
-    if (!id || id === GHIBLI_MUSIC_ID) return;
-    e.setBusVolume("music", volume / 100, 0);
-    musicLayer = { id, layer: MUSIC[id](e, e.music) };
-  }
+  // Music plays outside the Web Audio graph (YouTube IFrame player / <audio> element), driven by this store.
+  function startMusic(_id: MusicTrackId | null, _volume: number) {}
+  const cleanMusic = (id: unknown): MusicTrackId | null => (id == null ? null : isMusicTrack(id, get()) ? id : DEFAULT_AMBIENT.music);
 
   return {
     mix: DEFAULT_AMBIENT,
     playing: false,
     ducked: false,
     sfxSources: {},
+    customYt: [],
+    customFiles: [],
     hydrate() {
+      set({ customYt: loadCustomYt(), customFiles: loadCustomFiles() });
       const stored = useSettings.getState().settings.ambient;
       const music = cleanMusic(stored.music);
       const mix = music === stored.music ? stored : { ...stored, music };
@@ -138,7 +155,7 @@ export const useAmbient = create<AmbientState>((set, get) => {
     },
     async setMusic(raw) {
       const id = cleanMusic(raw);
-      const mix = { ...get().mix, music: id };
+      const mix = { ...get().mix, music: id, ytTrack: id === get().mix.music ? get().mix.ytTrack : 0 };
       set({ mix });
       persist(mix);
       if (!get().playing && id) {
@@ -151,7 +168,9 @@ export const useAmbient = create<AmbientState>((set, get) => {
       }
     },
     async setYtTrack(i) {
-      const mix = { ...get().mix, music: GHIBLI_MUSIC_ID, ytTrack: Math.max(0, Math.min(18, i)) } as AmbientMix;
+      const st = soundtrackFor(get().mix.music, get().customYt);
+      const n = Math.max(1, st?.chapters.length ?? 1);
+      const mix = { ...get().mix, ytTrack: Math.max(0, Math.min(n - 1, i)) } as AmbientMix;
       set({ mix, ytSeek: (get().ytSeek ?? 0) + 1 });
       persist(mix);
       if (!get().playing) await get().togglePlay();
@@ -162,6 +181,41 @@ export const useAmbient = create<AmbientState>((set, get) => {
       const mix = { ...get().mix, ytTrack: i };
       set({ mix });
       persist(mix);
+    },
+    async addYouTube(url, title) {
+      const res = await fetch(`/api/youtube/meta?url=${encodeURIComponent(url)}`);
+      const body = (await res.json().catch(() => ({}))) as { videoId?: string; title?: string | null; chapters?: CustomYt["chapters"]; error?: string };
+      if (!res.ok || !body.videoId) throw new Error(L("Link YouTube chưa đúng.", "That YouTube link doesn't look right."));
+      const item: CustomYt = {
+        id: `yt:${body.videoId}`,
+        videoId: body.videoId,
+        title: title?.trim() || body.title || `YouTube ${body.videoId}`,
+        chapters: body.chapters ?? [],
+      };
+      const customYt = [...get().customYt.filter((x) => x.id !== item.id), item];
+      saveCustomYt(customYt);
+      set({ customYt });
+      await get().setMusic(item.id);
+      return item;
+    },
+    async addFile(file, title) {
+      const id = `mp3:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` as const;
+      await putBgmFile(id, file);
+      const item: CustomFile = { id, title: title?.trim() || file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 60) || L("Nhạc của bạn", "Your music"), mime: file.type, size: file.size };
+      const customFiles = [...get().customFiles, item];
+      saveCustomFiles(customFiles);
+      set({ customFiles });
+      await get().setMusic(id);
+      return item;
+    },
+    async removeCustom(id) {
+      const customYt = get().customYt.filter((x) => x.id !== id);
+      const customFiles = get().customFiles.filter((x) => x.id !== id);
+      saveCustomYt(customYt);
+      saveCustomFiles(customFiles);
+      set({ customYt, customFiles });
+      if (id.startsWith("mp3:")) await deleteBgmFile(id).catch(() => undefined);
+      if (get().mix.music === id) await get().setMusic(DEFAULT_AMBIENT.music);
     },
     setMusicVolume(v) {
       const mix = { ...get().mix, musicVolume: v };

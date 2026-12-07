@@ -4,11 +4,13 @@ import { clampSpeed, normalizePersonality } from "../providers/tts/types";
 import { kv, KV_SETTINGS } from "../storage/localdb";
 import { LS } from "../storage/migrate";
 import { markDirty } from "../sync/hooks";
-import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, SYNTH_TRACK_IDS, type SynthTrackId, type UserSettings } from "../types/domain";
+import { BUILTIN_SOUNDTRACKS } from "../audio/bgm-catalog";
+import { type AmbientMix, type BuiltinSfxId, DEFAULT_AMBIENT, DEFAULT_SETTINGS, BUILTIN_MUSIC_IDS, type UserSettings } from "../types/domain";
 
 function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
   const music =
-    a?.music && (SYNTH_TRACK_IDS.includes(a.music as SynthTrackId) || a.music === "ghibli_yt")
+    // Old synth soundscapes are gone: they fall back to the default (Ghibli piano).
+    a?.music && ((BUILTIN_MUSIC_IDS as readonly string[]).includes(a.music) || /^(yt|mp3):/.test(a.music))
       ? a.music
       : a?.music === null
         ? null
@@ -17,7 +19,7 @@ function mergeAmbient(a: Partial<AmbientMix> | undefined): AmbientMix {
   for (const k of Object.keys(sfx) as BuiltinSfxId[]) if (a?.sfx?.[k]) sfx[k] = { ...sfx[k], ...a.sfx[k] };
   const custom = Array.isArray(a?.custom) ? a.custom.filter((c) => typeof c?.id === "string" && c.id.startsWith("u:")) : [];
   for (const c of custom) sfx[c.id] = { on: false, volume: 60, ...a?.sfx?.[c.id] };
-  const ytTrack = typeof a?.ytTrack === "number" && a.ytTrack >= 0 && a.ytTrack < 19 ? Math.floor(a.ytTrack) : 0;
+  const ytTrack = typeof a?.ytTrack === "number" && a.ytTrack >= 0 && a.ytTrack < (BUILTIN_SOUNDTRACKS.find((s) => s.id === music)?.chapters.length ?? 200) ? Math.floor(a.ytTrack) : 0;
   return { music, musicVolume: a?.musicVolume ?? DEFAULT_AMBIENT.musicVolume, sfx, custom, ytTrack };
 }
 

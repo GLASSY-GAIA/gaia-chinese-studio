@@ -144,7 +144,7 @@ export function sortChinese(tracks: CaptionTrack[]): CaptionTrack[] {
 type RawTrack = { baseUrl?: string; languageCode?: string; vssId?: string; name?: { simpleText?: string; runs?: Array<{ text?: string }> }; kind?: string };
 export interface PlayerResponse {
   playabilityStatus?: { status?: string; reason?: string; playableInEmbed?: boolean };
-  videoDetails?: { videoId?: string; title?: string; author?: string; lengthSeconds?: string };
+  videoDetails?: { videoId?: string; title?: string; author?: string; lengthSeconds?: string; shortDescription?: string };
   captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: RawTrack[] } };
 }
 

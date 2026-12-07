@@ -123,12 +123,10 @@ describe("polish spec", () => {
     expect(useVideo.getState().active).toBe(2);
   });
 
-  it("offers the 12 built-in soundscapes in 3 groups and maps old list entries to the default", async () => {
-    const { MUSIC_GROUPS, MUSIC_LABELS } = await import("@/lib/audio/ambientEngine");
-    expect(MUSIC_GROUPS.flatMap((g) => g.tracks)).toHaveLength(12);
-    expect(MUSIC_LABELS.ghibli_piano.label()).toBe("Piano đồng quê");
+  it("drops the old synth soundscapes and maps old list entries to the Ghibli default", async () => {
     const { mergeSettings } = await import("@/lib/state/settings");
-    expect(mergeSettings({ ambient: { music: "bgm:3" } } as never).ambient.music).toBe("ghibli_piano");
+    expect(mergeSettings({ ambient: { music: "bgm:3" } } as never).ambient.music).toBe("ghibli_yt");
+    expect(mergeSettings({ ambient: { music: "ghibli_piano" } } as never).ambient.music).toBe("ghibli_yt");
   });
 
   it("defaults the daily speaking goal to 5 minutes, migrating the untouched old defaults", async () => {
