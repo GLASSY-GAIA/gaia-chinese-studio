@@ -273,7 +273,7 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
             onPause={() => setPlaying(false)}
             onClick={() => void toggle()}
             aria-label={`Clip: ${title}`}
-            className="absolute inset-0 h-full w-full cursor-pointer object-contain"
+            className="absolute inset-0 h-full w-full cursor-pointer object-cover"
           />
           {!playing && (
             <button

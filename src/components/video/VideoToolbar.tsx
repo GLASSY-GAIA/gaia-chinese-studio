@@ -92,7 +92,7 @@ export function VideoToolbar({ title }: { title?: string }) {
   const [open, setOpen] = useState<"subs" | null>(null);
   const onOpen = (k: "subs") => (v: boolean) => setOpen(v ? k : null);
   return (
-    <div className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6]">
+    <div className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5">
       {title ? (
         <>
           <button type="button" onClick={() => router.push("/video")} className={stripBtn}>

@@ -89,21 +89,51 @@ function Screen() {
   const pinyinMode = useSettings((s) => s.settings.pinyinMode);
   const anyLayer = layers.zh || pinyinMode !== "hidden" || layers.vi;
 
+  // The iframe players draw their own 16:9 picture: size them to cover the frame, centred, and let
+  // the frame clip the overflow (a few px top/bottom or left/right), so there are never side bars.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [cover, setCover] = useState<{ width: number; height: number }>();
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const { width: w, height: h } = el.getBoundingClientRect();
+      if (!w || !h) return;
+      setCover(w / h > 16 / 9 ? { width: w, height: Math.ceil((w * 9) / 16) } : { width: Math.ceil((h * 16) / 9), height: h });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const compact = useResultOpen();
   return (
     <div className="relative bg-charcoal">
-      {/* 16:9 capped at 235px tall (168px while KẾT QUẢ LUYỆN NÓI is open), so the room fits one screen. */}
-      <div className={cx("relative mx-auto w-full transition-[max-width] duration-300", compact ? "max-w-[299px]" : "max-w-[418px]")} data-testid="video-frame">
+      {/*
+        Full column width, edge to edge: 16:9 on small screens; on lg a fixed 245–280px band (205–225px
+        while KẾT QUẢ LUYỆN NÓI is open) so the room fits one screen. The picture covers the band
+        (object-cover for files, a cover-sized iframe for YouTube / Bilibili): no side bars.
+      */}
+      <div
+        ref={frameRef}
+        className={cx(
+          "relative aspect-video w-full overflow-hidden transition-[height] duration-300 lg:aspect-auto",
+          compact ? "lg:h-[clamp(205px,calc(100dvh-575px),225px)]" : "lg:h-[clamp(245px,calc(100dvh-505px),280px)]",
+        )}
+        data-testid="video-frame"
+      >
         {bili ? (
-          <>
-            <BilibiliFrame bvid={bili} cid={content?.bilibiliCid ?? null} page={content?.bilibiliPage ?? 1} start={resumeAt} durationMs={content?.durationMs} onMedia={attach} title={content?.title} />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={cover}>
+            <BilibiliFrame bvid={bili} cid={content?.bilibiliCid ?? null} page={content?.bilibiliPage ?? 1} start={resumeAt} durationMs={content?.durationMs} onMedia={attach} title={content?.title} className="!aspect-auto h-full" />
             {/* Clicks on the picture go through the app's clock; Bilibili's own bar (volume, fullscreen) stays reachable below. */}
             {playing && <button type="button" aria-label={L("Tạm dừng (Space)", "Pause (Space)")} onClick={() => void toggle()} className="absolute inset-x-0 top-0 bottom-11 z-[5] cursor-pointer bg-transparent" data-testid="bilibili-shield" />}
-          </>
+          </div>
         ) : yt ? (
-          <YouTubeFrame videoId={yt} start={resumeAt} onMedia={attach} title={content?.title} />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={cover}>
+            <YouTubeFrame videoId={yt} start={resumeAt} onMedia={attach} title={content?.title} className="!aspect-auto h-full" />
+          </div>
         ) : missing ? (
-          <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
             <span className="font-pixel text-xs">{L("KHÔNG TÌM THẤY VIDEO", "VIDEO NOT FOUND")}</span>
             {L("Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.", "The original video isn't on this device. The transcript below still works.")}
           </div>
@@ -114,7 +144,7 @@ function Screen() {
             playsInline
             preload="auto"
             onClick={() => void toggle()}
-            className="block aspect-video w-full cursor-pointer bg-charcoal"
+            className="block h-full w-full cursor-pointer bg-charcoal object-cover"
             aria-label={content?.title}
           />
         )}
@@ -130,7 +160,7 @@ function Screen() {
         )}
       </div>
       {line && anyLayer && (
-        <div className="border-t-[1.5px] border-charcoal bg-paper px-3 py-2">
+        <div className="border-t-[1.5px] border-charcoal bg-paper px-3 py-1.5">
           {range && line.startMs != null && (
             <div className="mb-1 flex items-center justify-center gap-2" role="status">
               <span className="stamp bg-lavender">
@@ -235,7 +265,7 @@ function Transport() {
   const small = "h-7! w-7! @[400px]:h-8! @[400px]:w-8!";
 
   return (
-    <div className="@container border-t-[1.5px] border-charcoal px-2 py-2" data-testid="video-transport">
+    <div className="@container border-t-[1.5px] border-charcoal px-2 py-1.5" data-testid="video-transport">
       <div className="flex flex-nowrap items-center justify-center gap-1 @[400px]:gap-1.5">
       <IconButton label={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} onClick={v.prev} className={small}>
         <PixelIcon name="skip-back" size={18} />
@@ -395,7 +425,7 @@ function Transcript() {
       actions={<FollowToggle on={follow} onChange={setFollow} />}
       // A grid item stretches to the row (the player column) by default, which left the card taller than
       // its scroll box: a blank band under the list. Pin it to the top and let the list fill the card.
-      className="flex flex-col lg:h-full lg:min-h-0"
+      className="flex flex-col lg:-ml-[1.5px] lg:h-full lg:min-h-0 lg:shadow-none!"
       bodyClassName="flex min-h-0 flex-1 flex-col"
     >
       <div ref={box} className="max-h-[46vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
@@ -458,9 +488,9 @@ export function VideoPlayerView() {
   if (!content) return null;
   return (
     // lg+: locked to the viewport — the player column fits, only the Phụ đề list scrolls.
-    <div className="mt-3 grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:overflow-hidden">
-      <div className="space-y-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
-        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
+    <div className="mt-3 grid gap-4 lg:-mt-[1.5px] lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:gap-0 lg:overflow-hidden">
+      <div className="space-y-3 lg:min-h-0 lg:space-y-1.5 lg:overflow-y-auto lg:overscroll-contain">
+        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A] lg:shadow-none">
           <header className="titlebar bg-lavender">
             <h2 className="min-w-0 flex-1 truncate">{L("TRÌNH PHÁT", "PLAYER")}</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
