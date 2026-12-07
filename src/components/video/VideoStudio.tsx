@@ -262,7 +262,7 @@ export function VideoStudio() {
   const showing = contentId && current?.id === contentId;
 
   return (
-    <div className={cx("mx-auto max-w-6xl", showing && "lg:-mb-10 lg:flex lg:h-[calc(100dvh-49px-16px)] lg:flex-col lg:overflow-hidden")}>
+    <div className={cx("mx-auto max-w-6xl", showing && "lg:-mx-6 lg:-mt-4 lg:-mb-10 lg:flex lg:h-[calc(100dvh-49px)] lg:max-w-none lg:flex-col lg:overflow-hidden")}>
       <div className="shrink-0">
         <VideoToolbar title={showing ? current.title : undefined} />
       </div>
