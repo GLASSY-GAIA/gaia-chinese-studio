@@ -85,7 +85,11 @@ export async function captureSnippetFrame(item: SavedItem): Promise<string | nul
 export function useSnippetFrame(item: SavedItem | null | undefined, save: (id: string, frameImageUrl: string) => void): string | null {
   const stored = item?.frameImageUrl ?? null;
   const [frame, setFrame] = useState<string | null>(stored);
-  useEffect(() => setFrame(stored), [stored]);
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
+    setFrame(stored);
+  }
   const id = item?.id;
   useEffect(() => {
     if (!item || !id || stored || item.itemType !== "video_snippet" || tried.has(id)) return;

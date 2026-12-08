@@ -50,7 +50,9 @@ function useDuckedVolume(ready: boolean, apply: (v: number) => void) {
   const ducked = useAmbient((s) => s.ducked);
   const current = useRef(0);
   const applyRef = useRef(apply);
-  applyRef.current = apply;
+  useEffect(() => {
+    applyRef.current = apply;
+  });
   useEffect(() => {
     if (!ready) return;
     const target = curve(volume) * (ducked ? DUCK_LEVEL : 1);

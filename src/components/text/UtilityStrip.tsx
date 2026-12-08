@@ -29,6 +29,9 @@ const uploadBtn =
   "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-[12px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
 
 /** Hidden file input behind a button. */
+/** "My song · YouTube (1 track)": the learner's music in the same "Title · Subtitle (N tracks)" form as the built-in soundtracks. */
+export const customTrackLabel = (title: string, kind: "YouTube" | "MP3") => `${title.trim() || kind} · ${kind} ${L("(1 bài)", "(1 track)")}`;
+
 function FilePick({
   accept,
   label,
@@ -214,7 +217,7 @@ function AddMusic({ onDone }: { onDone: () => void }) {
       {label}
     </button>
   );
-  const mine = [...customYt.map((x) => ({ id: x.id, label: `🎬 ${x.title} (YouTube)` })), ...customFiles.map((x) => ({ id: x.id, label: `🎵 ${x.title} (MP3)` }))];
+  const mine = [...customYt.map((x) => ({ id: x.id, label: `🎬 ${customTrackLabel(x.title, "YouTube")}` })), ...customFiles.map((x) => ({ id: x.id, label: `🎵 ${customTrackLabel(x.title, "MP3")}` }))];
   return (
     <div className="space-y-2 p-2.5" data-testid="add-music">
       <div className="flex gap-1.5" role="tablist">
@@ -331,20 +334,17 @@ export function UtilityStrip() {
             🎬 {t.title()}
           </option>
         ))}
-        {(customYt.length > 0 || customFiles.length > 0) && (
-          <optgroup label={L("Nhạc của bạn", "My Custom Music")}>
-            {customYt.map((t) => (
-              <option key={t.id} value={t.id}>
-                🎬 {t.title} (YouTube)
-              </option>
-            ))}
-            {customFiles.map((t) => (
-              <option key={t.id} value={t.id}>
-                🎵 {t.title} (MP3)
-              </option>
-            ))}
-          </optgroup>
-        )}
+        {/* One flat list, no section heading: the learner's own music uses the same "Title · Subtitle (N tracks)" naming. */}
+        {customYt.map((t) => (
+          <option key={t.id} value={t.id}>
+            🎬 {customTrackLabel(t.title, "YouTube")}
+          </option>
+        ))}
+        {customFiles.map((t) => (
+          <option key={t.id} value={t.id}>
+            🎵 {customTrackLabel(t.title, "MP3")}
+          </option>
+        ))}
         <option value="add">{L("+ Thêm nhạc YouTube / MP3", "+ Add YouTube / MP3")}</option>
         <option value="off">{L("✕ Tắt nhạc nền", "✕ Music off")}</option>
       </select>

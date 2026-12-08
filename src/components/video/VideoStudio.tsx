@@ -1,6 +1,7 @@
 "use client";
 import { FilePicker } from "../ui/FilePicker";
 import { L, t } from "@/i18n/messages";
+import { EDITION } from "@/config/appEdition";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
@@ -20,6 +21,9 @@ import { VideoPlayerView } from "./VideoPlayerView";
 import { VideoToolbar } from "./VideoToolbar";
 import { YouTubeImport } from "./YouTubeImport";
 import { SectionIcon } from "@/components/icons/SectionPixelIcons";
+
+/** The sample scene's title in each app's language. */
+const SAMPLE_TITLE = { zh: "雨天的咖啡馆", ja: "雨の日のカフェ", ko: "비 오는 날의 카페" } as const;
 
 const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v";
 const SUB_ACCEPT = ".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip";
@@ -115,19 +119,26 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const trySample = async () => {
     setBusy(L("Đang tải video mẫu…", "Loading sample video…"));
     try {
-      const [media, zhSrc, viSrc] = await Promise.all([
+      // The sample's subtitles in the app's own language (zh / ja / ko), and the workspace's translation
+      // track when one ships (English otherwise; none at all when even that is missing).
+      const target = EDITION.target;
+      const ws = activeWorkspace();
+      const trLang = ws !== target ? ws : "en";
+      const [media, srcText, trText] = await Promise.all([
         fetch("/samples/video/gaia-cafe.mp4").then((r) => r.blob()),
-        fetch("/samples/video/gaia-cafe.zh.srt").then((r) => r.text()),
-        fetch(`/samples/video/gaia-cafe.${activeWorkspace()}.srt`).then((r) => r.text()),
+        fetch(`/samples/video/gaia-cafe.${target}.srt`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))),
+        fetch(`/samples/video/gaia-cafe.${trLang}.srt`)
+          .then((r) => (r.ok ? r.text() : fetch("/samples/video/gaia-cafe.en.srt").then((e) => (e.ok ? e.text() : null))))
+          .catch(() => null),
       ]);
-      const z = parseSubtitles(zhSrc, "gaia-cafe.zh.srt");
-      const v = parseSubtitles(viSrc, "gaia-cafe.vi.srt");
+      const src = parseSubtitles(srcText, `gaia-cafe.${target}.srt`);
+      const tr = trText ? parseSubtitles(trText, `gaia-cafe.${trLang}.srt`) : null;
       await start({
-        title: L("雨天的咖啡馆 · Video mẫu", "雨天的咖啡馆 · Sample video"),
+        title: L(`${SAMPLE_TITLE[target]} · Video mẫu`, `${SAMPLE_TITLE[target]} · Sample video`),
         media: new File([media], "gaia-cafe.mp4", { type: "video/mp4" }),
         mediaName: "gaia-cafe.mp4",
-        zh: { name: "gaia-cafe.zh.srt", format: z.format, cues: z.cues, chinese: true },
-        vi: { name: "gaia-cafe.vi.srt", format: v.format, cues: v.cues, chinese: false },
+        zh: { name: `gaia-cafe.${target}.srt`, format: src.format, cues: src.cues, chinese: true },
+        vi: tr && tr.cues.length ? { name: `gaia-cafe.${trLang}.srt`, format: tr.format, cues: tr.cues, chinese: false } : null,
       });
     } catch {
       setError(L("Không tải được video mẫu", "Couldn't load the sample video"));

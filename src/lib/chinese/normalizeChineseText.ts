@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { autoSimplify, toSimplified } from "./t2sConverter";
 
 /**
@@ -68,7 +69,8 @@ export interface NormalizeOptions {
   joinHanSpaces?: boolean;
 }
 
-const HAN_OR_PUNCT = "\\p{Script=Han}，。！？、；：“”‘’「」『』《》（）【】…—";
+// Kana too: Japanese OCR spaces out every character (私 は 毎 朝). Hangul is left alone (Korean uses spaces).
+const HAN_OR_PUNCT = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー，。！？、；：“”‘’「」『』《》（）【】…—";
 const SPACE_BETWEEN_HAN = new RegExp(`(?<=[${HAN_OR_PUNCT}])[ \\t]+(?=[${HAN_OR_PUNCT}])`, "gu");
 
 export function normalizeChineseText(input: string, opts: NormalizeOptions = {}): string {
@@ -83,7 +85,8 @@ export function normalizeChineseText(input: string, opts: NormalizeOptions = {})
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (opts.joinHanSpaces) s = s.replace(SPACE_BETWEEN_HAN, "");
-  const mode = opts.simplify ?? "auto";
+  // Only the Chinese app simplifies: Japanese kanji (飲, 東) and Korean hanja must keep their own forms.
+  const mode = EDITION.target === "zh" ? (opts.simplify ?? "auto") : false;
   if (mode === "always") s = toSimplified(s);
   else if (mode === "auto") s = autoSimplify(s).text;
   return s;

@@ -100,32 +100,41 @@ export function StrokeOrder({ word }: { word: string }) {
   const raf = useRef(0);
   const svg = useRef<SVGSVGElement>(null);
 
-  // A new word starts on its first character.
-  useEffect(() => setIdx(0), [word]);
+  // A new word starts on its first character (adjusted during render, not in an effect).
+  const [idxWord, setIdxWord] = useState(word);
+  if (idxWord !== word) {
+    setIdxWord(word);
+    setIdx(0);
+  }
 
+  // Cached strokes are read during render; only a cache miss loads asynchronously.
+  const cached = ch ? cachedStrokes(ch) : null;
   useEffect(() => {
-    if (!ch) return;
+    if (!ch || cachedStrokes(ch)) return;
     let alive = true;
-    const hit = cachedStrokes(ch);
-    if (hit) setData({ ch, d: hit });
-    else void loadStrokes(ch).then((d) => alive && setData({ ch, d }));
+    void loadStrokes(ch).then((d) => alive && setData({ ch, d }));
     return () => {
       alive = false;
     };
   }, [ch]);
 
-  const ready = data?.ch === ch && data.d ? data.d : null;
+  const ready = cached ?? (data?.ch === ch && data.d ? data.d : null);
   const total = ready?.medians.length ?? 0;
 
   const stop = () => cancelAnimationFrame(raf.current);
   // Switching character: show it whole, leave practice.
-  useEffect(() => {
-    stop();
+  const resetKey = `${ch}|${ready ? 1 : 0}`;
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
     setDone(null);
     setActive(null);
     setTrace(null);
     setPractice(false);
     setFeedback(null);
+  }
+  useEffect(() => {
+    stop();
     return stop;
   }, [ch, ready]);
 
