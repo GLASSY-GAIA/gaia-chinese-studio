@@ -20,7 +20,7 @@
   --color-strong: var(--accent-strong);
   --color-sage: #c9dcc5;
   --color-charcoal: #37343a;
-  /* Secondary tint, named for the original theme: lavender (ja), pale coral (zh), pale rose (ko). */
+  /* Secondary tint (named for the original theme) = the edition soft tint: orange, lilac or rose. */
   --color-lavender: var(--accent-alt);
 
   /* derived tints for states */
@@ -126,8 +126,8 @@ html[data-edition="ko"] {
   --accent-on-nav: #fff9f1;
   --accent-deep: #b85a74;
   --accent-shadow: #ddd0d6;
-  --accent-alt: #f8e1e7;
-  --accent-alt-deep: #cd8da0;
+  --accent-alt: #f5d5dd;
+  --accent-alt-deep: #d77992;
 }
 html[data-edition="zh"] {
   --accent-soft: #ffc193;
@@ -140,12 +140,12 @@ html[data-edition="zh"] {
   --accent-on-nav: #37343a;
   --accent-deep: #c92a2a;
   --accent-shadow: #e8cdbe;
-  --accent-alt: #ffdcd6;
-  --accent-alt-deep: #e58a80;
+  --accent-alt: #ffc193;
+  --accent-alt-deep: #f08a4b;
 }
 html[data-edition="ja"] {
-  --accent-soft: #ffbefb;
-  --accent-mid: #dc95ff;
+  --accent-soft: #e4d0ff;
+  --accent-mid: #c7a3f5;
   --accent-strong: #8c56d4;
   --accent-primary: #8c56d4;
   --accent-primary-hover: #7442ba;
@@ -154,8 +154,8 @@ html[data-edition="ja"] {
   --accent-on-nav: #fffdf9;
   --accent-deep: #7442ba;
   --accent-shadow: #dccde6;
-  --accent-alt: #ddd5f1;
-  --accent-alt-deep: #a99ad6;
+  --accent-alt: #e4d0ff;
+  --accent-alt-deep: #a98be0;
 }
 
 :root {

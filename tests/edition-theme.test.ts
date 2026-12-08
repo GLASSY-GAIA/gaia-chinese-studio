@@ -27,8 +27,8 @@ describe("edition theme", () => {
   });
 
   it("tints the secondary colour by edition", () => {
-    expect(EDITIONS.ja.palette.alt).toBe("#DDD5F1");
-    for (const id of ["zh", "ko"] as const) expect(EDITIONS[id].palette.alt).not.toBe("#DDD5F1");
+    // One family per app: the secondary chips match the soft tint (Voice & Reading = Speaking).
+    for (const e of Object.values(EDITIONS)) expect(e.palette.alt).toBe(e.palette.soft);
   });
 
   it("keeps other editions' accents out of the shared UI", () => {
@@ -39,7 +39,7 @@ describe("edition theme", () => {
     const own = new Set(Object.values(EDITION.palette).map((c) => c.toUpperCase()));
     const leftovers = ["#FADCE4", "#9E5A6B", "#D66885", "#C25C78", "#DDD0D6", ...others].filter((c) => !own.has(c.toUpperCase()));
     // The secondary tint follows the edition too; only the Japanese app keeps lavender.
-    if (EDITION.id !== "ja") leftovers.push("#DDD5F1", "#A99AD6", "#F7F3FB");
+    leftovers.push("#DDD5F1", "#A99AD6", "#F7F3FB", "#FFBEFB");
     const files = ["src/components/ui/PixelIcon.tsx", "src/components/pixel/Sprite.tsx", "src/components/shell/AccountButton.tsx", "src/components/shell/YouTubeBgm.tsx", "src/components/video/VideoPlayerView.tsx", "src/lib/design/tokens.ts", "src/components/sentence/InteractiveChineseSentence.tsx", "src/components/sentence/DictionaryPanel.tsx", "src/components/ui/SaveHeart.tsx", "src/components/library/LibraryView.tsx", "src/components/garden/GaiaWorld.tsx", "src/app/manifest.ts", "src/app/layout.tsx"];
     for (const f of files) {
       const src = read(f).toUpperCase();
