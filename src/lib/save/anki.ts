@@ -224,5 +224,5 @@ export function audioExt(mime: string): string {
 }
 
 export function exportFileName(ext: "apkg" | "tsv", now = new Date()): string {
-  return `gaia-chinese-studio-${now.toISOString().slice(0, 10)}.${ext}`;
+  return `${EDITION.slug}-${now.toISOString().slice(0, 10)}.${ext}`;
 }

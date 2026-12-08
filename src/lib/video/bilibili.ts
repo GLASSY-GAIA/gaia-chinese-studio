@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import type { SubtitleCue } from "./subtitles";
 import { mergeFragments, tidyCues } from "./youtube";
 
@@ -204,7 +205,7 @@ export function bilibiliTracks(raw: RawBiliSubtitle[] | undefined, ws: string): 
 /** Chinese tracks, best first: creator CC (Simplified before Traditional) before AI. */
 export function sortBilibiliChinese(tracks: BilibiliTrack[]): BilibiliTrack[] {
   const rank = (t: BilibiliTrack) => (t.kind === "asr" ? 10 : 0) + (/hant|tw|hk/i.test(t.lan) ? 1 : 0);
-  return tracks.filter((t) => t.lang === "zh").sort((a, b) => rank(a) - rank(b));
+  return tracks.filter((t) => t.lang === EDITION.target).sort((a, b) => rank(a) - rank(b));
 }
 
 /** Tracks in the workspace language, creator CC first. */

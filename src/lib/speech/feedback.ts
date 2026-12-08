@@ -1,6 +1,8 @@
 import { L } from "@/i18n/messages";
 import { activeWorkspace } from "../workspace/workspace";
 import { nativeTip } from "./native-tips";
+import { jaIssues, koIssues } from "./jk-feedback";
+import { EDITION } from "@/config/appEdition";
 import type { SyllableResult, WordResult } from "../providers/assessment/types";
 import { initialGroup, parseSyllable, type Tone } from "./phonetics";
 import { TONE_NAME_VI, TONE_SHAPE_VI } from "./tones";
@@ -183,7 +185,8 @@ export function buildFeedback(words: WordResult[], maxTips = 4): { words: WordRe
   const tally = new Map<string, { issue: Issue; count: number }>();
   const outWords = words.map((w) => {
     if (w.status === "undetected") return { ...w, feedbackVi: L("Chưa nghe thấy từ này — hãy đọc trọn câu.", "This word wasn't heard. Read the whole sentence.") };
-    const issues = w.syllables.flatMap(syllableIssues);
+    // Japanese / Korean: word-level checks (no tones); only for words that weren't clean.
+    const issues = EDITION.target === "ja" ? (w.status === "correct" ? [] : jaIssues(w)) : EDITION.target === "ko" ? (w.status === "correct" ? [] : koIssues(w)) : w.syllables.flatMap(syllableIssues);
     for (const i of issues) {
       const hit = tally.get(i.key);
       if (hit) hit.count++;

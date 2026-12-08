@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { TARGET_RE } from "@/lib/lang/script";
 /*
  * Example sentences from Tatoeba (https://tatoeba.org, CC BY 2.0 FR) for the dictionary sidebar.
@@ -87,14 +88,14 @@ function flatTranslations(x: unknown): ApiSentence[] {
  * Parse a Tatoeba search response (api.tatoeba.org/v1 `data` or tatoeba.org api_v0 `results`)
  * into Chinese sentences with their translations in `lang` (vie, eng, jpn, kor or fra).
  */
-export type TatoebaLang = "vie" | "eng" | "jpn" | "kor" | "fra" | "tha" | "ind" | "zsm" | "deu" | "ita" | "rus" | "ara" | "spa" | "por" | "hin" | "dan" | "tgl";
+export type TatoebaLang = "cmn" | "vie" | "eng" | "jpn" | "kor" | "fra" | "tha" | "ind" | "zsm" | "deu" | "ita" | "rus" | "ara" | "spa" | "por" | "hin" | "dan" | "tgl";
 
 export function parseTatoebaSearch(json: unknown, lang: TatoebaLang): Array<{ id: string; zh: string; tr: string }> {
   const root = (json ?? {}) as { data?: unknown; results?: unknown };
   const rows = (Array.isArray(root.data) ? root.data : Array.isArray(root.results) ? root.results : []) as Array<ApiSentence & { translations?: unknown }>;
   const out: Array<{ id: string; zh: string; tr: string }> = [];
   for (const r of rows) {
-    if (!r?.text || (r.lang && r.lang !== "cmn")) continue;
+    if (!r?.text || (r.lang && r.lang !== EDITION.tatoeba)) continue;
     const tr = flatTranslations(r.translations).find((t) => t.lang === lang && t.text?.trim());
     if (tr?.text) out.push({ id: `tatoeba:${r.id ?? r.text}`, zh: r.text.trim(), tr: tr.text.trim() });
   }

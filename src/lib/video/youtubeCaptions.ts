@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { net } from "@/lib/video/net";
 import { parseSubtitles } from "@/lib/video/subtitles";
 import { captionsInfo, chineseScript, isChineseTrack, tidyCues, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
@@ -373,7 +374,7 @@ export async function GET(req: Request) {
   if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
   if (!raw.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
   // Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified.
-  const zh = isChineseTrack(track);
+  const zh = EDITION.target === "zh" && isChineseTrack(track);
   const prepared = zh ? prepareChineseCues(raw, { traditional: chineseScript(track) === "traditional" }) : { cues: cleanCues(raw), converted: false, secondary: null };
   return Response.json(
     { lang: track.lang, kind: track.kind, cues: prepared.cues, converted: prepared.converted, secondary: prepared.secondary },

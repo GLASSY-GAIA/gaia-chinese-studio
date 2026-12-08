@@ -1,4 +1,5 @@
 import "server-only";
+import { MONO_WS } from "@/lib/workspace/workspace";
 import { normalizeVi } from "@/lib/dictionary/gloss";
 import { MockLLMProvider } from "@/lib/providers/llm/mock";
 import type { TranslateRequest, TranslateResponse } from "@/lib/providers/llm/types";
@@ -52,10 +53,10 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
 
   // zh (monolingual immersion): never machine-translate Chinese into Chinese. Claude writes a short
   // plain-Chinese paraphrase for hard sentences only; everything else is marked "nothing to add".
-  if (tl === "zh") {
+  if (tl === MONO_WS) {
     if (p.id === "mock") return { translations: req.items.map((i) => ({ id: i.id, vi: NO_PARAPHRASE })), provider: "none", reason: "no_api_key" };
     try {
-      const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: "zh" }), LLM_TIMEOUT_MS * 2);
+      const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: MONO_WS }), LLM_TIMEOUT_MS * 2);
       const by = new Map(out.translations.map((t) => [t.id, t.vi?.trim() ?? ""]));
       return {
         translations: req.items.map((i) => {
