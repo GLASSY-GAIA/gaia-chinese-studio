@@ -33,7 +33,7 @@ function SubtitleSettings() {
               onClick={() => setLayer(k)}
               className={cx(
                 "press h-7 rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold",
-                layers[k] ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
+                layers[k] ? "bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
               )}
             >
               {layers[k] ? "☑" : "☐"} {label}

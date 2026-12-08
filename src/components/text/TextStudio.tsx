@@ -316,7 +316,7 @@ function ReadingCanvas() {
   return (
     // Desktop: the reading pane is the only scroller; TRÌNH PHÁT sits under it, flush with the bottom edge.
     <article ref={containerRef} className="mt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:pb-8">
-      <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]">
+      <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]">
         <header className="border-b border-charcoal px-5 pb-3 pt-4 md:px-10">
           <Link href="/text" className="font-mono text-[11px] text-charcoal/60 hover:text-rose">
             {L("← Bài mới", "← New text")}

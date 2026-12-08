@@ -1,4 +1,5 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { ingestText } from "../pipeline/ingest";
 import { SAMPLE_EN_CAFE_TEXT, SAMPLE_EN_LAMP_TEXT } from "../samples";
 import { getRepository } from "../storage/repository";
@@ -6,7 +7,7 @@ import { DATA_SYNCED_EVENT } from "../sync/reload";
 import { activeWorkspace, scoped, type WorkspaceId } from "./workspace";
 
 /** Set once a workspace has been offered its starter content, so deleting it sticks (gaia_studio_${ws}_starter_seeded). */
-export const seededKey = (ws: WorkspaceId) => scoped("gaia_studio_starter_seeded", ws);
+export const seededKey = (ws: WorkspaceId) => scoped(`${NS}_starter_seeded`, ws);
 /** The 🇬🇧 workspace's flag (kept from before ja/ko/fr existed). */
 export const EN_SEEDED_KEY = seededKey("en");
 

@@ -1,10 +1,11 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 
 /*
  * Stroke-order data for the NÉT VIẾT box: hanzi-writer-data JSON (Make Me a Hanzi, Arphic PL licence)
  * fetched from jsDelivr once per character, then served from memory and IndexedDB
- * (`gaia_studio_stroke_cache`), so repeat views render instantly and offline.
+ * (`${NS}_stroke_cache`), so repeat views render instantly and offline.
  */
 
 export interface StrokeData {
@@ -24,7 +25,7 @@ const db = () =>
   (dbp ??=
     typeof indexedDB === "undefined"
       ? Promise.resolve(null)
-      : openDB<StrokeDB>("gaia_studio_stroke_cache", 1, {
+      : openDB<StrokeDB>(`${NS}_stroke_cache`, 1, {
           upgrade(d) {
             d.createObjectStore("chars");
           },

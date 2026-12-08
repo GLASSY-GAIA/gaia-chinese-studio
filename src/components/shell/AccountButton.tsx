@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { initGis } from "@/lib/auth/gis";
@@ -125,7 +126,7 @@ function GisButton({ clientId }: { clientId: string }) {
 
 /** Folded owner guide: Google sign-in on Cloudflare Workers (OpenNext). */
 function CloudSetupGuide({ gisOnly }: { gisOnly: boolean }) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://glassy-gaia.<tài-khoản>.workers.dev";
+  const origin = typeof window !== "undefined" ? window.location.origin : `https://${EDITION.slug}.<tài-khoản>.workers.dev`;
   const code = "block break-all bg-cream px-1.5 py-1 font-mono text-[10.5px]";
   return (
     <details className="border-[1.5px] border-charcoal bg-paper">
@@ -144,7 +145,7 @@ function CloudSetupGuide({ gisOnly }: { gisOnly: boolean }) {
           <code className={code}>{origin}/auth/callback</code>
         </li>
         <li>
-          <b>Cloudflare → Workers &amp; Pages → glassy-gaia → Settings → Variables and Secrets</b>, {L("thêm rồi bấm Deploy:", "add these, then click Deploy:")}
+          <b>Cloudflare → Workers &amp; Pages → {EDITION.slug} → Settings → Variables and Secrets</b>, {L("thêm rồi bấm Deploy:", "add these, then click Deploy:")}
           <code className={code}>NEXT_PUBLIC_SUPABASE_URL</code>
           <code className={code}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
           {L("hoặc chỉ", "or only")} <code className="bg-cream px-1 font-mono text-[10.5px]">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> {L("để đăng nhập Google không cần Supabase. Trang đọc các biến này khi chạy, không cần build lại.", "for Google sign-in without Supabase. The page reads these at runtime; no rebuild needed.")}
@@ -197,7 +198,7 @@ export function AccountDialog() {
                   <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Tên hiển thị", "Display name")} aria-label={L("Tên hiển thị", "Display name")} maxLength={40} autoFocus />
                   <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={L("Email (không bắt buộc)", "Email (optional)")} aria-label="Email" maxLength={120} />
                   <div className="flex gap-2">
-                    <button type="submit" className={cx(btn, "flex-1 justify-center bg-rose text-cream hover:bg-rose-deep")}>
+                    <button type="submit" className={cx(btn, "flex-1 justify-center bg-accent text-on-accent hover:bg-accent-hover")}>
                       {L("Đăng nhập trên máy này", "Sign in on this device")}
                     </button>
                     <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal(L("Bạn học Gaia", "Gaia Learner"))} title={L("Tạo nhanh một hồ sơ mẫu", "Create a sample profile")}>

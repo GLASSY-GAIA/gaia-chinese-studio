@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { editionize } from "@/i18n/edition";
 import { warmSegmenter } from "@/lib/nlp/segmenter";
 import { YouTubeBgm } from "./YouTubeBgm";
 import { installStudyDucking } from "@/lib/audio/study-duck";
@@ -123,13 +125,13 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       </div>
       <Link
         href="/text"
-        title="Gaia Chinese Studio"
-        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
+        title={EDITION.appName}
+        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
           <span className="leading-tight">
-            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">Gaia Chinese Studio</span>
+            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">{EDITION.appName}</span>
             <span className="block text-[10.5px] text-charcoal/60">{t("brand.tagline")}</span>
           </span>
         )}
@@ -152,9 +154,9 @@ function LeftSidebar({ pathname }: { pathname: string }) {
               "flex items-center border-[1.5px] text-sm",
               collapsed ? "justify-center px-0 py-1.5" : "gap-2.5 px-2.5 py-1.5",
               practice
-                ? cx("mt-1.5 border-charcoal font-bold text-cream shadow-[3px_3px_0_#37343A]", active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep")
+                ? cx("mt-1.5 border-charcoal font-bold text-on-accent shadow-[3px_3px_0_#37343A]", active ? "bg-accent-hover" : "bg-accent hover:bg-accent-hover")
                 : active
-                  ? "border-charcoal bg-rose font-bold text-cream shadow-[2px_2px_0_#37343A]"
+                  ? "border-charcoal bg-nav font-bold text-on-nav shadow-[2px_2px_0_#37343A]"
                   : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
             )}
           >
@@ -162,7 +164,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
             {!collapsed && (
               <span className="leading-tight">
                 <span className="block font-bold tracking-wide">{n.label}</span>
-                <span className={cx("block text-[10.5px] font-normal", active || practice ? "text-cream/85" : "text-charcoal/55")}>{n.sub}</span>
+                <span className={cx("block text-[10.5px] font-normal", practice ? "text-on-accent/85" : active ? "text-on-nav/80" : "text-charcoal/55")}>{n.sub}</span>
               </span>
             )}
           </Link>
@@ -255,7 +257,7 @@ function RecordingBadge() {
       title={recording ? L("Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay", "Stops by itself after 3 s of silence (if on) · click to stop now") : t("common.close")}
       className={cx(
         "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#37343A] md:bottom-6",
-        recording ? "bg-rose text-cream" : "bg-tile-bad text-charcoal",
+        recording ? "bg-accent text-on-accent" : "bg-tile-bad text-charcoal",
       )}
     >
       {recording ? (
@@ -277,7 +279,7 @@ function RecordingBadge() {
 const noopSubscribe = () => () => {};
 
 /** Pages outside the vi workspace (or before the browser has chosen one) wait for the browser: their copy is client-side. */
-const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
+const WORKSPACE_TITLE_ZH: Partial<Record<WorkspaceId, string>> = {
   en: "Gaia Chinese Studio — Learn Chinese in context",
   ja: "Gaia Chinese Studio — 文脈で学ぶ中国語",
   ko: "Gaia Chinese Studio — 맥락으로 배우는 중국어",
@@ -296,8 +298,12 @@ const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
   da: "Gaia Chinese Studio — Lær kinesisk i kontekst",
   tl: "Gaia Chinese Studio — Matuto ng Tsino sa konteksto",
 };
+/** The same titles for the running edition ("Gaia Japanese Studio — Learn Japanese in context"). */
+const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = Object.fromEntries(
+  Object.entries(WORKSPACE_TITLE_ZH).map(([ws, title]) => [ws, editionize(title!, ws as WorkspaceId)]),
+);
 
-export function WorkspaceLoading({ label = "Gaia Chinese Studio" }: { label?: string }) {
+export function WorkspaceLoading({ label = EDITION.appName }: { label?: string }) {
   return (
     <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
       <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[3px_3px_0_#37343A]">{label}</span>
@@ -415,7 +421,7 @@ function Shell({ children }: { children: ReactNode }) {
         {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-rose text-cream" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
+            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
               <PixelIcon name={n.icon} size={20} />
               {n.label}
             </Link>

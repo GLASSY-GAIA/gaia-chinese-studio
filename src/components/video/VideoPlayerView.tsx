@@ -292,8 +292,8 @@ function Transport() {
         data-rec-stop={recording || undefined}
         aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : L("Nhại theo câu này (M)", "Shadow this sentence (M)")}
         className={cx(
-          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
-          recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A] disabled:opacity-50",
+          recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
         )}
       >
         <PixelIcon name="mic" size={18} />
@@ -386,7 +386,7 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
       type="button"
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-rose text-cream" : "bg-paper")}
+      className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-accent text-on-accent" : "bg-paper")}
       title={L("Tự cuộn theo câu đang phát", "Auto-scroll to the playing line")}
     >
       {on ? L("⇣ Theo dõi", "⇣ Follow") : L("⇣ Tắt", "⇣ Off")}
@@ -421,8 +421,8 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
       }}
       className={cx(
         "row-cv group/row flex gap-2 px-2.5 py-2",
-        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
-        inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
+        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]" : "hover:bg-cream-deep",
+        inRange && isActive && "shadow-[inset_3px_0_0_var(--accent-mid)]",
       )}
     >
       <button
@@ -430,7 +430,7 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
         onClick={() => useVideo.getState().seekToLine(i, true)}
         className={cx(
           "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
-          isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
+          isActive ? "bg-accent text-on-accent" : "bg-paper text-charcoal hover:bg-lavender",
         )}
         aria-label={L(`Phát từ ${formatClock(s.startMs ?? 0)}`, `Play from ${formatClock(s.startMs ?? 0)}`)}
       >

@@ -43,7 +43,7 @@ export function RankChip({ className }: { className?: string }) {
   return (
     <Link
       href="/library"
-      className={cx("flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6] hover:bg-blush-soft", className)}
+      className={cx("flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-blush-soft", className)}
       title={`${t("rank.lv", { n: r.level })} ${r.title} · ${xp} XP${r.next ? L(` · còn ${r.toNext} XP lên Lv.${r.nextLevel}`, ` · ${r.toNext} XP to Lv.${r.nextLevel}`) : ""}`}
       data-testid="hud-rank"
     >
@@ -230,7 +230,7 @@ export function DailyQuests() {
                     animate={{ y: -34, opacity: 0 }}
                     transition={{ duration: 1, ease: "easeOut" }}
                     onAnimationComplete={() => setFloat(null)}
-                    className="pointer-events-none absolute right-3 top-1 border-[1.5px] border-charcoal bg-paper px-1.5 font-pixel text-[12px] text-[#D77992]"
+                    className="pointer-events-none absolute right-3 top-1 border-[1.5px] border-charcoal bg-paper px-1.5 font-pixel text-[12px] text-rose"
                   >
                     +{float.xp} XP ♥
                   </motion.span>

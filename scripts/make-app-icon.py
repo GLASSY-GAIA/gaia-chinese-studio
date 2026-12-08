@@ -1,6 +1,13 @@
-"""Gaia Chinese Studio app icon: a 16×16 pixel cat with a sprout, exported crisp at every size."""
+"""Gaia Studio app icon: a 16×16 pixel cat with a sprout, exported crisp at every size.
+
+usage: python3 scripts/make-app-icon.py public [zh|ja|ko]
+The badge (p) and collar/ear accents (r) follow the edition palette (src/config/editions.ts)."""
 from PIL import Image
-P={'k':(0x37,0x34,0x3A),'p':(0xF5,0xD5,0xDD),'w':(0xFF,0xFD,0xF9),'c':(0xFF,0xF3,0xE6),'g':(0x8F,0xB9,0x89),'d':(0x5E,0x8F,0x5A),'r':(0xD7,0x79,0x92),'.':None}
+import sys
+EDITION=sys.argv[2] if len(sys.argv)>2 else 'zh'
+ACCENTS={'zh':((0xFF,0xC1,0x93),(0xFF,0x37,0x37),'Gaia Chinese Studio'),'ja':((0xFF,0xBE,0xFB),(0x8C,0x56,0xD4),'Gaia Japanese Studio'),'ko':((0xF5,0xD5,0xDD),(0xB8,0x5A,0x74),'Gaia Korean Studio')}
+SOFT,STRONG,TITLE=ACCENTS[EDITION]
+P={'k':(0x37,0x34,0x3A),'p':SOFT,'w':(0xFF,0xFD,0xF9),'c':(0xFF,0xF3,0xE6),'g':(0x8F,0xB9,0x89),'d':(0x5E,0x8F,0x5A),'r':STRONG,'.':None}
 G=[
 "kkkkkkkkkkkkkkkk",
 "kppppggppggppppk",
@@ -40,6 +47,6 @@ rects=[]
 for y,row in enumerate(G):
     for x,ch in enumerate(row):
         if P[ch]: rects.append(f'<rect x="{x}" y="{y}" width="1" height="1" fill="#%02X%02X%02X"/>'%P[ch])
-open(f'{out}/icon.svg','w').write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><title>Gaia Chinese Studio</title>'+''.join(rects)+'</svg>\n')
+open(f'{out}/icon.svg','w').write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><title>'+TITLE+'</title>'+''.join(rects)+'</svg>\n')
 # ico with 16/32/48
-img(2).save(f'{out}/favicon.ico',sizes=[(16,16),(32,32),(48,48)])
+img(2).save(f'{out}/../src/app/favicon.ico' if out.rstrip('/').endswith('public') else f'{out}/favicon.ico',sizes=[(16,16),(32,32),(48,48)])

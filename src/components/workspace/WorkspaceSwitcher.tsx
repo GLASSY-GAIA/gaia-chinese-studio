@@ -198,7 +198,7 @@ function WorkspaceMenu({ ws, pos, onPick, onClose }: { ws: WorkspaceId; pos: { t
             lang={WORKSPACE_LABEL[w].lang}
             onPointerEnter={() => setActive(i)}
             onClick={() => onPick(w)}
-            className={cx("flex cursor-pointer items-center gap-2 whitespace-nowrap px-2.5 py-1.5", i === current && "bg-[#F5D5DD]", w === ws && "underline decoration-[1.5px] underline-offset-2")}
+            className={cx("flex cursor-pointer items-center gap-2 whitespace-nowrap px-2.5 py-1.5", i === current && "bg-blush", w === ws && "underline decoration-[1.5px] underline-offset-2")}
           >
             <span className="w-5 shrink-0 font-mono text-[10px] opacity-70">{WORKSPACE_LABEL[w].short}</span>
             <span aria-hidden>{WORKSPACE_LABEL[w].flag}</span>

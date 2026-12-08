@@ -1,3 +1,4 @@
+import { STORAGE_NS as NS } from "@/config/storageNs";
 /**
  * Deterministic segmentation adapters. NEVER an LLM.
  *
@@ -105,7 +106,7 @@ export function clauseCut(text: string): string[] {
   return text.match(/\p{Script=Han}+|[A-Za-z0-9]+|[^\p{Script=Han}A-Za-z0-9]/gu) ?? [];
 }
 
-const REMOTE_KEY = "gaia_studio_segmenter";
+const REMOTE_KEY = `${NS}_segmenter`;
 
 /**
  * The browser's segmenter. On Node hosts /api/segment (native jieba) answers; on Cloudflare Workers

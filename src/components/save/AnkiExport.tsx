@@ -112,7 +112,7 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
           type="button"
           onClick={() => void run()}
           disabled={busy || items.length === 0}
-          className="press inline-flex h-9 w-full items-center justify-center rounded-md border-[1.5px] border-charcoal bg-rose px-4 font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep disabled:opacity-50"
+          className="press inline-flex h-9 w-full items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent px-4 font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? L("Đang xuất…", "Exporting…") : L("Tải xuống", "Download")}
         </button>

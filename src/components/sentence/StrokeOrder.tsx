@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { useEffect, useRef, useState } from "react";
 import { L } from "@/i18n/messages";
 import { cachedStrokes, loadStrokes, type StrokeData } from "@/lib/dictionary/strokes";
@@ -15,7 +16,7 @@ import { cx } from "../ui/primitives";
 const BOX = 80;
 const GUIDE = "#DFD9E2";
 const INK = "#37343A";
-const ROSE = "#D77992";
+const ROSE = EDITION.palette.mid;
 /** Uniform pen width in the 1024 data grid: ≈4.8px in the 80px box. */
 const PEN = 62;
 /** Data-grid units drawn per millisecond at 1× (a long stroke takes ~0.4s). */
@@ -244,7 +245,7 @@ export function StrokeOrder({ word }: { word: string }) {
                 aria-selected={c === ch}
                 onClick={() => setIdx(i)}
                 lang="zh-Hans"
-                className={cx("h-5 min-w-5 rounded-none border-[1.5px] border-charcoal px-1 font-zh-serif text-[12px] leading-none", c === ch ? "bg-rose text-cream" : "bg-paper hover:bg-blush-soft")}
+                className={cx("h-5 min-w-5 rounded-none border-[1.5px] border-charcoal px-1 font-zh-serif text-[12px] leading-none", c === ch ? "bg-accent text-on-accent" : "bg-paper hover:bg-blush-soft")}
               >
                 {c}
               </button>
@@ -316,7 +317,7 @@ export function StrokeOrder({ word }: { word: string }) {
               ↻
             </button>
           </div>
-          <button type="button" onClick={togglePractice} disabled={!ready} aria-pressed={practice} className={cx(btn, "self-start", practice ? "bg-rose text-cream" : "bg-paper")}>
+          <button type="button" onClick={togglePractice} disabled={!ready} aria-pressed={practice} className={cx(btn, "self-start", practice ? "bg-accent text-on-accent" : "bg-paper")}>
             ✍ {practice ? L("Dừng tập", "Stop") : L("Tập viết", "Practice")}
           </button>
           <p className={cx("min-h-[14px] text-[10.5px] leading-tight", feedback?.kind === "miss" ? "text-rose-deep" : "text-charcoal/65")} role="status">

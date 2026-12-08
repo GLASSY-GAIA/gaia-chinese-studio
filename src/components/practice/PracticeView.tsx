@@ -38,7 +38,7 @@ import { SectionIcon } from "@/components/icons/SectionPixelIcons";
  */
 
 const primaryBtn =
-  "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-cream shadow-[3px_3px_0_#37343A]";
+  "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-on-accent shadow-[3px_3px_0_#37343A]";
 const softBtn =
   "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
 
@@ -59,7 +59,7 @@ function EmptyState() {
         <p className="text-sm text-charcoal/70">
           {L("Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn", "Speaking practice reviews sentences you saved. While reading or watching, press")} <b>{L("♡ Lưu", "♡ Save")}</b> {L("trên một câu để thêm vào hàng ôn tập.", "on a sentence to add it to your review queue.")}
         </p>
-        <Link href="/text" role="button" className={cx(primaryBtn, "bg-rose hover:bg-rose-deep")}>
+        <Link href="/text" role="button" className={cx(primaryBtn, "bg-accent hover:bg-accent-hover")}>
           {L("Đi tới Đọc & Nghe để lưu câu đầu tiên", "Go to READ to save your first sentence")}
         </Link>
       </div>
@@ -356,7 +356,7 @@ export function PracticeView() {
             <p>
               {collection ? L("Không còn câu nào trong bộ sưu tập này.", "No sentences left in this collection.") : <>{L("Bạn đã ôn hết các câu đến hạn.", "You've reviewed everything that's due.")} {nextDue && <>{L("Lượt ôn tiếp theo", "Next review")}: <b>{formatDue(nextDue)}</b>.</>}</>}
             </p>
-            <button type="button" onClick={() => start("all", "")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
+            <button type="button" onClick={() => start("all", "")} className={cx(primaryBtn, "h-10 bg-accent text-[14px] hover:bg-accent-hover")}>
               {L("Luyện tất cả câu đã lưu", "Practise all saved sentences")}
             </button>
           </div>
@@ -373,7 +373,7 @@ export function PracticeView() {
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => start("weakest")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
+              <button type="button" onClick={() => start("weakest")} className={cx(primaryBtn, "h-10 bg-accent text-[14px] hover:bg-accent-hover")}>
                 {L("Luyện câu yếu nhất", "Practise the weakest")}
               </button>
               <Link href="/save" role="button" className={softBtn}>
@@ -460,7 +460,7 @@ export function PracticeView() {
               onClick={record}
               aria-pressed={recording}
               data-rec-stop={recording || undefined}
-              className={cx(primaryBtn, "mx-1", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+              className={cx(primaryBtn, "mx-1", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
             >
               {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
               {recording && <PixelMeter />}

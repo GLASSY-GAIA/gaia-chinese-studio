@@ -10,7 +10,7 @@ import { PixelIcon } from "../ui/PixelIcon";
 import { GoalPicker } from "../speaking/GoalPicker";
 import { cx, Meter, RetroPopup } from "../ui/primitives";
 
-const box = "flex h-8 shrink-0 items-center whitespace-nowrap gap-1 border-[1.5px] border-charcoal px-1.5 shadow-[2px_2px_0_#DDD0D6]";
+const box = "flex h-8 shrink-0 items-center whitespace-nowrap gap-1 border-[1.5px] border-charcoal px-1.5 shadow-[2px_2px_0_var(--accent-shadow)]";
 
 /** Top HUD: speaking minutes + streak lead (speaking drives progress), then XP and HSK. */
 export function HUD({ className }: { className?: string }) {

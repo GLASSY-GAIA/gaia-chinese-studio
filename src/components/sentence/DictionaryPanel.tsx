@@ -353,7 +353,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
             )}
           </div>
           <div className="-mt-1 flex items-center gap-1.5">
-            <span lang="zh-Latn-pinyin" className="text-[13px] font-medium text-[#B85A74]">
+            <span lang="zh-Latn-pinyin" className="text-[13px] font-medium text-rose-deep">
               {tokenReading || fallbackPinyin}
             </span>
             <button
@@ -384,7 +384,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
             aria-pressed={Boolean(savedId)}
             className={cx(
               "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 py-1 text-xs font-bold shadow-[2px_2px_0_#37343A]",
-              savedId ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-rose text-cream hover:bg-rose-deep",
+              savedId ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-accent text-on-accent hover:bg-accent-hover",
             )}
           >
             <PixelHeartIcon filled={Boolean(savedId)} />

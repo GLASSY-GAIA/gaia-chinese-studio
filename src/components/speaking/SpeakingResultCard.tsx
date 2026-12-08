@@ -81,7 +81,7 @@ function NoisyTip({ practice, onRetry }: { practice: SentencePractice; onRetry: 
         {L("Môi trường hơi ồn — hãy đưa mic lại gần hơn để chấm chuẩn nhất", "It's a little noisy here. Bring the mic closer for the most accurate score")}
         {practice.snrDb !== undefined && practice.snrDb > 0 && <span className="ml-1.5 font-mono text-[10.5px] text-[#6E6875]">SNR {practice.snrDb.toFixed(0)} dB</span>}
       </span>
-      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-rose px-3 py-1 text-xs font-bold text-cream shadow-[2px_2px_0_#37343A]">
+      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
         🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
       </button>
     </div>
@@ -172,7 +172,7 @@ function XpFloat({ xp, id }: { xp: number; id: number }) {
       initial={{ y: 0, opacity: 1 }}
       animate={{ y: -36, opacity: 0 }}
       transition={{ duration: 0.95, ease: "easeOut" }}
-      className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-pixel text-[12px] text-[#D77992]"
+      className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-pixel text-[12px] text-rose"
     >
       +{xp} XP ♥
     </motion.span>
@@ -180,7 +180,7 @@ function XpFloat({ xp, id }: { xp: number; id: number }) {
 }
 
 const retryCls =
-  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3 text-[12.5px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
+  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3 text-[12.5px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
 const nextCls =
   "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[12.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
 
@@ -215,7 +215,7 @@ export function SpeakingResultCard({
     return (
       <div className="mt-2 flex items-center gap-3 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2.5 text-sm text-charcoal" role="alert">
         ⚠ {practice.error ?? L("Không chấm được bản ghi này.", "Couldn't score this recording.")}
-        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-rose px-3 py-1 text-xs font-bold text-cream shadow-[2px_2px_0_#37343A]">
+        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
           🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
         </button>
       </div>

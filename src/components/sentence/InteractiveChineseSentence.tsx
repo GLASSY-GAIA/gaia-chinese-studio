@@ -162,7 +162,7 @@ function TokenView({
         "hover:bg-blush hover:shadow-[inset_0_-1.5px_0_#37343A]",
         // Spoken word: a soft tint only (no underline, border, padding or weight change, so nothing shifts).
         "transition-colors duration-75",
-        speaking && "rounded-none bg-[#F5D5DD] text-[#37343A] hover:shadow-none",
+        speaking && "rounded-none bg-blush text-[#37343A] hover:shadow-none",
         selected && "bg-blush shadow-[inset_0_-2px_0_#D66885]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
@@ -291,9 +291,9 @@ function InteractiveChineseSentenceImpl({
         practicing
           ? "border-rose bg-practice"
           : active && variant === "book"
-            ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_#D77992]"
+            ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]"
             : inChunk && variant === "book"
-              ? "border-transparent bg-[#FFF5F7] shadow-[inset_3px_0_0_#EBA9BA]"
+              ? "border-transparent bg-practice shadow-[inset_3px_0_0_color-mix(in_srgb,var(--accent-mid)_60%,white)]"
               : "border-transparent",
       )}
     >
@@ -520,7 +520,7 @@ function SentenceActions({
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
         title={L("Luyện nói câu này (M)", "Practice this sentence (M)")}
-        className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+        className={cx(actBtn, h, "font-bold text-on-accent shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
       >
         {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
         {recording && <PixelMeter />}
@@ -604,7 +604,7 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         data-testid="translation-editor"
         className="min-h-[28px] flex-1 resize-y rounded-none border-[1.5px] border-solid border-[#37343A] bg-[#FFFDF9] px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
       />
-      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-rose px-2 text-[12px] text-cream shadow-[2px_2px_0_#37343A]")}>
+      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-accent px-2 text-[12px] text-on-accent shadow-[2px_2px_0_#37343A]")}>
         {L("Lưu", "Save")}
       </button>
       <button type="button" onClick={onCancel} className={cx(actBtn, "h-7 bg-paper px-2 text-[12px]")}>

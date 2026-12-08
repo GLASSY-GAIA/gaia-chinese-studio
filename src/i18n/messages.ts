@@ -1,4 +1,5 @@
 import { activeWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
+import { editionize } from "./edition";
 import arL from "./locales/ar.json";
 import daL from "./locales/da.json";
 import deL from "./locales/de.json";
@@ -980,7 +981,8 @@ export function localize(enText: string, ws: LocaleWs): string {
 
 /** Catalog copy in the active workspace's language; {name} placeholders are filled from vars. */
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {
-  const s = MESSAGES[activeWorkspace()][key];
+  const ws = activeWorkspace();
+  const s = editionize(MESSAGES[ws][key], ws);
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
@@ -990,9 +992,9 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
  */
 export function L(viText: string, enText: string): string {
   const ws = activeWorkspace();
-  if (ws === "vi") return viText;
-  if (ws === "en") return enText;
-  return localize(enText, ws);
+  if (ws === "vi") return editionize(viText, ws);
+  if (ws === "en") return editionize(enText, ws);
+  return editionize(localize(enText, ws), ws);
 }
 
 /** True outside the Hoa – Việt workspace (every other workspace builds on the English data). */
