@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { pinyin as pinyinPro } from "pinyin-pro";
+import { normalizeChineseText } from "@/lib/chinese/normalizeChineseText";
 import { getDictionaryLookup } from "@/lib/dictionary";
 import { posLabel, searchCore } from "@/lib/dictionary/core";
 import { isEn, L, t as tr } from "@/i18n/messages";
@@ -139,7 +140,7 @@ const HAN = /\p{Script=Han}/u;
 
 /** A stand-alone target for the quick-search box (no source sentence). */
 function searchTarget(q: string): PopoverTarget {
-  const text = q.trim();
+  const text = normalizeChineseText(q, { simplify: false }).replace(/\s+/g, "");
   const token: Token = {
     text,
     start: 0,

@@ -179,6 +179,8 @@ export interface SavedItem {
   clipStartMs: number | null;
   clipEndMs: number | null;
   thumbnailUrl: string | null;
+  /** video_snippet: the scene at the middle of the clip (JPEG data URL), shown on its card. */
+  frameImageUrl?: string | null;
   tags: string[];
   notes: string;
   masteryStatus: MasteryStatus;

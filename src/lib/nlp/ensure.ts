@@ -1,6 +1,7 @@
 import type { ContentSentence, SavedItem, Token } from "../types/domain";
 import { annotateTokens, contextualPinyin, sentencePinyin } from "./annotate";
 import { isHan } from "./text";
+import { needsNormalizing, normalizeSameLength } from "../chinese/normalizeChineseText";
 
 /*
  * One pinyin path for every Chinese line on screen, TEXT or VIDEO.
@@ -36,6 +37,15 @@ export function annotateRaw(text: string): Token[] {
   return annotateTokens(text, wordSpans(text), new Map()).tokens;
 }
 
+const repaired = new WeakMap<ContentSentence, ContentSentence>();
+function repairedSentence(s: ContentSentence): ContentSentence {
+  const hit = repaired.get(s);
+  if (hit) return hit;
+  const out = { ...s, rawText: normalizeSameLength(s.rawText), tokens: s.tokens.map((t) => ({ ...t, text: normalizeSameLength(t.text) })) };
+  repaired.set(s, out);
+  return out;
+}
+
 /** True when every Han token carries one pinyin syllable per character. */
 export function hasFullPinyin(s: Pick<ContentSentence, "rawText" | "tokens">): boolean {
   if (!s.tokens.length) return !isHan(s.rawText);
@@ -54,6 +64,8 @@ export function hasFullPinyin(s: Pick<ContentSentence, "rawText" | "tokens">): b
  * HSK) are kept and only their missing syllables are filled; a line without tokens is annotated.
  */
 export function withPinyin(s: ContentSentence): ContentSentence {
+  // Lines saved before text was normalized may still hold look-alikes (⼯ for 工): swap them 1 for 1.
+  if (needsNormalizing(s.rawText)) s = repairedSentence(s);
   if (hasFullPinyin(s)) return s;
   const hit = cache.get(s);
   if (hit) return hit;

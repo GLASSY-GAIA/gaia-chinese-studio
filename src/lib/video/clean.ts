@@ -1,3 +1,4 @@
+import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { simplifyCues } from "../chinese/t2sConverter";
 import type { SubtitleCue } from "./subtitles";
 import { mergeFragments, tidyCues } from "./youtube";
@@ -97,7 +98,9 @@ export interface PreparedCues {
 export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: boolean; merge?: boolean } = {}): PreparedCues {
   const secondary: SubtitleCue[] = [];
   const zh: SubtitleCue[] = [];
-  for (const c of cleanCues(cues)) {
+  // Kangxi radicals, compatibility ideographs and zero-width characters → standard text first.
+  const normal = cues.map((c) => ({ ...c, text: normalizeChineseText(c.text, { simplify: false }) }));
+  for (const c of cleanCues(normal)) {
     const { zh: z, other } = splitStacked(c.text);
     if (other) secondary.push({ ...c, text: other });
     if (z && HAN.test(z)) zh.push({ ...c, text: z });

@@ -1,3 +1,4 @@
+import { normalizeChineseText } from "../chinese/normalizeChineseText";
 /**
  * Subtitle ingestion: SRT, WebVTT and ASS/SSA → timed cues.
  *
@@ -69,6 +70,7 @@ function stripMarkup(s: string): string {
 
 function finalize(cues: SubtitleCue[]): SubtitleCue[] {
   return cues
+    .map((c) => ({ ...c, text: normalizeChineseText(c.text, { simplify: false }) }))
     .filter((c) => c.text && Number.isFinite(c.startMs) && Number.isFinite(c.endMs) && c.endMs > c.startMs)
     .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
 }

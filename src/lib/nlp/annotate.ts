@@ -5,6 +5,10 @@ import type { Token } from "../types/domain";
 import type { EnrichedEntry, Span } from "./refine";
 import { sameReading, splitAlternativeReadings, splitSyllables } from "./pinyin-utils";
 import { isHan } from "./text";
+import { normalizeSameLength } from "../chinese/normalizeChineseText";
+import { fallbackPinyin } from "./pinyin-fallback";
+
+const HAN_CHAR = /^\p{Script=Han}$/u;
 import { hskLevelOf } from "./hsk";
 
 /**
@@ -86,11 +90,17 @@ export interface AnnotateResult {
 
 /** Contextual pinyin for each UTF-16 offset of the sentence (pinyin-pro handles 一/不 sandhi + common polyphones). */
 export function contextualPinyin(sentence: string): Map<number, string> {
-  const res = pinyinPro(sentence, { type: "all", toneSandhi: true });
+  // Look-alike code points (Kangxi ⼯ for 工) are read as the standard character; offsets stay put.
+  const res = pinyinPro(normalizeSameLength(sentence), { type: "all", toneSandhi: true });
   const map = new Map<number, string>();
   let offset = 0;
   for (const r of res) {
     if (r.isZh && r.pinyin) map.set(offset, r.pinyin);
+    else if (r.origin.length <= 2 && HAN_CHAR.test(r.origin)) {
+      // Rare characters (CJK Extension A, …) that pinyin-pro doesn't know.
+      const p = fallbackPinyin(r.origin);
+      if (p) map.set(offset, p);
+    }
     offset += r.origin.length;
   }
   return map;

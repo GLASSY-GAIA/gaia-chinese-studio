@@ -53,6 +53,47 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ocr, setOcr] = useState<{ thumb: string; progress: number } | null>(null);
+  const [ocrMsg, setOcrMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+
+  /** OCR an image and put the (editable) text into the textarea, after anything already there. */
+  const readImage = async (img: Blob) => {
+    if (ocr) return;
+    const thumb = URL.createObjectURL(img);
+    setOcr({ thumb, progress: 0 });
+    setOcrMsg(null);
+    try {
+      const { recognizeChinese } = await import("@/lib/ocr/chineseOcr");
+      const out = await recognizeChinese(img, (f) => setOcr((o) => (o ? { ...o, progress: Math.max(o.progress, f) } : o)));
+      if (!/\p{Script=Han}/u.test(out)) setOcrMsg({ ok: false, text: L("Không tìm thấy chữ Hán trong ảnh này.", "No Chinese text found in this image.") });
+      else {
+        setText((t) => (t.trim() ? `${t.replace(/\s+$/, "")}\n${out}` : out));
+        setOcrMsg({ ok: true, text: L(`Đã nhận diện ${[...out].filter((c) => /\p{Script=Han}/u.test(c)).length} chữ Hán. Bạn có thể sửa trước khi tạo bài.`, `Recognized ${[...out].filter((c) => /\p{Script=Han}/u.test(c)).length} Chinese characters. Edit them before creating the lesson.`) });
+        requestAnimationFrame(() => areaRef.current?.focus());
+      }
+    } catch {
+      setOcrMsg({ ok: false, text: L("Không đọc được ảnh. Hãy thử ảnh rõ hơn hoặc kiểm tra kết nối mạng.", "Couldn't read the image. Try a clearer image or check your connection.") });
+    } finally {
+      URL.revokeObjectURL(thumb);
+      setOcr(null);
+    }
+  };
+  const imageFrom = (list: DataTransferItemList | null | undefined, files: FileList | null | undefined): File | null => {
+    for (const f of Array.from(files ?? [])) if (/^image\/(png|jpe?g|webp)$/.test(f.type)) return f;
+    for (const it of Array.from(list ?? [])) if (it.kind === "file" && /^image\//.test(it.type)) return it.getAsFile();
+    return null;
+  };
+  const onPaste = (e: React.ClipboardEvent) => {
+    // Only images are taken over; pasting text behaves as usual.
+    if (e.clipboardData.getData("text/plain")) return;
+    const img = imageFrom(e.clipboardData.items, e.clipboardData.files);
+    if (!img) return;
+    e.preventDefault();
+    void readImage(img);
+  };
 
   const start = async (t: string, body: string) => {
     if (!body.trim()) return;
@@ -71,9 +112,28 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
 
   return (
     <WindowCard title={L("BÀI ĐỌC MỚI", "NEW READING")} tone="blush">
-      <div className="space-y-3 p-4">
+      <div
+        className={cx("space-y-3 p-4", dragging && "bg-blush-soft")}
+        onPaste={onPaste}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) {
+            e.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          setDragging(false);
+          const img = imageFrom(e.dataTransfer.items, e.dataTransfer.files);
+          if (!img) return;
+          e.preventDefault();
+          void readImage(img);
+        }}
+        data-testid="new-reading"
+      >
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("Tiêu đề (không bắt buộc)", "Title (optional)")} className={inputClass} />
         <textarea
+          ref={areaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={L("Dán văn bản tiếng Trung giản thể vào đây… 在这里粘贴中文文章", "Paste Simplified Chinese text here… 在这里粘贴中文文章")}
@@ -87,8 +147,45 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           <Button variant="outline" disabled={busy} onClick={() => { const ws = activeWorkspace(); void (ws === "vi" ? start(SAMPLE_TITLE, SAMPLE_TEXT) : start(STARTER_TITLES[ws].lamp, SAMPLE_EN_LAMP_TEXT)); }}>
             {L("Dùng bài mẫu", "Load Sample Story")}
           </Button>
+          <Button variant="outline" disabled={busy || !!ocr} onClick={() => fileRef.current?.click()} title={L("Dán (Ctrl+V), kéo thả hoặc chọn ảnh .png .jpg .webp", "Paste (Ctrl+V), drop or choose a .png .jpg .webp image")} data-testid="ocr-btn">
+            📷 {L("Nhập từ ảnh (OCR)", "Import from image (OCR)")}
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+            className="hidden"
+            data-testid="ocr-file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void readImage(f);
+            }}
+          />
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} {L("ký tự", "characters")}</span>
         </div>
+        {ocr && (
+          <div className="flex items-center gap-2.5 border-[1.5px] border-charcoal bg-cream p-2" role="status" data-testid="ocr-progress">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ocr.thumb} alt="" className="h-12 w-16 shrink-0 border-[1.5px] border-charcoal object-cover" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold">
+                {L("Đang nhận diện chữ Hán...", "Recognizing Chinese characters...")} {Math.round(ocr.progress * 100)}%
+              </p>
+              <div className="mt-1 h-2 border-[1.5px] border-charcoal bg-paper">
+                <div className="h-full bg-rose transition-[width] duration-200" style={{ width: `${Math.round(ocr.progress * 100)}%` }} />
+              </div>
+            </div>
+          </div>
+        )}
+        {!ocr && ocrMsg && (
+          <p role="status" className={cx("text-[12px]", ocrMsg.ok ? "text-sage-deep" : "text-rose-deep")} data-testid="ocr-msg">
+            {ocrMsg.text}
+          </p>
+        )}
+        {!ocr && !ocrMsg && (
+          <p className="text-[11px] text-charcoal/50">{L("Mẹo: dán ảnh chụp màn hình (Ctrl+V) hoặc kéo thả ảnh vào đây để nhập chữ bằng OCR.", "Tip: paste a screenshot (Ctrl+V) or drop an image here to import its text with OCR.")}</p>
+        )}
       </div>
     </WindowCard>
   );
