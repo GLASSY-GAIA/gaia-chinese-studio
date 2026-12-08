@@ -140,6 +140,9 @@ const LANG_NAMES: Record<string, Record<string, string>> = {
   th: { zh: "จีน", en: "อังกฤษ", vi: "เวียดนาม", ja: "ญี่ปุ่น", ko: "เกาหลี", fr: "ฝรั่งเศส", th: "ไทย", id: "อินโดนีเซีย", ms: "มลายู", asr: "AI", cc: "คำบรรยายของผู้สร้าง" },
   id: { zh: "Mandarin", en: "Inggris", vi: "Vietnam", ja: "Jepang", ko: "Korea", fr: "Prancis", th: "Thai", id: "Indonesia", ms: "Melayu", asr: "AI", cc: "subtitel kreator" },
   ms: { zh: "Cina", en: "Inggeris", vi: "Vietnam", ja: "Jepun", ko: "Korea", fr: "Perancis", th: "Thai", id: "Indonesia", ms: "Melayu", asr: "AI", cc: "sari kata pencipta" },
+  de: { zh: "Chinesisch", en: "Englisch", vi: "Vietnamesisch", ja: "Japanisch", ko: "Koreanisch", fr: "Französisch", de: "Deutsch", it: "Italienisch", ru: "Russisch", asr: "KI", cc: "Untertitel des Erstellers" },
+  it: { zh: "cinese", en: "inglese", vi: "vietnamita", ja: "giapponese", ko: "coreano", fr: "francese", de: "tedesco", it: "italiano", ru: "russo", asr: "IA", cc: "sottotitoli dell'autore" },
+  ru: { zh: "китайский", en: "английский", vi: "вьетнамский", ja: "японский", ko: "корейский", fr: "французский", de: "немецкий", it: "итальянский", ru: "русский", asr: "ИИ", cc: "субтитры автора" },
 };
 
 export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: string, lanDoc?: string): string {
@@ -161,7 +164,13 @@ export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: stri
                 ? " (Tradisional → otomatis diubah ke Sederhana)"
                 : ws === "ms"
                   ? " (Tradisional → ditukar automatik ke Ringkas)"
-                  : " (Traditional → auto-converted to Simplified)"
+                  : ws === "de"
+                    ? " (traditionell → automatisch in vereinfachte Zeichen umgewandelt)"
+                    : ws === "it"
+                      ? " (tradizionale → convertito automaticamente in semplificato)"
+                      : ws === "ru"
+                        ? " (традиционные → автоматически в упрощённые)"
+                        : " (Traditional → auto-converted to Simplified)"
     : "";
   return `${base}${trad} · ${kind === "asr" ? n.asr : n.cc}`;
 }

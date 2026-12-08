@@ -1,13 +1,16 @@
 import { activeWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
+import deL from "./locales/de.json";
 import frL from "./locales/fr.json";
 import jaL from "./locales/ja.json";
 import idL from "./locales/id.json";
+import itL from "./locales/it.json";
 import koL from "./locales/ko.json";
 import msL from "./locales/ms.json";
+import ruL from "./locales/ru.json";
 import thL from "./locales/th.json";
 
 /**
- * UI copy for all eight workspaces: vi, en, ja, ko, fr, th, id, ms. The language follows the active
+ * UI copy for all eleven workspaces: vi, en, ja, ko, fr, th, id, ms, de, it, ru. The language follows the active
  * workspace (switching reloads the page).
  *
  * Two ways to write a string, both typed so neither language can be forgotten:
@@ -392,12 +395,153 @@ const ms: Record<MessageKey, string> = {
   "rank.lv": "Tahap {n}",
 };
 
-export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr, th, id, ms };
+const de: Record<MessageKey, string> = {
+  "brand.tagline": "Deine Inhalte · Deine Sprache · Deine kleine Welt",
+  "nav.read": "LESEN",
+  "nav.read.sub": "Texte & Artikel",
+  "nav.video": "VIDEO",
+  "nav.video.sub": "Filme & Clips",
+  "nav.saved": "GESPEICHERT",
+  "nav.saved.sub": "Sätze & Wörter",
+  "nav.library": "BIBLIOTHEK",
+  "nav.library.sub": "Inhalte & Garten",
+  "nav.speaking": "SPRECHEN",
+  "nav.speaking.sub": "SRS-Wiederholung",
+  "nav.collapse": "Einklappen",
+  "nav.expand": "Ausklappen",
+  "nav.shortcuts": "Tastenkürzel",
+  "top.voiceReading": "Stimme & Lesen",
+  "top.speaking": "Sprechen",
+  "top.streak": "Serie",
+  "top.signIn": "Mit Google anmelden",
+  "ws.switch": "Lernbereich wechseln",
+  "ws.switching": "Lernbereich wird gewechselt…",
+  "ws.hint": "Jeder Lernbereich hat eigene Bibliothek, Gespeichertes, Wiederholungsliste und Garten.",
+  "dict.title": "WÖRTERBUCH CHINESISCH–DEUTSCH",
+  "dict.search": "Suche: 你好, nihao, hallo…",
+  "dict.searchBtn": "Los",
+  "dict.empty": "Klicke auf ein chinesisches Wort, um Bedeutung, Pinyin und Beispiele zu sehen",
+  "dict.saveWord": "♡ Wort speichern",
+  "dict.savedWord": "♥ Gespeichert",
+  "dict.chars": "Einzelne Zeichen",
+  "dict.compounds": "Komposita",
+  "dict.notFound": "Nicht im Wörterbuch gefunden.",
+  "dict.examples": "TATOEBA-BEISPIELE",
+  "dict.moreExamples": "+ Mehr Beispiele zeigen",
+  "common.close": "Schließen",
+  "common.cancel": "Abbrechen",
+  "common.save": "Speichern",
+  "common.delete": "Löschen",
+  "common.all": "Alle",
+  "common.loading": "Wird geladen…",
+  "yt.loadingTranslationTrack": "Deutsche Untertitel werden geladen…",
+  "link.autoTranslate": "Automatisch mit Gaia übersetzen (Deutsch)",
+  "link.ownTrack": "Deutsche Untertitel",
+  "file.choose": "Datei auswählen",
+  "file.none": "Keine Datei ausgewählt",
+  "rank.lv": "Lv. {n}",
+};
+
+const it: Record<MessageKey, string> = {
+  "brand.tagline": "I tuoi contenuti · La tua lingua · Il tuo piccolo mondo",
+  "nav.read": "LEGGI",
+  "nav.read.sub": "Testi e articoli",
+  "nav.video": "VIDEO",
+  "nav.video.sub": "Film e clip",
+  "nav.saved": "SALVATI",
+  "nav.saved.sub": "Frasi e lessico",
+  "nav.library": "LIBRERIA",
+  "nav.library.sub": "Contenuti e giardino",
+  "nav.speaking": "PARLA",
+  "nav.speaking.sub": "Ripasso SRS",
+  "nav.collapse": "Comprimi",
+  "nav.expand": "Espandi",
+  "nav.shortcuts": "Scorciatoie",
+  "top.voiceReading": "Voce e lettura",
+  "top.speaking": "Parlato",
+  "top.streak": "Serie",
+  "top.signIn": "Accedi con Google",
+  "ws.switch": "Cambia spazio di studio",
+  "ws.switching": "Cambio spazio di studio…",
+  "ws.hint": "Ogni spazio ha la sua libreria, i suoi salvati, la coda di ripasso e il giardino.",
+  "dict.title": "DIZIONARIO CINESE–ITALIANO",
+  "dict.search": "Cerca: 你好, nihao, ciao…",
+  "dict.searchBtn": "Vai",
+  "dict.empty": "Clicca una parola cinese per vederne significato, pinyin ed esempi",
+  "dict.saveWord": "♡ Salva parola",
+  "dict.savedWord": "♥ Salvata",
+  "dict.chars": "Caratteri singoli",
+  "dict.compounds": "Composti",
+  "dict.notFound": "Non trovato nel dizionario.",
+  "dict.examples": "ESEMPI DA TATOEBA",
+  "dict.moreExamples": "+ Mostra altri esempi",
+  "common.close": "Chiudi",
+  "common.cancel": "Annulla",
+  "common.save": "Salva",
+  "common.delete": "Elimina",
+  "common.all": "Tutti",
+  "common.loading": "Caricamento…",
+  "yt.loadingTranslationTrack": "Caricamento sottotitoli italiani…",
+  "link.autoTranslate": "Traduzione automatica con Gaia (italiano)",
+  "link.ownTrack": "Sottotitoli italiani",
+  "file.choose": "Scegli file",
+  "file.none": "Nessun file selezionato",
+  "rank.lv": "Liv. {n}",
+};
+
+const ru: Record<MessageKey, string> = {
+  "brand.tagline": "Ваши материалы · Ваш язык · Ваш маленький мир",
+  "nav.read": "ЧТЕНИЕ",
+  "nav.read.sub": "Тексты и статьи",
+  "nav.video": "ВИДЕО",
+  "nav.video.sub": "Фильмы и клипы",
+  "nav.saved": "СОХРАНЁННОЕ",
+  "nav.saved.sub": "Фразы и слова",
+  "nav.library": "БИБЛИОТЕКА",
+  "nav.library.sub": "Материалы и сад",
+  "nav.speaking": "ГОВОРЕНИЕ",
+  "nav.speaking.sub": "Повторение SRS",
+  "nav.collapse": "Свернуть",
+  "nav.expand": "Развернуть",
+  "nav.shortcuts": "Горячие клавиши",
+  "top.voiceReading": "Голос и чтение",
+  "top.speaking": "Говорение",
+  "top.streak": "Серия",
+  "top.signIn": "Войти через Google",
+  "ws.switch": "Сменить пространство",
+  "ws.switching": "Смена пространства…",
+  "ws.hint": "У каждого пространства своя библиотека, сохранённое, очередь повторения и сад.",
+  "dict.title": "КИТАЙСКО–РУССКИЙ СЛОВАРЬ",
+  "dict.search": "Поиск: 你好, nihao, привет…",
+  "dict.searchBtn": "Найти",
+  "dict.empty": "Нажмите на любое китайское слово, чтобы увидеть значение, пиньинь и примеры",
+  "dict.saveWord": "♡ Сохранить слово",
+  "dict.savedWord": "♥ Сохранено",
+  "dict.chars": "Отдельные иероглифы",
+  "dict.compounds": "Составные слова",
+  "dict.notFound": "Нет в словаре.",
+  "dict.examples": "ПРИМЕРЫ ИЗ TATOEBA",
+  "dict.moreExamples": "+ Показать ещё примеры",
+  "common.close": "Закрыть",
+  "common.cancel": "Отмена",
+  "common.save": "Сохранить",
+  "common.delete": "Удалить",
+  "common.all": "Все",
+  "common.loading": "Загрузка…",
+  "yt.loadingTranslationTrack": "Загрузка русских субтитров…",
+  "link.autoTranslate": "Автоперевод Gaia (русский)",
+  "link.ownTrack": "Русские субтитры",
+  "file.choose": "Выберите файл",
+  "file.none": "Файл не выбран",
+  "rank.lv": "Ур. {n}",
+};
+
+export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr, th, id, ms, de, it, ru };
 
 /** Workspaces whose UI copy comes from a locale catalog keyed by English. */
 export type LocaleWs = Exclude<WorkspaceId, "vi" | "en">;
-/** UI copy for ja/ko/fr/th/id/ms, keyed by the English string written in L(vi, en). */
-export const LOCALES: Record<LocaleWs, Record<string, string>> = { ja: jaL, ko: koL, fr: frL, th: thL, id: idL, ms: msL };
+/** UI copy for ja/ko/fr/th/id/ms/de/it/ru, keyed by the English string written in L(vi, en). */
+export const LOCALES: Record<LocaleWs, Record<string, string>> = { ja: jaL, ko: koL, fr: frL, th: thL, id: idL, ms: msL, de: deL, it: itL, ru: ruL };
 
 type Pattern = { re: RegExp; out: string; order: number[] };
 const patternCache = new WeakMap<object, Pattern[]>();

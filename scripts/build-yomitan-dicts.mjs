@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compiles the wty (Wiktionary → Yomitan) Chinese → Japanese / Korean / French / Thai / Indonesian / Malay archives into the
+ * Compiles the wty (Wiktionary → Yomitan) Chinese → Japanese / Korean / French / Thai / Indonesian / Malay / German / Italian / Russian archives into the
  * same shard layout as zh-vi-core and zh-en-yomitan, so one lookup engine reads every workspace.
  *
  *   node scripts/build-yomitan-dicts.mjs --lang ja --main <wty-zh-ja.zip|dir> [--gloss <wty-zh-ja-gloss>] [--ipa <wty-zh-ja-ipa>]
@@ -27,20 +27,21 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
 const LANG = args.lang;
-if (!["ja", "ko", "fr", "th", "id", "ms"].includes(LANG) || !args.main) {
-  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr|th|id|ms --main <archive> [--gloss <archive>] [--ipa <archive>]");
+// Russian has only the -gloss archive: --main is optional when --gloss is given.
+if (!["ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"].includes(LANG) || !(args.main || args.gloss)) {
+  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr|th|id|ms|de|it|ru --main <archive> [--gloss <archive>] [--ipa <archive>]");
   process.exit(1);
 }
 const ID = `zh-${LANG}-yomitan`;
 const OUT = path.resolve(args.out ?? `public/dictionaries/${ID}`);
 const CORE = path.resolve("public/dictionaries/zh-vi-core");
 const CEDICT = path.resolve("public/dictionaries/zh-en-yomitan");
-const SHARDS = 64;
-const SEARCH_SHARDS = 32;
+const SHARDS = LANG === "ru" ? 128 : 64; // Russian is ~6× larger: keep each shard small
+const SEARCH_SHARDS = LANG === "ru" ? 64 : 32;
 const HAN = /\p{Script=Han}/u;
-const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français", th: "ไทย", id: "Indonesia", ms: "Melayu" }[LANG];
-/** Latin-script glosses: index single words too (French, Indonesian, Malay). */
-const LATIN = LANG === "fr" || LANG === "id" || LANG === "ms";
+const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français", th: "ไทย", id: "Indonesia", ms: "Melayu", de: "Deutsch", it: "italiano", ru: "русский" }[LANG];
+/** Alphabetic glosses: index single words too (French, Indonesian, Malay, German, Italian, Russian). */
+const LATIN = ["fr", "id", "ms", "de", "it", "ru"].includes(LANG);
 
 async function readBanks(src) {
   if (!src) return { index: {}, terms: [], tags: [], meta: [] };
@@ -103,6 +104,21 @@ const tidy = (s) =>
     .trim();
 const JUNK = /HSK|^\*|^Étymologie manquante|^\(?\s*\)?$/;
 
+/**
+ * German Wiktionary character entries arrive as raw wikitext ("==== Herkunft ====", ": …" lines):
+ * keep only the meaning lines ("Allgemeine Bedeutung:", "Bedeutungen:").
+ */
+function wikitextMeaning(d) {
+  if (!/====|\n:/.test(d)) return [d];
+  const out = [];
+  let on = false;
+  for (const line of d.split("\n")) {
+    if (/^=+/.test(line.trim()) || /^[^:].*:$/.test(line.trim())) on = /Bedeutung/i.test(line);
+    else if (on && /^:\s*\S/.test(line)) out.push(line.replace(/^:\s*(\[\d+\]\s*)?/, "").trim());
+  }
+  return out;
+}
+
 /** Main wty entry: the top-level sense list (ol.glosses > li). */
 function mainDefs(glossary) {
   const defs = [];
@@ -113,7 +129,7 @@ function mainDefs(glossary) {
     }
     const root = g?.type === "structured-content" ? g.content : g;
     for (const ol of find(root, (x) => x.data?.content === "glosses", [], true)) {
-      for (const li of find(ol.content, (x) => x.tag === "li", [], true)) defs.push(tidy(text(li.content)));
+      for (const li of find(ol.content, (x) => x.tag === "li", [], true)) for (const d of wikitextMeaning(text(li.content))) defs.push(tidy(d));
     }
   }
   return [...new Set(defs.filter((d) => d && !JUNK.test(d)))];
@@ -121,7 +137,11 @@ function mainDefs(glossary) {
 /** -gloss entry: "(sense label) item, item". */
 function glossDefs(glossary) {
   const out = [];
+  // Plain-string glosses (wty-zh-ru-gloss): one short translation per string.
+  const plain = glossary.filter((g) => typeof g === "string").map((g) => tidy(g)).filter(Boolean);
+  if (plain.length) out.push(plain.join(", "));
   for (const g of glossary) {
+    if (typeof g === "string") continue;
     const root = g?.type === "structured-content" ? g.content : g;
     const items = find(root, (x) => x.data?.content === "glossary").flatMap((ul) => find(ul.content, (x) => x.tag === "li").map((li) => tidy(text(li.content))));
     if (items.length) out.push(items.join(LANG === "ja" ? "、" : ", "));
@@ -249,7 +269,9 @@ const addSearch = (key, term, rank) => {
   const s = search[shardOf(key, SEARCH_SHARDS)];
   (s[key] ??= []).push([term, rank]);
 };
-const STOP = new Set("a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est yang dan di ke dari untuk dengan atau ini itu sebuah suatu satu adalah oleh pada dalam bagi akan tidak juga".split(" "));
+const STOP = new Set(
+  "a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est yang dan di ke dari untuk dengan atau ini itu sebuah suatu satu adalah oleh pada dalam bagi akan tidak juga der die das den dem des ein eine einer eines und oder zu von mit auf fur sich etwas jemand il lo gli le di da con per su che una uno del della qualcosa qualcuno и в во на с со к по из от для что как не это или кто-то что-то".split(" "),
+);
 let withHsk = 0;
 let withFreq = 0;
 for (const [simp, e] of [...terms.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -279,7 +301,7 @@ for (const [simp, e] of [...terms.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 
     for (const d of defs.slice(0, 3)) {
       const head = norm(d.replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]/g, " ").split(/[;,、。；，]/)[0]);
       if (head && [...head].length <= 24) addSearch(head.replace(/^(to|se|s') /, ""), simp, rank + 1);
-      if (src === 2 || LATIN) for (const w of head.split(/[^a-z']+/)) if (w.length > 2 && !STOP.has(w)) addSearch(w, simp, rank + 5);
+      if (src === 2 || LATIN) for (const w of head.split(/[^\p{L}']+/u)) if (w.length > 2 && !STOP.has(w)) addSearch(w, simp, rank + 5);
     }
   }
 }
@@ -306,7 +328,7 @@ const searchFiles = search.map((s, i) => {
 const t2sOut = {};
 for (const [trad, simp] of Object.entries(t2s)) t2sOut[trad] = simp;
 fs.writeFileSync(path.join(OUT, "t2s-chars.json"), JSON.stringify(t2sOut));
-const idx = main.index;
+const idx = Object.keys(main.index).length ? main.index : gloss.index;
 const manifest = {
   id: ID,
   title: `Wiktionary 中文 → ${LANG_NAME} (wty ${idx.revision ?? ""})`.trim(),

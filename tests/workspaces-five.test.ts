@@ -25,8 +25,8 @@ describe("five workspaces", () => {
     expect(detectWorkspace(["ja"])).toBe("ja");
     expect(detectWorkspace(["ko-KR"])).toBe("ko");
     expect(detectWorkspace(["fr-CA", "en"])).toBe("fr");
-    expect(detectWorkspace(["de-DE", "en-US"])).toBe("en");
-    expect(detectWorkspace(["de-DE"])).toBe("en");
+    expect(detectWorkspace(["es-ES", "en-US"])).toBe("en");
+    expect(detectWorkspace(["es-ES"])).toBe("en");
     expect(detectWorkspace([])).toBe("en");
     expect(workspaceFromCookie("a=1; gaia_ws=ko; b=2")).toBe("ko");
     expect(workspaceFromCookie("gaia_ws=xx")).toBeNull();

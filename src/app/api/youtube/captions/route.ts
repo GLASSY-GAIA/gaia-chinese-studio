@@ -203,6 +203,9 @@ const NO_CC = {
   th: "วิดีโอนี้ไม่มีคำบรรยาย CC สาธารณะ เปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์' เพื่อโหลดไฟล์คำบรรยาย .SRT/.VTT",
   id: "Video ini tidak punya subtitel CC publik. Pindah ke tab 'Unggah dari perangkat' untuk memuat berkas subtitel .SRT/.VTT.",
   ms: "Video ini tiada sari kata CC awam. Tukar ke tab 'Muat naik dari peranti' untuk memuatkan fail sari kata .SRT/.VTT.",
+  de: "Dieses Video hat keine öffentlichen CC-Untertitel. Wechsle zum Tab „Vom Gerät hochladen“, um eine .SRT/.VTT-Untertiteldatei zu laden.",
+  it: "Questo video non ha sottotitoli CC pubblici. Passa alla scheda «Carica dal dispositivo» per caricare un file di sottotitoli .SRT/.VTT.",
+  ru: "У этого видео нет общедоступных субтитров CC. Перейдите на вкладку «Загрузить с устройства», чтобы загрузить файл субтитров .SRT/.VTT.",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -213,6 +216,9 @@ const BAD_LINK = {
   th: "ลิงก์ YouTube ไม่ถูกต้อง วางลิงก์แบบ youtube.com/watch?v=…, youtu.be/…, /shorts/… หรือ /embed/…",
   id: "Tautan YouTube tidak valid. Tempel tautan youtube.com/watch?v=…, youtu.be/…, /shorts/… atau /embed/….",
   ms: "Pautan YouTube tidak sah. Tampal pautan youtube.com/watch?v=…, youtu.be/…, /shorts/… atau /embed/….",
+  de: "Dieser YouTube-Link ist ungültig. Füge einen Link der Form youtube.com/watch?v=…, youtu.be/…, /shorts/… oder /embed/… ein.",
+  it: "Questo link di YouTube non è valido. Incolla un link youtube.com/watch?v=…, youtu.be/…, /shorts/… o /embed/….",
+  ru: "Ссылка YouTube недействительна. Вставьте ссылку вида youtube.com/watch?v=…, youtu.be/…, /shorts/… или /embed/….",
 };
 const NOT_FOUND = {
   vi: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -223,6 +229,9 @@ const NOT_FOUND = {
   th: "ไม่พบวิดีโอนี้ (อาจถูกลบ ตั้งเป็นส่วนตัว หรือถูกบล็อกในภูมิภาคของคุณ)",
   id: "Video tidak ditemukan (mungkin sudah dihapus, dibuat privat, atau diblokir di wilayahmu).",
   ms: "Video tidak dijumpai (mungkin telah dipadam, dijadikan peribadi atau disekat di rantau anda).",
+  de: "Video nicht gefunden (es wurde vielleicht gelöscht, ist privat oder in deiner Region gesperrt).",
+  it: "Video non trovato (potrebbe essere stato eliminato, reso privato o bloccato nella tua regione).",
+  ru: "Видео не найдено (возможно, оно удалено, скрыто или заблокировано в вашем регионе).",
 };
 
 /**

@@ -84,7 +84,7 @@ const TRAD = /^(zh|cmn|yue)[-_](hant|tw|hk|mo)\b|hant/i;
 /** simplified | traditional | auto (auto-generated captions, which YouTube writes in Simplified). */
 export function chineseScript(t: { lang: string; kind: "manual" | "asr"; name?: string }): "simplified" | "traditional" | "auto" {
   if (t.kind === "asr") return "auto";
-  if (TRAD.test(t.lang) || (t.name && /繁|traditional|phồn thể|繁体字|번체|traditionnel|ตัวเต็ม|tradisional/i.test(t.name))) return "traditional";
+  if (TRAD.test(t.lang) || (t.name && /繁|traditional|phồn thể|繁体字|번체|traditionnel|ตัวเต็ม|tradisional|traditionell|tradizionale|традицион/i.test(t.name))) return "traditional";
   return "simplified";
 }
 
@@ -97,6 +97,9 @@ const TRACK_LABELS = {
   th: { hans: "จีน (ตัวย่อ)", hant: "จีน (ตัวเต็ม)", hk: "จีน (ตัวเต็ม ฮ่องกง)", yue: "กวางตุ้ง", zh: "จีน", vi: "เวียดนาม", en: "อังกฤษ", th: "ไทย", asr: "สร้างอัตโนมัติ" },
   id: { hans: "Mandarin (Sederhana)", hant: "Mandarin (Tradisional)", hk: "Mandarin (Tradisional, Hong Kong)", yue: "Kanton", zh: "Mandarin", vi: "Vietnam", en: "Inggris", id: "Indonesia", asr: "dibuat otomatis" },
   ms: { hans: "Cina (Ringkas)", hant: "Cina (Tradisional)", hk: "Cina (Tradisional, Hong Kong)", yue: "Kantonis", zh: "Cina", vi: "Vietnam", en: "Inggeris", ms: "Melayu", asr: "dijana automatik" },
+  de: { hans: "Chinesisch (vereinfacht)", hant: "Chinesisch (traditionell)", hk: "Chinesisch (traditionell, Hongkong)", yue: "Kantonesisch", zh: "Chinesisch", vi: "Vietnamesisch", en: "Englisch", de: "Deutsch", asr: "automatisch erstellt" },
+  it: { hans: "cinese (semplificato)", hant: "cinese (tradizionale)", hk: "cinese (tradizionale, Hong Kong)", yue: "cantonese", zh: "cinese", vi: "vietnamita", en: "inglese", it: "italiano", asr: "generati automaticamente" },
+  ru: { hans: "китайский (упрощённый)", hant: "китайский (традиционный)", hk: "китайский (традиционный, Гонконг)", yue: "кантонский", zh: "китайский", vi: "вьетнамский", en: "английский", ru: "русский", asr: "автоматически" },
 } as const;
 
 type Ws = keyof typeof TRACK_LABELS;
@@ -125,7 +128,7 @@ export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws
   return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
-const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié", th: "แปลงเป็นตัวย่ออัตโนมัติ", id: "otomatis diubah ke Sederhana", ms: "ditukar automatik ke Ringkas" } as const;
+const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié", th: "แปลงเป็นตัวย่ออัตโนมัติ", id: "otomatis diubah ke Sederhana", ms: "ditukar automatik ke Ringkas", de: "automatisch in vereinfachte Zeichen umgewandelt", it: "convertito automaticamente in semplificato", ru: "автоматически переведено в упрощённые" } as const;
 /** "Traditional Chinese (zh-Hant) · auto-converted to Simplified". */
 export function traditionalLabel(base: string, lang: string, ws: Ws = "vi"): string {
   return `${base} (${lang}) · ${TO_SIMPLIFIED[ws]}`;
@@ -176,7 +179,7 @@ export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?:
   const secs = Number(p.videoDetails?.lengthSeconds);
   return {
     videoId,
-    title: p.videoDetails?.title || fallbackTitle || (ws === "vi" ? "Video YouTube" : ws === "ja" ? "YouTube動画" : ws === "ko" ? "YouTube 영상" : ws === "fr" ? "Vidéo YouTube" : ws === "th" ? "วิดีโอ YouTube" : ws === "id" || ws === "ms" ? "Video YouTube" : "YouTube video"),
+    title: p.videoDetails?.title || fallbackTitle || (ws === "vi" ? "Video YouTube" : ws === "ja" ? "YouTube動画" : ws === "ko" ? "YouTube 영상" : ws === "fr" ? "Vidéo YouTube" : ws === "th" ? "วิดีโอ YouTube" : ws === "id" || ws === "ms" ? "Video YouTube" : ws === "de" ? "YouTube-Video" : ws === "it" ? "Video YouTube" : ws === "ru" ? "Видео YouTube" : "YouTube video"),
     author: p.videoDetails?.author ?? null,
     durationMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : null,
     thumbnail: youTubeThumbnail(videoId),

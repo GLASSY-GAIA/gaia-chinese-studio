@@ -18,12 +18,12 @@ const NEW = ["th", "id", "ms"] as const;
 
 describe("Thai, Indonesian and Malay workspaces", () => {
   it("adds th / id / ms with flags, names and badges", () => {
-    expect(WORKSPACES).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms"]);
+    expect(WORKSPACES.slice(0, 8)).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms"]);
     expect(WORKSPACE_LABEL.th).toMatchObject({ flag: "🇹🇭", name: "จีน – ไทย", short: "TH" });
     expect(WORKSPACE_LABEL.id).toMatchObject({ flag: "🇮🇩", name: "Mandarin – Indonesia", short: "ID" });
     expect(WORKSPACE_LABEL.ms).toMatchObject({ flag: "🇲🇾", name: "Cina – Melayu", short: "MS" });
     for (const w of NEW) expect(isWorkspace(w)).toBe(true);
-    expect(isWorkspace("de")).toBe(false);
+    expect(isWorkspace("es")).toBe(false);
   });
 
   it("detects them from the browser language (including the legacy 'in' code)", () => {
@@ -36,7 +36,7 @@ describe("Thai, Indonesian and Malay workspaces", () => {
     expect(detectWorkspace(["ms-MY"])).toBe("ms");
     expect(detectWorkspace(["ms-SG"])).toBe("ms");
     expect(detectWorkspace(["ms-BN"])).toBe("ms");
-    expect(detectWorkspace(["de-DE"])).toBe("en");
+    expect(detectWorkspace(["es-ES"])).toBe("en");
     expect(workspaceFromCookie("gaia_ws=ms")).toBe("ms");
     expect(workspaceFromCookie("x=1; gaia_ws=th")).toBe("th");
   });

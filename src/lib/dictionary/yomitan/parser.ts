@@ -100,6 +100,9 @@ export function detectGlossLanguage(samples: string[]): GlossLanguage {
   if (share(/[\u3040-\u30ff]/) > 0.3) return "ja";
   if (share(/[\uac00-\ud7af]/) > 0.3) return "ko";
   if (share(/[\u0e00-\u0e7f]/) > 0.3) return "th";
+  if (share(/[\u0400-\u04ff]/) > 0.3) return "ru";
+  if (share(/[äöüß]|\b(der|die|das|ein|eine|und|von|sich|etwas)\b/i) > 0.25) return "de";
+  if (share(/\b(il|lo|gli|di|della|una?|qualcosa|qualcuno|essere)\b/i) > 0.25) return "it";
   if (share(/\b(yang|dan|untuk|dengan|tidak|orang|sesuatu|seseorang|kata)\b/i) > 0.2) return activeWorkspace() === "ms" ? "ms" : "id";
   if (share(/[àâçéèêëîïôûùüÿœ]|\b(le|la|les|une?|des|du)\b/i) > 0.3) return "fr";
   const latin = samples.filter((s) => /^[\x20-\x7E\s]+$/.test(s.slice(0, 80))).length;

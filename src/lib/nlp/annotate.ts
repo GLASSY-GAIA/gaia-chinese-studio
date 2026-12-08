@@ -65,6 +65,21 @@ const PARTICLE_GLOSS_MS: Record<string, string> = {
   吗: "(soalan: adakah?)", 呢: "(bagaimana pula…?)", 吧: "(jom / kan?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(jamak: para)", 把: "(penanda objek)", 被: "(di-: pasif)",
   在: "di; sedang", 是: "ialah; adalah", 和: "dan; dengan", 也: "juga", 都: "semua", 就: "terus; maka", 去: "pergi", 来: "datang",
 };
+const PARTICLE_GLOSS_DE: Record<string, string> = {
+  的: "(Attribut: von / -s)", 地: "(Adverb: ~ auf … Weise)", 得: "(Ergänzung: so …, dass)", 了: "(abgeschlossen)", 着: "(Verlauf: gerade)", 过: "(Erfahrung: schon einmal)",
+  吗: "(Frage: …?)", 呢: "(und …? / Nachfrage)", 吧: "(lass uns / oder?)", 啊: "(ach!)", 呀: "(ach!)", 们: "(Plural)", 把: "(Objekt nach vorn)", 被: "(Passiv: von)",
+  在: "in, an; gerade", 是: "sein", 和: "und; mit", 也: "auch", 都: "alle", 就: "sofort; dann", 去: "gehen", 来: "kommen",
+};
+const PARTICLE_GLOSS_IT: Record<string, string> = {
+  的: "(di: attributo)", 地: "(avverbio: in modo …)", 得: "(complemento: così … che)", 了: "(azione compiuta)", 着: "(in corso)", 过: "(esperienza: già)",
+  吗: "(domanda: …?)", 呢: "(e …? / domanda)", 吧: "(dai / vero?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(plurale)", 把: "(oggetto anteposto)", 被: "(passivo: da)",
+  在: "a, in; stare + gerundio", 是: "essere", 和: "e; con", 也: "anche", 都: "tutti", 就: "subito; allora", 去: "andare", 来: "venire",
+};
+const PARTICLE_GLOSS_RU: Record<string, string> = {
+  的: "(притяж./определ.)", 地: "(наречие: как?)", 得: "(дополнение степени)", 了: "(завершено)", 着: "(длительность)", 过: "(опыт: уже бывало)",
+  吗: "(вопрос: ли?)", 呢: "(а …? / вопрос)", 吧: "(давай / ведь?)", 啊: "(ах!)", 呀: "(ах!)", 们: "(мн. число)", 把: "(вынос дополнения)", 被: "(пассив)",
+  在: "в, на; сейчас", 是: "быть, являться", 和: "и; с", 也: "тоже", 都: "все", 就: "сразу; тогда", 去: "идти", 来: "приходить",
+};
 export const PARTICLE_GLOSS: Record<string, string> = {
   vi: PARTICLE_GLOSS_VI,
   en: PARTICLE_GLOSS_EN,
@@ -74,6 +89,9 @@ export const PARTICLE_GLOSS: Record<string, string> = {
   th: PARTICLE_GLOSS_TH,
   id: PARTICLE_GLOSS_ID,
   ms: PARTICLE_GLOSS_MS,
+  de: PARTICLE_GLOSS_DE,
+  it: PARTICLE_GLOSS_IT,
+  ru: PARTICLE_GLOSS_RU,
 }[activeWorkspace()];
 
 export interface AmbiguousToken {
