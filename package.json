@@ -24,7 +24,6 @@
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
-    "@johnmorrisdotca/jisho": "^2.12.0",
     "@node-rs/jieba": "^2.0.4",
     "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/ssr": "^0.12.7",
@@ -48,6 +47,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@johnmorrisdotca/jisho": "^2.12.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

@@ -9,6 +9,31 @@ Yomitan-powered dictionary, pinyin / Hán-Việt / Vietnamese layers, sentence T
 **Status: Phases 1–5 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio, Save Center & Speaking SRS,
 Library / Analytics / Gaia World).
 
+## Three apps, one codebase
+
+| Repo | App | Edition | Palette (soft / mid / strong) | Storage prefix |
+|---|---|---|---|---|
+| `gaia-chinese-studio` | Gaia Chinese Studio | `zh` | #FFC193 / #FF8383 / #FF3737 | `gaia_studio_*` (kept from before the split, so live data stays) |
+| `gaia-japanese-studio` | Gaia Japanese Studio | `ja` | #FFBEFB / #DC95FF / #8C56D4 | `gaia_ja_studio_*` |
+| `gaia-korean-studio` | Gaia Korean Studio | `ko` | #F5D5DD / #D77992 / #B85A74 | `gaia_ko_studio_*` |
+
+Each repo sets one line in `src/config/appEdition.ts` (`REPO_EDITION`); everything else (names, colours via the
+`--accent-soft / --accent-mid / --accent-strong / --accent-contrast-text` CSS variables, workspaces, voices, OCR,
+Tatoeba language, level badges, reading aid, speaking tips) comes from `src/config/editions.ts`.
+`NEXT_PUBLIC_GAIA_EDITION=ja npm run dev` previews another edition locally (it needs that edition's `public/` data).
+
+- **Japanese**: segmentation + de-inflection (食べました → 食べる, 走っている → 走る), furigana over kanji only,
+  optional romaji, JLPT N5–N1 badges, `jpn` OCR, KanjiVG stroke order for kanji and kana, Tatoeba `jpn`,
+  ja-JP Nanami / Keita voices, tips for mora, pitch accent and its drop, long vowels, っ and ら行.
+  Data: `node scripts/build-ja-data.mjs` → `public/dictionaries/ja-en-core`, `public/data/levels.json`,
+  `public/data/ja-readings.json`, `public/strokes/ja/`.
+- **Korean**: eojeol segmentation with particles / endings stripped (먹었어요 → 먹다, 아름다운 → 아름답다),
+  Revised Romanization row (off by default), TOPIK 1–6 badges, Hanja badges, `kor` OCR, hangul-writer stroke order
+  with 초성·중성·종성 blocks, Tatoeba `kor`, ko-KR SunHi / InJoon voices, tips for plain / tense / aspirated
+  consonants, 어/오, 으/우 and 연음법칙.
+  Data: `node scripts/build-ko-data.mjs` → `public/dictionaries/ko-en-core`, `public/data/levels.json`,
+  `public/data/ko-forms.json`.
+
 ## Quick start
 
 ```bash
@@ -225,8 +250,10 @@ no KV, no database. Vercel / `next start` deploys keep working unchanged.
 **Option A: connect the GitHub repo (recommended, deploys on every push)**
 
 1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository** → pick
-   `glassy-gaia-language-app` (authorize the Cloudflare GitHub app the first time).
-2. Project name: `glassy-gaia` (must match `name` in `wrangler.jsonc`).
+   `gaia-chinese-studio` (or `gaia-japanese-studio` / `gaia-korean-studio`; authorize the Cloudflare GitHub app
+   the first time, and give it access to the private repos).
+2. Project name: the repo's Worker name, which must match `name` in `wrangler.jsonc`
+   (`gaia-chinese-studio`, `gaia-japanese-studio` or `gaia-korean-studio`).
 3. Build settings: **Build command** `npx opennextjs-cloudflare build`, **Deploy command**
    `npx opennextjs-cloudflare deploy`. Choose the branch to deploy as the production branch.
 4. Variables (Settings → Variables and Secrets), all optional, same meaning as in Quick start:
@@ -234,7 +261,7 @@ no KV, no database. Vercel / `next start` deploys keep working unchanged.
    - Runtime **text**: `AZURE_SPEECH_REGION` (e.g. `southeastasia`), optional `AZURE_SPEECH_STT_ENDPOINT`.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: add them under **Build → Variables** too,
      because `NEXT_PUBLIC_*` values are baked into the browser bundle at build time.
-5. Save and deploy. The app is served at `https://glassy-gaia.<your-subdomain>.workers.dev`
+5. Save and deploy. The app is served at `https://<worker-name>.<your-subdomain>.workers.dev`
    (a custom domain can be added under Settings → Domains & Routes).
 
 **Option B: from your computer**
@@ -274,6 +301,13 @@ npx wrangler secret put ANTHROPIC_API_KEY   # repeat for each secret above
 - HSK levels: [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT), compacted to `public/data/hsk.json`.
 - zh-vi-core: Lạc Việt, Thiều Chửu Hán-Việt, VietPhrase, Names (the owner's own files), CC-CEDICT (CC BY-SA 4.0),
   OpenCC (Apache-2.0), jieba dictionary (MIT). See "zh-vi-core dictionary" above.
+
+- Japanese: [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) (EDRDG, CC BY-SA 4.0) via
+  `@johnmorrisdotca/jisho`; [KanjiVG](https://kanjivg.tagaini.net/) stroke data (Ulrich Apel, CC BY-SA 3.0);
+  JLPT lists by Jonathan Waller ([tanos.co.uk](http://www.tanos.co.uk/jlpt/), CC BY).
+- Korean: [KRDict / 한국어기초사전](https://krdict.korean.go.kr/) (National Institute of Korean Language,
+  CC BY-SA 2.0 KR) via the dongsa dictionary build; [Kengdic](https://github.com/garfieldnate/kengdic) (MPL 2.0);
+  TOPIK vocabulary lists; `es-hangul` (MIT) for romanization; `hangul-writer` (MIT) for stroke order.
 
 ## Roadmap
 
