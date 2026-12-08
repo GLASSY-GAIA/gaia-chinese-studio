@@ -19,7 +19,9 @@
       "title": "CC-CEDICT [2026-12-06]",
       "role": "lexicon",
       "glossLanguage": "en",
-      "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
+      "license": "CC BY-SA 4.0, MDBG CC-CEDICT",
+      "lang": "en",
+      "isFallbackEnglish": false
     }
   ],
   "counts": {

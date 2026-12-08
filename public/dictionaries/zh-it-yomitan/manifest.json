@@ -1,7 +1,7 @@
 {
   "id": "zh-it-yomitan",
   "title": "Wiktionary 中文 → italiano (wty 2026.10.22)",
-  "version": "6a81539e79",
+  "version": "2aa72a14be",
   "builtAt": "2026-12-08",
   "shardCount": 64,
   "shardKey": "codePointAt(0) % shardCount",
@@ -19,6 +19,8 @@
       "title": "Wiktionary (italiano)",
       "role": "lexicon",
       "glossLanguage": "it",
+      "lang": "it",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (italiano)",
       "role": "lexicon",
       "glossLanguage": "it",
+      "lang": "it",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,6 +37,8 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
@@ -40,7 +46,7 @@
     "terms": 29908,
     "native": 6992,
     "englishFallback": 22916,
-    "aliases": 4197,
+    "aliases": 4198,
     "withHsk": 11358,
     "withFreq": 28108,
     "perSource": {
@@ -232,9 +238,9 @@
     },
     {
       "name": "shard_30.json",
-      "bytes": 51553,
+      "bytes": 51571,
       "terms": 408,
-      "sha1": "5c68a6c77490"
+      "sha1": "190e962b1b13"
     },
     {
       "name": "shard_31.json",
@@ -483,8 +489,8 @@
     },
     {
       "name": "search_09.json",
-      "bytes": 50616,
-      "keys": 1449
+      "bytes": 50593,
+      "keys": 1448
     },
     {
       "name": "search_10.json",
@@ -498,8 +504,8 @@
     },
     {
       "name": "search_12.json",
-      "bytes": 105147,
-      "keys": 3707
+      "bytes": 105118,
+      "keys": 3706
     },
     {
       "name": "search_13.json",

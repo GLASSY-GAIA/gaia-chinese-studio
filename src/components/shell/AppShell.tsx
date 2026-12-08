@@ -29,16 +29,17 @@ import { useCloudSync } from "./CloudSync";
 import { AccountButton, AccountDialog } from "./AccountButton";
 import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
+import { SECTION_ICON } from "@/components/icons/SectionPixelIcons";
 
 const NAV = [
-  { href: "/text", label: t("nav.read"), sub: t("nav.read.sub"), icon: "book" },
-  { href: "/video", label: t("nav.video"), sub: t("nav.video.sub"), icon: "clapper" },
-  { href: "/save", label: t("nav.saved"), sub: t("nav.saved.sub"), icon: "heart" },
-  { href: "/library", label: t("nav.library"), sub: t("nav.library.sub"), icon: "sprout" },
+  { href: "/text", label: t("nav.read"), sub: t("nav.read.sub"), icon: SECTION_ICON.read },
+  { href: "/video", label: t("nav.video"), sub: t("nav.video.sub"), icon: SECTION_ICON.video },
+  { href: "/save", label: t("nav.saved"), sub: t("nav.saved.sub"), icon: SECTION_ICON.saved },
+  { href: "/library", label: t("nav.library"), sub: t("nav.library.sub"), icon: SECTION_ICON.library },
 ] as const;
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
-const PRACTICE = { href: "/practice", label: t("nav.speaking"), sub: t("nav.speaking.sub"), icon: "mic" } as const;
+const PRACTICE = { href: "/practice", label: t("nav.speaking"), sub: t("nav.speaking.sub"), icon: SECTION_ICON.speaking } as const;
 
 const SHORTCUTS: Array<[string, string]> = [
   ["A / ←", L("Câu trước (Đọc · Video · Luyện nói)", "Previous sentence (Read · Video · Speaking)")],

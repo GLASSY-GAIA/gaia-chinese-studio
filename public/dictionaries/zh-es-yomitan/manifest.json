@@ -1,7 +1,7 @@
 {
   "id": "zh-es-yomitan",
   "title": "Wiktionary 中文 → español (wty 2026.10.22)",
-  "version": "3a52624d1c",
+  "version": "bbae1ad654",
   "builtAt": "2026-12-08",
   "shardCount": 64,
   "shardKey": "codePointAt(0) % shardCount",
@@ -19,6 +19,8 @@
       "title": "Wiktionary (español)",
       "role": "lexicon",
       "glossLanguage": "es",
+      "lang": "es",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (español)",
       "role": "lexicon",
       "glossLanguage": "es",
+      "lang": "es",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,6 +37,8 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
@@ -482,8 +488,8 @@
     },
     {
       "name": "search_09.json",
-      "bytes": 50241,
-      "keys": 1402
+      "bytes": 50218,
+      "keys": 1401
     },
     {
       "name": "search_10.json",

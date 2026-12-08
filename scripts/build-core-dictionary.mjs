@@ -92,11 +92,11 @@ function spaceReading(term, reading) {
 
 // ------------------------------------------------------------------ sources
 const SOURCES = [
-  { id: "lacviet", title: "Lạc Việt Hoa–Việt", role: "lexicon", glossLanguage: "vi", license: "Lạc Việt (proprietary; private use)" },
-  { id: "hanviet", title: "Hán Việt Tự Điển (Thiều Chửu)", role: "character", glossLanguage: "vi", license: "Thiều Chửu, community digitisation" },
-  { id: "vietphrase", title: "VietPhrase", role: "phrase", glossLanguage: "vi", license: "community phrase table" },
-  { id: "names", title: "Tên riêng", role: "phrase", glossLanguage: "vi", license: "community name list" },
-  { id: "cedict", title: "CC-CEDICT (English)", role: "lexicon", glossLanguage: "en", license: "CC BY-SA 4.0, MDBG" },
+  { id: "lacviet", title: "Lạc Việt Hoa–Việt", role: "lexicon", glossLanguage: "vi", lang: "vi", isFallbackEnglish: false, license: "Lạc Việt (proprietary; private use)" },
+  { id: "hanviet", title: "Hán Việt Tự Điển (Thiều Chửu)", role: "character", glossLanguage: "vi", lang: "vi", isFallbackEnglish: false, license: "Thiều Chửu, community digitisation" },
+  { id: "vietphrase", title: "VietPhrase", role: "phrase", glossLanguage: "vi", lang: "vi", isFallbackEnglish: false, license: "community phrase table" },
+  { id: "names", title: "Tên riêng", role: "phrase", glossLanguage: "vi", lang: "vi", isFallbackEnglish: false, license: "community name list" },
+  { id: "cedict", title: "CC-CEDICT (English)", role: "lexicon", glossLanguage: "en", lang: "en", isFallbackEnglish: true, license: "CC BY-SA 4.0, MDBG" },
 ];
 const SRC_IDX = Object.fromEntries(SOURCES.map((s, i) => [s.id, i]));
 

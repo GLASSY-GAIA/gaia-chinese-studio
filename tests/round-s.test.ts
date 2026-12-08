@@ -11,6 +11,8 @@ import { guessLang } from "@/lib/video/clean";
 import { captionsInfo } from "@/lib/video/youtube";
 import { STARTER_TITLES } from "@/lib/workspace/seed";
 import { __setActiveWorkspaceForTest, detectWorkspace, isWorkspace, scoped, workspaceFromCookie, WORKSPACE_LABEL, WORKSPACES } from "@/lib/workspace/workspace";
+import { spectralSubtract, cleanTake as clean2 } from "@/lib/audio/denoise";
+import { encodeWav } from "@/lib/audio/wav";
 
 afterEach(() => __setActiveWorkspaceForTest("vi"));
 
@@ -151,5 +153,42 @@ describe("Chinese–Chinese, Chinese–Danish and Chinese–Tagalog workspaces",
     const { tokens } = annotateTokens("老师说要来。", [{ text: "老师", start: 0, end: 2 }, { text: "说", start: 2, end: 3 }, { text: "要", start: 3, end: 4 }, { text: "来", start: 4, end: 5 }, { text: "。", start: 5, end: 6 }] as never, entries);
     expect(tokens[1].pinyin).toEqual(["shuō"]);
     expect(tokens[2].pinyin).toEqual(["yào"]);
+  });
+});
+
+
+describe("two-pass noise removal", () => {
+  const RATE = 16000;
+  const take = (noise: number, voice: number) => {
+    const x = new Float32Array(RATE * 2);
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / RATE;
+      x[i] = noise * rnd() + (t >= 0.6 && t < 1.6 ? voice * Math.sin(2 * Math.PI * 220 * t) : 0);
+    }
+    return x;
+  };
+  const rms = (x: Float32Array, a: number, b: number) => Math.sqrt(x.subarray(a, b).reduce((s, v) => s + v * v, 0) / (b - a));
+
+  it("removes stationary hiss in the pauses and keeps the voice", () => {
+    const x = take(0.02, 0.3);
+    const y = spectralSubtract(x, RATE);
+    expect(y.length).toBe(x.length);
+    // Noise-only stretch (0.1–0.5 s): at least 15 dB quieter.
+    expect(rms(y, 1600, 8000)).toBeLessThan(rms(x, 1600, 8000) * 0.18);
+    // Voice stretch keeps its level (within 1.5 dB).
+    const v0 = rms(x, 12000, 24000);
+    const v1 = rms(y, 12000, 24000);
+    expect(v1 / v0).toBeGreaterThan(0.84);
+    expect(v1 / v0).toBeLessThan(1.05);
+  });
+
+  it("feeds the cleaned samples to scoring and to the playable WAV", () => {
+    const c = clean2(take(0.02, 0.3), RATE);
+    expect(c.noisy).toBe(false);
+    const wav = new Uint8Array(encodeWav(c.samples, RATE) as ArrayBuffer);
+    expect(String.fromCharCode(...wav.slice(0, 4))).toBe("RIFF");
+    expect(wav.length).toBe(44 + c.samples.length * 2);
   });
 });

@@ -214,6 +214,10 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
   });
 }
 
+/** Natural breath between two sentences of a continuous read. */
+export const BREATH_MS = 180;
+
+/** Fetch sentence[from] and sentence[from + 1] concurrently (i + 1 and i + 2 while i plays). */
 function prefetch(sentences: ContentSentence[], from: number) {
   const { settings } = useSettings.getState();
   if (settings.ttsEngine === "device") return;
@@ -312,8 +316,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) break;
         i++;
       }
-      // 0s = seamless: go straight to the next (already prefetched) sentence, no timer at all.
-      const pause = useSettings.getState().settings.sentencePauseMs;
+      // The learner's pause setting; at 0 a natural 180 ms breath separates two different sentences
+      // (the next one is already prefetched, so there is never a network stutter on top of it).
+      const set0 = useSettings.getState().settings.sentencePauseMs;
+      const pause = set0 > 0 ? set0 : loopSentence ? 0 : BREATH_MS;
       if (pause > 0) {
         await new Promise<void>((r) => {
           pauseTimer = setTimeout(r, pause);

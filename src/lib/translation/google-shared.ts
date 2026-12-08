@@ -23,11 +23,14 @@ const SL = "zh-CN";
 /** Target language: the active workspace's language (vi, en, ja, ko, fr, th, id, ms, de, it or ru). */
 export type Tl = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "zh" | "da" | "tl";
 
-export function mirrorUrl(m: Mirror, text: string, tl: Tl = "vi"): string {
+export function mirrorUrl(m: Mirror, text: string, tl: Tl = "vi", source?: string): string {
   const q = encodeURIComponent(text);
-  if (m === "gtx") return `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${SL}&tl=${tl}&dt=t&q=${q}`;
-  if (m === "clients5") return `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${SL}&tl=${tl}&q=${q}`;
-  return `https://translate.google.com/m?sl=${SL}&tl=${tl}&q=${q}`;
+  const sl = source ?? SL;
+  // Google names Simplified Chinese "zh-CN" and Tagalog/Filipino "tl".
+  tl = (tl === "zh" ? "zh-CN" : tl) as Tl;
+  if (m === "gtx") return `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${q}`;
+  if (m === "clients5") return `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sl}&tl=${tl}&q=${q}`;
+  return `https://translate.google.com/m?sl=${sl}&tl=${tl}&q=${q}`;
 }
 
 export function decodeHtml(s: string): string {
@@ -86,7 +89,7 @@ export async function translateViaMirrors(
   fetcher: Fetcher,
   mirrors: Mirror[] = ["gtx", "clients5", "mobile"],
   tl: Tl = "vi",
-  opts: { timeoutMs?: number; hedgeMs?: number } = {},
+  opts: { timeoutMs?: number; hedgeMs?: number; sl?: string } = {},
 ): Promise<string | null> {
   if (!mirrors.length) return null;
   const timeoutMs = opts.timeoutMs ?? MIRROR_TIMEOUT_MS;
@@ -101,7 +104,7 @@ export async function translateViaMirrors(
     controllers.push(ctl);
     timers.push(setTimeout(() => ctl.abort(), timeoutMs));
     try {
-      const res = await fetcher(mirrorUrl(m, text, tl), ctl.signal);
+      const res = await fetcher(mirrorUrl(m, text, tl, opts.sl), ctl.signal);
       if (!res.ok) throw new Error(`${m} ${res.status}`);
       const out = PARSE[m](await res.text()).trim();
       if (!out) throw new Error(`${m} empty`);

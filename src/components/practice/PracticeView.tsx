@@ -25,6 +25,7 @@ import { PinyinToggle } from "../ui/PinyinToggle";
 import { cx, Kbd, Meter, Select, Tag, TitleBar, WindowCard } from "../ui/primitives";
 import { useSnippetFrame } from "@/lib/video/snippetFrame";
 import { saveFrame } from "../save/saveFrame";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
 /*
  * 🎙 LUYỆN NÓI — the Speaking SRS stage, one saved snippet at a time, laid out to fit one desktop
@@ -53,7 +54,7 @@ function formatDue(iso: string) {
 
 function EmptyState() {
   return (
-    <WindowCard title={L("Chưa có câu nào để luyện", "Nothing to practise yet")} tone="cream" className="mx-auto max-w-xl">
+    <WindowCard icon={<SectionIcon section="speaking" size={16} />} title={L("Chưa có câu nào để luyện", "Nothing to practise yet")} tone="cream" className="mx-auto max-w-xl">
       <div className="space-y-4 p-6 text-center">
         <p className="text-sm text-charcoal/70">
           {L("Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn", "Speaking practice reviews sentences you saved. While reading or watching, press")} <b>{L("♡ Lưu", "♡ Save")}</b> {L("trên một câu để thêm vào hàng ôn tập.", "on a sentence to add it to your review queue.")}
@@ -301,7 +302,7 @@ export function PracticeView() {
     <div className="mx-auto flex max-w-4xl flex-col gap-2.5 md:h-[calc(100dvh-49px-16px-40px)]">
       {/* One slim toolbar: title · queue · source · progress · deck-wide toggles */}
       <div className="flex h-10 shrink-0 items-center gap-2">
-        <h1 className="shrink-0 font-pixel text-lg tracking-wide">{L("🎙 LUYỆN NÓI", "🎙 SPEAKING")}</h1>
+        <h1 className="flex shrink-0 items-center gap-2 font-pixel text-lg tracking-wide" data-testid="pane-title"><SectionIcon section="speaking" />{L("LUYỆN NÓI", "SPEAKING")}</h1>
         {collection ? (
           <span className="flex h-8 shrink-0 items-center gap-1.5 border-[1.5px] border-charcoal bg-lavender px-2 text-xs font-semibold">
             {L("Bộ sưu tập", "Collection")}: {collectionTitle}

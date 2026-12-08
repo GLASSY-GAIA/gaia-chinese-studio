@@ -29,6 +29,7 @@ import { AutoCollections } from "./AutoCollections";
 import { DailyQuests, ProfileBanner } from "../gamify/Gamify";
 import { PrivacyCard } from "./PrivacyCard";
 import { StatsView } from "./StatsView";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
 type Tab = "content" | "stats" | "world" | "dictionaries";
 const TABS: Tab[] = ["content", "stats", "world", "dictionaries"];
@@ -612,7 +613,7 @@ export function LibraryView() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="font-pixel text-xl tracking-wide">{L("THƯ VIỆN", "LIBRARY")}</h1>
+        <h1 className="flex items-center gap-2 font-pixel text-xl tracking-wide" data-testid="pane-title"><SectionIcon section="library" />{L("THƯ VIỆN", "LIBRARY")}</h1>
         <Segmented<Tab>
           label={L("Thư viện", "Library")}
           value={tab}
