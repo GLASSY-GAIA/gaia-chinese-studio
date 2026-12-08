@@ -19,7 +19,7 @@ const NEW = ["ar", "es", "pt", "hi"] as const;
 
 describe("Arabic, Spanish, Portuguese and Hindi workspaces", () => {
   it("adds ar / es / pt / hi with flags, names and badges (15 in all)", () => {
-    expect(WORKSPACES).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"]);
+    expect(WORKSPACES.filter((w) => !["zh", "da", "tl"].includes(w))).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"]);
     expect(WORKSPACE_LABEL.ar).toMatchObject({ flag: "🇸🇦", name: "الصينية – العربية", short: "AR" });
     expect(WORKSPACE_LABEL.es).toMatchObject({ flag: "🇪🇸", name: "Chino – Español", short: "ES" });
     expect(WORKSPACE_LABEL.pt).toMatchObject({ flag: "🇧🇷", name: "Chinês – Português", short: "PT" });
@@ -49,7 +49,7 @@ describe("Arabic, Spanish, Portuguese and Hindi workspaces", () => {
   });
 
   it("searches workspaces by native name, English name or ISO code, ignoring case and accents", () => {
-    expect(filterWorkspaces("")).toHaveLength(15);
+    expect(filterWorkspaces("")).toHaveLength(18);
     expect(filterWorkspaces("espanol")).toEqual(["es"]);
     expect(filterWorkspaces("ESPAÑOL")).toEqual(["es"]);
     expect(filterWorkspaces("portugues")).toEqual(["pt"]);
@@ -148,8 +148,10 @@ describe("Arabic, Spanish, Portuguese and Hindi workspaces", () => {
 
 describe("workspace search ranking", () => {
   it("ignores the shared 'Chinese' half of each label and ranks exact codes first", () => {
-    expect(filterWorkspaces("hin")).toEqual(["hi"]);
-    expect(filterWorkspaces("chin")).toEqual([]);
+    // "Chinese – Chinese" (zh) is the one workspace whose learner language is Chinese.
+    expect(filterWorkspaces("hin")[0]).toBe("hi");
+    expect(filterWorkspaces("hin")).not.toContain("da");
+    expect(filterWorkspaces("chin")).toEqual(["zh"]);
     expect(filterWorkspaces("hi")[0]).toBe("hi");
     expect(filterWorkspaces("in")[0]).toBe("id");
     expect(filterWorkspaces("pt")).toEqual(["pt"]);

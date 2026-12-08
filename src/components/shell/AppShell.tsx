@@ -291,6 +291,9 @@ const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
   es: "Gaia Chinese Studio — Aprende chino en contexto",
   pt: "Gaia Chinese Studio — Aprenda chinês no contexto",
   hi: "Gaia Chinese Studio — संदर्भ से चीनी सीखें",
+  zh: "Gaia Chinese Studio — 在语境中学中文",
+  da: "Gaia Chinese Studio — Lær kinesisk i kontekst",
+  tl: "Gaia Chinese Studio — Matuto ng Tsino sa konteksto",
 };
 
 export function WorkspaceLoading({ label = "Gaia Chinese Studio" }: { label?: string }) {

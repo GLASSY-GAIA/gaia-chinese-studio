@@ -18,7 +18,7 @@ const NEW = ["de", "it", "ru"] as const;
 
 describe("German, Italian and Russian workspaces", () => {
   it("adds de / it / ru with flags, names and badges", () => {
-    expect(WORKSPACES.slice(0, 11)).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"]);
+    expect(WORKSPACES.filter((w) => w !== "zh").slice(0, 11)).toEqual(["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"]);
     expect(WORKSPACE_LABEL.de).toMatchObject({ flag: "🇩🇪", name: "Chinesisch – Deutsch", short: "DE" });
     expect(WORKSPACE_LABEL.it).toMatchObject({ flag: "🇮🇹", name: "Cinese – Italiano", short: "IT" });
     expect(WORKSPACE_LABEL.ru).toMatchObject({ flag: "🇷🇺", name: "Китайский – Русский", short: "RU" });
