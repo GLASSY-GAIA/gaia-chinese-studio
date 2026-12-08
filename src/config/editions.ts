@@ -27,8 +27,8 @@ export interface Palette {
   /** Hard shadow tint of cards (`--color-shadow-soft`). */
   shadow: string;
   /**
-   * Secondary tint (`bg-lavender`): the music bar, header chips, level pills, info strips. Lavender
-   * in the Japanese app, pale coral in the Chinese one, pale rose in the Korean one.
+   * Secondary tint (`bg-lavender`): the music bar, header chips, level pills, info strips. The same
+   * as `soft`, so every chip in an app shares one family: orange (zh), lilac (ja), rose (ko).
    */
   alt: string;
   /** Its deeper partner (`*-lavender-deep`): range markers, small accents on paper. */
@@ -109,8 +109,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#37343A",
       deep: "#C92A2A",
       shadow: "#E8CDBE",
-      alt: "#FFDCD6",
-      altDeep: "#E58A80",
+      alt: "#FFC193",
+      altDeep: "#F08A4B",
     },
     mascot: { light: "#FFC193", dark: "#FF3737" },
     description: "Learn Chinese in context: read, watch, look up words and practise speaking.",
@@ -137,8 +137,9 @@ export const EDITIONS: Record<EditionId, Edition> = {
       ar: "اليابانية – العربية", es: "Japonés – Español", pt: "Japonês – Português", hi: "जापानी – हिन्दी", da: "Japansk – Dansk", tl: "Hapones – Tagalog",
     },
     palette: {
-      soft: "#FFBEFB",
-      mid: "#DC95FF",
+      // Lilac and violet: the Japanese app stays in one purple family (no pink tints).
+      soft: "#E4D0FF",
+      mid: "#C7A3F5",
       strong: "#8C56D4",
       primary: "#8C56D4",
       primaryHover: "#7442BA",
@@ -147,10 +148,10 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#FFFDF9",
       deep: "#7442BA",
       shadow: "#DCCDE6",
-      alt: "#DDD5F1",
-      altDeep: "#A99AD6",
+      alt: "#E4D0FF",
+      altDeep: "#A98BE0",
     },
-    mascot: { light: "#FFBEFB", dark: "#8C56D4" },
+    mascot: { light: "#E4D0FF", dark: "#8C56D4" },
     description: "Learn Japanese in context: read with furigana, watch, look up words and practise speaking.",
   },
   ko: {
@@ -185,8 +186,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#FFF9F1",
       deep: "#B85A74",
       shadow: "#DDD0D6",
-      alt: "#F8E1E7",
-      altDeep: "#CD8DA0",
+      alt: "#F5D5DD",
+      altDeep: "#D77992",
     },
     mascot: { light: "#F5D5DD", dark: "#B85A74" },
     description: "Learn Korean in context: read with romanization, watch, look up words and practise speaking.",
