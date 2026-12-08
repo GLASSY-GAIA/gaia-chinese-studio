@@ -19,7 +19,7 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
-/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru). */
+/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi). */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
@@ -32,6 +32,10 @@ export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: strin
   de: { id: "zh-de-yomitan", baseUrl: "/dictionaries/zh-de-yomitan", remote: "/api/dict?ws=de" },
   it: { id: "zh-it-yomitan", baseUrl: "/dictionaries/zh-it-yomitan", remote: "/api/dict?ws=it" },
   ru: { id: "zh-ru-yomitan", baseUrl: "/dictionaries/zh-ru-yomitan", remote: "/api/dict?ws=ru" },
+  ar: { id: "zh-ar-yomitan", baseUrl: "/dictionaries/zh-ar-yomitan", remote: "/api/dict?ws=ar" },
+  es: { id: "zh-es-yomitan", baseUrl: "/dictionaries/zh-es-yomitan", remote: "/api/dict?ws=es" },
+  pt: { id: "zh-pt-yomitan", baseUrl: "/dictionaries/zh-pt-yomitan", remote: "/api/dict?ws=pt" },
+  hi: { id: "zh-hi-yomitan", baseUrl: "/dictionaries/zh-hi-yomitan", remote: "/api/dict?ws=hi" },
 };
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
@@ -190,6 +194,42 @@ const POS_LOCAL: Record<Exclude<WorkspaceId, "vi" | "en">, Record<string, string
     idiom: "идиома (чэнъюй)", "set phrase": "устойч. выражение", "time word": "слово времени", locative: "слово направления", "place word": "слово места",
     "distinguishing word": "различит. слово", "descriptive word": "описат. слово", abbreviation: "сокр.", suffix: "суффикс", prefix: "префикс",
     morpheme: "морфема", other: "прочее",
+  },
+  ar: {
+    noun: "اسم", "person name": "اسم شخص", "place name": "اسم مكان", organization: "منظمة", "proper noun": "اسم علم",
+    verb: "فعل", "verbal noun": "مصدر", "intransitive verb": "فعل لازم", adjective: "صفة", adverb: "ظرف",
+    numeral: "عدد", "numeral-classifier": "عدد + مُصنِّف", classifier: "مُصنِّف (كلمة عدّ)", pronoun: "ضمير", preposition: "حرف جر",
+    conjunction: "حرف عطف", particle: "أداة", "modal particle": "أداة نغمية", interjection: "تعجب", onomatopoeia: "محاكاة صوتية",
+    idiom: "تعبير اصطلاحي (تشنغيو)", "set phrase": "عبارة ثابتة", "time word": "كلمة زمن", locative: "كلمة اتجاه", "place word": "كلمة مكان",
+    "distinguishing word": "كلمة مميِّزة", "descriptive word": "كلمة وصفية", abbreviation: "اختصار", suffix: "لاحقة", prefix: "سابقة",
+    morpheme: "مورفيم", other: "أخرى",
+  },
+  es: {
+    noun: "sustantivo", "person name": "nombre de persona", "place name": "topónimo", organization: "organización", "proper noun": "nombre propio",
+    verb: "verbo", "verbal noun": "sustantivo verbal", "intransitive verb": "verbo intransitivo", adjective: "adjetivo", adverb: "adverbio",
+    numeral: "numeral", "numeral-classifier": "numeral + clasificador", classifier: "clasificador", pronoun: "pronombre", preposition: "preposición",
+    conjunction: "conjunción", particle: "partícula", "modal particle": "partícula modal", interjection: "interjección", onomatopoeia: "onomatopeya",
+    idiom: "modismo (chengyu)", "set phrase": "frase hecha", "time word": "palabra de tiempo", locative: "palabra de dirección", "place word": "palabra de lugar",
+    "distinguishing word": "palabra distintiva", "descriptive word": "palabra descriptiva", abbreviation: "abreviatura", suffix: "sufijo", prefix: "prefijo",
+    morpheme: "morfema", other: "otro",
+  },
+  pt: {
+    noun: "substantivo", "person name": "nome de pessoa", "place name": "topônimo", organization: "organização", "proper noun": "nome próprio",
+    verb: "verbo", "verbal noun": "substantivo verbal", "intransitive verb": "verbo intransitivo", adjective: "adjetivo", adverb: "advérbio",
+    numeral: "numeral", "numeral-classifier": "numeral + classificador", classifier: "classificador", pronoun: "pronome", preposition: "preposição",
+    conjunction: "conjunção", particle: "partícula", "modal particle": "partícula modal", interjection: "interjeição", onomatopoeia: "onomatopeia",
+    idiom: "expressão idiomática (chengyu)", "set phrase": "expressão fixa", "time word": "palavra de tempo", locative: "palavra de direção", "place word": "palavra de lugar",
+    "distinguishing word": "palavra distintiva", "descriptive word": "palavra descritiva", abbreviation: "abreviação", suffix: "sufixo", prefix: "prefixo",
+    morpheme: "morfema", other: "outro",
+  },
+  hi: {
+    noun: "संज्ञा", "person name": "व्यक्तिवाचक नाम", "place name": "स्थान का नाम", organization: "संगठन", "proper noun": "व्यक्तिवाचक संज्ञा",
+    verb: "क्रिया", "verbal noun": "क्रियार्थक संज्ञा", "intransitive verb": "अकर्मक क्रिया", adjective: "विशेषण", adverb: "क्रियाविशेषण",
+    numeral: "संख्यावाचक", "numeral-classifier": "संख्या + परिमाणवाचक", classifier: "परिमाणवाचक शब्द", pronoun: "सर्वनाम", preposition: "संबंधबोधक",
+    conjunction: "समुच्चयबोधक", particle: "निपात", "modal particle": "भाववाचक निपात", interjection: "विस्मयादिबोधक", onomatopoeia: "अनुकरणवाचक",
+    idiom: "मुहावरा (चेंगयू)", "set phrase": "निश्चित वाक्यांश", "time word": "कालवाचक शब्द", locative: "दिशावाचक शब्द", "place word": "स्थानवाचक शब्द",
+    "distinguishing word": "भेदक शब्द", "descriptive word": "वर्णनात्मक शब्द", abbreviation: "संक्षेप", suffix: "प्रत्यय", prefix: "उपसर्ग",
+    morpheme: "रूपिम", other: "अन्य",
   },
 };
 
@@ -495,7 +535,7 @@ export function getCoreDictionary(): CoreDictionary {
 export async function searchCore(query: string): Promise<string[]> {
   const key = query
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
     .toLowerCase()
     .trim()
     .replace(/^to /, "");

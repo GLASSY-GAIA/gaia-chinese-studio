@@ -143,6 +143,10 @@ const LANG_NAMES: Record<string, Record<string, string>> = {
   de: { zh: "Chinesisch", en: "Englisch", vi: "Vietnamesisch", ja: "Japanisch", ko: "Koreanisch", fr: "Französisch", de: "Deutsch", it: "Italienisch", ru: "Russisch", asr: "KI", cc: "Untertitel des Erstellers" },
   it: { zh: "cinese", en: "inglese", vi: "vietnamita", ja: "giapponese", ko: "coreano", fr: "francese", de: "tedesco", it: "italiano", ru: "russo", asr: "IA", cc: "sottotitoli dell'autore" },
   ru: { zh: "китайский", en: "английский", vi: "вьетнамский", ja: "японский", ko: "корейский", fr: "французский", de: "немецкий", it: "итальянский", ru: "русский", asr: "ИИ", cc: "субтитры автора" },
+  ar: { zh: "الصينية", en: "الإنجليزية", vi: "الفيتنامية", ja: "اليابانية", ko: "الكورية", fr: "الفرنسية", de: "الألمانية", it: "الإيطالية", ru: "الروسية", ar: "العربية", es: "الإسبانية", pt: "البرتغالية", hi: "الهندية", asr: "ذكاء اصطناعي", cc: "ترجمة صانع المحتوى" },
+  es: { zh: "chino", en: "inglés", vi: "vietnamita", ja: "japonés", ko: "coreano", fr: "francés", de: "alemán", it: "italiano", ru: "ruso", ar: "árabe", es: "español", pt: "portugués", hi: "hindi", asr: "IA", cc: "subtítulos del autor" },
+  pt: { zh: "chinês", en: "inglês", vi: "vietnamita", ja: "japonês", ko: "coreano", fr: "francês", de: "alemão", it: "italiano", ru: "russo", ar: "árabe", es: "espanhol", pt: "português", hi: "híndi", asr: "IA", cc: "legendas do criador" },
+  hi: { zh: "चीनी", en: "अंग्रेज़ी", vi: "वियतनामी", ja: "जापानी", ko: "कोरियाई", fr: "फ़्रेंच", de: "जर्मन", it: "इतालवी", ru: "रूसी", ar: "अरबी", es: "स्पेनिश", pt: "पुर्तगाली", hi: "हिन्दी", asr: "AI", cc: "निर्माता के सबटाइटल" },
 };
 
 export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: string, lanDoc?: string): string {

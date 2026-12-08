@@ -46,8 +46,8 @@ const TRANSLATE_GUIDE_EN = `Translate each Chinese sentence into natural, idioma
 - Keep the meaning complete and faithful; do not summarise, explain or add notes.
 - Use “ ” quotation marks; romanise names in pinyin unless a common English form exists.`;
 
-const LANG_NAME = { en: "English", ja: "Japanese", ko: "Korean", fr: "French", th: "Thai", id: "Indonesian", ms: "Malay", de: "German", it: "Italian", ru: "Russian" } as const;
-const QUOTES = { en: "“ ”", ja: "「 」", ko: "“ ”", fr: "« »", th: "“ ”", id: "“ ”", ms: "“ ”", de: "„ “", it: "« »", ru: "« »" } as const;
+const LANG_NAME = { en: "English", ja: "Japanese", ko: "Korean", fr: "French", th: "Thai", id: "Indonesian", ms: "Malay", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi" } as const;
+const QUOTES = { en: "“ ”", ja: "「 」", ko: "“ ”", fr: "« »", th: "“ ”", id: "“ ”", ms: "“ ”", de: "„ “", it: "« »", ru: "« »", ar: "« »", es: "« »", pt: "“ ”", hi: "“ ”" } as const;
 const NAMES = {
   en: "romanise names in pinyin unless a common English form exists",
   ja: "write names in their usual Japanese form (kanji where natural)",
@@ -59,15 +59,19 @@ const NAMES = {
   de: "romanise names in pinyin unless a common German form exists",
   it: "romanise names in pinyin unless a common Italian form exists",
   ru: "write names in Cyrillic using the Palladius system (e.g. 王 → Ван) unless a common Russian form exists",
+  ar: "write names in Arabic script by their Mandarin sound (e.g. 王 → وانغ) unless a common Arabic form exists",
+  es: "romanise names in pinyin unless a common Spanish form exists",
+  pt: "romanise names in pinyin unless a common Portuguese form exists",
+  hi: "write names in Devanagari by their Mandarin sound (e.g. 王 → वांग) unless a common Hindi form exists",
 } as const;
 
-/** The translation guide for a non-Vietnamese learner (en, ja, ko, fr, th, id or ms). */
+/** The translation guide for a non-Vietnamese learner (every workspace language except vi). */
 export function translateGuide(lang: keyof typeof LANG_NAME): string {
   if (lang === "en") return TRANSLATE_GUIDE_EN;
   const name = LANG_NAME[lang];
   return `Translate each Chinese sentence into natural, idiomatic ${name} as a skilled literary translator would.
 - Read the sentences in order as one passage: keep pronouns, names and register consistent across sentences.
-- Rephrase into smooth ${name} word order and rhythm; never translate word by word.${lang === "ja" ? "\n- Use polite です/ます style for narration and dialogue unless the source is clearly casual." : lang === "ko" ? "\n- Use the polite 해요체 for dialogue and a natural written style for narration." : lang === "th" ? "\n- Use natural, polite Thai; add ครับ/ค่ะ in dialogue only where a native speaker would." : lang === "id" ? "\n- Use standard Indonesian (bahasa baku) for narration and natural everyday Indonesian for dialogue." : lang === "ms" ? "\n- Use standard Malaysian Malay (Bahasa Melayu), not Indonesian vocabulary." : lang === "de" ? "\n- Use natural standard German; du in casual dialogue, Sie where the source is formal." : lang === "it" ? "\n- Use natural standard Italian; tu in casual dialogue, Lei where the source is formal." : lang === "ru" ? "\n- Use natural literary Russian; ты in casual dialogue, вы where the source is polite or formal." : ""}
+- Rephrase into smooth ${name} word order and rhythm; never translate word by word.${lang === "ja" ? "\n- Use polite です/ます style for narration and dialogue unless the source is clearly casual." : lang === "ko" ? "\n- Use the polite 해요체 for dialogue and a natural written style for narration." : lang === "th" ? "\n- Use natural, polite Thai; add ครับ/ค่ะ in dialogue only where a native speaker would." : lang === "id" ? "\n- Use standard Indonesian (bahasa baku) for narration and natural everyday Indonesian for dialogue." : lang === "ms" ? "\n- Use standard Malaysian Malay (Bahasa Melayu), not Indonesian vocabulary." : lang === "de" ? "\n- Use natural standard German; du in casual dialogue, Sie where the source is formal." : lang === "it" ? "\n- Use natural standard Italian; tu in casual dialogue, Lei where the source is formal." : lang === "ru" ? "\n- Use natural literary Russian; ты in casual dialogue, вы where the source is polite or formal." : lang === "ar" ? "\n- Use clear Modern Standard Arabic (فصحى) without full tashkeel; keep punctuation Arabic (، ؛ ؟)." : lang === "es" ? "\n- Use natural neutral Spanish (understandable in Spain and Latin America); tú in casual dialogue, usted where the source is formal." : lang === "pt" ? "\n- Use natural Brazilian Portuguese; você in dialogue, o senhor / a senhora where the source is formal." : lang === "hi" ? "\n- Use natural everyday Hindi in Devanagari (not heavily Sanskritised); आप in polite dialogue, तुम in casual dialogue." : ""}
 - Keep the meaning complete and faithful; do not summarise, explain or add notes.
 - Use ${QUOTES[lang]} quotation marks; ${NAMES[lang]}.`;
 }

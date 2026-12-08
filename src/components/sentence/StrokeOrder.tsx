@@ -231,7 +231,7 @@ export function StrokeOrder({ word }: { word: string }) {
   const btn = "press flex h-6 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-1.5 text-[10.5px] font-bold shadow-[1px_1px_0_#37343A] disabled:opacity-40";
 
   return (
-    <section className="border-[1.5px] border-charcoal bg-cream" data-testid="stroke-order" aria-label={L("Nét viết", "Stroke order")}>
+    <section dir="ltr" className="border-[1.5px] border-charcoal bg-cream" data-testid="stroke-order" aria-label={L("Nét viết", "Stroke order")}>
       <header className="flex items-center gap-1.5 border-b-[1.5px] border-charcoal bg-sage px-2 py-0.5">
         <span className="font-mono text-[10px] font-bold">{L("NÉT VIẾT", "STROKE ORDER")}</span>
         {chars.length > 1 && (

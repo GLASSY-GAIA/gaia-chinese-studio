@@ -4,7 +4,7 @@
  *
  *   node scripts/build-tatoeba-examples.mjs [--src data/tatoeba] [--shards 16]
  *   node scripts/build-tatoeba-examples.mjs --lang eng   (Chinese–English: data/tatoeba-en → tatoeba-zh-en)
- *   node scripts/build-tatoeba-examples.mjs --lang jpn|kor|fra|deu|ita|rus   (data/tatoeba-ja|… → tatoeba-zh-ja|…)
+ *   node scripts/build-tatoeba-examples.mjs --lang jpn|kor|fra|deu|ita|rus|ara|spa|por|hin   (data/tatoeba-ja|… → tatoeba-zh-ja|…)
  *
  * With --lang eng the translation column is English (the `vi` field of each entry holds the
  * workspace-language translation), sentences longer than 32 characters are skipped, and each
@@ -31,10 +31,10 @@ const args = Object.fromEntries(
 );
 const LANG = args.lang ?? "vie";
 /** Tatoeba (ISO 639-3) → workspace code. */
-const WS = { vie: "vi", eng: "en", jpn: "ja", kor: "ko", fra: "fr", deu: "de", ita: "it", rus: "ru" }[LANG];
+const WS = { vie: "vi", eng: "en", jpn: "ja", kor: "ko", fra: "fr", deu: "de", ita: "it", rus: "ru", ara: "ar", spa: "es", por: "pt", hin: "hi" }[LANG];
 if (!WS) throw new Error(`unknown --lang ${LANG}`);
 const EN = LANG !== "vie"; // every non-Vietnamese bundle is capped (small) like the English one
-const LANG_NAME = { vi: "Vietnamese", en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", it: "Italian", ru: "Russian" }[WS];
+const LANG_NAME = { vi: "Vietnamese", en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi" }[WS];
 const SRC = path.resolve(args.src ?? (WS === "vi" ? "data/tatoeba" : `data/tatoeba-${WS}`));
 const OUT = path.resolve(args.out ?? `public/dictionaries/tatoeba-zh-${WS}`);
 const SHARDS = Number(args.shards ?? 16);
@@ -65,7 +65,7 @@ for (const file of fs.readdirSync(SRC).filter((f) => f.endsWith(".tsv")).sort())
     const cols = line.split("\t");
     if (cols.length < 4) continue;
     const [l1, l2, a, b] = cols;
-    if (!l1.startsWith("cmn") && !l2.startsWith("cmn")) continue; // skip lzh / yue / wuu lines
+    if (!/^cmn_Han[st]$/.test(l1) && !/^cmn_Han[st]$/.test(l2)) continue; // skip lzh / yue / wuu / Bopomofo lines
     const zhFirst = l1.startsWith("cmn");
     const zhRaw = (zhFirst ? a : b).trim();
     const vi = (zhFirst ? b : a).trim();

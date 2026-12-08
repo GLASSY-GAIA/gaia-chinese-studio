@@ -211,6 +211,10 @@ const NO_CC = {
   de: "Dieses Video hat keine öffentlichen CC-Untertitel. Wechsle zum Tab „Vom Gerät hochladen“, um eine .SRT/.VTT-Untertiteldatei zu laden.",
   it: "Questo video non ha sottotitoli CC pubblici. Passa alla scheda «Carica dal dispositivo» per caricare un file di sottotitoli .SRT/.VTT.",
   ru: "У этого видео нет общедоступных субтитров CC. Перейдите на вкладку «Загрузить с устройства», чтобы загрузить файл субтитров .SRT/.VTT.",
+  ar: "لا توجد ترجمة CC عامة لهذا الفيديو. انتقل إلى تبويب «رفع من الجهاز» لتحميل ملف ترجمة ‎.SRT/.VTT‎.",
+  es: "Este vídeo no tiene subtítulos CC públicos. Ve a la pestaña «Subir desde el dispositivo» para cargar un archivo de subtítulos .SRT/.VTT.",
+  pt: "Este vídeo não tem legendas CC públicas. Vá para a aba “Enviar do dispositivo” para carregar um arquivo de legendas .SRT/.VTT.",
+  hi: "इस वीडियो में सार्वजनिक CC सबटाइटल नहीं हैं। .SRT/.VTT सबटाइटल फ़ाइल लोड करने के लिए 'डिवाइस से अपलोड' टैब पर जाएँ।",
 };
 /** No tracks because YouTube walled the server (bot check / no playable answer), not because the video has none. */
 const BLOCKED = {
@@ -225,6 +229,10 @@ const BLOCKED = {
   de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen, deshalb konnten sie nicht geladen werden, auch wenn es welche gibt. Lade unten eine .SRT/.VTT-Datei oder wechsle zum Tab „Vom Gerät hochladen“.",
   it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video, quindi non è stato possibile caricarli anche se esistono. Carica un file .SRT/.VTT qui sotto o passa alla scheda «Carica dal dispositivo».",
   ru: "YouTube не даёт нашему серверу читать субтитры этого видео, поэтому их не удалось загрузить, даже если они есть. Загрузите файл .SRT/.VTT ниже или перейдите на вкладку «Загрузить с устройства».",
+  ar: "يمنع YouTube خادمنا من قراءة ترجمات هذا الفيديو، لذلك تعذّر تحميلها حتى لو كانت موجودة. يمكنك تحميل ملف ‎.SRT/.VTT‎ أدناه، أو الانتقال إلى تبويب «رفع من الجهاز».",
+  es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo, así que no se pudieron cargar aunque existan. Puedes cargar un archivo .SRT/.VTT abajo o ir a la pestaña «Subir desde el dispositivo».",
+  pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo, então não foi possível carregá-las mesmo que existam. Você pode carregar um arquivo .SRT/.VTT abaixo ou ir para a aba “Enviar do dispositivo”.",
+  hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा, इसलिए वे मौजूद होने पर भी लोड नहीं हो सके। आप नीचे .SRT/.VTT फ़ाइल लोड कर सकते हैं या 'डिवाइस से अपलोड' टैब पर जा सकते हैं।",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -238,6 +246,10 @@ const BAD_LINK = {
   de: "Dieser YouTube-Link ist ungültig. Füge einen Link der Form youtube.com/watch?v=…, youtu.be/…, /shorts/… oder /embed/… ein.",
   it: "Questo link di YouTube non è valido. Incolla un link youtube.com/watch?v=…, youtu.be/…, /shorts/… o /embed/….",
   ru: "Ссылка YouTube недействительна. Вставьте ссылку вида youtube.com/watch?v=…, youtu.be/…, /shorts/… или /embed/….",
+  ar: "رابط YouTube هذا غير صالح. الصق رابطًا بالشكل youtube.com/watch?v=… أو youtu.be/… أو ‎/shorts/…‎ أو ‎/embed/…‎.",
+  es: "Este enlace de YouTube no es válido. Pega un enlace youtube.com/watch?v=…, youtu.be/…, /shorts/… o /embed/….",
+  pt: "Este link do YouTube não é válido. Cole um link youtube.com/watch?v=…, youtu.be/…, /shorts/… ou /embed/….",
+  hi: "यह YouTube लिंक सही नहीं है। youtube.com/watch?v=…, youtu.be/…, /shorts/… या /embed/… जैसा लिंक चिपकाएँ।",
 };
 const NOT_FOUND = {
   vi: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -251,6 +263,10 @@ const NOT_FOUND = {
   de: "Video nicht gefunden (es wurde vielleicht gelöscht, ist privat oder in deiner Region gesperrt).",
   it: "Video non trovato (potrebbe essere stato eliminato, reso privato o bloccato nella tua regione).",
   ru: "Видео не найдено (возможно, оно удалено, скрыто или заблокировано в вашем регионе).",
+  ar: "لم يُعثر على الفيديو (ربما حُذف أو أصبح خاصًا أو محجوبًا في منطقتك).",
+  es: "No se encontró el vídeo (puede que se haya borrado, sea privado o esté bloqueado en tu región).",
+  pt: "Vídeo não encontrado (pode ter sido excluído, estar privado ou bloqueado na sua região).",
+  hi: "वीडियो नहीं मिला (हो सकता है वह हटा दिया गया हो, निजी हो या आपके क्षेत्र में अवरुद्ध हो)।",
 };
 
 /**

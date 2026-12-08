@@ -23,7 +23,7 @@ describe("Thai, Indonesian and Malay workspaces", () => {
     expect(WORKSPACE_LABEL.id).toMatchObject({ flag: "🇮🇩", name: "Mandarin – Indonesia", short: "ID" });
     expect(WORKSPACE_LABEL.ms).toMatchObject({ flag: "🇲🇾", name: "Cina – Melayu", short: "MS" });
     for (const w of NEW) expect(isWorkspace(w)).toBe(true);
-    expect(isWorkspace("es")).toBe(false);
+    expect(isWorkspace("nl")).toBe(false);
   });
 
   it("detects them from the browser language (including the legacy 'in' code)", () => {
@@ -36,7 +36,7 @@ describe("Thai, Indonesian and Malay workspaces", () => {
     expect(detectWorkspace(["ms-MY"])).toBe("ms");
     expect(detectWorkspace(["ms-SG"])).toBe("ms");
     expect(detectWorkspace(["ms-BN"])).toBe("ms");
-    expect(detectWorkspace(["es-ES"])).toBe("en");
+    expect(detectWorkspace(["nl-NL"])).toBe("en");
     expect(workspaceFromCookie("gaia_ws=ms")).toBe("ms");
     expect(workspaceFromCookie("x=1; gaia_ws=th")).toBe("th");
   });

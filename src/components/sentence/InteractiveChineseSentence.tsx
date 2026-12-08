@@ -1,6 +1,6 @@
 "use client";
 import { L } from "@/i18n/messages";
-import { activeWorkspace } from "@/lib/workspace/workspace";
+import { activeWorkspace, isRtl } from "@/lib/workspace/workspace";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { retryTranslations, saveUserTranslation } from "@/lib/pipeline/run";
@@ -192,7 +192,7 @@ function TokenView({
       )}
       {showGloss && (
         // py keeps stacked marks (ễ) and dot-below (ạ) inside the truncation box.
-        <span lang="vi" className={cx("max-w-[7em] truncate py-[0.1em] font-sans tracking-normal text-sage-deep select-none", styles.gloss)}>
+        <span lang={activeWorkspace()} dir="auto" className={cx("max-w-[7em] truncate py-[0.1em] font-sans tracking-normal text-sage-deep select-none", styles.gloss)}>
           {token.viGloss ?? " "}
         </span>
       )}
@@ -340,7 +340,8 @@ function InteractiveChineseSentenceImpl({
             />
           ) : (
             <p
-              lang="vi"
+              lang={activeWorkspace()}
+              dir={isRtl(activeWorkspace()) ? "rtl" : undefined}
               className={cx("min-w-0 flex-1 font-sans whitespace-pre-line text-ink-soft", styles.tr, variant === "subtitle" && "text-center", canEdit && "cursor-text")}
               onDoubleClick={
                 canEdit
@@ -576,7 +577,8 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         autoFocus
         rows={Math.min(4, Math.max(1, value.split("\n").length))}
         value={value}
-        lang="vi"
+        lang={activeWorkspace()}
+        dir={isRtl(activeWorkspace()) ? "rtl" : undefined}
         aria-label={L("Bản dịch tiếng Việt", "English translation")}
         placeholder={L("Nhập bản dịch tiếng Việt…", "Type an English translation…")}
         onChange={(e) => setValue(e.target.value)}

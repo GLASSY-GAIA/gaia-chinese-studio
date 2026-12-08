@@ -8,7 +8,7 @@ const body = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("translate"),
     context: z.string().max(500).optional(),
-    targetLang: z.enum(["vi", "en", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"]).optional(),
+    targetLang: z.enum(["vi", "en", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"]).optional(),
     items: z.array(z.object({ id: z.string(), text: z.string().max(2000), paragraph: z.number().int().min(0).optional(), tokens: z.array(tokenHint) })).max(40),
   }),
   z.object({
@@ -25,7 +25,7 @@ const body = z.discriminatedUnion("op", [
       )
       .max(100),
   }),
-  z.object({ op: z.literal("grammar"), sentence: z.string().max(2000), tokens: z.array(tokenHint), targetLang: z.enum(["vi", "en", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"]).optional() }),
+  z.object({ op: z.literal("grammar"), sentence: z.string().max(2000), tokens: z.array(tokenHint), targetLang: z.enum(["vi", "en", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"]).optional() }),
 ]);
 
 export async function POST(req: Request) {

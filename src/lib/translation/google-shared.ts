@@ -21,7 +21,7 @@ export const HEDGE_MS = 1200;
 
 const SL = "zh-CN";
 /** Target language: the active workspace's language (vi, en, ja, ko, fr, th, id, ms, de, it or ru). */
-export type Tl = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru";
+export type Tl = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi";
 
 export function mirrorUrl(m: Mirror, text: string, tl: Tl = "vi"): string {
   const q = encodeURIComponent(text);
