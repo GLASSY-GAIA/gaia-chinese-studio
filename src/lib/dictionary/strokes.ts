@@ -20,7 +20,8 @@ export interface StrokeData {
  * /strokes/ja/sNN.json (codepoint % 32). Korean app: hangul-writer composes any jamo or syllable (가–힣)
  * locally, so nothing is fetched.
  */
-const jaShards = new Map<number, Promise<Record<string, StrokeData>>>();
+/** A shard entry is the median list itself (number[stroke][point][x, y]) or a full StrokeData. */
+const jaShards = new Map<number, Promise<Record<string, StrokeData | number[][][]>>>();
 async function fetchJa(ch: string): Promise<StrokeData | null> {
   const n = ch.codePointAt(0)! % 32;
   let p = jaShards.get(n);
@@ -29,6 +30,7 @@ async function fetchJa(ch: string): Promise<StrokeData | null> {
     jaShards.set(n, p);
   }
   const d = (await p)[ch];
+  if (Array.isArray(d)) return d.length ? { strokes: [], medians: d } : null;
   return d?.medians?.length ? { strokes: d.strokes ?? [], medians: d.medians } : null;
 }
 

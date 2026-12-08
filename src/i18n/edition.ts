@@ -17,10 +17,18 @@ const COMMON: Rule[] = [
   ["Gaia Chinese", "Gaia Japanese", "Gaia Korean"],
   ["HSK 3.0", "JLPT", "TOPIK"],
   ["HSK", "JLPT", "TOPIK"],
+  // Sample text in placeholders and search hints.
+  ["在这里粘贴中文文章", "ここに日本語の文章を貼り付け", "여기에 한국어 글을 붙여넣기"],
+  ["你好, nihao", "食べる, taberu", "먹다, meokda"],
+  ["你好，nihao", "食べる、taberu", "먹다, meokda"],
+  ["你好、nihao", "食べる、taberu", "먹다、meokda"],
+  ["你好", "食べる", "먹다"],
+  ["nihao", "taberu", "meokda"],
 ];
 
 const RULES: Record<Ws, Rule[]> = {
   en: [
+    ["CHINESE", "JAPANESE", "KOREAN"],
     ["Mandarin Chinese", "Japanese", "Korean"],
     ["Chinese characters", "kanji", "Hangul syllables"],
     ["Chinese character", "kanji", "Hangul syllable"],
@@ -50,6 +58,7 @@ const RULES: Record<Ws, Rule[]> = {
     ["thành ngữ 4 chữ", "thành ngữ 4 chữ", "thành ngữ"],
   ],
   zh: [
+    ["现代汉语词典", "日汉词典", "韩汉词典"],
     ["普通话", "日语", "韩语"],
     ["中文", "日语", "韩语"],
     ["汉语", "日语", "韩语"],
@@ -57,12 +66,14 @@ const RULES: Record<Ws, Rule[]> = {
     ["拼音", "假名注音", "罗马字注音"],
   ],
   ja: [
+    ["中日辞典", "国語辞典", "韓日辞典"],
     ["中国語", "日本語", "韓国語"],
     ["ピンイン", "ふりがな", "ローマ字"],
     ["簡体字", "日本語", "ハングル"],
     ["漢字", "漢字", "ハングル"],
   ],
   ko: [
+    ["중한 사전", "일한 사전", "국어사전"],
     ["중국어", "일본어", "한국어"],
     ["병음", "후리가나", "로마자 표기"],
     ["간체자", "일본어", "한글"],
@@ -178,6 +189,8 @@ function pairsFor(ws: Ws, ed: EditionId): Array<[string, string]> {
   const col = ed === "ja" ? 1 : 2;
   const out = [...COMMON, ...(RULES[ws] ?? []), ...(ws === "en" ? [] : RULES.en)]
     .map((r) => [r[0], r[col]] as [string, string])
+    // Titles are often upper-case ("DICTIONNAIRE CHINOIS–FRANÇAIS"): every rule also matches in capitals.
+    .flatMap(([a, b]) => (a.toUpperCase() !== a ? [[a, b], [a.toUpperCase(), b.toUpperCase()]] : [[a, b]]) as Array<[string, string]>)
     .filter(([a, b]) => a !== b)
     // Longest first, so "Chinese characters" wins over "Chinese".
     .sort((a, b) => b[0].length - a[0].length);
