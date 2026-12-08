@@ -25,6 +25,7 @@ speech assessment, and data lives in the browser (IndexedDB). Copy `.env.example
 | `ANTHROPIC_API_KEY` | Claude for natural Vietnamese translation, reading tie-breaks, grammar notes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side XP ledger for signed-in learners (`/api/assess` records attempts + XP; clients can't write XP). Without it, XP is kept in the browser. |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | One Azure AI Speech resource turns on two things: **real pronunciation scoring** (zh-CN pronunciation assessment + our pitch-based tone detector) and Azure neural zh-CN voices with emotional styles. Without them, scores come from the offline estimator (marked "ước lượng" on the result card) and TTS uses the free Edge voices. |
+| `SUPADATA_API_KEY` | YouTube walls data-centre servers (Cloudflare Workers, Vercel): the player answers "confirm you're not a bot" and caption files come back empty without a browser token. With a free [Supadata](https://supadata.ai) key the VIDEO tab reads the video's own captions through Supadata instead (native captions only, 1 credit per track; the free plan has 100 credits a month). Without it, such videos show a notice and you can load an .SRT/.VTT file. |
 | `AZURE_SPEECH_STT_ENDPOINT` | Optional: full speech-to-text URL for a custom-domain Azure resource. |
 | `ASSESSMENT_PROVIDER=mock` | Optional: keep the offline estimator even when Azure is configured. |
 
