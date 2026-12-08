@@ -146,6 +146,8 @@ export interface PlayerResponse {
   playabilityStatus?: { status?: string; reason?: string; playableInEmbed?: boolean };
   videoDetails?: { videoId?: string; title?: string; author?: string; lengthSeconds?: string; shortDescription?: string };
   captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: RawTrack[] } };
+  /** Seek-bar preview sprite sheets (see lib/video/frames.ts). */
+  storyboards?: { playerStoryboardSpecRenderer?: { spec?: string } };
 }
 
 /** Caption tracks (with their signed base URLs) from an innertube / ytInitialPlayerResponse object. */

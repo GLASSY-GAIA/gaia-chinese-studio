@@ -1,8 +1,10 @@
+import { normalizeSameLength } from "@/lib/chinese/normalizeChineseText";
 /**
  * Map positions in the sanitized TTS text back to the original sentence, so word-boundary marks
  * highlight the right characters even after pinyin/markup was stripped.
  */
 export function alignOffsets(original: string, sanitized: string): number[] {
+  original = normalizeSameLength(original);
   const map: number[] = new Array(sanitized.length).fill(-1);
   let cursor = 0;
   for (let i = 0; i < sanitized.length; i++) {

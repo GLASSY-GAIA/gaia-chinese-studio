@@ -26,10 +26,13 @@ import { cx, inputClass, Segmented, Select, Tag, WindowCard } from "../ui/primit
 import { ClipExportButton } from "../video/ClipExportButton";
 import { AnkiExport } from "./AnkiExport";
 import { ClipPlayer } from "./ClipPlayer";
+import { saveFrame } from "./saveFrame";
+import { useSnippetFrame } from "@/lib/video/snippetFrame";
 import { ItemMeta, MasteryBadge } from "./ItemMeta";
 
 /** Saved video snippet, left column: embedded cut-scene player, then the clip range and the .mp4 export. */
 function SnippetMedia({ item }: { item: SavedItem }) {
+  const frame = useSnippetFrame(item, saveFrame);
   if (item.clipStartMs == null || item.clipEndMs == null || !item.contentId) return null;
   const pre = item.preRollMs ?? 1500;
   const post = item.postRollMs ?? 2000;
@@ -43,6 +46,7 @@ function SnippetMedia({ item }: { item: SavedItem }) {
         startMs={item.clipStartMs}
         endMs={item.clipEndMs}
         thumbnail={item.thumbnailUrl ?? null}
+        frame={frame}
         title={item.sourceTitle ?? "Video"}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

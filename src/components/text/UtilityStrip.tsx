@@ -326,14 +326,11 @@ export function UtilityStrip() {
         }}
         className="h-[26px] min-w-[150px] max-w-[260px] flex-1 border-[1.5px] border-charcoal bg-paper px-1 text-[11.5px] text-charcoal"
       >
-        <option value={BUILTIN_SOUNDTRACKS[0].id}>🎬 {BUILTIN_SOUNDTRACKS[0].title()}</option>
-        <optgroup label={L("Nhạc đọc sách & Thư giãn (YouTube)", "Audiobook & Reading Soundtracks (YouTube)")}>
-          {BUILTIN_SOUNDTRACKS.slice(1).map((t) => (
-            <option key={t.id} value={t.id}>
-              🎬 {t.title()}
-            </option>
-          ))}
-        </optgroup>
+        {BUILTIN_SOUNDTRACKS.map((t) => (
+          <option key={t.id} value={t.id}>
+            🎬 {t.title()}
+          </option>
+        ))}
         {(customYt.length > 0 || customFiles.length > 0) && (
           <optgroup label={L("Nhạc của bạn", "My Custom Music")}>
             {customYt.map((t) => (

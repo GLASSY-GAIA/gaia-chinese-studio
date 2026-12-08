@@ -35,7 +35,10 @@ export function ClipPlayer({
   className,
   youtubeVideoId,
   bilibili,
+  frame,
 }: {
+  /** The scene at the clip (saved snippet frame); shown over the player until the clip is played. */
+  frame?: string | null;
   /** Set for a clip saved from a YouTube video: it plays start → end in the IFrame player. */
   youtubeVideoId?: string | null;
   /** Set for a clip saved from a Bilibili video: it plays start → end in Bilibili's embed player. */
@@ -51,10 +54,10 @@ export function ClipPlayer({
   className?: string;
 }) {
   if (bilibili?.bvid)
-    return <LinkClip source={{ kind: "bilibili", ...bilibili }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+    return <LinkClip source={{ kind: "bilibili", ...bilibili }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} frame={frame} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
   if (youtubeVideoId)
-    return <LinkClip source={{ kind: "youtube", videoId: youtubeVideoId }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
-  return <FileClip contentId={contentId} startMs={startMs} endMs={endMs} thumbnail={thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+    return <LinkClip source={{ kind: "youtube", videoId: youtubeVideoId }} startMs={startMs} endMs={endMs} thumbnail={thumbnail} frame={frame} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
+  return <FileClip contentId={contentId} startMs={startMs} endMs={endMs} thumbnail={frame || thumbnail} title={title} autoPlay={autoPlay} handle={handle} className={className} />;
 }
 
 interface ClipProps {
@@ -70,7 +73,8 @@ interface ClipProps {
 type LinkSource = { kind: "youtube"; videoId: string } | { kind: "bilibili"; bvid: string; cid: number | null; page: number | null };
 
 /** A YouTube / Bilibili clip: the site's player parked at the clip start, stopping (and re-parking) at the end. */
-function LinkClip({ source, startMs, endMs, thumbnail, title, autoPlay, handle, className }: ClipProps & { source: LinkSource }) {
+function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, handle, className }: ClipProps & { source: LinkSource; frame?: string | null }) {
+  const [started, setStarted] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const media = useRef<MediaLike | null>(null);
   const [near, setNear] = useState(false);
@@ -110,7 +114,10 @@ function LinkClip({ source, startMs, endMs, thumbnail, title, autoPlay, handle, 
     (m: (MediaLike & EventTarget) | null) => {
       media.current = m;
       if (!m) return;
-      m.addEventListener("play", () => setPlaying(true));
+      m.addEventListener("play", () => {
+        setPlaying(true);
+        setStarted(true);
+      });
       m.addEventListener("pause", () => setPlaying(false));
       m.addEventListener("timeupdate", () => {
         if (m.currentTime * 1000 >= endMs + 150) {
@@ -135,16 +142,16 @@ function LinkClip({ source, startMs, endMs, thumbnail, title, autoPlay, handle, 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumbnail} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-80" />
       ) : null}
-      {near && !playing && (
-        <button
-          type="button"
-          onClick={playFromStart}
-          aria-label={L("Phát clip", "Play clip")}
-          className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
-        >
-          <PixelIcon name="play" size={20} />
-        </button>
+      {/* The scene at this clip covers the site's own cover + play button until the clip is played. */}
+      {near && frame && !started && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={frame} alt="" onClick={playFromStart} className="absolute inset-0 h-full w-full cursor-pointer object-cover" data-testid="snippet-frame" />
       )}
+      {!near && frame && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={frame} alt="" className="absolute inset-0 h-full w-full object-cover" data-testid="snippet-frame" />
+      )}
+      {near && !playing && <PlayOverlay onClick={playFromStart} />}
     </div>
   );
 }
@@ -275,18 +282,24 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
             aria-label={`Clip: ${title}`}
             className="absolute inset-0 h-full w-full cursor-pointer object-cover"
           />
-          {!playing && (
-            <button
-              type="button"
-              onClick={() => void toggle()}
-              aria-label={L("Phát clip", "Play clip")}
-              className="press absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream shadow-[3px_3px_0_#37343A] hover:bg-blush"
-            >
-              <PixelIcon name="play" size={20} />
-            </button>
-          )}
+          {!playing && <PlayOverlay onClick={() => void toggle()} />}
         </>
       )}
     </div>
+  );
+}
+
+/** The centre ▶ on a clip: 80% of the old size and half see-through, so the scene stays visible. */
+function PlayOverlay({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={L("Phát clip", "Play clip")}
+      data-testid="clip-play"
+      className="press absolute left-1/2 top-1/2 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-50 shadow-[2px_2px_0_#37343A] transition-opacity hover:bg-blush hover:opacity-85"
+    >
+      <PixelIcon name="play" size={16} />
+    </button>
   );
 }

@@ -1,5 +1,6 @@
 import { getDictionaryLookup } from "../dictionary";
 import { autoSimplify, toSimplified } from "../chinese/t2sConverter";
+import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
 import { splitSentences } from "../nlp/text";
@@ -34,6 +35,9 @@ export async function ingestText(
   const repo = getRepository();
   // Traditional Chinese is converted to Simplified before segmentation, lookup, pinyin and HSK tags;
   // the original is kept so the reader can show it (繁 → 简).
+  // Kangxi radicals / compatibility ideographs / zero-width characters would shift pinyin and drop TTS syllables.
+  rawText = normalizeChineseText(rawText, { simplify: false });
+  title = normalizeChineseText(title, { simplify: false });
   const original = rawText;
   const simplified = autoSimplify(rawText);
   rawText = simplified.text;

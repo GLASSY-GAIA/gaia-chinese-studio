@@ -21,6 +21,8 @@ import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { PinyinToggle } from "../ui/PinyinToggle";
 import { cx, Kbd, Meter, Select, Tag, TitleBar, WindowCard } from "../ui/primitives";
+import { useSnippetFrame } from "@/lib/video/snippetFrame";
+import { saveFrame } from "../save/saveFrame";
 
 /*
  * 🎙 LUYỆN NÓI — the Speaking SRS stage, one saved snippet at a time, laid out to fit one desktop
@@ -173,6 +175,7 @@ export function PracticeView() {
   const toggleRec = useRecorder((s) => s.toggle);
 
   const isClip = Boolean(item && item.itemType === "video_snippet" && item.contentId && item.clipStartMs != null && item.clipEndMs != null);
+  const frame = useSnippetFrame(isClip ? item : null, saveFrame);
   const listen = useCallback(() => {
     if (!sentence) return;
     if (isClip && clipRef.current) {
@@ -397,6 +400,7 @@ export function PracticeView() {
                     startMs={item.clipStartMs!}
                     endMs={item.clipEndMs!}
                     thumbnail={item.thumbnailUrl ?? null}
+                    frame={frame}
                     title={item.sourceTitle ?? "Video"}
                   />
                   <Tag className="pointer-events-none absolute bottom-1 left-1 bg-sage">

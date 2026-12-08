@@ -1,4 +1,5 @@
 import { L } from "@/i18n/messages";
+import { normalizeSameLength } from "../chinese/normalizeChineseText";
 /**
  * Offset-preserving normalization and sentence splitting.
  *
@@ -19,7 +20,8 @@ export function normalizeForLookup(raw: string): string {
     else if (c === 0x3000) out += " "; // ideographic space
     else out += raw[i];
   }
-  return out;
+  // Kangxi radicals / compatibility ideographs → standard characters (1:1, offsets kept).
+  return normalizeSameLength(out);
 }
 
 export interface SentenceSpan {
@@ -134,7 +136,8 @@ export function groupForLineBreak(tokens: ReadonlyArray<{ text: string; isHan: b
  * Vietnamese (any Latin run), so the voice never spells out romanisation or translations.
  */
 export function sanitizeForTts(input: string): string {
-  return input
+  // Kangxi radicals / compatibility ideographs → standard characters, zero-width marks → spaces.
+  return normalizeSameLength(input)
     .replace(/<[^>]*>/g, " ")
     .replace(/&[a-z]+;|&#\d+;/gi, " ")
     .replace(/[*_`#>~|[\]{}\\]/g, " ")
