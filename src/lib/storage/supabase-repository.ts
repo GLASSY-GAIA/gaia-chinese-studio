@@ -85,6 +85,8 @@ export const toSentenceRow = (s: ContentSentence): Row => ({
   pinyin_text: s.pinyinText,
   vi_translation: s.viTranslation,
   vi_translation_source: s.viTranslationSource ?? null,
+  // Shared across workspaces (migration 20261222000001): every language's translation.
+  ...(s.translationsByLang ? { translations_by_lang: s.translationsByLang, translation_sources_by_lang: s.translationSourcesByLang ?? {}, gloss_lang: s.glossLang ?? null } : {}),
 });
 
 export const fromSentenceRow = (r: Row): ContentSentence => ({
@@ -101,6 +103,9 @@ export const fromSentenceRow = (r: Row): ContentSentence => ({
   pinyinText: (r.pinyin_text as string) ?? "",
   viTranslation: (r.vi_translation as string) ?? null,
   viTranslationSource: (r.vi_translation_source as string) ?? undefined,
+  ...(r.translations_by_lang ? { translationsByLang: r.translations_by_lang as ContentSentence["translationsByLang"] } : {}),
+  ...(r.translation_sources_by_lang ? { translationSourcesByLang: r.translation_sources_by_lang as ContentSentence["translationSourcesByLang"] } : {}),
+  ...(r.gloss_lang ? { glossLang: r.gloss_lang as ContentSentence["glossLang"] } : {}),
 });
 
 export const toSavedRow = (s: SavedItem, userId: string): Row => ({
@@ -113,6 +118,7 @@ export const toSavedRow = (s: SavedItem, userId: string): Row => ({
   raw_text: s.rawText,
   pinyin: s.pinyin,
   vi_translation: s.viTranslation,
+  ...(s.translationsByLang ? { translations_by_lang: s.translationsByLang, user_edited_langs: s.userEditedLangs ?? [] } : {}),
   clip_start_ms: s.clipStartMs,
   clip_end_ms: s.clipEndMs,
   thumbnail_url: s.thumbnailUrl,
@@ -148,6 +154,8 @@ export const fromSavedRow = (r: Row): SavedItem => ({
   rawText: r.raw_text as string,
   pinyin: (r.pinyin as string) ?? "",
   viTranslation: (r.vi_translation as string) ?? null,
+  ...(r.translations_by_lang ? { translationsByLang: r.translations_by_lang as SavedItem["translationsByLang"] } : {}),
+  ...(Array.isArray(r.user_edited_langs) && r.user_edited_langs.length ? { userEditedLangs: r.user_edited_langs as SavedItem["userEditedLangs"] } : {}),
   clipStartMs: (r.clip_start_ms as number) ?? null,
   clipEndMs: (r.clip_end_ms as number) ?? null,
   thumbnailUrl: (r.thumbnail_url as string) ?? null,

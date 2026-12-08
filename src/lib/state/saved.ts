@@ -25,6 +25,8 @@ interface SavedState {
   toggleVocab(t: Token, s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
   remove(id: string): Promise<void>;
   update(id: string, patch: Partial<SavedItem>): Promise<void>;
+  /** Items already stored elsewhere (background translation): replace them in memory only. */
+  absorb(updated: SavedItem[]): void;
   /**
    * Commit a speaking score to the item's SRS schedule. `base` is the schedule before this
    * study visit, so "Thử lại" replaces the visit's score instead of stacking attempts.
@@ -82,6 +84,8 @@ export const useSaved = create<SavedState>((set, get) => ({
       // Every saved line keeps its pinyin, even a cue that reached the screen before annotation.
       pinyin: withPinyin(s).pinyinText,
       viTranslation: s.viTranslation,
+      // An edited subtitle translation (line or merged chunk) goes into SAVED as the learner wrote it.
+      ...(s.isUserEdited && s.viTranslation ? { isUserEdited: true } : {}),
       clipStartMs: timed ? s.startMs : null,
       clipEndMs: timed ? s.endMs : null,
       thumbnailUrl: snap?.thumbnail ?? null,
@@ -155,6 +159,12 @@ export const useSaved = create<SavedState>((set, get) => ({
       return false;
     }
     return true;
+  },
+  absorb(updated) {
+    if (!updated.length) return;
+    const byId = new Map(updated.map((u) => [u.id, u]));
+    const items = get().items.map((i) => byId.get(i.id) ?? i);
+    set({ items, ...index(items) });
   },
   async update(id, patch) {
     const prev = get().items;

@@ -14,7 +14,8 @@ import { dayKey } from "../xp/rules";
 import { onChange, readLedger, updateLedger, type BlobKind } from "./hooks";
 import { mergeContent, mergeGarden, mergeSaved, mergeStats, mergeWeeks, unionById } from "./merge";
 import { reloadStores } from "./reload";
-import { activeWorkspace, WORKSPACE_LABEL, type WorkspaceId } from "../workspace/workspace";
+import { activeWorkspace, isWorkspace, WORKSPACE_LABEL, type WorkspaceId } from "../workspace/workspace";
+import { normText, savedFrom, sentenceFrom, sumStats, sumWeeks } from "../storage/sharedMigration";
 
 /**
  * Local-first cloud sync. The browser (IndexedDB + localStorage) stays the source of truth for
@@ -55,12 +56,19 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
  * exactly as before and the others stay on this device.
  */
 const SCOPED = new Set(["content_items", "saved_items", "weekly_gardens", "user_sync_records", "user_stats", "user_settings"]);
-const scope: { ws: WorkspaceId; columns: boolean } = { ws: activeWorkspace(), columns: false };
+/*
+ * Shared data (migration 20261222000001): learning data belongs to every workspace and is stored
+ * with workspace_id 'shared'; only user_settings stays per workspace. Rows the older per-workspace
+ * versions wrote are still read and merged in (translations land under their workspace's language).
+ */
+const SHARED_TABLES = new Set(["content_items", "saved_items", "weekly_gardens", "user_sync_records", "user_stats"]);
+const scope: { ws: WorkspaceId; columns: boolean; shared: boolean } = { ws: activeWorkspace(), columns: false, shared: false };
+const isShared = (table: string) => scope.columns && scope.shared && SHARED_TABLES.has(table);
 /** Conflict keys gain workspace_id when the columns exist. */
 export const scopeConflictKey = (onConflict: string | undefined, columns: boolean) =>
   onConflict && columns && !onConflict.includes("workspace_id") ? onConflict.replace(/^user_id/, "user_id,workspace_id") : onConflict;
 const conflictKey = (onConflict: string | undefined) => scopeConflictKey(onConflict, scope.columns);
-const scopeRow = (table: string, r: Row): Row => (scope.columns && SCOPED.has(table) ? { ...r, workspace_id: scope.ws } : r);
+const scopeRow = (table: string, r: Row): Row => (scope.columns && SCOPED.has(table) ? { ...r, workspace_id: isShared(table) ? "shared" : scope.ws } : r);
 
 /** Does the database know about workspaces? (One cheap probe per session.) */
 let probe: Promise<boolean> | null = null;
@@ -68,6 +76,7 @@ export function detectWorkspaceColumns(sb: SupabaseClient): Promise<boolean> {
   probe ??= (async () => {
     const res = await sb.from("weekly_gardens").select("workspace_id").limit(1);
     scope.columns = !res.error;
+    if (scope.columns) scope.shared = !(await sb.from("content_sentences").select("translations_by_lang").limit(1)).error;
     return scope.columns;
   })().catch(() => (probe = null, false));
   return probe;
@@ -100,7 +109,8 @@ async function selectAll(sb: SupabaseClient, table: string, columns = "*", withi
   const out: Row[] = [];
   for (let from = 0; ; from += 1000) {
     const all = sb.from(table).select(columns);
-    const base = scope.columns && SCOPED.has(table) ? all.eq("workspace_id", scope.ws) : all;
+    // Shared tables: every workspace's rows (the old per-workspace ones are merged in).
+    const base = scope.columns && SCOPED.has(table) && !isShared(table) ? all.eq("workspace_id", scope.ws) : all;
     const q = within ? base.in(within.column, within.values) : base;
     const rows = check(await q.range(from, from + 999)) as unknown as Row[];
     out.push(...rows);
@@ -143,6 +153,26 @@ const toStatsRow = (s: UserStats, userId: string, totalSeconds: number): Row => 
   last_active_date: s.lastActiveDate,
   current_hsk: s.currentHsk,
 });
+
+/** The workspace an old per-workspace row was written in (null for shared rows). */
+const rowWorkspace = (r: Row): WorkspaceId | null => (isWorkspace(r.workspace_id) ? r.workspace_id : null);
+const sharedContentKey = (c: ContentItem) => `${c.type}|${c.youtubeVideoId || c.bilibiliBvid || ""}|${normText(c.rawText ?? "")}`;
+/** Cloud rows from several workspaces holding the same lesson: keep one (the newest). */
+function dedupeContent(list: ContentItem[]): ContentItem[] {
+  const byKey = new Map<string, ContentItem>();
+  const out: ContentItem[] = [];
+  for (const c of [...list].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))) {
+    if (!c.rawText?.trim()) {
+      out.push(c);
+      continue;
+    }
+    const k = sharedContentKey(c);
+    if (byKey.has(k)) continue;
+    byKey.set(k, c);
+    out.push(c);
+  }
+  return out;
+}
 
 const record = (userId: string, kind: string, id: string, payload: unknown, updatedAt?: string): Row => ({ user_id: userId, kind, id, payload, ...(updatedAt ? { updated_at: updatedAt } : {}) });
 
@@ -261,10 +291,14 @@ export class CloudSyncEngine {
     ]);
 
     // --- content + sentences -------------------------------------------------
-    const cloudContent = contentRows.map(fromContentRow);
-    this.cloudContent = new Set(cloudContent.map((c) => c.id));
+    const rowWs = new Map(contentRows.map((r) => [r.id as string, rowWorkspace(r)]));
     const localContent = await db.getAll("content_items");
-    const content = mergeContent(localContent, cloudContent);
+    // A lesson another workspace uploaded under its own id (same text, same video) is the same lesson.
+    const localKeys = new Set(localContent.map(sharedContentKey));
+    const localIds = new Set(localContent.map((c) => c.id));
+    const cloudContent = contentRows.map(fromContentRow).filter((c) => localIds.has(c.id) || !localKeys.has(sharedContentKey(c)) || !c.rawText?.trim());
+    this.cloudContent = new Set(contentRows.map((r) => r.id as string));
+    const content = mergeContent(localContent, dedupeContent(cloudContent));
     if (content.pull.length) {
       const sentenceRows: Row[] = [];
       const ids = content.pull.map((c) => c.id);
@@ -273,13 +307,24 @@ export class CloudSyncEngine {
       }
       const tx = db.transaction(["content_items", "content_sentences"], "readwrite");
       for (const c of content.pull) void tx.objectStore("content_items").put({ ...c, userId: null });
-      for (const r of sentenceRows) void tx.objectStore("content_sentences").put(fromSentenceRow(r));
+      for (const r of sentenceRows) {
+        const ws = rowWs.get(r.content_id as string);
+        const sentence = fromSentenceRow(r);
+        void tx.objectStore("content_sentences").put(ws ? sentenceFrom(sentence, ws) : sentence);
+      }
       await tx.done;
     }
     await this.pushContent(content.push.map((c) => c.id), content.push.map((c) => c.id));
 
     // --- saved items (dedupe by text + source + clip start) ---------------------
-    const merged = mergeSaved(await db.getAll("saved_items"), savedRows.map(fromSavedRow));
+    const merged = mergeSaved(
+      await db.getAll("saved_items"),
+      savedRows.map((r) => {
+        const ws = rowWorkspace(r);
+        const item = fromSavedRow(r);
+        return ws ? savedFrom(item, ws) : item;
+      }),
+    );
     {
       const tx = db.transaction("saved_items", "readwrite");
       for (const id of merged.dropLocal) void tx.store.delete(id);
@@ -289,8 +334,13 @@ export class CloudSyncEngine {
     await this.pushSaved(merged.push);
 
     // --- garden, stats, attempts, XP events, background prefs -----------------
-    const recs = (kind: string) => recordRows.filter((r) => r.kind === kind);
-    const cloudGarden = (recs("garden")[0]?.payload as GardenProject[] | undefined) ?? [];
+    // Shared records win; before the first shared push, every workspace's records are combined.
+    const recs = (kind: string) => {
+      const all = recordRows.filter((r) => r.kind === kind);
+      const sharedRows = all.filter((r) => r.workspace_id === "shared");
+      return sharedRows.length ? [...sharedRows, ...all.filter((r) => r.workspace_id !== "shared" && !sharedRows.some((x) => x.id === r.id))] : all;
+    };
+    const cloudGarden = recs("garden").reduce((acc, r) => mergeGarden(acc, (r.payload as GardenProject[] | undefined) ?? []), [] as GardenProject[]);
     const garden = mergeGarden((await kv.get<GardenProject[]>(KV_GARDEN)) ?? [], cloudGarden);
     await kv.set(KV_GARDEN, garden);
 
@@ -303,7 +353,9 @@ export class CloudSyncEngine {
       await tx.done;
     }
     const localStats = { ...DEFAULT_STATS, ...((await kv.get<UserStats>(KV_STATS)) ?? {}) };
-    const cloudStats = (recs("stats")[0]?.payload as UserStats | undefined) ?? null;
+    const statRows = recs("stats");
+    const sharedStats = statRows.find((r) => r.workspace_id === "shared");
+    const cloudStats = sharedStats ? (sharedStats.payload as UserStats) : sumStats(statRows.map((r) => r.payload as UserStats));
     const stats = mergeStats(localStats, cloudStats, events.all.reduce((s, e) => s + e.xp, 0));
     await kv.set(KV_STATS, stats);
 
@@ -321,7 +373,10 @@ export class CloudSyncEngine {
     else if (cloudFolders && foldersAt > (cloudFolders.updated_at as string)) pushFolders = true;
 
     // --- weekly gardens --------------------------------------------------------
-    const cloudWeeks = Object.fromEntries(weekRows.map((r) => [r.week_key as string, fromWeekRow(r)]));
+    const sharedWeeks = weekRows.filter((r) => r.workspace_id === "shared");
+    const cloudWeeks = sharedWeeks.length
+      ? Object.fromEntries(sharedWeeks.map((r) => [r.week_key as string, fromWeekRow(r)]))
+      : sumWeeks([...new Set(weekRows.map((r) => r.workspace_id as string))].map((ws) => Object.fromEntries(weekRows.filter((r) => r.workspace_id === ws).map((r) => [r.week_key as string, fromWeekRow(r)]))));
     const weeks = mergeWeeks(loadWeeks(), cloudWeeks);
     replaceWeeks(weeks);
 

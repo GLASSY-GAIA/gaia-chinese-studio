@@ -13,14 +13,16 @@
  *   it  🇮🇹 Cinese – Italiano
  *   ru  🇷🇺 Китайский – Русский
  *
- * Every workspace-scoped store (content, folders, saved items, SRS, attempts, stats, weekly
- * gardens, garden scenery, settings, imported dictionaries, sync bookkeeping) is namespaced by the
- * active workspace. The vi workspace keeps the storage names it always had, so nothing written
- * before workspaces existed moves or is lost; the others live under gaia_studio_${ws}_*.
+ * Learning data (content, folders, saved items, SRS, attempts, stats, weekly gardens, garden
+ * scenery, sync bookkeeping) is shared by every workspace under gaia_studio_shared_*; each sentence
+ * and saved item keeps one translation per language (translationsByLang). Settings and imported
+ * dictionaries stay per workspace: vi keeps the storage names it always had, the others live under
+ * gaia_studio_${ws}_*. The per-workspace stores of earlier versions are merged into the shared ones
+ * once (lib/storage/sharedMigration.ts) and left in place.
  *
  * The choice is stored in localStorage (gaia_studio_active_workspace) and mirrored in a cookie so
- * the server can render the right language. Switching reloads the page: every store then hydrates
- * from the other namespace, so nothing from one workspace can leak into another.
+ * the server can render the right language. Switching reloads the page: the same content then shows
+ * in the other language, and anything not yet translated into it is translated in the background.
  */
 export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru";
 export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"];
@@ -119,6 +121,11 @@ export function __setActiveWorkspaceForTest(ws: WorkspaceId) {
 export function scoped(name: string, ws: WorkspaceId = active): string {
   if (ws === "vi") return name;
   return name.startsWith("gaia_studio_") ? `gaia_studio_${ws}_${name.slice("gaia_studio_".length)}` : `${ws}:${name}`;
+}
+
+/** Storage shared by every workspace: gaia_studio_x → gaia_studio_shared_x. */
+export function shared(name: string): string {
+  return name.startsWith("gaia_studio_") ? `gaia_studio_shared_${name.slice("gaia_studio_".length)}` : `shared:${name}`;
 }
 
 export function rememberWorkspace(ws: WorkspaceId) {

@@ -1,5 +1,6 @@
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { simplifyCues } from "../chinese/t2sConverter";
+import { cleanSubtitleCues } from "./cleanSubtitles";
 import type { SubtitleCue } from "./subtitles";
 import { mergeFragments, tidyCues } from "./youtube";
 
@@ -13,33 +14,7 @@ import { mergeFragments, tidyCues } from "./youtube";
  *   5. line breaks kept exactly as in the source (one cue = one line; merging is opt-in only)
  */
 
-const SFX_WORDS =
-  /^(音乐|音樂|背景音乐|背景音樂|音效|掌声|掌聲|鼓掌|笑声|笑聲|笑|大笑|欢呼|歡呼|欢呼声|叹气|歎氣|咳嗽|哭声|哭聲|哭|喘气|喘氣|尖叫|枪声|槍聲|爆炸声|爆炸聲|敲门声|敲門聲|铃声|鈴聲|风声|風聲|雨声|雨聲|音樂聲|音乐声|music|applause|laughter|laughs|laughing|cheering|cheers|sighs?|coughs?|noise|inaudible|silence|crying|screams?|gasps?|musique|rires|applaudissements|音楽|拍手|笑い声|음악|박수|웃음|âm nhạc|nhạc|tiếng cười|vỗ tay)$/i;
-
-/** Formatting tags and SSA override blocks out; entities left to the parsers. */
-export function stripFormatting(s: string): string {
-  return s
-    .replace(/\{\\[^}]*\}/g, "")
-    .replace(/<\/?(font|i|b|u|s|c|v|ruby|rt|span|em|strong)\b[^>]*>/gi, "")
-    .replace(/<[a-z][^>]*>|<\/[a-z]+>/gi, "")
-    .replace(/\\[Nn]/g, "\n")
-    .replace(/\\h/g, " ");
-}
-
-/** Bracketed sound effects ([音乐], 【掌声】, （笑声）, (Music)) and music notes cut out. */
-export function stripSoundEffects(s: string): string {
-  return s
-    .replace(/[[【［(（]\s*([^\]】］)）]{1,24}?)\s*[\]】］)）]/g, (m, inner: string) => {
-      const words = inner
-        .replace(/[♪♫♬~～…]/g, "")
-        .split(/[\s,，、/]+/)
-        .filter(Boolean);
-      return words.length && words.every((w) => SFX_WORDS.test(w)) ? "" : /^[\s♪♫♬~～]*$/.test(inner) ? "" : m;
-    })
-    .replace(/[♪♫♬]+/g, "")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-}
+export { stripFormatting, stripSoundEffects } from "./cleanSubtitles";
 
 const HAN = /\p{Script=Han}/u;
 const KANA_HANGUL = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
@@ -78,12 +53,9 @@ function dedupe(s: string): string {
   return s;
 }
 
-/** Formatting + sound effects removed; cues left empty are dropped. */
+/** Deep clean (formatting, sound effects, pinyin, speaker labels); cues left empty are dropped. */
 export function cleanCues(cues: SubtitleCue[]): SubtitleCue[] {
-  return cues.flatMap((c) => {
-    const text = stripSoundEffects(stripFormatting(c.text));
-    return text && /[\p{L}\p{N}]/u.test(text) ? [{ ...c, text }] : [];
-  });
+  return cleanSubtitleCues(cues);
 }
 
 export interface PreparedCues {

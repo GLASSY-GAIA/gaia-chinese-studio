@@ -10,15 +10,17 @@
  * once: only when the new database was just created and the old one exists.
  */
 
-import { activeWorkspace, scoped } from "../workspace/workspace";
+import { migrateSharedLocalStorage } from "./sharedMigration";
+import { activeWorkspace, scoped, shared, WORKSPACES } from "../workspace/workspace";
 
 /*
- * Workspace scoping (see lib/workspace): stores marked "scoped" are per workspace. In the vi
- * workspace they keep the names below unchanged; in en they become gaia_studio_en_*.
+ * Workspace scoping (see lib/workspace). Learning data is shared by every workspace
+ * (gaia_studio_shared_*); dictionaries and settings stay per workspace ("scoped": the vi workspace
+ * keeps the names below unchanged, en uses gaia_studio_en_*, …).
  */
 export const DB_NAMES = {
-  /** scoped: content, saved items, attempts, SRS, XP, garden, media, settings mirror. */
-  user: scoped("gaia_studio_db"),
+  /** shared: content, saved items, attempts, SRS, XP, garden, media (+ per-workspace settings mirror keys). */
+  user: shared("gaia_studio_db"),
   /** scoped: imported Yomitan dictionaries and dictionary order. */
   dict: scoped("gaia_studio_dict"),
   /** scoped: downloaded shards of the workspace's bundled dictionary (zh-vi-core / zh-en-yomitan). */
@@ -37,33 +39,38 @@ export const LEGACY_DB_NAMES = {
 export const LS = {
   /** Shared: sidebar layout. */
   layout: "gaia_studio_layout",
-  weeklyGardens: scoped("gaia_studio_weekly_gardens"),
-  gardenBg: scoped("gaia_studio_garden_bg"),
+  /** Shared (all workspaces): weekly garden archive. */
+  weeklyGardens: shared("gaia_studio_weekly_gardens"),
+  /** Shared: garden scenery. */
+  gardenBg: shared("gaia_studio_garden_bg"),
+  /** Scoped: show the translation while practising. */
   practiceVi: scoped("gaia_studio_practice_vi"),
-  celebrated: scoped("gaia_studio_celebrated"),
-  goalCelebrated: scoped("gaia_studio_goal_celebrated"),
-  /** Reading / voice / speaking settings (mirror of IndexedDB kv "settings"). */
+  /** Shared: milestones already celebrated. */
+  celebrated: shared("gaia_studio_celebrated"),
+  goalCelebrated: shared("gaia_studio_goal_celebrated"),
+  /** Scoped: reading / voice / speaking settings (mirror of IndexedDB kv "settings"). */
   settings: scoped("gaia_studio_settings"),
-  /** Cloud sync bookkeeping (last pull, pending deletes). */
-  sync: scoped("gaia_studio_sync"),
+  /** Shared: cloud sync bookkeeping (last pull, pending deletes). */
+  sync: shared("gaia_studio_sync"),
   /** Shared: local profile ("Đăng nhập nhanh trên máy này"). */
   profile: "gaia_studio_profile",
-  /** THƯ VIỆN content folders (ContentFolder[]). */
-  folders: scoped("gaia_studio_folders"),
+  /** Shared: THƯ VIỆN content folders (ContentFolder[]). */
+  folders: shared("gaia_studio_folders"),
 } as const;
 
+/* Pre-workspace names → the vi workspace's own names (from there they merge into the shared keys). */
 const LEGACY_LS: Record<string, string[]> = {
   [LS.layout]: ["glassy_gaia_layout", "gg:layout:v1"],
-  [LS.weeklyGardens]: ["glassy_gaia_weekly_gardens", "gg.weeklyGardens"],
-  [LS.gardenBg]: ["glassy_gaia_garden_bg", "gg.garden.bg"],
-  [LS.practiceVi]: ["glassy_gaia_practice_vi", "gg.practice.vi"],
-  [LS.celebrated]: ["glassy_gaia_celebrated", "celebratedMilestones"],
+  gaia_studio_weekly_gardens: ["glassy_gaia_weekly_gardens", "gg.weeklyGardens"],
+  gaia_studio_garden_bg: ["glassy_gaia_garden_bg", "gg.garden.bg"],
+  gaia_studio_practice_vi: ["glassy_gaia_practice_vi", "gg.practice.vi"],
+  gaia_studio_celebrated: ["glassy_gaia_celebrated", "celebratedMilestones"],
 };
 
 /** Copy legacy localStorage entries to their new keys (only where the new key is still empty). */
 export function migrateLocalStorage(store: Pick<Storage, "getItem" | "setItem"> | undefined = typeof localStorage === "undefined" ? undefined : localStorage): number {
-  // Pre-workspace data belongs to the vi workspace only; the en workspace starts empty.
-  if (!store || activeWorkspace() !== "vi") return 0;
+  // Pre-workspace data belongs to the vi workspace.
+  if (!store) return 0;
   let moved = 0;
   try {
     for (const [key, legacy] of Object.entries(LEGACY_LS)) {
@@ -83,11 +90,12 @@ export function migrateLocalStorage(store: Pick<Storage, "getItem" | "setItem"> 
   return moved;
 }
 
-// Runs once, the first time any module asks for a storage key.
+// Runs once, the first time any module asks for a storage key: legacy → vi names → shared keys.
 migrateLocalStorage();
+migrateSharedLocalStorage();
 
 /** Open an existing database without creating it; null when it doesn't exist. */
-function openExisting(name: string): Promise<IDBDatabase | null> {
+export function openExisting(name: string): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     let req: IDBOpenDBRequest;
     try {
@@ -177,4 +185,4 @@ export async function migrateFromLegacy(legacyName: string, target: IDBDatabase)
 }
 
 /** Every database name this app has used (for "delete all my data"). */
-export const ALL_DB_NAMES = [...Object.values(DB_NAMES), ...Object.values(LEGACY_DB_NAMES)];
+export const ALL_DB_NAMES = [...Object.values(DB_NAMES), ...Object.values(LEGACY_DB_NAMES), ...WORKSPACES.map((ws) => scoped("gaia_studio_db", ws))];

@@ -27,7 +27,9 @@ export function hashSentence(zh: string): string {
   return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
 }
 
-const key = (zh: string) => `tr:${hashSentence(zh)}`;
+/** Per language: the database is shared by every workspace (vi keeps its original keys). */
+export const translationCacheKey = (zh: string, ws = activeWorkspace()) => (ws === "vi" ? `tr:${hashSentence(zh)}` : `tr:${ws}:${hashSentence(zh)}`);
+const key = (zh: string) => translationCacheKey(zh);
 const memory = new Map<string, CachedTranslation | null>();
 
 const hasIdb = () => typeof indexedDB !== "undefined";
