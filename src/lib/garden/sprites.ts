@@ -58,6 +58,7 @@ export const GARDEN_PALETTE: Record<string, string> = {
   W: "#8ED8D2", // aqua waves
   M: "#A9DEC2", // mint speckles
   Q: "#79BFA0", // mint speckles (shadow side)
+  "~": "rgba(55, 52, 58, 0.18)", // ground shadow under every species (rows 60–61)
 };
 
 export type Grid = string[];

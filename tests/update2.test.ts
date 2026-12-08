@@ -46,11 +46,11 @@ describe("custom sound effects", () => {
 });
 
 describe("Khu vườn Gaia expansion", () => {
-  it("has 16 companions and 12 plants, each growing through 4 visible stages", () => {
-    expect(GARDEN_CATALOG.filter((c) => c.type === "animal")).toHaveLength(16);
-    expect(GARDEN_CATALOG.filter((c) => c.type === "tree")).toHaveLength(12);
+  it("has 20 companions and 20 plants, each growing through 4 visible stages", () => {
+    expect(GARDEN_CATALOG.filter((c) => c.type === "animal")).toHaveLength(20);
+    expect(GARDEN_CATALOG.filter((c) => c.type === "tree")).toHaveLength(20);
     const area = (id: (typeof GARDEN_CATALOG)[number]["id"], s: 1 | 2 | 3 | 4) => gardenSprite(id, s).join("").replaceAll(".", "").length;
-    for (const id of ["luna_unicorn", "leo_sealion", "rose", "bamboo"] as const) {
+    for (const id of ["luna_unicorn", "leo_sealion", "rose", "bamboo", "lantern_persimmon", "moon_magnolia", "matcha_terrace", "starfruit_tree", "hydrangea_bush", "weeping_willow", "pomegranate_tree", "fern_hollow", "kitsune_fox", "porcelain_crane", "teacup_tortoise", "starlight_tanuki"] as const) {
       expect(area(id, 3)).toBeGreaterThan(area(id, 2));
       expect(area(id, 4)).toBeGreaterThan(area(id, 3));
     }

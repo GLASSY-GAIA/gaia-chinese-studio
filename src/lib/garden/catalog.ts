@@ -1,6 +1,6 @@
 import { L } from "@/i18n/messages";
 /**
- * Gaia World catalog (mirrors public.garden_catalog in supabase/seed.sql).
+ * Gaia World catalog: 20 plants + 20 companions (mirrors public.garden_catalog in supabase/seed.sql).
  * All sprites are original pixel art generated in ./sprites.ts.
  */
 
@@ -20,6 +20,14 @@ export type GardenCatalogId =
   | "cactus"
   | "lotus"
   | "bamboo"
+  | "lantern_persimmon"
+  | "moon_magnolia"
+  | "matcha_terrace"
+  | "starfruit_tree"
+  | "hydrangea_bush"
+  | "weeping_willow"
+  | "pomegranate_tree"
+  | "fern_hollow"
   // Companions
   | "mochi_cat"
   | "mimi_bunny"
@@ -36,7 +44,11 @@ export type GardenCatalogId =
   | "xanh_dolphin"
   | "maytrang_whale"
   | "perry_platypus"
-  | "leo_sealion";
+  | "leo_sealion"
+  | "kitsune_fox"
+  | "porcelain_crane"
+  | "teacup_tortoise"
+  | "starlight_tanuki";
 
 export interface GardenCatalogEntry {
   id: GardenCatalogId;
@@ -72,6 +84,14 @@ const UNLOCK_XP: Record<GardenCatalogId, number> = {
   autumn_maple: 270,
   tropical_palm: 320,
   lotus: 420,
+  hydrangea_bush: 60,
+  matcha_terrace: 100,
+  moon_magnolia: 180,
+  weeping_willow: 220,
+  lantern_persimmon: 270,
+  pomegranate_tree: 320,
+  starfruit_tree: 380,
+  fern_hollow: 420,
   // Companions
   milo_dog: 0,
   mimi_bunny: 0,
@@ -89,6 +109,10 @@ const UNLOCK_XP: Record<GardenCatalogId, number> = {
   leo_sealion: 480,
   maytrang_whale: 560,
   luna_unicorn: 650,
+  starlight_tanuki: 100,
+  teacup_tortoise: 180,
+  porcelain_crane: 320,
+  kitsune_fox: 560,
 };
 
 export const isUnlocked = (c: Pick<GardenCatalogEntry, "unlockXp">, lifetimeXp: number) => lifetimeXp >= c.unlockXp;
@@ -106,6 +130,14 @@ const CATALOG_BASE: Array<Omit<GardenCatalogEntry, "unlockXp">> = [
   { id: "cactus", type: "tree", nameVi: L("Xương Rồng Sa Mạc", "Cactus"), nameEn: "Cactus", blurbVi: L("Kiên nhẫn, ít nước mà vẫn nở hoa hồng.", "Patient: little water, yet still pink blossoms.") },
   { id: "lotus", type: "tree", nameVi: L("Hoa Sen Hồng", "Lotus"), nameEn: "Lotus", blurbVi: L("Nở trên mặt hồ nhỏ giữa vườn.", "Blooms on the little pond in the garden.") },
   { id: "bamboo", type: "tree", nameVi: L("Trúc Xanh Thanh Nhã", "Bamboo"), nameEn: "Bamboo", blurbVi: L("Thẳng và mềm, lớn nhanh khi bạn luyện đều.", "Straight and supple; grows fast when you practise regularly.") },
+  { id: "lantern_persimmon", type: "tree", nameVi: L("Cây hồng lồng đèn", "Lantern Persimmon Tree"), nameEn: "Lantern Persimmon Tree", blurbVi: L("Tán lá thu treo đầy quả hồng cam và đèn lồng giấy ấm áp.", "An autumn canopy hung with coral persimmons and warm paper lanterns.") },
+  { id: "moon_magnolia", type: "tree", nameVi: L("Mộc lan ánh trăng", "Moonlight Magnolia"), nameEn: "Moonlight Magnolia", blurbVi: L("Hoa chén ngà ửng hồng giữa tán lá ánh bạc.", "Ivory-and-blush chalice blooms among silver-tinted leaves.") },
+  { id: "matcha_terrace", type: "tree", nameVi: L("Đồi trà xanh Matcha", "Matcha Tea Terraces"), nameEn: "Matcha Tea Terraces", blurbVi: L("Những tầng trà ngọc bích lấp lánh sương mai.", "Jade tea tiers sparkling with morning dew.") },
+  { id: "starfruit_tree", type: "tree", nameVi: L("Cây khế ngọt sao vàng", "Starfruit Cloud Tree"), nameEn: "Starfruit Cloud Tree", blurbVi: L("Thân gỗ xoắn, trĩu quả khế vàng năm cánh.", "A twisted driftwood trunk heavy with golden five-point starfruit.") },
+  { id: "hydrangea_bush", type: "tree", nameVi: L("Cẩm tú cầu sương mai", "Hydrangea Rain Bush"), nameEn: "Hydrangea Rain Bush", blurbVi: L("Chùm hoa tím, xanh, hồng phấn giữa lá to xanh mướt.", "Periwinkle, lilac and blush clusters framed by broad leaves.") },
+  { id: "weeping_willow", type: "tree", nameVi: L("Liễu rủ bên suối", "Weeping Willow by the Stream"), nameEn: "Weeping Willow by the Stream", blurbVi: L("Cành liễu xanh bạc hà rủ mềm, lấp lánh đom đóm vàng.", "Mint-green fronds cascading softly, dotted with golden fireflies.") },
+  { id: "pomegranate_tree", type: "tree", nameVi: L("Cây lựu đỏ may mắn", "Pomegranate Fortune Tree"), nameEn: "Pomegranate Fortune Tree", blurbVi: L("Quả lựu đỏ như hồng ngọc giữa lá xanh bóng.", "Ruby pomegranates nestled in glossy dark-green leaves.") },
+  { id: "fern_hollow", type: "tree", nameVi: L("Hốc rêu dương xỉ & nấm phát sáng", "Crystal Dew Fern & Mushroom Hollow"), nameEn: "Crystal Dew Fern & Mushroom Hollow", blurbVi: L("Gốc cây phủ rêu, dương xỉ cuộn và nấm pastel phát sáng.", "A mossy stump ringed with curling ferns and glowing pastel toadstools.") },
   { id: "mochi_cat", type: "animal", nameVi: L("Mèo Mochi", "Mochi the Cat"), nameEn: "Mochi the Cat", blurbVi: L("Mèo trắng tròn, thích nằm cạnh bàn học.", "A round white cat who loves lounging by your desk.") },
   { id: "mimi_bunny", type: "animal", nameVi: L("Thỏ Mimi", "Mimi the Bunny"), nameEn: "Mimi the Bunny", blurbVi: L("Tai dài, nghe bạn nói từng thanh điệu.", "Long ears that catch every tone you say.") },
   { id: "bobo_bear", type: "animal", nameVi: L("Gấu Bobo", "Bobo the Bear"), nameEn: "Bobo the Bear", blurbVi: L("Gấu nâu hiền lành, mê mật ong.", "A gentle brown bear who adores honey.") },
@@ -122,6 +154,10 @@ const CATALOG_BASE: Array<Omit<GardenCatalogEntry, "unlockXp">> = [
   { id: "maytrang_whale", type: "animal", nameVi: L("Cá voi Mây Trắng", "Cloud the Whale"), nameEn: "Cloud the Whale", blurbVi: L("To lớn, hiền hoà, phun nước thành mây.", "Huge and gentle, spouting water into clouds.") },
   { id: "perry_platypus", type: "animal", nameVi: L("Thú mỏ vịt Perry", "Perry the Platypus"), nameEn: "Perry the Platypus", blurbVi: L("Mỏ vịt, đuôi hải ly, luôn làm bạn bất ngờ.", "Duck bill, beaver tail, always full of surprises.") },
   { id: "leo_sealion", type: "animal", nameVi: L("Sư tử biển Leo", "Leo the Sea Lion"), nameEn: "Leo the Sea Lion", blurbVi: L("Vỗ vây tán thưởng mỗi câu bạn nói tròn vành.", "Claps its flippers for every clearly spoken sentence.") },
+  { id: "kitsune_fox", type: "animal", nameVi: L("Tiểu hồ ly chín đuôi", "Nine-Tailed Kitsune Fox"), nameEn: "Nine-Tailed Kitsune Fox", blurbVi: L("Cáo con kem đỏ, lớn lên xòe đuôi bông và ngọn lửa linh hồn.", "A cream-and-vermilion kit that grows fluffy tails and a spirit flame.") },
+  { id: "porcelain_crane", type: "animal", nameVi: L("Sếu tiên cổ điển", "Porcelain Crane"), nameEn: "Porcelain Crane", blurbVi: L("Trắng như sứ, mào đỏ son, đầu cánh xanh đá.", "Porcelain white, with a crimson crown and slate-blue wingtips.") },
+  { id: "teacup_tortoise", type: "animal", nameVi: L("Rùa con mai ngọc", "Tea-Cup Tortoise"), nameEn: "Tea-Cup Tortoise", blurbVi: L("Mai ngọc bích phủ rêu, có mầm trà nhỏ nở hoa trên lưng.", "A jade, mossy shell that grows a tiny blooming tea sprout.") },
+  { id: "starlight_tanuki", type: "animal", nameVi: L("Chồn lá phép thuật", "Starlight Tanuki"), nameEn: "Starlight Tanuki", blurbVi: L("Chồn mũm mĩm đội mũ lá, quàng khăn sao khi trưởng thành.", "A chubby raccoon dog in a leaf hat who earns a starry festival scarf.") },
 ];
 
 export const GARDEN_CATALOG: GardenCatalogEntry[] = CATALOG_BASE.map((c) => ({ ...c, unlockXp: UNLOCK_XP[c.id] }));

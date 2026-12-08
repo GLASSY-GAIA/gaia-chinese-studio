@@ -123,6 +123,8 @@ function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, h
         if (m.currentTime * 1000 >= endMs + 150) {
           m.pause();
           m.currentTime = start;
+          // The saved scene covers the site's paused frame (and its pause screen) again.
+          setStarted(false);
         }
       });
       m.addEventListener("loadedmetadata", () => {
@@ -133,11 +135,11 @@ function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, h
   );
 
   return (
-    <div ref={box} className={cx("relative aspect-video w-full overflow-hidden border-[1.5px] border-charcoal bg-charcoal", className)} data-clip-source={source.kind}>
+    <div ref={box} className={cx("group/clip relative aspect-video w-full overflow-hidden border-[1.5px] border-charcoal bg-charcoal", className)} data-clip-source={source.kind}>
       {near && source.kind === "bilibili" ? (
         <BilibiliFrame bvid={source.bvid} cid={source.cid} page={source.page} start={start} onMedia={onMedia} title={title} showLink={false} className="absolute inset-0 !aspect-auto h-full" />
       ) : near && source.kind === "youtube" ? (
-        <YouTubeFrame videoId={source.videoId} start={start} onMedia={onMedia} title={title} className="absolute inset-0 !aspect-auto h-full" />
+        <YouTubeFrame videoId={source.videoId} start={start} onMedia={onMedia} title={title} clean className="absolute inset-0 !aspect-auto h-full" />
       ) : thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumbnail} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-80" />
@@ -151,7 +153,30 @@ function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, h
         // eslint-disable-next-line @next/next/no-img-element
         <img src={frame} alt="" className="absolute inset-0 h-full w-full object-cover" data-testid="snippet-frame" />
       )}
-      {near && !playing && <PlayOverlay onClick={playFromStart} />}
+      {/*
+        Click shield over the site's player: hovering never wakes YouTube's own bars, its pause screen
+        links can't be clicked, and a click anywhere toggles the clip.
+      */}
+      {near && (
+        <div
+          aria-hidden
+          onClick={() => (playing ? media.current?.pause() : started && (media.current?.currentTime ?? 0) * 1000 < endMs ? void media.current?.play() : playFromStart())}
+          className="absolute inset-0 z-10 cursor-pointer bg-transparent"
+          data-testid="clip-shield"
+        />
+      )}
+      {near && playing && (
+        <button
+          type="button"
+          onClick={() => media.current?.pause()}
+          aria-label={L("Tạm dừng clip", "Pause clip")}
+          className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-0 shadow-[2px_2px_0_#37343A] transition-opacity group-hover/clip:opacity-50 hover:opacity-85! focus-visible:opacity-85"
+          data-testid="clip-pause"
+        >
+          <PixelIcon name="pause" size={16} />
+        </button>
+      )}
+      {near && !playing && <PlayOverlay onClick={() => (started && (media.current?.currentTime ?? 0) * 1000 < endMs ? void media.current?.play() : playFromStart())} />}
     </div>
   );
 }
@@ -297,7 +322,7 @@ function PlayOverlay({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label={L("Phát clip", "Play clip")}
       data-testid="clip-play"
-      className="press absolute left-1/2 top-1/2 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-50 shadow-[2px_2px_0_#37343A] transition-opacity hover:bg-blush hover:opacity-85"
+      className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-50 shadow-[2px_2px_0_#37343A] transition-opacity hover:bg-blush hover:opacity-85"
     >
       <PixelIcon name="play" size={16} />
     </button>

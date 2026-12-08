@@ -101,7 +101,8 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
   constructor(
     host: HTMLElement,
     readonly videoId: string,
-    opts: { start?: number; onError?: (msg: string) => void } = {},
+    /** clean: saved-clip playback with no YouTube chrome (no controls, no fullscreen, no keyboard). */
+    opts: { start?: number; onError?: (msg: string) => void; clean?: boolean } = {},
   ) {
     super();
     void loadYouTubeApi()
@@ -111,7 +112,18 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
           videoId,
           width: "100%",
           height: "100%",
-          playerVars: { enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, origin: location.origin, ...(opts.start ? { start: Math.floor(opts.start) } : {}) },
+          playerVars: {
+            enablejsapi: 1,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1,
+            cc_load_policy: 0,
+            iv_load_policy: 3,
+            disablekb: 1,
+            origin: location.origin,
+            ...(opts.clean ? { controls: 0, fs: 0 } : {}),
+            ...(opts.start ? { start: Math.floor(opts.start) } : {}),
+          },
           events: {
             onReady: () => {
               this.ready = true;
