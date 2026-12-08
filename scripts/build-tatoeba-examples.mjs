@@ -4,7 +4,8 @@
  *
  *   node scripts/build-tatoeba-examples.mjs [--src data/tatoeba] [--shards 16]
  *   node scripts/build-tatoeba-examples.mjs --lang eng   (Chinese–English: data/tatoeba-en → tatoeba-zh-en)
- *   node scripts/build-tatoeba-examples.mjs --lang jpn|kor|fra|deu|ita|rus|ara|spa|por|hin   (data/tatoeba-ja|… → tatoeba-zh-ja|…)
+ *   node scripts/build-tatoeba-examples.mjs --lang jpn|kor|fra|deu|ita|rus|ara|spa|por|hin|dan|tgl   (data/tatoeba-ja|… → tatoeba-zh-ja|…)
+ *   node scripts/build-tatoeba-examples.mjs --lang cmn   (monolingual: Chinese side of data/tatoeba-en → tatoeba-zh-zh)
  *
  * With --lang eng the translation column is English (the `vi` field of each entry holds the
  * workspace-language translation), sentences longer than 32 characters are skipped, and each
@@ -31,11 +32,13 @@ const args = Object.fromEntries(
 );
 const LANG = args.lang ?? "vie";
 /** Tatoeba (ISO 639-3) → workspace code. */
-const WS = { vie: "vi", eng: "en", jpn: "ja", kor: "ko", fra: "fr", deu: "de", ita: "it", rus: "ru", ara: "ar", spa: "es", por: "pt", hin: "hi" }[LANG];
+const WS = { vie: "vi", eng: "en", jpn: "ja", kor: "ko", fra: "fr", deu: "de", ita: "it", rus: "ru", ara: "ar", spa: "es", por: "pt", hin: "hi", dan: "da", tgl: "tl", cmn: "zh" }[LANG];
 if (!WS) throw new Error(`unknown --lang ${LANG}`);
 const EN = LANG !== "vie"; // every non-Vietnamese bundle is capped (small) like the English one
-const LANG_NAME = { vi: "Vietnamese", en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi" }[WS];
-const SRC = path.resolve(args.src ?? (WS === "vi" ? "data/tatoeba" : `data/tatoeba-${WS}`));
+const LANG_NAME = { vi: "Vietnamese", en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi", da: "Danish", tl: "Tagalog", zh: "Chinese" }[WS];
+/** cmn: monolingual Chinese examples (zh workspace): the Chinese side of the English pairs, no translation. */
+const MONO = WS === "zh";
+const SRC = path.resolve(args.src ?? (WS === "vi" ? "data/tatoeba" : MONO ? "data/tatoeba-en" : `data/tatoeba-${WS}`));
 const OUT = path.resolve(args.out ?? `public/dictionaries/tatoeba-zh-${WS}`);
 const SHARDS = Number(args.shards ?? 16);
 const CAP = Number(args.cap ?? (EN ? 24 : Infinity));
@@ -71,7 +74,7 @@ for (const file of fs.readdirSync(SRC).filter((f) => f.endsWith(".tsv")).sort())
     const vi = (zhFirst ? b : a).trim();
     const zhLang = zhFirst ? l1 : l2;
     if (!zhRaw || !vi || !HAN.test(zhRaw) || [...zhRaw].length > MAX_LEN) continue;
-    pairs.push({ zh: /Hant|Bopo/.test(zhLang) ? t2s(zhRaw) : zhRaw, vi });
+    pairs.push({ zh: /Hant|Bopo/.test(zhLang) ? t2s(zhRaw) : zhRaw, vi: MONO ? "" : vi });
   }
 }
 

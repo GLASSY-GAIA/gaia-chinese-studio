@@ -1,5 +1,5 @@
 import { estimateHsk } from "../nlp/hsk";
-import { sentenceTranslation } from "../nlp/text";
+import { hasTranslationEntry, sentenceTranslation } from "../nlp/text";
 import { putCachedTranslation } from "../translation/cache";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository } from "../storage/repository";
@@ -85,7 +85,7 @@ export async function runIngestion(initial: ContentItem, spans: SentenceSpan[], 
   }
 }
 
-const missing = (s: ContentSentence) => !sentenceTranslation(s);
+const missing = (s: ContentSentence) => !hasTranslationEntry(s);
 /** Sentence ids (per language) already sent for translation in this tab (no retry storms on a broken server). */
 const attempted = new Set<string>();
 const tried = (id: string) => attempted.has(`${activeWorkspace()}:${id}`);

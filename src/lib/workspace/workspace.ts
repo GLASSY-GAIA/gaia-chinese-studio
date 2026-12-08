@@ -1,8 +1,9 @@
 /**
- * Workspaces. GAIA STUDIO has fifteen learning spaces, each explaining Chinese in
+ * Workspaces. GAIA STUDIO has eighteen learning spaces, each explaining Chinese in
  * one language:
  *   vi  🇻🇳 Hoa – Việt            (the original workspace)
  *   en  🇬🇧 Chinese – English
+ *   zh  🇨🇳 中文 – 中文            (monolingual immersion: no translation, plain-Chinese notes)
  *   ja  🇯🇵 中国語 – 日本語
  *   ko  🇰🇷 중국어 – 한국어
  *   fr  🇫🇷 Chinois – Français
@@ -16,6 +17,8 @@
  *   es  🇪🇸 Chino – Español
  *   pt  🇧🇷 Chinês – Português
  *   hi  🇮🇳 चीनी – हिन्दी
+ *   da  🇩🇰 Kinesisk – Dansk
+ *   tl  🇵🇭 Tsino – Tagalog
  *
  * Learning data (content, folders, saved items, SRS, attempts, stats, weekly gardens, garden
  * scenery, sync bookkeeping) is shared by every workspace under gaia_studio_shared_*; each sentence
@@ -28,8 +31,8 @@
  * the server can render the right language. Switching reloads the page: the same content then shows
  * in the other language, and anything not yet translated into it is translated in the background.
  */
-export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi";
-export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"];
+export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "zh" | "da" | "tl";
+export const WORKSPACES: WorkspaceId[] = ["en", "zh", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi", "da", "tl"];
 export const WORKSPACE_KEY = "gaia_studio_active_workspace";
 export const WORKSPACE_COOKIE = "gaia_ws";
 
@@ -49,6 +52,9 @@ export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; 
   es: { flag: "🇪🇸", name: "Chino – Español", short: "ES", lang: "es" },
   pt: { flag: "🇧🇷", name: "Chinês – Português", short: "PT", lang: "pt" },
   hi: { flag: "🇮🇳", name: "चीनी – हिन्दी", short: "HI", lang: "hi" },
+  zh: { flag: "🇨🇳", name: "中文 – 中文", short: "ZH", lang: "zh-Hans" },
+  da: { flag: "🇩🇰", name: "Kinesisk – Dansk", short: "DA", lang: "da" },
+  tl: { flag: "🇵🇭", name: "Tsino – Tagalog", short: "TL", lang: "tl" },
 };
 
 /** Right-to-left workspaces (translations, definitions and UI text; Chinese and pinyin stay left-to-right). */
@@ -74,13 +80,16 @@ export const WORKSPACE_ALIASES: Record<WorkspaceId, string[]> = {
   es: ["Español", "Spanish", "Castellano", "es"],
   pt: ["Português", "Portuguese", "Brasil", "pt"],
   hi: ["हिन्दी", "हिंदी", "Hindi", "hi"],
+  zh: ["中文 – 中文", "Chinese – Chinese", "Monolingual Chinese", "汉语", "中文", "Zhongwen", "zh"],
+  da: ["Kinesisk – Dansk", "Chinese – Danish", "Dansk", "Danish", "da"],
+  tl: ["Tsino – Tagalog", "Chinese – Tagalog", "Filipino", "Tagalog", "tl", "fil"],
 };
 
 export const isWorkspace = (v: unknown): v is WorkspaceId => typeof v === "string" && (WORKSPACES as string[]).includes(v);
 
 /** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
 export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
-  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi)\b/);
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi|zh|da|tl)\b/);
   return m ? (m[1] as WorkspaceId) : null;
 }
 
@@ -96,13 +105,15 @@ const LEGACY_VI_KEYS = [
 ];
 
 /**
- * First visit: pick the workspace from the browser languages (vi/ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi, anything else
- * en). "in" is the legacy ISO code for Indonesian that some Android browsers still report.
+ * First visit: pick the workspace from the browser languages (vi/ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi/zh/da/tl,
+ * anything else en). "in" is the legacy ISO code for Indonesian that some Android browsers still report;
+ * "fil" (Filipino) maps to the Tagalog workspace, every zh-* variant to the Chinese one.
  */
 export function detectWorkspace(languages: readonly string[] | undefined): WorkspaceId {
   for (const raw of languages ?? []) {
     let l = raw.toLowerCase().split(/[-_]/)[0];
     if (l === "in") l = "id";
+    if (l === "fil") l = "tl";
     if (isWorkspace(l)) return l;
   }
   return "en";

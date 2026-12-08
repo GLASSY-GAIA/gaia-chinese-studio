@@ -19,7 +19,7 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
-/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi). */
+/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi/zh/da/tl). */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
@@ -36,6 +36,9 @@ export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: strin
   es: { id: "zh-es-yomitan", baseUrl: "/dictionaries/zh-es-yomitan", remote: "/api/dict?ws=es" },
   pt: { id: "zh-pt-yomitan", baseUrl: "/dictionaries/zh-pt-yomitan", remote: "/api/dict?ws=pt" },
   hi: { id: "zh-hi-yomitan", baseUrl: "/dictionaries/zh-hi-yomitan", remote: "/api/dict?ws=hi" },
+  zh: { id: "zh-zh-yomitan", baseUrl: "/dictionaries/zh-zh-yomitan", remote: "/api/dict?ws=zh" },
+  da: { id: "zh-da-yomitan", baseUrl: "/dictionaries/zh-da-yomitan", remote: "/api/dict?ws=da" },
+  tl: { id: "zh-tl-yomitan", baseUrl: "/dictionaries/zh-tl-yomitan", remote: "/api/dict?ws=tl" },
 };
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
@@ -230,6 +233,33 @@ const POS_LOCAL: Record<Exclude<WorkspaceId, "vi" | "en">, Record<string, string
     idiom: "मुहावरा (चेंगयू)", "set phrase": "निश्चित वाक्यांश", "time word": "कालवाचक शब्द", locative: "दिशावाचक शब्द", "place word": "स्थानवाचक शब्द",
     "distinguishing word": "भेदक शब्द", "descriptive word": "वर्णनात्मक शब्द", abbreviation: "संक्षेप", suffix: "प्रत्यय", prefix: "उपसर्ग",
     morpheme: "रूपिम", other: "अन्य",
+  },
+  zh: {
+    noun: "名词", "person name": "人名", "place name": "地名", organization: "机构名", "proper noun": "专有名词",
+    verb: "动词", "verbal noun": "名动词", "intransitive verb": "不及物动词", adjective: "形容词", adverb: "副词",
+    numeral: "数词", "numeral-classifier": "数量词", classifier: "量词", pronoun: "代词", preposition: "介词",
+    conjunction: "连词", particle: "助词", "modal particle": "语气词", interjection: "叹词", onomatopoeia: "拟声词",
+    idiom: "成语", "set phrase": "习用语", "time word": "时间词", locative: "方位词", "place word": "处所词",
+    "distinguishing word": "区别词", "descriptive word": "状态词", abbreviation: "简称", suffix: "后缀", prefix: "前缀",
+    morpheme: "语素", other: "其他",
+  },
+  da: {
+    noun: "substantiv", "person name": "personnavn", "place name": "stednavn", organization: "organisation", "proper noun": "egennavn",
+    verb: "verbum", "verbal noun": "verbalsubstantiv", "intransitive verb": "intransitivt verbum", adjective: "adjektiv", adverb: "adverbium",
+    numeral: "talord", "numeral-classifier": "talord + klassifikator", classifier: "klassifikator", pronoun: "pronomen", preposition: "præposition",
+    conjunction: "konjunktion", particle: "partikel", "modal particle": "modalpartikel", interjection: "interjektion", onomatopoeia: "lydord",
+    idiom: "idiom (chengyu)", "set phrase": "fast udtryk", "time word": "tidsord", locative: "stedsord (retning)", "place word": "stedsord",
+    "distinguishing word": "adskillende ord", "descriptive word": "beskrivende ord", abbreviation: "forkortelse", suffix: "suffiks", prefix: "præfiks",
+    morpheme: "morfem", other: "andet",
+  },
+  tl: {
+    noun: "pangngalan", "person name": "pangalan ng tao", "place name": "pangalan ng lugar", organization: "organisasyon", "proper noun": "pangngalang pantangi",
+    verb: "pandiwa", "verbal noun": "pangngalang-diwa", "intransitive verb": "katawaning pandiwa", adjective: "pang-uri", adverb: "pang-abay",
+    numeral: "pamilang", "numeral-classifier": "pamilang + panukat", classifier: "panukat na salita", pronoun: "panghalip", preposition: "pang-ukol",
+    conjunction: "pangatnig", particle: "kataga", "modal particle": "katagang pandamdamin", interjection: "padamdam", onomatopoeia: "onomatopeya",
+    idiom: "idyoma (chengyu)", "set phrase": "nakapirming parirala", "time word": "salitang pamanahon", locative: "salitang panlunan (direksiyon)", "place word": "salitang panlunan",
+    "distinguishing word": "salitang pantangi", "descriptive word": "salitang naglalarawan", abbreviation: "daglat", suffix: "hulapi", prefix: "unlapi",
+    morpheme: "morpema", other: "iba pa",
   },
 };
 

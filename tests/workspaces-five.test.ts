@@ -13,8 +13,8 @@ afterEach(() => __setActiveWorkspaceForTest("vi"));
 
 describe("five workspaces", () => {
   it("lists all five with labels and short badges", () => {
-    expect(WORKSPACES.slice(0, 5)).toEqual(["en", "vi", "ja", "ko", "fr"]);
-    expect(WORKSPACES.slice(0, 5).map((w) => WORKSPACE_LABEL[w].short)).toEqual(["EN", "VI", "JA", "KO", "FR"]);
+    expect(WORKSPACES.filter((w) => w !== "zh").slice(0, 5)).toEqual(["en", "vi", "ja", "ko", "fr"]);
+    expect(WORKSPACES.filter((w) => w !== "zh").slice(0, 5).map((w) => WORKSPACE_LABEL[w].short)).toEqual(["EN", "VI", "JA", "KO", "FR"]);
     expect(WORKSPACE_LABEL.ja.name).toBe("中国語 – 日本語");
     expect(WORKSPACE_LABEL.ko.name).toBe("중국어 – 한국어");
     expect(WORKSPACE_LABEL.fr.name).toBe("Chinois – Français");

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Compiles the wty (Wiktionary → Yomitan) Chinese → Japanese / Korean / French / Thai / Indonesian / Malay / German / Italian / Russian /
- * Arabic / Spanish / Portuguese / Hindi archives into the
+ * Arabic / Spanish / Portuguese / Hindi / Chinese (monolingual) / Danish / Tagalog archives into the
  * same shard layout as zh-vi-core and zh-en-yomitan, so one lookup engine reads every workspace.
  *
  *   node scripts/build-yomitan-dicts.mjs --lang ja --main <wty-zh-ja.zip|dir> [--gloss <wty-zh-ja-gloss>] [--ipa <wty-zh-ja-ipa>]
@@ -29,20 +29,20 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
 const LANG = args.lang;
 // Russian, Arabic, Spanish and Hindi have only the -gloss archive: --main is optional when --gloss is given.
-if (!["ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"].includes(LANG) || !(args.main || args.gloss)) {
-  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi --main <archive> [--gloss <archive>] [--ipa <archive>]");
+if (!["ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi", "zh", "da", "tl"].includes(LANG) || !(args.main || args.gloss)) {
+  console.error("usage: build-yomitan-dicts.mjs --lang ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi|zh|da|tl --main <archive> [--gloss <archive>] [--ipa <archive>]");
   process.exit(1);
 }
 const ID = `zh-${LANG}-yomitan`;
 const OUT = path.resolve(args.out ?? `public/dictionaries/${ID}`);
 const CORE = path.resolve("public/dictionaries/zh-vi-core");
 const CEDICT = path.resolve("public/dictionaries/zh-en-yomitan");
-const SHARDS = LANG === "ru" ? 128 : 64; // Russian is ~6× larger: keep each shard small
-const SEARCH_SHARDS = LANG === "ru" ? 64 : 32;
+const SHARDS = LANG === "ru" || LANG === "zh" ? 128 : 64; // Russian is ~6× larger: keep each shard small
+const SEARCH_SHARDS = LANG === "ru" || LANG === "zh" ? 64 : 32;
 const HAN = /\p{Script=Han}/u;
-const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français", th: "ไทย", id: "Indonesia", ms: "Melayu", de: "Deutsch", it: "italiano", ru: "русский", ar: "العربية", es: "español", pt: "português", hi: "हिन्दी" }[LANG];
+const LANG_NAME = { ja: "日本語", ko: "한국어", fr: "français", th: "ไทย", id: "Indonesia", ms: "Melayu", de: "Deutsch", it: "italiano", ru: "русский", ar: "العربية", es: "español", pt: "português", hi: "हिन्दी", zh: "中文", da: "dansk", tl: "Tagalog" }[LANG];
 /** Alphabetic glosses: index single words too (French, Indonesian, Malay, German, Italian, Russian, Arabic, Spanish, Portuguese, Hindi). */
-const LATIN = ["fr", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"].includes(LANG);
+const LATIN = ["fr", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi", "da", "tl"].includes(LANG);
 
 async function readBanks(src) {
   if (!src) return { index: {}, terms: [], tags: [], meta: [] };
@@ -229,9 +229,10 @@ const tagNames = new Map(main.tags.map((t) => [t[0], t[3] || t[0]]));
 const terms = new Map();
 const aliases = new Map();
 /** Thai Wiktionary leaves some senses untranslated (English): keep only lines with Thai script. */
-const SCRIPT = { th: /\p{Script=Thai}/u, ar: /\p{Script=Arabic}/u, hi: /\p{Script=Devanagari}/u }[LANG];
-/** Thai / Arabic / Hindi glosses: keep lines in that script (Arabic presentation forms folded to plain letters). */
-const nativeOnly = (defs) => (SCRIPT ? defs.map((d) => (LANG === "ar" ? d.normalize("NFKC") : d)).filter((d) => SCRIPT.test(d)) : defs);
+const SCRIPT = { th: /\p{Script=Thai}/u, ar: /\p{Script=Arabic}/u, hi: /\p{Script=Devanagari}/u, zh: HAN }[LANG];
+/** Thai / Arabic / Hindi / Chinese glosses: keep lines in that script (Arabic presentation forms folded to plain letters; Chinese definitions shown in Simplified). */
+const nativeOnly = (defs) =>
+  SCRIPT ? defs.map((d) => (LANG === "ar" ? d.normalize("NFKC") : LANG === "zh" ? [...d].map((c) => t2s[c] ?? c).join("") : d)).filter((d) => SCRIPT.test(d)) : defs;
 const add = (expr, src, defs0, pos) => {
   const defs = nativeOnly(defs0);
   if (!defs.length || !HAN.test(expr)) return;
@@ -274,7 +275,7 @@ const addSearch = (key, term, rank) => {
   (s[key] ??= []).push([term, rank]);
 };
 const STOP = new Set(
-  "a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est yang dan di ke dari untuk dengan atau ini itu sebuah suatu satu adalah oleh pada dalam bagi akan tidak juga der die das den dem des ein eine einer eines und oder zu von mit auf fur sich etwas jemand il lo gli le di da con per su che una uno del della qualcosa qualcuno и в во на с со к по из от для что как не это или кто-то что-то el los las del al por para con una uno unos unas algo alguien o os as do da dos das em no na nos nas um uma com algo alguém من في على إلى عن مع أو هذا هذه شيء का की के में से और या को पर एक है".split(" "),
+  "a an the of to in on at for by and or as is be with from that this it its sb sth one used also see variant old form le la les un une des de du et en au aux pour par sur dans qui que se ne pas est yang dan di ke dari untuk dengan atau ini itu sebuah suatu satu adalah oleh pada dalam bagi akan tidak juga der die das den dem des ein eine einer eines und oder zu von mit auf fur sich etwas jemand il lo gli le di da con per su che una uno del della qualcosa qualcuno и в во на с со к по из от для что как не это или кто-то что-то el los las del al por para con una uno unos unas algo alguien o os as do da dos das em no na nos nas um uma com algo alguém من في على إلى عن مع أو هذا هذه شيء का की के में से और या को पर एक है en et af til i på for med som er at noget nogen eller ang mga ng sa na ay at para isang ito iyan".split(" "),
 );
 let withHsk = 0;
 let withFreq = 0;
@@ -300,7 +301,7 @@ for (const [simp, e] of [...terms.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 
   addSearch(plainOf(reading).replace(/[^a-z]/g, ""), simp, rank);
   addSearch(numericPinyin(reading).replace(/\s+/g, ""), simp, rank);
   // Target-language search: the head phrase of the first senses (and French words).
-  for (const [src, defs] of e.rows) {
+  for (const [src, defs] of LANG === "zh" ? [] : e.rows) {
     if (src === 2 && !(m.h || (m.f && m.f < 30000))) continue;
     for (const d of defs.slice(0, 3)) {
       const head = norm(d.replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]/g, " ").split(/[;,、。；，]/)[0]);

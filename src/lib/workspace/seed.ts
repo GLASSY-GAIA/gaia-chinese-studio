@@ -28,6 +28,9 @@ export const STARTER_TITLES: Record<Starter, { lamp: string; cafe: string }> = {
   es: { lamp: "一盏温暖的灯 — Una lámpara cálida", cafe: "在咖啡馆点单 — Pedir en la cafetería" },
   pt: { lamp: "一盏温暖的灯 — Uma luminária aconchegante", cafe: "在咖啡馆点单 — Pedindo na cafeteria" },
   hi: { lamp: "一盏温暖的灯 — एक गर्म रोशनी वाला लैंप", cafe: "在咖啡馆点单 — कैफ़े में ऑर्डर देना" },
+  zh: { lamp: "一盏温暖的灯 — 温暖的灯光", cafe: "在咖啡馆点单 — 咖啡馆里的对话" },
+  da: { lamp: "一盏温暖的灯 — En varm lampe", cafe: "在咖啡馆点单 — Bestilling på en café" },
+  tl: { lamp: "一盏温暖的灯 — Isang mainit na lampara", cafe: "在咖啡馆点单 — Pag-order sa kapihan" },
 };
 
 /** The starter pack of a workspace, oldest first (the lamp story, HSK 2–3, ends up on top of READ). */

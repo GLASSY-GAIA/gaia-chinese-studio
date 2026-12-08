@@ -86,7 +86,7 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
 }
 
 /** Rough language of a secondary (stacked) line set, to use it only when it is the workspace language. */
-export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | null {
+export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "da" | "tl" | null {
   const t = cues.map((c) => c.text).join(" ");
   if (/\p{Script=Thai}/u.test(t)) return "th";
   if (/\p{Script=Cyrillic}/u.test(t)) return "ru";
@@ -96,7 +96,7 @@ export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr"
   if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t)) return "ja";
   // Only letters Vietnamese alone uses (â / ê / ô also appear in Portuguese and French).
   if (/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(t)) return "vi";
-  const words = t.toLowerCase().split(/[^a-zàâçéèêëîïôûùüÿœæäößáíóúñãõ']+/).filter(Boolean);
+  const words = t.toLowerCase().split(/[^a-zàâçéèêëîïôûùüÿœæøåäößáíóúñãõ']+/).filter(Boolean);
   if (!words.length) return null;
   const fr = words.filter((w) => /^(le|la|les|des|est|une|et|je|tu|nous|vous|pas|que|qui|ce|c'est|du|au|avec|pour|dans)$/.test(w)).length;
   const en = words.filter((w) => /^(the|and|is|are|you|i|we|to|of|it|that|this|with|for|in|not|what|my|your)$/.test(w)).length;
@@ -111,9 +111,11 @@ export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr"
   const it = words.filter((w) => /^(il|lo|gli|che|non|sono|è|una|uno|per|con|del|della|io|tu|noi|voi|ma|anche|perché|come)$/.test(w)).length;
   const es = words.filter((w) => /^(el|los|las|y|es|está|yo|tú|nosotros|pero|porque|qué|cómo|muy|también|una|del|con|por|para|sí)$/.test(w)).length;
   const pt = words.filter((w) => /^(o|os|as|e|é|está|eu|você|nós|mas|porque|que|como|muito|também|uma|do|da|com|para|não|sim|não)$/.test(w)).length;
-  const best = Math.max(fr, en, de, it, es, pt);
+  const da = words.filter((w) => /^(og|ikke|det|er|jeg|du|en|et|at|på|med|har|vi|hvad|hvor|men|også|nej|meget|kan)$/.test(w)).length;
+  const tl = words.filter((w) => /^(ang|ng|mga|sa|na|ay|hindi|ako|ikaw|siya|ko|mo|ka|po|naman|lang|kasi|ito|iyan|talaga)$/.test(w)).length;
+  const best = Math.max(fr, en, de, it, es, pt, da, tl);
   if (!best) return null;
-  return best === de ? "de" : best === it ? "it" : best === fr ? "fr" : best === es ? "es" : best === pt ? "pt" : "en";
+  return best === tl ? "tl" : best === da ? "da" : best === de ? "de" : best === it ? "it" : best === fr ? "fr" : best === es ? "es" : best === pt ? "pt" : "en";
 }
 
 /** A guessed subtitle language fits the workspace (Indonesian and Malay stand in for each other). */

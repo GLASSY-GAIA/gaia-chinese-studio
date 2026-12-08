@@ -46,8 +46,8 @@ const TRANSLATE_GUIDE_EN = `Translate each Chinese sentence into natural, idioma
 - Keep the meaning complete and faithful; do not summarise, explain or add notes.
 - Use “ ” quotation marks; romanise names in pinyin unless a common English form exists.`;
 
-const LANG_NAME = { en: "English", ja: "Japanese", ko: "Korean", fr: "French", th: "Thai", id: "Indonesian", ms: "Malay", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi" } as const;
-const QUOTES = { en: "“ ”", ja: "「 」", ko: "“ ”", fr: "« »", th: "“ ”", id: "“ ”", ms: "“ ”", de: "„ “", it: "« »", ru: "« »", ar: "« »", es: "« »", pt: "“ ”", hi: "“ ”" } as const;
+const LANG_NAME = { en: "English", ja: "Japanese", ko: "Korean", fr: "French", th: "Thai", id: "Indonesian", ms: "Malay", de: "German", it: "Italian", ru: "Russian", ar: "Arabic", es: "Spanish", pt: "Portuguese", hi: "Hindi", zh: "Chinese", da: "Danish", tl: "Tagalog" } as const;
+const QUOTES = { en: "“ ”", ja: "「 」", ko: "“ ”", fr: "« »", th: "“ ”", id: "“ ”", ms: "“ ”", de: "„ “", it: "« »", ru: "« »", ar: "« »", es: "« »", pt: "“ ”", hi: "“ ”", zh: "“ ”", da: "» «", tl: "“ ”" } as const;
 const NAMES = {
   en: "romanise names in pinyin unless a common English form exists",
   ja: "write names in their usual Japanese form (kanji where natural)",
@@ -63,15 +63,28 @@ const NAMES = {
   es: "romanise names in pinyin unless a common Spanish form exists",
   pt: "romanise names in pinyin unless a common Portuguese form exists",
   hi: "write names in Devanagari by their Mandarin sound (e.g. 王 → वांग) unless a common Hindi form exists",
+  zh: "keep names in Chinese characters",
+  da: "romanise names in pinyin unless a common Danish form exists",
+  tl: "romanise names in pinyin unless a common Filipino form exists",
 } as const;
+
+/**
+ * zh (monolingual immersion): no translation. A short plain-Chinese paraphrase (白话释义) only for
+ * sentences a learner would stumble on; everyday sentences get an empty string.
+ */
+export const PARAPHRASE_GUIDE_ZH = `The learner is studying Mandarin in full Chinese immersion: do NOT translate. For each sentence, decide whether it needs help:
+- If it contains HSK 4–6 (or rarer) vocabulary, a chengyu (成语) or other set idiom, or classical / literary phrasing, write ONE concise plain-Chinese paraphrase (白话释义) in Simplified Chinese, at about HSK 3 level, at most ~40 characters. You may start with the hard word explained, e.g. "一帆风顺：一切顺利。…".
+- Otherwise (everyday HSK 1–3 sentences) return an empty string "".
+- Never copy the sentence unchanged, never translate into another language, never add pinyin.`;
 
 /** The translation guide for a non-Vietnamese learner (every workspace language except vi). */
 export function translateGuide(lang: keyof typeof LANG_NAME): string {
   if (lang === "en") return TRANSLATE_GUIDE_EN;
+  if (lang === "zh") return PARAPHRASE_GUIDE_ZH;
   const name = LANG_NAME[lang];
   return `Translate each Chinese sentence into natural, idiomatic ${name} as a skilled literary translator would.
 - Read the sentences in order as one passage: keep pronouns, names and register consistent across sentences.
-- Rephrase into smooth ${name} word order and rhythm; never translate word by word.${lang === "ja" ? "\n- Use polite です/ます style for narration and dialogue unless the source is clearly casual." : lang === "ko" ? "\n- Use the polite 해요체 for dialogue and a natural written style for narration." : lang === "th" ? "\n- Use natural, polite Thai; add ครับ/ค่ะ in dialogue only where a native speaker would." : lang === "id" ? "\n- Use standard Indonesian (bahasa baku) for narration and natural everyday Indonesian for dialogue." : lang === "ms" ? "\n- Use standard Malaysian Malay (Bahasa Melayu), not Indonesian vocabulary." : lang === "de" ? "\n- Use natural standard German; du in casual dialogue, Sie where the source is formal." : lang === "it" ? "\n- Use natural standard Italian; tu in casual dialogue, Lei where the source is formal." : lang === "ru" ? "\n- Use natural literary Russian; ты in casual dialogue, вы where the source is polite or formal." : lang === "ar" ? "\n- Use clear Modern Standard Arabic (فصحى) without full tashkeel; keep punctuation Arabic (، ؛ ؟)." : lang === "es" ? "\n- Use natural neutral Spanish (understandable in Spain and Latin America); tú in casual dialogue, usted where the source is formal." : lang === "pt" ? "\n- Use natural Brazilian Portuguese; você in dialogue, o senhor / a senhora where the source is formal." : lang === "hi" ? "\n- Use natural everyday Hindi in Devanagari (not heavily Sanskritised); आप in polite dialogue, तुम in casual dialogue." : ""}
+- Rephrase into smooth ${name} word order and rhythm; never translate word by word.${lang === "ja" ? "\n- Use polite です/ます style for narration and dialogue unless the source is clearly casual." : lang === "ko" ? "\n- Use the polite 해요체 for dialogue and a natural written style for narration." : lang === "th" ? "\n- Use natural, polite Thai; add ครับ/ค่ะ in dialogue only where a native speaker would." : lang === "id" ? "\n- Use standard Indonesian (bahasa baku) for narration and natural everyday Indonesian for dialogue." : lang === "ms" ? "\n- Use standard Malaysian Malay (Bahasa Melayu), not Indonesian vocabulary." : lang === "de" ? "\n- Use natural standard German; du in casual dialogue, Sie where the source is formal." : lang === "it" ? "\n- Use natural standard Italian; tu in casual dialogue, Lei where the source is formal." : lang === "ru" ? "\n- Use natural literary Russian; ты in casual dialogue, вы where the source is polite or formal." : lang === "ar" ? "\n- Use clear Modern Standard Arabic (فصحى) without full tashkeel; keep punctuation Arabic (، ؛ ؟)." : lang === "es" ? "\n- Use natural neutral Spanish (understandable in Spain and Latin America); tú in casual dialogue, usted where the source is formal." : lang === "pt" ? "\n- Use natural Brazilian Portuguese; você in dialogue, o senhor / a senhora where the source is formal." : lang === "hi" ? "\n- Use natural everyday Hindi in Devanagari (not heavily Sanskritised); आप in polite dialogue, तुम in casual dialogue." : lang === "da" ? "\n- Use natural, modern standard Danish (rigsdansk); du in dialogue (Danish rarely uses De)." : lang === "tl" ? "\n- Use natural everyday Tagalog/Filipino as spoken in Manila; po/opo only where politeness requires it; keep common English loanwords Filipinos really use." : ""}
 - Keep the meaning complete and faithful; do not summarise, explain or add notes.
 - Use ${QUOTES[lang]} quotation marks; ${NAMES[lang]}.`;
 }
@@ -129,7 +142,7 @@ export class AnthropicLLMProvider implements ILLMProvider {
     }));
     const out = await this.call(
       translateSchema,
-      `${req.context ? `Title / context: ${req.context}\n` : ""}${req.targetLang && req.targetLang !== "vi" ? `${translateGuide(req.targetLang)}\nThe learner reads ${LANG_NAME[req.targetLang]}; write ${LANG_NAME[req.targetLang]}.` : TRANSLATE_GUIDE}\nReturn exactly one translation per id (in the "vi" field, whatever the language).\n<sentences>\n${JSON.stringify(payload)}\n</sentences>`,
+      `${req.context ? `Title / context: ${req.context}\n` : ""}${req.targetLang === "zh" ? PARAPHRASE_GUIDE_ZH : req.targetLang && req.targetLang !== "vi" ? `${translateGuide(req.targetLang)}\nThe learner reads ${LANG_NAME[req.targetLang]}; write ${LANG_NAME[req.targetLang]}.` : TRANSLATE_GUIDE}\nReturn exactly one translation per id (in the "vi" field, whatever the language).\n<sentences>\n${JSON.stringify(payload)}\n</sentences>`,
       "low",
       FAST_MODEL,
     );

@@ -103,6 +103,10 @@ export function detectGlossLanguage(samples: string[]): GlossLanguage {
   if (share(/[\u0400-\u04ff]/) > 0.3) return "ru";
   if (share(/[\u0600-\u06ff]/) > 0.3) return "ar";
   if (share(/[\u0900-\u097f]/) > 0.3) return "hi";
+  // Monolingual Chinese dictionaries: definitions written in Han characters.
+  if (share(/^[\s\p{P}\d]*\p{Script=Han}/u) > 0.6) return "zh";
+  if (share(/[æøå]|\b(og|ikke|noget|nogen|eller|af|til|med|være)\b/i) > 0.25) return "da";
+  if (share(/\b(ang|ng|mga|sa|na|isang|pag|ay)\b/i) > 0.3) return "tl";
   if (share(/[ãõç]|\b(uma?|não|para|algo|alguém|ser|estar)\b/i) > 0.25) return "pt";
   if (share(/[ñ¿¡]|\b(una?|algo|alguien|para|ser|estar|del)\b/i) > 0.25) return "es";
   if (share(/[äöüß]|\b(der|die|das|ein|eine|und|von|sich|etwas)\b/i) > 0.25) return "de";

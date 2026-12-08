@@ -147,6 +147,9 @@ const LANG_NAMES: Record<string, Record<string, string>> = {
   es: { zh: "chino", en: "inglés", vi: "vietnamita", ja: "japonés", ko: "coreano", fr: "francés", de: "alemán", it: "italiano", ru: "ruso", ar: "árabe", es: "español", pt: "portugués", hi: "hindi", asr: "IA", cc: "subtítulos del autor" },
   pt: { zh: "chinês", en: "inglês", vi: "vietnamita", ja: "japonês", ko: "coreano", fr: "francês", de: "alemão", it: "italiano", ru: "russo", ar: "árabe", es: "espanhol", pt: "português", hi: "híndi", asr: "IA", cc: "legendas do criador" },
   hi: { zh: "चीनी", en: "अंग्रेज़ी", vi: "वियतनामी", ja: "जापानी", ko: "कोरियाई", fr: "फ़्रेंच", de: "जर्मन", it: "इतालवी", ru: "रूसी", ar: "अरबी", es: "स्पेनिश", pt: "पुर्तगाली", hi: "हिन्दी", asr: "AI", cc: "निर्माता के सबटाइटल" },
+  zh: { zh: "中文", en: "英语", vi: "越南语", ja: "日语", ko: "韩语", fr: "法语", de: "德语", it: "意大利语", ru: "俄语", ar: "阿拉伯语", es: "西班牙语", pt: "葡萄牙语", hi: "印地语", da: "丹麦语", tl: "他加禄语", asr: "AI", cc: "UP主字幕" },
+  da: { zh: "kinesisk", en: "engelsk", vi: "vietnamesisk", ja: "japansk", ko: "koreansk", fr: "fransk", de: "tysk", it: "italiensk", ru: "russisk", es: "spansk", pt: "portugisisk", da: "dansk", asr: "AI", cc: "skaberens undertekster" },
+  tl: { zh: "Tsino", en: "Ingles", vi: "Vietnamese", ja: "Hapon", ko: "Koreano", fr: "Pranses", de: "Aleman", es: "Espanyol", tl: "Tagalog", asr: "AI", cc: "subtitle ng creator" },
 };
 
 export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: string, lanDoc?: string): string {
@@ -174,7 +177,13 @@ export function bilibiliTrackLabel(lan: string, kind: "manual" | "asr", ws: stri
                       ? " (tradizionale → convertito automaticamente in semplificato)"
                       : ws === "ru"
                         ? " (традиционные → автоматически в упрощённые)"
-                        : " (Traditional → auto-converted to Simplified)"
+                        : ws === "zh"
+                          ? "（繁体 → 已自动转换为简体）"
+                          : ws === "da"
+                            ? " (traditionelt → automatisk konverteret til forenklet)"
+                            : ws === "tl"
+                              ? " (Tradisyonal → awtomatikong ginawang pinasimple)"
+                              : " (Traditional → auto-converted to Simplified)"
     : "";
   return `${base}${trad} · ${kind === "asr" ? n.asr : n.cc}`;
 }

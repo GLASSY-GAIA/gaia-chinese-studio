@@ -28,7 +28,8 @@ export function filterWorkspaces(query: string): WorkspaceId[] {
   const q = foldForSearch(query);
   if (!q) return [...WORKSPACES];
   const rank = (w: WorkspaceId) => {
-    const names = [WORKSPACE_LABEL[w].name.split("–").pop() ?? "", ...WORKSPACE_ALIASES[w]].map(foldForSearch);
+    // Only the learner-language half of "Chinese – X" counts (every label and some aliases start with Chinese).
+    const names = [WORKSPACE_LABEL[w].name, ...WORKSPACE_ALIASES[w]].map((n) => foldForSearch(n.split("–").pop() ?? ""));
     if (w === q) return 0;
     if (names.some((n) => n.startsWith(q) || n.split(/\s+/).some((p) => p.startsWith(q)))) return 1;
     if (names.some((n) => n.includes(q))) return 2;

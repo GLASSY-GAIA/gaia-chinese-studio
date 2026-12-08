@@ -38,7 +38,7 @@ const pixel = Tiny5({ variable: "--font-pixel-face", weight: ["400"], subsets: [
 export const metadata: Metadata = {
   applicationName: "Gaia Chinese Studio",
   title: "Gaia Chinese Studio — Học tiếng Trung qua ngữ cảnh",
-  description: "Gaia Chinese Studio: learn Chinese in context. Read, watch, look up words and practise speaking, in English, Tiếng Việt, 日本語, 한국어, Français, ไทย, Bahasa Indonesia, Bahasa Melayu, Deutsch, Italiano, Русский, العربية, Español, Português or हिन्दी.",
+  description: "Gaia Chinese Studio: learn Chinese in context. Read, watch, look up words and practise speaking, in English, 中文, Tiếng Việt, 日本語, 한국어, Français, ไทย, Bahasa Indonesia, Bahasa Melayu, Deutsch, Italiano, Русский, العربية, Español, Português, हिन्दी, Dansk or Tagalog.",
   openGraph: { siteName: "Gaia Chinese Studio", title: "Gaia Chinese Studio", type: "website" },
   manifest: "/manifest.json",
   icons: {

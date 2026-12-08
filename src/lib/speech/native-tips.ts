@@ -1,7 +1,7 @@
 import type { WorkspaceId } from "../workspace/workspace";
 
 /**
- * Speaking tips tuned to the learner's first language, for the th / id / ms / de / it / ru / ar / es / pt / hi workspaces.
+ * Speaking tips tuned to the learner's first language, for the th / id / ms / de / it / ru / ar / es / pt / hi / zh / da / tl workspaces.
  *
  *  - Thai has five lexical tones and aspirated stops (พ ท ค) of its own, so aspiration and -n/-ng
  *    come easily; what trips Thai speakers is Mandarin's neutral tone (เสียงเบา, which Thai lacks),
@@ -13,6 +13,9 @@ import type { WorkspaceId } from "../workspace/workspace";
  *  - Spanish and Portuguese p/t/k are unaspirated (good model for b/d/g, bad for p/t/k); stress is not tone.
  *  - Hindi contrasts aspiration (प/फ) and has retroflex and palatal series, so those come easily;
  *    ü, the e vowel and the tones are what need practice.
+ *  - zh coaches in plain Chinese, the way a 普通话 teacher would: 调值, 翘舌/平舌, 前/后鼻音, n/l.
+ *  - Danish has aspirated p/t/k and unaspirated b/d/g, plus ü (= y); stød and intonation are not tone.
+ *  - Tagalog has unaspirated p/t/k and ng; stress and the glottal stop (impit) are not tone.
  *
  * Each entry replaces the generic tip for an issue key; weight nudges what is shown first.
  */
@@ -209,7 +212,68 @@ const HI: Record<string, Tip> = {
   h: { tip: "चीनी h मुँह के पिछले भाग से, \"ख़\" के क़रीब हल्की खरखराहट के साथ, \"ह\" जैसा नहीं।" },
 };
 
-const NATIVE: Partial<Record<WorkspaceId, Record<string, Tip>>> = { th: TH, id: ID, ms: MS, de: DE, it: IT, ru: RU, ar: AR, es: ES, pt: PT, hi: HI };
+const ZH: Record<string, Tip> = {
+  t1: { tip: "第一声高平：从头到尾保持在高音（5-5），像唱歌时拖住一个长音，结尾不要往下掉。", weight: 1 },
+  t2: { tip: "第二声上扬：从中音直接升到高音（3-5），像疑问的“啊？”，中间不要先往下沉。", weight: 1 },
+  t3: { tip: "第三声曲折（2-1-4）：先降到最低再升起来；后面接第一、二、四声或轻声时只读前半段的低降（半三声），两个第三声相连时前一个变成第二声（你好 → ní hǎo）。", weight: 2 },
+  t4: { tip: "第四声全降：从最高干脆地降到最低（5-1），短而有力，像坚决地说“不！”。", weight: 1 },
+  t5: { tip: "轻声：又短又轻，不带固定调值，音高取决于前一个字（妈妈、桌子、我的），不要读成第一声。" },
+  t24: { tip: "第二声是上扬（3-5），第四声是全降（5-1），方向完全相反。练习时可以用手势：二声手往上抬，四声手往下劈。", weight: 3 },
+  t23: { tip: "第二声直接上扬，第三声要先降到低处再升。如果你读第三声时没有“沉下去”，听起来就像第二声。", weight: 2 },
+  aspirated: { tip: "送气音 p、t、k、q、ch、c 要送出一股明显的气流：在嘴前放一张纸，发“怕、他、卡”时纸应该会抖动。", weight: 1 },
+  unaspirated: { tip: "不送气音 b、d、g、j、zh、z 气流要弱而短：发“爸、大、嘎”时，嘴前的纸几乎不动。注意和 p、t、k 成对区分。", weight: 1 },
+  retroflex: { tip: "翘舌音 zh、ch、sh、r：舌尖向上翘起，抵住或靠近硬腭前部；不要读成平舌的 z、c、s（“知道”不是“资道”，“是”不是“四”）。", weight: 3 },
+  flat: { tip: "平舌音 z、c、s：舌尖平伸，抵住上齿背，不要翘起；“早”不是“找”，“三”不是“山”。", weight: 3 },
+  palatal: { tip: "舌面音 j、q、x：舌面前部贴近硬腭，嘴角向两边展开，舌尖抵下齿背；不要和 zh、ch、sh 或 z、c、s 混淆。", weight: 1 },
+  u_umlaut: { tip: "ü：舌位和“衣”一样，嘴唇像发“乌”一样拢圆；“绿”不是“路”，“女”不是“努”。" },
+  e: { tip: "韵母 e（鹅）：舌头后缩，嘴角略展开，不要读成“诶”或“饿”带圆唇。" },
+  ng: { tip: "后鼻音 -ng：舌根抬起抵住软腭，声音从鼻腔出来（“英、风、钢”）；不要和前鼻音 -n 混淆（“音、分、干”）。", weight: 3 },
+  n_final: { tip: "前鼻音 -n：结尾时舌尖抵住上齿龈（“音、分、干”）；后鼻音 -ng 是舌根抬起（“英、风、钢”）。两者要分清。", weight: 3 },
+  h: { tip: "h 在舌根和软腭之间摩擦发出（“喝、好”），带一点轻微的摩擦声，不是单纯的喉音。" },
+  nl: { tip: "n 和 l 要分清：n 是鼻音，气流从鼻子出来（“男、你”）；l 是边音，舌尖抵住上齿龈，气流从舌头两边出来（“蓝、里”）。", weight: 2 },
+};
+
+const DA: Record<string, Tip> = {
+  t1: { tip: "Tone 1 holdes høj og helt jævn hele stavelsen, som en sunget tone. Dansk sætningsmelodi falder ofte mod slutningen – det må tone 1 ikke.", weight: 1 },
+  t2: { tip: "Tone 2 stiger fra mellem til høj, som et spørgende \"hva'?\" – men på hver eneste stavelse, ikke kun i slutningen af sætningen.", weight: 1 },
+  t3: { tip: "Tone 3 dykker lavt og stiger så lidt. Den lyder måske lidt som dansk stød, men der må ingen knirken eller lukning i stemmebåndet være: tonen er blød og lav. Foran en anden tone bliver den bare lav.", weight: 2 },
+  t4: { tip: "Tone 4 falder skarpt fra højt til lavt som et bestemt \"Nej!\". Det korte, kraftige fald minder om stød, men stemmen skal falde rent uden at knække.", weight: 2 },
+  t5: { tip: "Neutral tone (轻声): kort, let og ubetonet, ligesom en tryksvag dansk stavelse (\"-e\" i \"gade\")." },
+  t24: { tip: "På dansk bærer intonation og stød følelse og tryk; på kinesisk ændrer tonen ordets betydning. Tone 2 stiger, tone 4 falder – brug gerne hånden til at tegne kurven.", weight: 3 },
+  t23: { tip: "Tone 2 går lige op; tone 3 skal først ned. Hvis du ikke dykker, lyder tone 3 som tone 2.", weight: 1 },
+  aspirated: { tip: "p/t/k/q/ch/c er kraftigt aspirerede, præcis som dansk p, t, k i starten af et ord (\"pige\", \"tale\", \"kat\"). Det har du allerede – brug det.", weight: -1 },
+  unaspirated: { tip: "b/d/g er uaspirerede og ustemte – næsten som danske b, d, g (\"bil\", \"dag\", \"gå\"). Hold dem helt uden luftpust, så de ikke lyder som p, t, k.", weight: 1 },
+  retroflex: { tip: "zh/ch/sh/r er retroflekse: krøl tungespidsen tilbage mod ganen. Dansk har ingen retroflekse lyde, så sh er ikke dansk \"sj\" og r er ikke den danske bagtunge-r – den er blød og summende som et svagt engelsk \"r\".", weight: 3 },
+  palatal: { tip: "j/q/x er palatale: fortungen mod den hårde gane, tungespidsen bag de nederste tænder og spredte læber. x ligger tæt på dansk \"sj\" i \"sjov\", men med et smil. Hold dem adskilt fra de retroflekse zh/ch/sh.", weight: 2 },
+  flat: { tip: "z/c/s: tungen flad bag fortænderne, ikke krøllet. c lyder som \"ts\" i \"kats\" med luftpust, z er et uaspireret \"ds\"." },
+  u_umlaut: { tip: "ü ligner dansk \"y\" i \"by\": tungen som til \"i\", læberne rundede. Det er nemt for dig – brug din danske y.", weight: -1 },
+  e: { tip: "Udlyd e er en bagtunge-vokal som et trukket \"ø\" uden rundede læber – ikke dansk \"e\"." },
+  ng: { tip: "-ng: løft bagtungen som i dansk \"ting\" og \"lang\"; -n: tungespidsen på tandkødsranden. Dansk har begge – hold dem tydeligt adskilt." },
+  n_final: { tip: "-n: slut med tungespidsen på tandkødsranden (\"han\"); -ng: bagtungen løftet (\"hang\")." },
+  h: { tip: "Kinesisk h dannes bagest i munden med en let skurren, mere som tysk \"ach\" end dansk \"h\"." },
+};
+
+const TL: Record<string, Tip> = {
+  t1: { tip: "Mataas at pantay ang Tono 1 sa buong pantig, parang humahawak ng inaawit na nota. Hindi ito diin (stress) gaya sa Tagalog – huwag ibaba sa dulo.", weight: 1 },
+  t2: { tip: "Tumataas ang Tono 2 mula gitna hanggang mataas, parang nagtatanong ng \"Ha?\" – sa bawat pantig, hindi lang sa dulo ng pangungusap.", weight: 1 },
+  t3: { tip: "Bumababa muna nang malalim ang Tono 3 bago bahagyang tumaas. Bago ang ibang tono, manatili lang sa mababa (kalahating ikatlong tono).", weight: 1 },
+  t4: { tip: "Mabilis at matalas na bumabagsak ang Tono 4 mula mataas hanggang mababa, parang matigas na \"Hindi!\". Huwag itong putulin ng impit (glottal stop) gaya ng \"batà\" o \"punò\" – bumabagsak ang tono, hindi humihinto ang lalamunan.", weight: 2 },
+  t5: { tip: "Neutral na tono (轻声): maikli, magaan at walang diin." },
+  t24: { tip: "Sa Tagalog, nagbabago ang kahulugan dahil sa diin at impit (\"búkas\" vs \"bukás\", \"batà\"); sa Tsino, ang hugis ng tono ang nagbabago ng kahulugan. Ang Tono 2 ay pataas, ang Tono 4 ay pababa – hindi ito tungkol sa kung aling pantig ang mas malakas.", weight: 3 },
+  t23: { tip: "Diretsong pataas ang Tono 2; ang Tono 3 ay kailangang bumaba muna bago tumaas.", weight: 1 },
+  aspirated: { tip: "May malakas na buga ng hangin ang p/t/k/q/ch/c (dapat gumalaw ang papel sa harap ng bibig). Walang buga ang p/t/k sa Tagalog, kaya kailangan itong sanayin.", weight: 3 },
+  unaspirated: { tip: "Walang buga ng hangin at walang tinig ang b/d/g: parang p/t/k ng Tagalog (\"pato\", \"tasa\", \"kain\"), hindi gaya ng b/d/g ng Tagalog. Ang mahalaga ay buga ng hangin, hindi tinig.", weight: 2 },
+  retroflex: { tip: "zh/ch/sh/r: ibaluktot pabalik ang dulo ng dila. Walang ganitong tunog sa Tagalog; ang r ay hindi pinapalantik na r ng Tagalog kundi malambot at humuhuni.", weight: 2 },
+  palatal: { tip: "j/q/x: idiin ang harap ng dila sa matigas na ngalangala, nakangiti ang labi. Ang x ay parang \"sy\" sa \"syempre\", ang q ay parang \"ts\" na may malakas na buga, ang j ay parang \"dy\" sa \"dyaryo\".", weight: 1 },
+  flat: { tip: "z/c/s: patag ang dila sa likod ng ngipin. Ang c ay parang \"ts\" sa \"tsaa\" na may buga ng hangin; ang z ay parang \"ds\" na walang tinig." },
+  u_umlaut: { tip: "ü: ilagay ang dila na parang \"i\", saka bilugin ang labi na parang \"u\". Wala ito sa Tagalog.", weight: 2 },
+  e: { tip: "Ang final na e ay patinig sa likod ng bibig, malapit sa \"ö\" na hindi bilog ang labi – hindi ang \"e\" ng Tagalog.", weight: 1 },
+  ng: { tip: "-ng: itaas ang likod ng dila gaya ng \"ng\" sa \"bangka\" at \"ngayon\" – kilala mo na ito sa Tagalog; -n: dulo ng dila sa gilagid." },
+  n_final: { tip: "-n: dulo ng dila sa gilagid (\"bayan\"); -ng: likod ng dila pataas (\"bayang\"). Panatilihing magkaiba." },
+  h: { tip: "Ang h ng Tsino ay binibigkas sa likod ng bibig na may bahagyang gaspang, mas malakas kaysa sa h ng Tagalog." },
+};
+
+const NATIVE: Partial<Record<WorkspaceId, Record<string, Tip>>> = { th: TH, id: ID, ms: MS, de: DE, it: IT, ru: RU, ar: AR, es: ES, pt: PT, hi: HI, zh: ZH, da: DA, tl: TL };
 
 /** The tip for an issue key in this workspace, tuned to its first language (null: use the generic tip). */
 export function nativeTip(ws: WorkspaceId, key: string): Tip | null {
