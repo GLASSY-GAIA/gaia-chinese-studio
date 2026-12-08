@@ -894,7 +894,7 @@ const tl: Record<MessageKey, string> = {
   "top.voiceReading": "Boses at pagbasa",
   "top.speaking": "Pagsasalita",
   "top.streak": "Streak",
-  "top.signIn": "Mag-sign in gamit ang Google",
+  "top.signIn": "Mag-login",
   "ws.switch": "Magpalit ng learning space",
   "ws.switching": "Nagpapalit ng learning space…",
   "ws.hint": "May sariling aklatan, naka-save, pila ng pag-uulit at hardin ang bawat learning space.",

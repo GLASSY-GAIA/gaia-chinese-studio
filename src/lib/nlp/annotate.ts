@@ -230,9 +230,14 @@ export function annotateTokens(
 
     let chosen = contextual;
     token.readingSource = contextual.trim() ? "contextual" : "none";
-    if (readings.length === 1) {
+    // A lone character whose bundled entry lists only one (often the rarer) reading, e.g. 说 shuì or 要 yāo
+    // when the native-gloss dictionary only glossed that sense: trust pinyin-pro's contextual reading instead.
+    const loneCharMismatch = readings.length === 1 && chars.length === 1 && contextual.trim() !== "" && !sameReading(readings[0], contextual);
+    if (readings.length === 1 && !loneCharMismatch) {
       chosen = readings[0];
       token.readingSource = "dictionary";
+    } else if (loneCharMismatch) {
+      token.readingSource = "contextual";
     } else if (readings.length > 1) {
       const match = readings.find((r) => sameReading(r, contextual));
       if (match) {

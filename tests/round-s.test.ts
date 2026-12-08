@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { L, LOCALES, MESSAGES, t } from "@/i18n/messages";
 import { filterWorkspaces } from "@/components/workspace/WorkspaceSwitcher";
+import { annotateTokens } from "@/lib/nlp/annotate";
 import { hasTranslationEntry, NO_PARAPHRASE, sentenceTranslation } from "@/lib/nlp/text";
 import { buildFeedback } from "@/lib/speech/feedback";
 import { builtinTranslation } from "@/lib/translation/builtin";
@@ -142,5 +143,13 @@ describe("Chinese–Chinese, Chinese–Danish and Chinese–Tagalog workspaces",
     __setActiveWorkspaceForTest("tl");
     expect(buildFeedback([asp as never]).tips.join(" ")).toContain("p/t/k sa Tagalog");
     expect(buildFeedback([t24 as never]).tips.join(" ")).toContain("impit");
+  });
+
+  it("reads 说 as shuō in context even when a gloss dictionary only lists shuì", () => {
+    const e = (reading: string) => ({ reading, role: "lexicon", glossLanguage: "da", glossary: ["x"], dictionaryId: "t" });
+    const entries = new Map([["说", [e("shuì")]], ["要", [e("yāo")]]]) as never;
+    const { tokens } = annotateTokens("老师说要来。", [{ text: "老师", start: 0, end: 2 }, { text: "说", start: 2, end: 3 }, { text: "要", start: 3, end: 4 }, { text: "来", start: 4, end: 5 }, { text: "。", start: 5, end: 6 }] as never, entries);
+    expect(tokens[1].pinyin).toEqual(["shuō"]);
+    expect(tokens[2].pinyin).toEqual(["yào"]);
   });
 });
