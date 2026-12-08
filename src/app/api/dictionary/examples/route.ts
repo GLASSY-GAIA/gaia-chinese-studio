@@ -45,7 +45,7 @@ async function search(term: string, lang: TatoebaLang) {
   return Promise.any([one(v1(term, lang)), one(v0(term, lang))]).catch(() => []);
 }
 
-const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm" } as const;
+const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm", de: "deu", it: "ita", ru: "rus" } as const;
 
 const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 

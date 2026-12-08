@@ -19,7 +19,7 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
  */
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
-/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms). */
+/** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru). */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
@@ -29,6 +29,9 @@ export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: strin
   th: { id: "zh-th-yomitan", baseUrl: "/dictionaries/zh-th-yomitan", remote: "/api/dict?ws=th" },
   id: { id: "zh-id-yomitan", baseUrl: "/dictionaries/zh-id-yomitan", remote: "/api/dict?ws=id" },
   ms: { id: "zh-ms-yomitan", baseUrl: "/dictionaries/zh-ms-yomitan", remote: "/api/dict?ws=ms" },
+  de: { id: "zh-de-yomitan", baseUrl: "/dictionaries/zh-de-yomitan", remote: "/api/dict?ws=de" },
+  it: { id: "zh-it-yomitan", baseUrl: "/dictionaries/zh-it-yomitan", remote: "/api/dict?ws=it" },
+  ru: { id: "zh-ru-yomitan", baseUrl: "/dictionaries/zh-ru-yomitan", remote: "/api/dict?ws=ru" },
 };
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
@@ -160,6 +163,33 @@ const POS_LOCAL: Record<Exclude<WorkspaceId, "vi" | "en">, Record<string, string
     idiom: "simpulan bahasa (chengyu)", "set phrase": "frasa tetap", "time word": "kata waktu", locative: "kata arah", "place word": "kata tempat",
     "distinguishing word": "kata pembeza", "descriptive word": "kata deskriptif", abbreviation: "singkatan", suffix: "akhiran", prefix: "awalan",
     morpheme: "morfem", other: "lain-lain",
+  },
+  de: {
+    noun: "Substantiv", "person name": "Personenname", "place name": "Ortsname", organization: "Organisation", "proper noun": "Eigenname",
+    verb: "Verb", "verbal noun": "Verbalsubstantiv", "intransitive verb": "intransitives Verb", adjective: "Adjektiv", adverb: "Adverb",
+    numeral: "Numerale", "numeral-classifier": "Numerale + Zählwort", classifier: "Zählwort", pronoun: "Pronomen", preposition: "Präposition",
+    conjunction: "Konjunktion", particle: "Partikel", "modal particle": "Modalpartikel", interjection: "Interjektion", onomatopoeia: "Lautmalerei",
+    idiom: "Redewendung (Chengyu)", "set phrase": "feste Wendung", "time word": "Zeitwort", locative: "Richtungswort", "place word": "Ortswort",
+    "distinguishing word": "Unterscheidungswort", "descriptive word": "beschreibendes Wort", abbreviation: "Abkürzung", suffix: "Suffix", prefix: "Präfix",
+    morpheme: "Morphem", other: "Sonstiges",
+  },
+  it: {
+    noun: "sostantivo", "person name": "nome di persona", "place name": "toponimo", organization: "organizzazione", "proper noun": "nome proprio",
+    verb: "verbo", "verbal noun": "nome verbale", "intransitive verb": "verbo intransitivo", adjective: "aggettivo", adverb: "avverbio",
+    numeral: "numerale", "numeral-classifier": "numerale + classificatore", classifier: "classificatore", pronoun: "pronome", preposition: "preposizione",
+    conjunction: "congiunzione", particle: "particella", "modal particle": "particella modale", interjection: "interiezione", onomatopoeia: "onomatopea",
+    idiom: "modo di dire (chengyu)", "set phrase": "espressione fissa", "time word": "parola di tempo", locative: "parola di luogo (direzione)", "place word": "parola di luogo",
+    "distinguishing word": "parola distintiva", "descriptive word": "parola descrittiva", abbreviation: "abbreviazione", suffix: "suffisso", prefix: "prefisso",
+    morpheme: "morfema", other: "altro",
+  },
+  ru: {
+    noun: "сущ.", "person name": "имя", "place name": "топоним", organization: "организация", "proper noun": "имя собств.",
+    verb: "гл.", "verbal noun": "отглаг. сущ.", "intransitive verb": "неперех. гл.", adjective: "прил.", adverb: "нареч.",
+    numeral: "числ.", "numeral-classifier": "числ. + счётн. слово", classifier: "счётное слово", pronoun: "мест.", preposition: "предл.",
+    conjunction: "союз", particle: "частица", "modal particle": "модальная частица", interjection: "межд.", onomatopoeia: "звукоподр.",
+    idiom: "идиома (чэнъюй)", "set phrase": "устойч. выражение", "time word": "слово времени", locative: "слово направления", "place word": "слово места",
+    "distinguishing word": "различит. слово", "descriptive word": "описат. слово", abbreviation: "сокр.", suffix: "суффикс", prefix: "префикс",
+    morpheme: "морфема", other: "прочее",
   },
 };
 

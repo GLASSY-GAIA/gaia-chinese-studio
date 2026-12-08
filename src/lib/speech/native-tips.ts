@@ -1,7 +1,7 @@
 import type { WorkspaceId } from "../workspace/workspace";
 
 /**
- * Speaking tips tuned to the learner's first language, for the th / id / ms workspaces.
+ * Speaking tips tuned to the learner's first language, for the th / id / ms / de / it / ru workspaces.
  *
  *  - Thai has five lexical tones and aspirated stops (พ ท ค) of its own, so aspiration and -n/-ng
  *    come easily; what trips Thai speakers is Mandarin's neutral tone (เสียงเบา, which Thai lacks),
@@ -66,7 +66,65 @@ const MS: Record<string, Tip> = {
   e: { tip: "Final e disebut seperti e pepet dalam \"emas\", ditarik ke belakang, bukan \"é\"." },
 };
 
-const NATIVE: Partial<Record<WorkspaceId, Record<string, Tip>>> = { th: TH, id: ID, ms: MS };
+/*
+ * German: no lexical tones, word stress only; ich/ach-Laut and sch are close to but not the same as
+ * x / h / sh; b/d/g vs p/t/k are voiced vs voiceless in German, aspiration in Mandarin.
+ * Italian: open syllables, so learners add a schwa after -n/-ng and finals; ci/gi/sci ≠ q/j/x; p/t/k
+ * are unaspirated. Russian: lexical stress with vowel reduction (аканье), ж/ш/ч/щ ≠ zh/sh/ch/x.
+ */
+const DE: Record<string, Tip> = {
+  t1: { tip: "Ton 1 bleibt hoch und gerade, wie ein gesungener Ton. Nicht am Ende absinken lassen wie bei einer deutschen Aussage.", weight: 1 },
+  t2: { tip: "Ton 2 steigt von der Mitte nach oben, wie ein erstauntes „Hä?“ oder „Ja?“.", weight: 1 },
+  t3: { tip: "Ton 3 erst tief hinunter, dann leicht wieder hoch. Vor einem anderen Ton reicht der tiefe Teil.", weight: 1 },
+  t4: { tip: "Ton 4 fällt kurz und kräftig von oben nach unten, wie ein entschiedenes „Nein!“.", weight: 1 },
+  t5: { tip: "Neutraler Ton (轻声): kurz, leicht und unbetont, ohne eigene Tonhöhe. Nicht wie eine betonte deutsche Silbe sprechen.", weight: 2 },
+  t24: { tip: "Ton 2 (steigend) und Ton 4 (fallend) werden oft vertauscht. Im Deutschen trägt nur die Satzmelodie die Tonhöhe; im Chinesischen hat jede Silbe ihre eigene Kontur.", weight: 2 },
+  t23: { tip: "Ton 2 steigt direkt; Ton 3 muss zuerst tief absinken, bevor er steigt.", weight: 1 },
+  retroflex: { tip: "zh/ch/sh/r: Zungenspitze hinter den Zahndamm zurückbiegen. sh ist dunkler als das deutsche „sch“, r ist kein Zäpfchen-R.", weight: 2 },
+  palatal: { tip: "j/q/x: Zungenrücken an den harten Gaumen, Lippen breit wie beim Lächeln. x klingt wie das „ch“ in „ich“, nicht wie „ach“ oder „ks“.", weight: 2 },
+  flat: { tip: "z/c/s: Zunge flach hinter den oberen Zähnen. z ist ein unbehauchtes „ds“, c ein behauchtes „ts“ wie in „Zeit“." },
+  aspirated: { tip: "p/t/k/q/ch/c mit deutlichem Luftstoß, noch stärker als im Deutschen. Der Unterschied zu b/d/g ist der Hauch, nicht die Stimme.", weight: 1 },
+  unaspirated: { tip: "b/d/g sind stimmlos und ohne Hauch, also wie ein weiches p/t/k, nicht wie das stimmhafte deutsche b/d/g.", weight: 1 },
+  u_umlaut: { tip: "ü klingt fast wie das deutsche „ü“ in „müde“. Nach j/q/x/y wird es nur „u“ geschrieben." },
+  e: { tip: "Das Finale e ist ein ungerundetes, gedehntes „ö“ ohne Lippenrundung, kein deutsches „e“." },
+  h: { tip: "h ist rauer als das deutsche h, eher wie das „ch“ in „ach“." },
+};
+const IT: Record<string, Tip> = {
+  t1: { tip: "Il tono 1 è alto e piatto, come una nota tenuta. Non lasciarlo scendere alla fine come nella frase italiana.", weight: 1 },
+  t2: { tip: "Il tono 2 sale dal medio all'alto, come un sorpreso «Eh?».", weight: 1 },
+  t3: { tip: "Il tono 3 scende prima in basso e poi risale un poco. Davanti a un altro tono basta la parte bassa.", weight: 1 },
+  t4: { tip: "Il tono 4 cade netto dall'alto al basso, come un «No!» deciso.", weight: 1 },
+  t5: { tip: "Tono neutro: breve e leggero, senza accento. Non dargli il peso di una sillaba accentata italiana.", weight: 1 },
+  t24: { tip: "Il tono 2 (sale) e il tono 4 (scende) si confondono spesso. In italiano la melodia appartiene alla frase; in cinese ogni sillaba ha il suo profilo.", weight: 2 },
+  t23: { tip: "Il tono 2 sale subito; il tono 3 deve prima scendere in basso, poi salire.", weight: 1 },
+  ng: { tip: "Chiudi -n e -ng senza aggiungere una vocale: «wan», non «wanə». -ng resta in fondo alla gola, come in «banca».", weight: 2 },
+  n_final: { tip: "-n finale netta, senza vocale d'appoggio dopo: «fan», non «fanə».", weight: 2 },
+  retroflex: { tip: "zh/ch/sh/r: piega la punta della lingua all'indietro dietro gli alveoli. sh non è il «sc» di «scena», r non è vibrante.", weight: 2 },
+  palatal: { tip: "j/q/x: dorso della lingua contro il palato, labbra distese come in un sorriso. Più avanti di «gi», «ci» e «sci».", weight: 2 },
+  flat: { tip: "z/c/s: lingua piatta dietro i denti. z è una «z» sorda come in «pizza» senza soffio; c è «ts» con un soffio d'aria." },
+  aspirated: { tip: "p/t/k/q/ch/c con un forte soffio d'aria (un foglio davanti alla bocca deve muoversi). In italiano p/t/k non sono aspirate.", weight: 2 },
+  unaspirated: { tip: "b/d/g cinesi sono sorde e senza soffio: più vicine a p/t/c italiane che a b/d/g." },
+  u_umlaut: { tip: "ü: lingua come per «i», labbra arrotondate come per «u» (come la «u» francese)." },
+  e: { tip: "La finale e è una vocale centrale, simile a una «e» indistinta tirata indietro, non la «e» italiana." },
+};
+const RU: Record<string, Tip> = {
+  t1: { tip: "1-й тон высокий и ровный на всём слоге, как протяжная нота. Не понижайте его в конце, как в русском повествовании.", weight: 1 },
+  t2: { tip: "2-й тон поднимается от середины вверх, как в удивлённом «Да?».", weight: 1 },
+  t3: { tip: "3-й тон сначала опускается низко, потом слегка поднимается. Перед другим тоном достаточно низкой части.", weight: 1 },
+  t4: { tip: "4-й тон резко падает сверху вниз, как решительное «Нет!».", weight: 1 },
+  t5: { tip: "Нейтральный тон (轻声): коротко и легко, без собственной высоты. Не переносите сюда русское ударение и аканье: остальные слоги не редуцируйте, каждый звучит полностью и со своим тоном.", weight: 2 },
+  t24: { tip: "2-й (восходящий) и 4-й (нисходящий) тоны часто путают. В русском высота голоса принадлежит фразе и ударению; в китайском у каждого слога свой рисунок.", weight: 2 },
+  t23: { tip: "2-й тон сразу идёт вверх; 3-й сначала опускается низко и только потом поднимается.", weight: 1 },
+  retroflex: { tip: "zh/ch/sh/r: кончик языка загнут назад за альвеолы. zh — не «ж», sh похоже на твёрдое «ш», ch — твёрдое «ч» с придыханием.", weight: 2 },
+  palatal: { tip: "j/q/x: спинка языка у твёрдого нёба, губы растянуты в улыбке. x мягче «щ» и не «кс»; q — мягкое «ць» с сильным выдохом.", weight: 2 },
+  flat: { tip: "z/c/s: язык плоско за верхними зубами. z — глухое «дз» без выдоха, c — «ц» с придыханием." },
+  aspirated: { tip: "p/t/k/q/ch/c произносятся с сильным выдохом (листок бумаги у рта должен колебаться). В русском таких придыхательных нет.", weight: 2 },
+  unaspirated: { tip: "b/d/g глухие и без выдоха: ближе к русским п/т/к, чем к звонким б/д/г." },
+  u_umlaut: { tip: "ü: язык как для «и», губы округлены как для «у», похоже на «ю» без начального «й»." },
+  e: { tip: "Финаль e — средний гласный, ближе к «ы»/«э», оттянутому назад, а не русское «е»." },
+};
+
+const NATIVE: Partial<Record<WorkspaceId, Record<string, Tip>>> = { th: TH, id: ID, ms: MS, de: DE, it: IT, ru: RU };
 
 /** The tip for an issue key in this workspace, tuned to its first language (null: use the generic tip). */
 export function nativeTip(ws: WorkspaceId, key: string): Tip | null {

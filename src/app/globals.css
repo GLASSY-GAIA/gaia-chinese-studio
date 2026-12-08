@@ -42,13 +42,13 @@
    *   font-zh-serif book-mode Chinese
    *   font-mixed    user text that may be Chinese OR Vietnamese (titles, the paste box)
    */
-  --font-sans: var(--font-ui), var(--font-th-face), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-vi: var(--font-vi-face), var(--font-ui), var(--font-th-face), "Noto Sans", system-ui, sans-serif;
+  --font-sans: var(--font-ui), var(--font-th-face), var(--font-cyr-face), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-vi: var(--font-vi-face), var(--font-ui), var(--font-th-face), var(--font-cyr-face), "Noto Sans", system-ui, sans-serif;
   --font-zh: var(--font-zh-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui), sans-serif;
   --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "Noto Serif CJK SC", "SimSun", var(--font-ui), serif;
-  --font-mixed: var(--font-ui), var(--font-th-face), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mixed: var(--font-ui), var(--font-th-face), var(--font-cyr-face), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-mixed-serif: var(--font-ui), var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
-  --font-pixel: var(--font-pixel-face), var(--font-ui), var(--font-th-face), ui-monospace, monospace;
+  --font-pixel: var(--font-pixel-face), var(--font-ui), var(--font-th-face), var(--font-cyr-face), ui-monospace, monospace;
 
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, var(--font-ui), monospace;
 
