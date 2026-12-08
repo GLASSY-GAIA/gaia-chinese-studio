@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Gaia Chinese Studio Helper",
+  "short_name": "Gaia Helper",
+  "version": "1.0.0",
+  "description": "Lets Gaia Chinese Studio read YouTube and Bilibili subtitles through your own browser, the way subtitle tools like asbplayer do.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://youtubei.googleapis.com/*",
+    "https://*.bilibili.com/*",
+    "https://b23.tv/*",
+    "https://*.hdslb.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.workers.dev/*",
+        "https://*.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "minimum_chrome_version": "116",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "helper@gaia-chinese-studio",
+      "strict_min_version": "128.0"
+    }
+  }
+}
