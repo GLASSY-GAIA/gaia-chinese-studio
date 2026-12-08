@@ -148,7 +148,7 @@ function MiniPlayer({
       ref={panel}
       style={style}
       className={cx(
-        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[#F7F3FB] shadow-[3px_3px_0_#37343A]",
+        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[color-mix(in_srgb,var(--accent-alt)_35%,#FFFDF9)] shadow-[3px_3px_0_#37343A]",
         pill ? "w-auto" : "w-[228px]",
         dragging && "shadow-[5px_5px_0_#37343A]",
       )}

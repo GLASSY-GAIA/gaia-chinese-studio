@@ -26,6 +26,13 @@ export interface Palette {
   deep: string;
   /** Hard shadow tint of cards (`--color-shadow-soft`). */
   shadow: string;
+  /**
+   * Secondary tint (`bg-lavender`): the music bar, header chips, level pills, info strips. Lavender
+   * in the Japanese app, pale coral in the Chinese one, pale rose in the Korean one.
+   */
+  alt: string;
+  /** Its deeper partner (`*-lavender-deep`): range markers, small accents on paper. */
+  altDeep: string;
 }
 
 export interface Edition {
@@ -102,6 +109,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#37343A",
       deep: "#C92A2A",
       shadow: "#E8CDBE",
+      alt: "#FFDCD6",
+      altDeep: "#E58A80",
     },
     mascot: { light: "#FFC193", dark: "#FF3737" },
     description: "Learn Chinese in context: read, watch, look up words and practise speaking.",
@@ -138,6 +147,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#FFFDF9",
       deep: "#7442BA",
       shadow: "#DCCDE6",
+      alt: "#DDD5F1",
+      altDeep: "#A99AD6",
     },
     mascot: { light: "#FFBEFB", dark: "#8C56D4" },
     description: "Learn Japanese in context: read with furigana, watch, look up words and practise speaking.",
@@ -174,6 +185,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
       onNav: "#FFF9F1",
       deep: "#B85A74",
       shadow: "#DDD0D6",
+      alt: "#F8E1E7",
+      altDeep: "#CD8DA0",
     },
     mascot: { light: "#F5D5DD", dark: "#B85A74" },
     description: "Learn Korean in context: read with romanization, watch, look up words and practise speaking.",
@@ -207,5 +220,7 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--accent-on-nav": p.onNav,
     "--accent-deep": p.deep,
     "--accent-shadow": p.shadow,
+    "--accent-alt": p.alt,
+    "--accent-alt-deep": p.altDeep,
   };
 }

@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useMemo } from "react";
 
 // The first two follow the edition accent (coral, orchid or rose).
-const COLORS = ["var(--accent-mid)", "var(--accent-soft)", "#E9B949", "#C9DCC5", "#DDD5F1", "#8FB289"];
+const COLORS = ["var(--accent-mid)", "var(--accent-soft)", "#E9B949", "#C9DCC5", "var(--accent-alt)", "#8FB289"];
 
 /** A one-shot burst of square pixel confetti (or hearts) from the centre of its parent. */
 export function PixelBurst({ count = 18, spread = 120, kind = "confetti", seed = 1 }: { count?: number; spread?: number; kind?: "confetti" | "hearts"; seed?: number }) {

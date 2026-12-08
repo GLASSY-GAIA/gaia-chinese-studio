@@ -10,7 +10,7 @@ export const colors = {
   rose: EDITION.palette.mid,
   sage: "#C9DCC5",
   charcoal: "#37343A",
-  lavender: "#DDD5F1",
+  lavender: EDITION.palette.alt,
   amber: "#E9B949",
   coolgrey: "#A7A9B3",
 } as const;

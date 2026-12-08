@@ -12,7 +12,7 @@ const FILL: Record<string, string> = {
   o: "#37343A",
   r: EDITION.palette.mid,
   g: "#C9DCC5",
-  l: "#DDD5F1",
+  l: EDITION.palette.alt,
   y: "#F6E2A6",
   w: "#FFFBF6",
 };
