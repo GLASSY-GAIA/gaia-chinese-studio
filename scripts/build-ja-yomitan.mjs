@@ -147,10 +147,11 @@ for (const f of coreManifest.files) {
 }
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const KANA_ONLY = /^[\p{Script=Hiragana}\p{Script=Katakana}ー・]+$/u;
+// JMdict's commonest reading wins (冬 → ふゆ, not the on-reading とう a single-kanji entry may carry).
 const readingOf = (term, given) => {
-  if (given) return toHira(given);
   const c = core.get(term);
   if (c?.r?.[0]?.[1]) return c.r[0][1];
+  if (given) return toHira(given);
   return KANA_ONLY.test(term) ? toHira(term) : "";
 };
 
