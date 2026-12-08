@@ -6,7 +6,8 @@ import { getLLMProvider } from "@/lib/providers/registry.server";
 import { translateParagraphs } from "../translate/paragraphTranslator";
 import { googleTranslateMany } from "./google.server";
 
-const LLM_TIMEOUT_MS = 25_000;
+/** A block Claude has not answered by then goes to Google, so the page never waits long. */
+const LLM_TIMEOUT_MS = 10_000;
 
 /** Status-only error text (never echoes keys or request bodies). */
 export function describeError(err: unknown): string {

@@ -34,6 +34,43 @@ export interface SentenceSpan {
 const TERMINATORS = new Set(["。", "！", "？", "!", "?", "；", ";", "…"]);
 const CLOSERS = new Set(["”", "’", "」", "』", "）", ")", "】", "》", '"', "'", "…", "。", "！", "？", "!", "?"]);
 
+const HAN_CHAR = /\p{Script=Han}/u;
+const MID_SENTENCE_END = /[，、：,:—]$/u;
+const visible = (l: string) => [...l.replace(/\s+/g, "")].length;
+
+/**
+ * Line breaks that only come from layout (a PDF, an OCR'd page, a narrow chat window) cut a
+ * sentence — even a word — in two: "希望我\n们答应…". Such a break is removed before splitting:
+ *   - a line ending in a comma-like mark (，、：) always continues, and
+ *   - a line ending in a Chinese character (no 。！？; …) continues into a line that starts with one
+ *     when it is a long, "full" line (14+ characters and at least 80% of the block's longest line).
+ * Blank lines (paragraphs) and short lines (verse, lyrics, lists, dialogue) are kept as they are.
+ */
+export function joinSoftWraps(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, "\n")
+    .split(/(\n[ \t\u3000]*\n\s*)/)
+    .map((block) => {
+      if (/^\n/.test(block)) return block; // a paragraph separator
+      const lines = block.split("\n");
+      if (lines.length < 2) return block;
+      const longest = Math.max(...lines.map(visible));
+      let out = lines[0];
+      for (let i = 1; i < lines.length; i++) {
+        const prev = lines[i - 1].trimEnd();
+        const next = lines[i].trimStart();
+        const last = prev.slice(-1);
+        const soft =
+          Boolean(next) &&
+          (MID_SENTENCE_END.test(prev) ||
+            (HAN_CHAR.test(last) && HAN_CHAR.test(next[0] ?? "") && visible(prev) >= 14 && visible(prev) >= longest * 0.8));
+        out = soft ? out.trimEnd() + next : `${out}\n${lines[i]}`;
+      }
+      return out;
+    })
+    .join("");
+}
+
 /**
  * Split raw text into sentences with offsets. Paragraphs are separated by
  * newlines; closing quotes/brackets stay with their sentence.

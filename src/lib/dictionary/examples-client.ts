@@ -87,7 +87,7 @@ export function liveExamples(term: string): Promise<ExampleSentence[]> {
       const hit = await d?.get("live", term).catch(() => undefined);
       if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.examples;
       // Hard cap so a stuck upstream never holds the request open; the UI stops waiting after 2.5 s (see LIVE_WAIT_MS).
-      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}&lang=${activeWorkspace()}`, { signal: AbortSignal.timeout(9000) });
+      const res = await fetch(`/api/dictionary/examples?term=${encodeURIComponent(term)}&lang=${activeWorkspace()}`, { signal: AbortSignal.timeout(3500) });
       if (!res.ok) throw new Error(String(res.status));
       const { examples } = (await res.json()) as { examples: ExampleSentence[] };
       void d?.put("live", { at: Date.now(), examples }, term).catch(() => undefined);

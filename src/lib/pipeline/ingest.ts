@@ -3,7 +3,7 @@ import { autoSimplify, toSimplified } from "../chinese/t2sConverter";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
-import { splitSentences } from "../nlp/text";
+import { joinSoftWraps, splitSentences } from "../nlp/text";
 import { getLLMClient } from "../services/llm-client";
 import { getRepository, newId } from "../storage/repository";
 import type { ContentItem } from "../types/domain";
@@ -18,7 +18,7 @@ import { type IngestCallbacks, runIngestion } from "./run";
 
 export type { IngestCallbacks };
 
-const FIRST_CHUNK = 3;
+const FIRST_CHUNK = 6;
 const CHUNK = 12;
 
 export function defaultDeps(): PipelineDeps {
@@ -37,6 +37,8 @@ export async function ingestText(
   // the original is kept so the reader can show it (繁 → 简).
   // Kangxi radicals / compatibility ideographs / zero-width characters would shift pinyin and drop TTS syllables.
   rawText = normalizeChineseText(rawText, { simplify: false });
+  // A sentence broken over two lines by layout is one sentence (never "希望我" / "们答应…").
+  rawText = joinSoftWraps(rawText);
   title = normalizeChineseText(title, { simplify: false });
   const original = rawText;
   const simplified = autoSimplify(rawText);

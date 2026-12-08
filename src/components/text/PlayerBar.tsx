@@ -60,7 +60,7 @@ export function PlayerBar() {
           <div className="flex items-center gap-2 border-b-[1.5px] border-charcoal bg-paper px-2 py-1.5" data-testid="reader-chunk">
             <EdgeControls side="left" onAdd={p.extendStart} addDisabled={first <= 0} onRemove={p.shrinkStart} removeDisabled={first >= last} />
             <div className="max-h-[132px] min-w-0 flex-1 overflow-y-auto" aria-live="polite">
-              <InteractiveChineseSentence key={sentence.id} sentence={sentence} variant="subtitle" showActions={false} showPractice={false} active sourceTitle={p.content.title} speakingChar={chunkChar} />
+              <InteractiveChineseSentence key={sentence.id} sentence={sentence} variant="subtitle" showActions={false} showPractice={false} active sourceTitle={p.content.title} speakingChar={chunkChar} translating={p.content.status === "processing"} />
             </div>
             <EdgeControls side="right" onAdd={p.extendEnd} addDisabled={last >= p.sentences.length - 1} onRemove={p.shrinkEnd} removeDisabled={first >= last} />
           </div>

@@ -2,7 +2,7 @@
 import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
 import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -12,6 +12,7 @@ import { useSettings } from "@/lib/state/settings";
 import { selectedUnit, useVideo } from "@/lib/state/video";
 import { getRepository } from "@/lib/storage/repository";
 import { formatClock } from "@/lib/video/subtitles";
+import type { ContentSentence } from "@/lib/types/domain";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { cx, IconButton, Kbd, Meter, WindowCard } from "../ui/primitives";
@@ -399,16 +400,66 @@ function ShortcutHint() {
   return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · M speak · R replay line · L loop · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
 }
 
+/**
+ * One subtitle line. Memoized with stable callbacks, so moving the playhead re-renders two rows
+ * (old and new active line) instead of the whole transcript; `row-cv` lets the browser skip
+ * layout and paint for lines far off screen (800-line transcripts scroll at full frame rate).
+ */
+const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, saved, title, processing }: { s: ContentSentence; i: number; isActive: boolean; inRange: boolean; saved: boolean; title: string | null; processing: boolean }) {
+  const onActivate = useCallback(() => useVideo.getState().seekToLine(i), [i]);
+  const onSaveTranslation = useCallback((text: string) => useVideo.getState().editTranslation(s, text), [s]);
+  return (
+    <li
+      data-line={i}
+      // Shift+Click selects every line from the anchor to here (merged practice / clip).
+      onClickCapture={(e) => {
+        if (!e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.getSelection()?.removeAllRanges();
+        useVideo.getState().selectTo(i);
+      }}
+      className={cx(
+        "row-cv group/row flex gap-2 px-2.5 py-2",
+        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
+        inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => useVideo.getState().seekToLine(i, true)}
+        className={cx(
+          "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
+          isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
+        )}
+        aria-label={L(`Phát từ ${formatClock(s.startMs ?? 0)}`, `Play from ${formatClock(s.startMs ?? 0)}`)}
+      >
+        {formatClock(s.startMs ?? 0)}
+      </button>
+      <div className="min-w-0 flex-1">
+        <InteractiveChineseSentence
+          sentence={s}
+          variant="list"
+          showActions={false}
+          showPractice={false}
+          sourceTitle={title ?? undefined}
+          onActivate={onActivate}
+          editableTranslation
+          translating={processing}
+          onSaveTranslation={onSaveTranslation}
+        />
+      </div>
+      <SaveHeartButton saved={saved} rowActive={isActive} onToggle={() => void useSaved.getState().toggleSentence(s, title)} className="mt-0.5" />
+    </li>
+  );
+});
+
 function Transcript() {
   const content = useVideo((s) => s.content);
   const sentences = useVideo((s) => s.sentences);
   const active = useVideo((s) => s.active);
-  const seekToLine = useVideo((s) => s.seekToLine);
-  const selectTo = useVideo((s) => s.selectTo);
   const range = useVideo((s) => s.range);
   const bySentence = useSaved((s) => s.bySentence);
-  const toggleSave = useSaved((s) => s.toggleSentence);
-  const editTranslation = useVideo((s) => s.editTranslation);
   const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
 
@@ -479,54 +530,18 @@ function Transcript() {
       <SubtitleSearch value={query} onChange={setQuery} matches={q ? rows.length : null} total={sentences.length} />
       <div ref={box} className="max-h-[46vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
         <ol className="divide-y divide-hairline/50">
-          {rows.map(({ s, i }) => {
-            const isActive = i === active;
-            const inRange = range !== null && i >= range.start && i <= range.end;
-            return (
-              <li
-                key={s.id}
-                data-line={i}
-                // Shift+Click selects every line from the anchor to here (merged practice / clip).
-                onClickCapture={(e) => {
-                  if (!e.shiftKey) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  window.getSelection()?.removeAllRanges();
-                  selectTo(i);
-                }}
-                className={cx(
-                  "group/row flex gap-2 px-2.5 py-2",
-                  inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
-                  inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => seekToLine(i, true)}
-                  className={cx(
-                    "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
-                    isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
-                  )}
-                  aria-label={L(`Phát từ ${formatClock(s.startMs ?? 0)}`, `Play from ${formatClock(s.startMs ?? 0)}`)}
-                >
-                  {formatClock(s.startMs ?? 0)}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <InteractiveChineseSentence
-                    sentence={s}
-                    variant="list"
-                    showActions={false}
-                    showPractice={false}
-                    sourceTitle={content?.title}
-                    onActivate={() => seekToLine(i)}
-                    editableTranslation
-                    onSaveTranslation={(text) => editTranslation(s, text)}
-                  />
-                </div>
-                <SaveHeartButton saved={Boolean(bySentence[s.id])} rowActive={isActive} onToggle={() => void toggleSave(s, content?.title ?? null)} className="mt-0.5" />
-              </li>
-            );
-          })}
+          {rows.map(({ s, i }) => (
+            <TranscriptRow
+              key={s.id}
+              s={s}
+              i={i}
+              isActive={i === active}
+              inRange={range !== null && i >= range.start && i <= range.end}
+              saved={Boolean(bySentence[s.id])}
+              title={content?.title ?? null}
+              processing={processing}
+            />
+          ))}
           {q && rows.length === 0 && (
             <li className="px-3 py-4 text-center text-[12px] text-charcoal/60" data-testid="subtitle-search-empty">
               {L("Không có dòng phụ đề nào khớp.", "No subtitle lines match.")}

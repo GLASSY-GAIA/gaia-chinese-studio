@@ -1,7 +1,7 @@
 "use client";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
-import { itemSentence } from "@/lib/video/merge";
+import { itemSentence, itemSourceSentences } from "@/lib/video/merge";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useState } from "react";
 import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
@@ -103,7 +103,7 @@ export function SaveView() {
       setSentences(map);
       setLoadedSentences(true);
       // Saved snippets whose source sentence never got a translation are translated in the background.
-      void hydrateSavedSentences(Object.values(map), getLLMClient()).then((done) => {
+      void hydrateSavedSentences(itemSourceSentences(items, map), getLLMClient()).then((done) => {
         if (done.length) setSentences((cur) => ({ ...cur, ...Object.fromEntries(done.map((d) => [d.id, d])) }));
       });
       // Shared across workspaces: items saved in another language get this language's translation.

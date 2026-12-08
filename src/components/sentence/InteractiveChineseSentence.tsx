@@ -3,7 +3,7 @@ import { L } from "@/i18n/messages";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
-import { saveUserTranslation } from "@/lib/pipeline/run";
+import { retryTranslations, saveUserTranslation } from "@/lib/pipeline/run";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
 import { withPinyin } from "@/lib/nlp/ensure";
 import { groupForLineBreak, sentenceTranslation } from "@/lib/nlp/text";
@@ -14,6 +14,7 @@ import { type PracticeTarget, targetFor, useRecorder } from "@/lib/state/recorde
 import { savedFor, useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useSpeaking } from "@/lib/state/speaking";
+import { useTxStatus } from "@/lib/state/txStatus";
 import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
@@ -245,6 +246,7 @@ function InteractiveChineseSentenceImpl({
   const selected = usePopover((s) => (s.target?.sentence.id === sentence.id ? s.target.tokenIndex : -1));
   const styles = VARIANT_STYLE[variant];
   const [editing, setEditing] = useState(false);
+  const txState = useTxStatus((s) => s.by[sentence.id]);
   const canEdit = editableTranslation || (showActions && variant !== "subtitle");
 
   const onEnter = useCallback(() => {}, []);
@@ -352,7 +354,24 @@ function InteractiveChineseSentenceImpl({
               title={editableTranslation ? L("Nhấp đúp để sửa bản dịch", "Double-click to edit the translation") : undefined}
               data-testid={editableTranslation ? "editable-translation" : undefined}
             >
-              {tr ?? (translating ? <span className="animate-pulse italic text-charcoal/40">{L("Đang dịch…", "Translating…")}</span> : null)}
+              {tr ??
+                (txState === "failed" && !translating ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void retryTranslations([sentence]);
+                    }}
+                    className="press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal/40 bg-paper px-1.5 py-px align-[1px] text-[11px] not-italic text-charcoal/70 hover:border-charcoal hover:bg-lavender"
+                    data-testid="retry-translation-btn"
+                  >
+                    ↻ {L("Dịch lại", "Retry translation")}
+                  </button>
+                ) : translating || txState === "pending" ? (
+                  <span className="tx-shimmer inline-block rounded-none px-1 italic text-charcoal/45" data-testid="translation-shimmer">
+                    {L("Đang dịch…", "Translating…")}
+                  </span>
+                ) : null)}
               {sentence.isUserEdited && tr && editableTranslation && (
                 <span className="ml-1 align-[1px] text-[10px] text-charcoal/45" title={L("Bản dịch của bạn", "Your translation")} data-testid="user-edited-mark">
                   ✍

@@ -49,7 +49,7 @@ export function loadStrokes(ch: string): Promise<StrokeData | null> {
         mem.set(ch, stored);
         return stored;
       }
-      const res = await fetch(CDN(ch));
+      const res = await fetch(CDN(ch), { signal: AbortSignal.timeout(3500) });
       if (!res.ok) return null;
       const data = (await res.json()) as StrokeData;
       if (!Array.isArray(data?.strokes) || !data.strokes.length) return null;

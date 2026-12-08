@@ -1,19 +1,34 @@
 "use client";
 import { L } from "@/i18n/messages";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type Pos, type Size, useFloatingPosition } from "@/lib/hooks/useFloatingPosition";
+import { useLayout } from "@/lib/state/layout";
 import { chapterAt, type YtSoundtrack } from "@/lib/audio/bgm-catalog";
 import { getBgmFile } from "@/lib/audio/bgm-custom";
 import { DUCK_LEVEL, soundtrackFor, useAmbient } from "@/lib/state/ambient";
 import type { YouTubeMedia } from "@/lib/video/youtube-player";
+import { cx } from "../ui/primitives";
 import { YouTubeFrame } from "../video/YouTubeFrame";
 
 /**
- * Background music from a YouTube soundtrack (Ghibli piano, the reading soundtracks or the learner's link), played by YouTube's official
- * IFrame player in a small always-visible card (YouTube requires a visible player of at least
- * 200 × 200 px). The ambient store decides what plays; this card follows it: piece choice seeks,
- * the current piece follows the playhead, the collection loops, and the volume follows the music
- * slider and glides to 25% while Mandarin is spoken or recorded.
+ * Background music in a small floating mini player (228px wide, sharp corners) that starts in the
+ * bottom-right corner, clear of the left navigation and its SPEAKING button, and can be dragged
+ * anywhere by its ⋮⋮ header (position remembered in localStorage) or collapsed with —.
+ *
+ *   YouTube soundtracks (Ghibli piano, the reading soundtracks, the learner's link) play in
+ *   YouTube's official IFrame player. YouTube's developer policies require that player to stay
+ *   visible and at least 200 × 200 px, and forbid hidden / background players and playing the
+ *   audio apart from the picture, so the frame stays in the card (collapsed: title bar + frame).
+ *   YT_FRAME_VISIBLE is the single switch if that ever changes.
+ *   The learner's own audio files are audio-only: no frame at all, and — collapses to a pill.
+ *
+ * The ambient store decides what plays; the card follows it: piece choice seeks, the current piece
+ * follows the playhead, the collection loops, and the volume follows the music slider and glides
+ * to 25% while Mandarin is spoken or recorded.
  */
+const YT_FRAME_VISIBLE = true;
+export const BGM_POS_KEY = "gaia_studio_bgm_pos";
+const BGM_COLLAPSED_KEY = "gaia_studio_bgm_collapsed";
 const curve = (v: number) => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6) * 100;
 
 export function YouTubeBgm() {
@@ -51,11 +66,148 @@ function useDuckedVolume(ready: boolean, apply: (v: number) => void) {
   }, [volume, ducked, ready]);
 }
 
-/** The learner's own audio file: a looping <audio> element (no card, no chapters). */
+
+const fmt = (sec: number) => {
+  const t = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+
+/** Bottom-right of the main area, left of the dictionary rail (wide screens) and above the tab bar (phones). */
+function defaultCorner(size: Size, view: Size): Pos {
+  const layout = useLayout.getState();
+  const rail = view.w >= 1024 ? (layout.rightCollapsed ? 40 : 272) : 0;
+  const tabBar = view.w < 768 ? 64 : 0;
+  return { x: view.w - size.w - 12 - rail, y: view.h - size.h - 12 - tabBar };
+}
+
+function useCollapsed(): [boolean, (v: boolean) => void] {
+  const [collapsed, set] = useState(() => typeof window !== "undefined" && localStorage.getItem(BGM_COLLAPSED_KEY) === "1");
+  const update = useCallback((v: boolean) => {
+    set(v);
+    try {
+      localStorage.setItem(BGM_COLLAPSED_KEY, v ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  return [collapsed, update];
+}
+
+const btn = "press flex h-5 min-w-5 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper px-0.5 text-[10.5px] leading-none text-charcoal hover:bg-lavender";
+const transport = "press flex h-7 w-7 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper text-[12px] leading-none text-charcoal hover:bg-lavender";
+
+/** The floating shell: drag header (⋮⋮ · title · — · ×), an optional media slot, then the controls. */
+function MiniPlayer({
+  label,
+  title,
+  badge,
+  playing,
+  onToggle,
+  onClose,
+  closeLabel,
+  collapsed,
+  setCollapsed,
+  media,
+  mediaVisible,
+  children,
+}: {
+  label: string;
+  title: string;
+  badge: string;
+  playing: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  closeLabel: string;
+  collapsed: boolean;
+  setCollapsed: (v: boolean) => void;
+  /** The YouTube frame (rendered in both states, so the player never remounts). */
+  media?: ReactNode;
+  mediaVisible: boolean;
+  children?: ReactNode;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  const { pos, dragging, handleProps } = useFloatingPosition(BGM_POS_KEY, panel, defaultCorner);
+  const ducked = useAmbient((s) => s.ducked);
+  const pill = collapsed && !mediaVisible;
+  const style = pos ? { left: pos.x, top: pos.y } : { right: 12, bottom: 12, visibility: "hidden" as const };
+
+  const grip = (
+    <span aria-hidden className="select-none font-mono text-[11px] leading-none tracking-[-2px] text-charcoal/55">
+      ⋮⋮
+    </span>
+  );
+  const playBtn = (
+    <button type="button" className={pill ? btn : transport} onClick={onToggle} aria-label={playing ? L("Tạm dừng nhạc", "Pause music") : L("Phát nhạc", "Play music")} data-testid="bgm-play">
+      {playing ? "⏸" : "▶"}
+    </button>
+  );
+
+  return (
+    <aside
+      ref={panel}
+      style={style}
+      className={cx(
+        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[#F7F3FB] shadow-[3px_3px_0_#37343A]",
+        pill ? "w-auto" : "w-[228px]",
+        dragging && "shadow-[5px_5px_0_#37343A]",
+      )}
+      aria-label={`${L("Nhạc nền", "Background music")}: ${label}`}
+      data-testid="youtube-bgm"
+      data-collapsed={collapsed || undefined}
+    >
+      {pill ? (
+        <div {...handleProps} className={cx("flex h-7 items-center gap-1.5 px-2", dragging ? "cursor-grabbing" : "cursor-grab")} data-testid="bgm-handle">
+          {grip}
+          {playBtn}
+          <span className="font-pixel text-[9px] tracking-wide text-charcoal" data-testid="bgm-badge">
+            ♪ {badge}
+          </span>
+          <button type="button" className={btn} onClick={() => setCollapsed(false)} aria-label={L("Mở rộng", "Expand")} data-testid="bgm-expand">
+            □
+          </button>
+        </div>
+      ) : (
+        <div
+          {...handleProps}
+          className={cx("flex h-7 items-center gap-1.5 border-b-[1.5px] border-[#37343A] bg-lavender px-1.5", dragging ? "cursor-grabbing" : "cursor-grab")}
+          data-testid="bgm-handle"
+        >
+          {grip}
+          <span className="min-w-0 flex-1 truncate font-pixel text-[9px] tracking-wide text-charcoal" title={label}>
+            ♪ {title}
+            {badge ? ` · ${badge}` : ""}
+          </span>
+          {ducked && <span className="text-[9.5px]" title={L("Nhạc nhỏ lại khi đang nói", "Music lowered while speaking")}>🔉</span>}
+          {collapsed && mediaVisible && playBtn}
+          <button
+            type="button"
+            className={btn}
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? L("Mở rộng", "Expand") : L("Thu gọn", "Collapse")}
+            data-testid={collapsed ? "bgm-expand" : "bgm-collapse"}
+          >
+            {collapsed ? "□" : "—"}
+          </button>
+          <button type="button" className={btn} onClick={onClose} aria-label={closeLabel} title={closeLabel} data-testid="bgm-close">
+            ×
+          </button>
+        </div>
+      )}
+      {media}
+      {!collapsed && children}
+    </aside>
+  );
+}
+
+/** The learner's own audio file: a looping <audio> element in an audio-only mini player. */
 function FileBgm({ id }: { id: string }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [ready, setReady] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [clock, setClock] = useState({ at: 0, len: 0 });
+  const [collapsed, setCollapsed] = useCollapsed();
   useEffect(() => {
     let url: string | null = null;
     let alive = true;
@@ -67,7 +219,10 @@ function FileBgm({ id }: { id: string }) {
       a.loop = true;
       a.volume = 0;
       audio.current = a;
-      void a.play().then(() => alive && setReady(true)).catch(() => alive && setReady(true));
+      a.addEventListener("timeupdate", () => setClock((c) => (Math.floor(c.at) === Math.floor(a.currentTime) ? c : { at: a.currentTime, len: a.duration || 0 })));
+      a.addEventListener("play", () => setPaused(false));
+      a.addEventListener("pause", () => setPaused(true));
+      void a.play().then(() => alive && setReady(true)).catch(() => alive && (setReady(true), setPaused(true)));
     });
     return () => {
       alive = false;
@@ -79,11 +234,55 @@ function FileBgm({ id }: { id: string }) {
   useDuckedVolume(ready, (v) => {
     if (audio.current) audio.current.volume = Math.max(0, Math.min(1, v / 100));
   });
-  if (!missing) return null;
+  if (missing)
+    return (
+      <p role="status" className="fixed bottom-3 right-3 z-40 rounded-none border-[1.5px] border-charcoal bg-paper px-2 py-1 text-[11px] shadow-[3px_3px_0_#37343A]">
+        {L("Không tìm thấy tệp nhạc này trong trình duyệt. Hãy thêm lại.", "This music file isn't in the browser anymore. Please add it again.")}
+      </p>
+    );
+  // × hides the card only: the music keeps playing (the music menu still controls it).
+  if (hidden) return null;
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) void a.play();
+    else a.pause();
+  };
+  const name = L("Nhạc của bạn", "Your music");
   return (
-    <p role="status" className="fixed bottom-3 left-3 z-40 border-[1.5px] border-charcoal bg-paper px-2 py-1 text-[11px] shadow-[3px_3px_0_#37343A]">
-      {L("Không tìm thấy tệp nhạc này trong trình duyệt. Hãy thêm lại.", "This music file isn't in the browser anymore. Please add it again.")}
-    </p>
+    <MiniPlayer
+      label={name}
+      title={name}
+      badge="1/1"
+      playing={!paused}
+      onToggle={toggle}
+      onClose={() => setHidden(true)}
+      closeLabel={L("Đóng (nhạc vẫn phát)", "Close (music keeps playing)")}
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      mediaVisible={false}
+    >
+      <div className="flex items-center gap-1.5 p-2">
+        <BigPlay playing={!paused} onToggle={toggle} />
+        <span className="ml-auto font-mono text-[10.5px] tabular-nums text-charcoal/70" data-testid="bgm-clock">
+          {fmt(clock.at)} / {fmt(clock.len)}
+        </span>
+      </div>
+    </MiniPlayer>
+  );
+}
+
+function BigPlay({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="press flex h-7 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-rose text-[12px] leading-none text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
+      onClick={onToggle}
+      aria-label={playing ? L("Tạm dừng nhạc", "Pause music") : L("Phát nhạc", "Play music")}
+      data-testid="bgm-play-main"
+    >
+      {playing ? "⏸" : "▶"}
+    </button>
   );
 }
 
@@ -92,14 +291,17 @@ function BgmCard({ st }: { st: YtSoundtrack }) {
   const n = chapters.length;
   const ytTrack = useAmbient((s) => s.mix.ytTrack ?? 0);
   const ytSeek = useAmbient((s) => s.ytSeek ?? 0);
-  const ducked = useAmbient((s) => s.ducked);
   const setYtTrack = useAmbient((s) => s.setYtTrack);
   const togglePlay = useAmbient((s) => s.togglePlay);
   const media = useRef<YouTubeMedia | null>(null);
   const [ready, setReady] = useState(false);
-  const [small, setSmall] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [now, setNow] = useState(0);
+  const [length, setLength] = useState(0);
+  const [collapsed, setCollapsed] = useCollapsed();
   // The piece to start from is fixed at mount; later choices seek the live player.
   const [startAt] = useState(() => chapters[useAmbient.getState().mix.ytTrack ?? 0]?.start ?? 0);
+  const userPaused = useRef(false);
 
   const onMedia = useCallback((m: YouTubeMedia | null) => {
     media.current = m;
@@ -107,17 +309,23 @@ function BgmCard({ st }: { st: YtSoundtrack }) {
     m.volume = 0;
     m.addEventListener("loadedmetadata", () => {
       setReady(true);
+      setLength(Number.isFinite(m.duration) ? m.duration : 0);
       void m.play();
     });
+    m.addEventListener("play", () => setPaused(false));
     m.addEventListener("timeupdate", () => {
+      setNow((t) => (Math.floor(t) === Math.floor(m.currentTime) ? t : m.currentTime));
+      if (Number.isFinite(m.duration)) setLength(m.duration);
       if (chapters.length) useAmbient.getState().noteYtTrack(chapterAt(chapters, m.currentTime));
     });
     m.addEventListener("pause", () => {
-      // End of the collection: loop from the first piece.
-      if (Number.isFinite(m.duration) && m.currentTime >= m.duration - 1.5) {
+      // End of the collection: loop from the first piece (a pause the learner asked for stays paused).
+      if (!userPaused.current && Number.isFinite(m.duration) && m.currentTime >= m.duration - 1.5) {
         m.currentTime = 0;
         void m.play();
+        return;
       }
+      setPaused(true);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -129,6 +337,7 @@ function BgmCard({ st }: { st: YtSoundtrack }) {
     const m = media.current;
     if (!m) return;
     m.currentTime = chapters[ytTrack]?.start ?? 0;
+    userPaused.current = false;
     void m.play();
   }, [ytSeek, ytTrack]);
 
@@ -137,58 +346,85 @@ function BgmCard({ st }: { st: YtSoundtrack }) {
     if (media.current) media.current.volume = v;
   });
 
+  const toggle = () => {
+    const m = media.current;
+    if (!m) return;
+    if (paused) {
+      userPaused.current = false;
+      void m.play();
+    } else {
+      userPaused.current = true;
+      m.pause();
+    }
+  };
   const t = chapters[ytTrack];
-  return (
-    <aside
-      className="fixed bottom-3 left-3 z-40 w-[244px] border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]"
-      aria-label={`${L("Nhạc nền", "Background music")}: ${st.title()}`}
-      data-testid="youtube-bgm"
+  const chStart = t?.start ?? 0;
+  const chEnd = chapters[ytTrack + 1]?.start ?? length;
+  const elapsed = n ? now - chStart : now;
+  const total = n ? Math.max(0, chEnd - chStart) : length;
+  const badge = n > 1 ? `${ytTrack + 1}/${n}` : "";
+
+  const frame = (
+    <div
+      className={
+        YT_FRAME_VISIBLE
+          ? "h-[200px] w-full border-b-[1.5px] border-[#37343A] bg-[#1C1A1E]"
+          : "pointer-events-none fixed -left-[9999px] h-[1px] w-[1px] opacity-0"
+      }
+      data-testid="bgm-frame"
     >
-      <div className="flex items-center gap-1 border-b-[1.5px] border-charcoal bg-lavender px-1.5 py-1">
-        <span className="min-w-0 truncate font-pixel text-[9px] tracking-wide">♪ {st.short}{n > 1 ? ` · ${ytTrack + 1}/${n}` : ""}</span>
-        {ducked && <span className="ml-1 text-[10px]">🔉25%</span>}
-        <span className="ml-auto flex gap-1">
-          <button type="button" className="press rounded-md border-[1.5px] border-charcoal bg-paper px-1 text-[11px]" onClick={() => setSmall((v) => !v)} aria-label={small ? L("Mở rộng", "Expand") : L("Thu nhỏ", "Shrink")}>
-            {small ? "▢" : "▁"}
-          </button>
-          <button type="button" className="press rounded-md border-[1.5px] border-charcoal bg-paper px-1 text-[11px]" onClick={() => void togglePlay()} aria-label={L("Tắt nhạc nền", "Stop music")}>
-            ✕
-          </button>
-        </span>
-      </div>
-      {/* YouTube asks for a visible player of at least 200 × 200 px, so the picture never hides; shrinking only folds the piece list. */}
-      <div className="h-[200px] w-[240px]">
-        <YouTubeFrame videoId={st.videoId} start={startAt} onMedia={onMedia} title={st.title()} className="!aspect-auto h-full" />
-      </div>
-      {!small && n > 0 && (
-        <div className="space-y-1 border-t-[1.5px] border-charcoal p-1.5">
-          <p className="truncate text-[11px] font-semibold" title={t?.sub ? `${t.sub} · ${t.title}` : t?.title}>
-            {t?.title}
-          </p>
-          {t?.sub && <p className="truncate text-[10px] text-charcoal/60">{t.sub}</p>}
-          <div className="flex items-center gap-1">
-            <button type="button" className="press rounded-md border-[1.5px] border-charcoal bg-paper px-1.5 text-[11px]" onClick={() => void setYtTrack((ytTrack + n - 1) % n)} aria-label={L("Bài trước", "Previous piece")}>
+      <YouTubeFrame videoId={st.videoId} start={startAt} onMedia={onMedia} title={st.title()} className="!aspect-auto h-full" />
+    </div>
+  );
+
+  return (
+    <MiniPlayer
+      label={st.title()}
+      title={st.short}
+      badge={badge}
+      playing={!paused}
+      onToggle={toggle}
+      onClose={() => void togglePlay()}
+      closeLabel={L("Tắt nhạc nền", "Stop music")}
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      media={frame}
+      mediaVisible={YT_FRAME_VISIBLE}
+    >
+      <div className="space-y-1.5 p-2" data-testid="bgm-controls">
+        <div className="flex items-center gap-1">
+          {n > 1 && (
+            <button type="button" className={transport} onClick={() => void setYtTrack((ytTrack + n - 1) % n)} aria-label={L("Bài trước", "Previous piece")} data-testid="bgm-prev">
               ⏮
             </button>
-            <select
-              value={ytTrack}
-              onChange={(e) => void setYtTrack(Number(e.target.value))}
-              className="h-6 min-w-0 flex-1 border-[1.5px] border-charcoal bg-paper text-[10.5px]"
-              aria-label={L("Chọn bài", "Choose a piece")}
-              data-testid="bgm-track"
-            >
-              {chapters.map((x, i) => (
-                <option key={i} value={i}>
-                  {String(i + 1).padStart(2, "0")} · {x.title}
-                </option>
-              ))}
-            </select>
-            <button type="button" className="press rounded-md border-[1.5px] border-charcoal bg-paper px-1.5 text-[11px]" onClick={() => void setYtTrack((ytTrack + 1) % n)} aria-label={L("Bài tiếp", "Next piece")}>
+          )}
+          <BigPlay playing={!paused} onToggle={toggle} />
+          {n > 1 && (
+            <button type="button" className={transport} onClick={() => void setYtTrack((ytTrack + 1) % n)} aria-label={L("Bài tiếp", "Next piece")} data-testid="bgm-next">
               ⏭
             </button>
-          </div>
+          )}
+          <span className="ml-auto font-mono text-[10.5px] tabular-nums text-charcoal/70" data-testid="bgm-clock">
+            {fmt(elapsed)} / {fmt(total)}
+          </span>
         </div>
-      )}
-    </aside>
+        {n > 0 && (
+          <select
+            value={ytTrack}
+            onChange={(e) => void setYtTrack(Number(e.target.value))}
+            className="h-6 w-full min-w-0 rounded-none border-[1.5px] border-[#37343A] bg-paper px-1 text-[10.5px]"
+            aria-label={L("Chọn bài", "Choose a piece")}
+            title={t?.sub ? `${t.sub} · ${t.title}` : t?.title}
+            data-testid="bgm-track"
+          >
+            {chapters.map((x, i) => (
+              <option key={i} value={i}>
+                {i + 1} · {x.title}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    </MiniPlayer>
   );
 }

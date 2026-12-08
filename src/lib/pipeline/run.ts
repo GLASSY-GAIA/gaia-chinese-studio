@@ -5,6 +5,7 @@ import type { SentenceSpan } from "../nlp/text";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
 import { activeWorkspace } from "../workspace/workspace";
+import { useTxStatus } from "../state/txStatus";
 import { type AnalyzedSentence, analyzeSentences, enrichSentences, type PipelineDeps } from "./process";
 
 /**
@@ -85,8 +86,12 @@ export async function runIngestion(initial: ContentItem, spans: SentenceSpan[], 
 }
 
 const missing = (s: ContentSentence) => !sentenceTranslation(s);
-/** Sentence ids already sent for translation in this tab (no retry storms on a broken server). */
+/** Sentence ids (per language) already sent for translation in this tab (no retry storms on a broken server). */
 const attempted = new Set<string>();
+const tried = (id: string) => attempted.has(`${activeWorkspace()}:${id}`);
+const markTried = (id: string) => attempted.add(`${activeWorkspace()}:${id}`);
+/** An item left "processing" this long without an update was interrupted (closed tab, crash). */
+const STALE_PROCESSING_MS = 20_000;
 
 /**
  * Fills every sentence that still has no real translation: after a reload mid-ingestion, and for
@@ -103,15 +108,18 @@ export async function resumeTranslations(item: ContentItem, sentences: ContentSe
       .finally(() => reglossing.delete(item.id));
   }
   if (active.has(item.id)) return;
-  // Still being analyzed in another tab / an interrupted run: only finish once every sentence exists.
-  if (item.status === "processing" && (item.processedSentences < item.sentenceCount || sentences.length < item.sentenceCount)) return;
-  const todo = sentences.filter((s) => missing(s) && !attempted.has(s.id));
+  // Still being analyzed in another tab: leave it to that tab. An interrupted run (no update for a
+  // while) is not waited for: the sentences that exist are translated now.
+  const stale = Date.now() - Date.parse(item.updatedAt || "") > STALE_PROCESSING_MS;
+  const partial = item.processedSentences < item.sentenceCount || sentences.length < item.sentenceCount;
+  if (item.status === "processing" && partial && !stale) return;
+  const todo = sentences.filter((s) => missing(s) && !tried(s.id));
   if (!todo.length && item.status !== "processing") return;
   active.add(item.id);
   const repo = getRepository();
   try {
     await hydrateTranslations(todo, llm, item.title);
-    if (item.status === "processing") {
+    if (item.status === "processing" && !partial) {
       await repo.putContent({ ...item, status: "ready", updatedAt: new Date().toISOString() });
       emit(item.id);
     }
@@ -123,37 +131,74 @@ export async function resumeTranslations(item: ContentItem, sentences: ContentSe
 }
 
 const TRANSLATE_BATCH = 12;
+/** The first request carries only the top of the page, so the first screen fills in first. */
+const FIRST_BATCH = 6;
+
+/** Batches in reading order: a small first one, then TRANSLATE_BATCH at a time. */
+export function translationBatches<T>(todo: T[], first = FIRST_BATCH, size = TRANSLATE_BATCH): T[][] {
+  const out: T[][] = [];
+  if (todo.length) out.push(todo.slice(0, first));
+  for (let i = first; i < todo.length; i += size) out.push(todo.slice(i, i + size));
+  return out;
+}
 
 /**
  * Background translation for sentences that are already stored (articles, subtitles, saved
- * snippets). Batches of 12, six in flight; each finished batch is saved and announced at once.
+ * snippets). The first 6 sentences go first, then batches of 12, four in flight; each finished
+ * batch is saved and announced at once. Sentences are marked "pending" while in flight and
+ * "failed" when every translator gave up (the row then offers a retry instead of a blank line).
  * Returns the sentences that received a translation.
  */
 export async function hydrateTranslations(sentences: ContentSentence[], llm: PipelineDeps["llm"], context?: string): Promise<ContentSentence[]> {
   const todo = sentences.filter((s) => missing(s));
-  for (const s of todo) attempted.add(s.id);
+  for (const s of todo) markTried(s.id);
   if (!todo.length) return [];
+  const status = useTxStatus.getState();
+  status.mark(
+    todo.map((s) => s.id),
+    "pending",
+  );
   const repo = getRepository();
-  const limit = createLimiter(6);
+  const limit = createLimiter(4);
   const done: ContentSentence[] = [];
   await Promise.all(
-    Array.from({ length: Math.ceil(todo.length / TRANSLATE_BATCH) }, (_, g) =>
+    translationBatches(todo).map((batch) =>
       limit(async () => {
-        const group = todo.slice(g * TRANSLATE_BATCH, (g + 1) * TRANSLATE_BATCH).map((sentence) => ({ sentence, ambiguous: [] }));
-        const updated = (await enrichSentences(group, llm, { translate: true, context })).filter((s) => !missing(s));
-        if (!updated.length) return;
-        await repo.putSentences(updated);
-        done.push(...updated);
-        for (const id of new Set(updated.map((s) => s.contentId))) emit(id);
+        const group = batch.map((sentence) => ({ sentence, ambiguous: [] }));
+        let updated: ContentSentence[] = [];
+        try {
+          updated = (await enrichSentences(group, llm, { translate: true, context })).filter((s) => !missing(s));
+          if (updated.length) {
+            await repo.putSentences(updated);
+            done.push(...updated);
+            for (const id of new Set(updated.map((s) => s.contentId))) emit(id);
+          }
+        } finally {
+          const ok = new Set(updated.map((s) => s.id));
+          status.mark([...ok], null);
+          status.mark(
+            batch.filter((s) => !ok.has(s.id)).map((s) => s.id),
+            "failed",
+          );
+        }
       }),
     ),
   );
   return done;
 }
 
+/** The learner pressed "↻ Retry translation" (or a row came back online): translate these again now. */
+export async function retryTranslations(sentences: ContentSentence[], llm?: PipelineDeps["llm"]): Promise<ContentSentence[]> {
+  const client = llm ?? (await import("../services/llm-client")).getLLMClient();
+  return hydrateTranslations(sentences, client).catch((err) => {
+    console.warn("[ingest] retry failed", err);
+    return [];
+  });
+}
+
 /** Saved snippets: translate the source sentences of saved items that still have none (once per tab). */
 export async function hydrateSavedSentences(sentences: ContentSentence[], llm: PipelineDeps["llm"]): Promise<ContentSentence[]> {
-  const todo = sentences.filter((s) => missing(s) && !attempted.has(s.id));
+  const todo = sentences.filter((s) => missing(s) && !tried(s.id));
   if (!todo.length) return [];
   try {
     return await hydrateTranslations(todo, llm);
@@ -177,7 +222,7 @@ export async function saveUserTranslation(sentence: ContentSentence, vi: string)
 async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], opts: RunOptions): Promise<ContentItem> {
   const repo = getRepository();
   const { deps, cb = {} } = opts;
-  const limit = createLimiter(opts.llmConcurrency ?? 6);
+  const limit = createLimiter(opts.llmConcurrency ?? 4);
   const group = opts.llmGroup ?? 8;
   let item = initial;
   const words: string[] = [];
@@ -251,6 +296,9 @@ async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], op
     await repo.putContent(item);
     emit(item.id);
     await Promise.all(llmJobs);
+    // Lines a block translation still left empty: one more pass (the translators retry them line by line).
+    const left = (await repo.getSentences(item.id)).filter((s) => missing(s) && (!opts.needsTranslation || opts.needsTranslation(s)));
+    if (left.length) await hydrateTranslations(left, deps.llm, opts.context).catch((err) => console.warn("[ingest] backfill failed", err));
     item = { ...item, status: "ready", updatedAt: new Date().toISOString() };
   } catch (err) {
     console.error("[ingest] failed", err);

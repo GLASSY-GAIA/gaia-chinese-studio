@@ -183,7 +183,7 @@ export const KV_SETTINGS = scoped("settings");
 export const KV_STATS = "stats";
 export type { UserSettings, UserStats };
 
-/** Keep the TTS cache bounded (LRU by creation time). */
+/** Keep the TTS cache bounded (least recently used first: createdAt is refreshed on every replay). */
 export async function pruneTtsCache(max = 800) {
   const db = await userDb();
   const count = await db.count("tts_assets");

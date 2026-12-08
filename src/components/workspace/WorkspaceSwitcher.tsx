@@ -33,7 +33,7 @@ export function WorkspaceSwitcher({ variant = "select", align = "left" }: { vari
         value={ws}
         disabled={busy}
         onChange={(e) => go(e.target.value as WorkspaceId)}
-        className="w-full cursor-pointer rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-bold text-charcoal disabled:cursor-wait disabled:opacity-60"
+        className="h-8 w-full cursor-pointer rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-2.5 py-0 text-xs font-bold text-charcoal disabled:cursor-wait disabled:opacity-60"
       >
         {WORKSPACES.map((w) => (
           <option key={w} value={w} lang={WORKSPACE_LABEL[w].lang}>

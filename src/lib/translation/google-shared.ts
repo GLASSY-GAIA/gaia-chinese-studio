@@ -12,7 +12,12 @@ import { translateParagraphs } from "../translate/paragraphTranslator";
  */
 
 export type Mirror = "gtx" | "clients5" | "mobile";
-export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+export type Fetcher = (url: string, signal?: AbortSignal) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+/** Each mirror request gives up after this long. */
+export const MIRROR_TIMEOUT_MS = 3500;
+/** A mirror that has not answered by then gets company: the next one starts in parallel. */
+export const HEDGE_MS = 1200;
 
 const SL = "zh-CN";
 /** Target language: the active workspace's language (vi, en, ja, ko, fr, th, id, ms, de, it or ru). */
@@ -70,19 +75,71 @@ export function parseMobile(body: string): string {
 
 const PARSE: Record<Mirror, (b: string) => string> = { gtx: parseGtx, clients5: parseClients5, mobile: parseMobile };
 
-/** One text through the mirrors in order; the first non-empty answer wins. */
-export async function translateViaMirrors(text: string, fetcher: Fetcher, mirrors: Mirror[] = ["gtx", "clients5", "mobile"], tl: Tl = "vi"): Promise<string | null> {
-  for (const m of mirrors) {
+/**
+ * One text through the mirrors, raced (Promise.any) with a stagger: the first mirror starts at
+ * once, the next joins after HEDGE_MS or as soon as one fails, and every request is aborted after
+ * MIRROR_TIMEOUT_MS. The first non-empty answer wins and the others are cancelled, so one slow or
+ * rate-limited mirror never stalls a block, without tripling the traffic of a healthy one.
+ */
+export async function translateViaMirrors(
+  text: string,
+  fetcher: Fetcher,
+  mirrors: Mirror[] = ["gtx", "clients5", "mobile"],
+  tl: Tl = "vi",
+  opts: { timeoutMs?: number; hedgeMs?: number } = {},
+): Promise<string | null> {
+  if (!mirrors.length) return null;
+  const timeoutMs = opts.timeoutMs ?? MIRROR_TIMEOUT_MS;
+  const hedgeMs = opts.hedgeMs ?? HEDGE_MS;
+  const controllers: AbortController[] = [];
+  const timers: Array<ReturnType<typeof setTimeout>> = [];
+  let next = 0;
+  let done = false;
+  let launchNext: () => void = () => undefined;
+  const attempt = async (m: Mirror): Promise<string> => {
+    const ctl = new AbortController();
+    controllers.push(ctl);
+    timers.push(setTimeout(() => ctl.abort(), timeoutMs));
     try {
-      const res = await fetcher(mirrorUrl(m, text, tl));
-      if (!res.ok) continue;
+      const res = await fetcher(mirrorUrl(m, text, tl), ctl.signal);
+      if (!res.ok) throw new Error(`${m} ${res.status}`);
       const out = PARSE[m](await res.text()).trim();
-      if (out) return out;
-    } catch {
-      /* next mirror */
+      if (!out) throw new Error(`${m} empty`);
+      return out;
+    } catch (err) {
+      launchNext(); // a failure hands over at once instead of waiting for the stagger
+      throw err;
     }
+  };
+  const all: Promise<string>[] = [];
+  let settleWaiters: (() => void) | null = null;
+  launchNext = () => {
+    if (done || next >= mirrors.length) return;
+    all.push(attempt(mirrors[next++]));
+    settleWaiters?.();
+    if (next < mirrors.length) timers.push(setTimeout(launchNext, hedgeMs));
+  };
+  launchNext();
+  try {
+    // Promise.any over a list that may still grow: wait for any success, or for every launched one to fail.
+    return await new Promise<string | null>((resolve) => {
+      let failed = 0;
+      let watched = 0;
+      const watch = () => {
+        for (; watched < all.length; watched++)
+          all[watched].then(resolve, () => {
+            failed++;
+            if (failed === mirrors.length) resolve(null);
+          });
+      };
+      settleWaiters = watch;
+      watch();
+    });
+  } finally {
+    done = true;
+    for (const t of timers) clearTimeout(t);
+    for (const c of controllers) c.abort();
   }
-  return null;
 }
 
 export const BATCH_SIZE = 10;
