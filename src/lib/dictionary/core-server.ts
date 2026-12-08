@@ -17,7 +17,7 @@ interface RawShard {
 export type RemoteTerm = [string, Array<[number, string, string]>, CoreTermMeta | undefined] | 0;
 
 /** zh-vi-core (vi workspace) or the zh-{en,ja,ko,fr,th,id,ms}-yomitan build of the other workspaces. */
-export type CoreId = "zh-vi-core" | `zh-${Exclude<WorkspaceId, "vi">}-yomitan` | "ja-en-core" | "ko-en-core";
+export type CoreId = "zh-vi-core" | `zh-${Exclude<WorkspaceId, "vi">}-yomitan` | `ja-${string}` | `ko-${string}`;
 const manifests = new Map<CoreId, Promise<CoreManifest>>();
 const shards = new Map<string, Promise<RawShard>>();
 

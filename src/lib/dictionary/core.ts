@@ -1,3 +1,4 @@
+import { editionCoreId } from "./edition-core";
 import { EDITION } from "@/config/appEdition";
 import { DB_NAMES } from "../storage/migrate";
 import { activeWorkspace, type WorkspaceId } from "../workspace/workspace";
@@ -41,16 +42,12 @@ const CORE_ZH: Record<WorkspaceId, { id: string; baseUrl: string; remote: string
   da: { id: "zh-da-yomitan", baseUrl: "/dictionaries/zh-da-yomitan", remote: "/api/dict?ws=da" },
   tl: { id: "zh-tl-yomitan", baseUrl: "/dictionaries/zh-tl-yomitan", remote: "/api/dict?ws=tl" },
 };
-/**
- * Japanese / Korean editions: one bundled dictionary (JMdict / KRDict + Kengdic, English glosses) for
- * every workspace; outside 🇬🇧 its senses are auto-translated into the workspace language.
- */
-const JK_CORE = EDITION.target === "ja" ? "ja-en-core" : "ko-en-core";
+/** Japanese / Korean editions: see edition-core.ts for which dictionary each workspace reads. */
 export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> =
   EDITION.target === "zh"
     ? CORE_ZH
     : (Object.fromEntries(
-        (Object.keys(CORE_ZH) as WorkspaceId[]).map((ws) => [ws, { id: JK_CORE, baseUrl: `/dictionaries/${JK_CORE}`, remote: `/api/dict?ws=${ws}` }]),
+        (Object.keys(CORE_ZH) as WorkspaceId[]).map((ws) => [ws, { id: editionCoreId(ws), baseUrl: `/dictionaries/${editionCoreId(ws)}`, remote: `/api/dict?ws=${ws}` }]),
       ) as Record<WorkspaceId, { id: string; baseUrl: string; remote: string }>);
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
