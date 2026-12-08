@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { ExampleSentence } from "@/lib/dictionary/examples";
@@ -21,7 +22,7 @@ const STEP = 5;
 
 function tatoebaUrl(e: ExampleSentence) {
   const num = e.id.replace(/^tatoeba:/, "");
-  return /^\d+$/.test(num) ? `https://tatoeba.org/vi/sentences/show/${num}` : `https://tatoeba.org/vi/sentences/search?from=cmn&query=${encodeURIComponent(e.zh)}`;
+  return /^\d+$/.test(num) ? `https://tatoeba.org/vi/sentences/show/${num}` : `https://tatoeba.org/vi/sentences/search?from=${EDITION.tatoeba}&query=${encodeURIComponent(e.zh)}`;
 }
 
 function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {

@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import { toSimplified } from "../chinese/t2sConverter";
 
 /*
@@ -6,7 +7,7 @@ import { toSimplified } from "../chinese/t2sConverter";
  * translation (accent-insensitive in every workspace language).
  */
 
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 /** Lowercase, accents / tone marks / spacing stripped (ü → u, đ → d). */
 export function fold(s: string): string {

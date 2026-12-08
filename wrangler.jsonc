@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Worker name = the subdomain on workers.dev (glassy-gaia.<your-account>.workers.dev).
-  "name": "glassy-gaia",
+  // Worker name = the subdomain on workers.dev (gaia-chinese-studio.<your-account>.workers.dev).
+  "name": "gaia-chinese-studio",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -11,7 +11,7 @@
   },
   "services": [
     // Self-reference used by OpenNext for caching; must match "name" above.
-    { "binding": "WORKER_SELF_REFERENCE", "service": "glassy-gaia" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "gaia-chinese-studio" }
   ],
   "observability": { "enabled": true }
   // Secrets (ANTHROPIC_API_KEY, AZURE_SPEECH_KEY, SUPABASE_SERVICE_ROLE_KEY, ...) are set in the

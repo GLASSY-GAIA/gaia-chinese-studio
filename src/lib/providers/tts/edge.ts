@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import "server-only";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { sanitizeForTts } from "../../nlp/text";
@@ -89,7 +90,7 @@ export class EdgeTTSProvider implements ITTSProvider {
     if (isWorkersRuntime()) return this.synthesizeOnWorkers(req, spoken, plan);
     const tts = new MsEdgeTTS({ connectionTimeoutMs: 8000, synthesisTimeoutMs: 15000 });
     try {
-      await tts.setMetadata(plan.voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { wordBoundaryEnabled: true, voiceLocale: "zh-CN" });
+      await tts.setMetadata(plan.voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { wordBoundaryEnabled: true, voiceLocale: EDITION.locale });
       const { audioStream, metadataStream } = tts.toStream(spoken, { rate: plan.rate, pitch: plan.pitch });
       const [audio, meta] = await Promise.all([collect(audioStream, 20000), collect(metadataStream, 20000).catch(() => [])]);
       const buf = Buffer.concat(audio);

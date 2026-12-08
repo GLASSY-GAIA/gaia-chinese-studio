@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import JSZip from "jszip";
 import { itemSentence } from "../video/merge";
 import type { SqlJsStatic } from "sql.js";
@@ -167,12 +168,12 @@ export interface ApkgOptions {
 export async function buildApkg(rows: AnkiRow[], opts: ApkgOptions): Promise<Uint8Array> {
   const nowMs = (opts.now ?? new Date()).getTime();
   const nowS = Math.floor(nowMs / 1000);
-  const deckName = opts.deckName ?? "Gaia Chinese Studio";
+  const deckName = opts.deckName ?? EDITION.appName;
   const db = new opts.SQL.Database();
   try {
     db.run(SCHEMA);
     const model = {
-      id: MODEL_ID, name: "Gaia Chinese Studio · Nghe & nói", type: 0, mod: nowS, usn: -1, sortf: 0, did: DECK_ID,
+      id: MODEL_ID, name: `${EDITION.appName} · Nghe & nói`, type: 0, mod: nowS, usn: -1, sortf: 0, did: DECK_ID,
       tmpls: [{ name: "Nghe & nói", ord: 0, qfmt: QFMT, afmt: AFMT, did: null, bqfmt: "", bafmt: "" }],
       flds: FIELDS.map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [] })),
       css: CSS, latexPre: "", latexPost: "", latexsvg: false, req: [[0, "any", [0]]], tags: [], vers: [],
@@ -223,5 +224,5 @@ export function audioExt(mime: string): string {
 }
 
 export function exportFileName(ext: "apkg" | "tsv", now = new Date()): string {
-  return `gaia-chinese-studio-${now.toISOString().slice(0, 10)}.${ext}`;
+  return `${EDITION.slug}-${now.toISOString().slice(0, 10)}.${ext}`;
 }

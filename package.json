@@ -1,5 +1,5 @@
 {
-  "name": "gaia-studio",
+  "name": "gaia-chinese-studio",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -28,7 +28,9 @@
     "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "es-hangul": "^2.4.0",
     "framer-motion": "^15.0.1",
+    "hangul-writer": "^1.0.1",
     "hanzi-writer": "^3.7.3",
     "idb": "^8.0.4",
     "jieba-wasm": "^2.4.0",
@@ -45,6 +47,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@johnmorrisdotca/jisho": "^2.12.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

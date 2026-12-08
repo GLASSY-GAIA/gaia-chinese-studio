@@ -1,4 +1,5 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { L } from "@/i18n/messages";
 import type { User } from "@supabase/supabase-js";
 import { create } from "zustand";
@@ -26,7 +27,7 @@ export interface AccountInfo {
   mode: "google" | "gis" | "local";
 }
 
-const GIS_KEY = "gaia_studio_google_profile";
+const GIS_KEY = `${NS}_google_profile`;
 
 export interface LocalProfile {
   id: string;

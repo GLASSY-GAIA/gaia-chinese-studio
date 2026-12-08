@@ -21,7 +21,7 @@ export function GoalPicker() {
             type="button"
             aria-pressed={goal === m}
             onClick={() => set(m)}
-            className={cx("press h-7 rounded-md border-[1.5px] border-charcoal px-2 font-mono text-[11.5px] font-bold", goal === m ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper hover:bg-blush-soft")}
+            className={cx("press h-7 rounded-md border-[1.5px] border-charcoal px-2 font-mono text-[11.5px] font-bold", goal === m ? "bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "bg-paper hover:bg-blush-soft")}
           >
             {m}p
           </button>

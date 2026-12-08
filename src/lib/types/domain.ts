@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 /**
  * Core domain types for GAIA STUDIO.
  *
@@ -98,7 +99,11 @@ export interface Token {
   end: number;
   /** True when the token contains at least one Han character. */
   isHan: boolean;
-  /** Tone-marked pinyin per syllable, e.g. ["nǐ", "hǎo"]. Empty for non-Han tokens. */
+  /**
+   * The reading aid. Chinese: tone-marked pinyin per syllable, e.g. ["nǐ", "hǎo"]. Japanese: one
+   * entry, the hiragana reading of the word as written (furigana go over its kanji). Korean: one
+   * entry, the Revised Romanization. Empty for punctuation, spaces and Latin.
+   */
   pinyin: string[];
   /** Sino-Vietnamese (Hán-Việt) reading per character, e.g. ["nhĩ", "hảo"]. */
   hanViet?: string[];
@@ -106,8 +111,10 @@ export interface Token {
   viGloss?: string;
   /** Dictionary id that supplied the chosen reading/gloss. */
   dictSource?: string;
-  /** HSK level if known. */
+  /** Proficiency level if known: HSK 1–7 (Chinese), JLPT N5–N1 stored as 1–5 (Japanese), TOPIK 1–6 (Korean). */
   hsk?: HskLevel;
+  /** Japanese / Korean: the dictionary form a conjugated word comes from (食べました → 食べる, 먹었어요 → 먹다). */
+  lemma?: string;
   /** How the reading was chosen; useful for debugging the pipeline. */
   readingSource?: "dictionary" | "contextual" | "llm" | "none";
 }
@@ -329,6 +336,8 @@ export interface UserSettings {
   ttsEngine: "provider" | "device";
   sentencePauseMs: number;
   pinyinMode: PinyinMode;
+  /** Japanese app: a Hepburn romaji row above the furigana (off by default). */
+  showRomaji?: boolean;
   translationMode: TranslationMode;
   showHanViet: boolean;
   readingFontSize: number; // px
@@ -407,7 +416,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   voice: { personality: "xiaoxiao", speed: 1, pitch: 0, emotion: "neutral", style: "audiobook" },
   ttsEngine: "provider",
   sentencePauseMs: 0,
-  pinyinMode: "hover",
+  // Korean learners read Hangul directly: Revised Romanization starts hidden.
+  pinyinMode: EDITION.target === "ko" ? "hidden" : "hover",
+  showRomaji: false,
   translationMode: "sentence",
   showHanViet: false,
   readingFontSize: 18,

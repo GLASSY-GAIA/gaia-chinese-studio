@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { removeContent } from "@/lib/content/remove";
@@ -81,7 +83,7 @@ export function ContinueList({
                   <Meter value={pct} className="mt-1 h-1.5" />
                 </span>
                 {it.type === "video" && it.durationMs ? <Tag className="bg-cream">{formatClock(it.durationMs)}</Tag> : null}
-                {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
+                {it.hskEstimate && <Tag className="bg-lavender">{levelLabel(EDITION, it.hskEstimate)}</Tag>}
                 <span className="w-9 text-right font-mono text-[11px] tabular-nums text-charcoal/55">{pct}%</span>
               </button>
               <button

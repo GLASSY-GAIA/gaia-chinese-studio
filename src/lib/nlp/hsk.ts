@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import type { HskLevel } from "../types/domain";
 
 /**
@@ -13,7 +14,10 @@ export function setHskData(d: Record<string, [number, number]>) {
   data = d;
 }
 
-export function loadHskData(url = "/data/hsk.json"): Promise<void> {
+/** Chinese: HSK (public/data/hsk.json). Japanese: JLPT N5–N1 as 1–5, Korean: TOPIK 1–6 (public/data/levels.json). */
+export const LEVEL_DATA_URL = EDITION.target === "zh" ? "/data/hsk.json" : "/data/levels.json";
+
+export function loadHskData(url = LEVEL_DATA_URL): Promise<void> {
   if (data) return Promise.resolve();
   if (!loading)
     loading = fetch(url)

@@ -1,3 +1,4 @@
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import type { GardenProject } from "../garden/engine";
 import type { WeekRecord } from "../garden/weekly";
 import { mergeGarden } from "../sync/merge";
@@ -269,11 +270,11 @@ export function mergeWorkspaceDumps(dumps: WorkspaceDump[]): SharedData {
 
 /** Shared localStorage key ← the per-workspace key it replaces (vi kept the plain name). */
 export const SHARED_LS_SOURCES: Array<{ key: string; legacy: string; kind: "weeks" | "folders" | "list" | "first" }> = [
-  { key: "gaia_studio_shared_weekly_gardens", legacy: "gaia_studio_weekly_gardens", kind: "weeks" },
-  { key: "gaia_studio_shared_folders", legacy: "gaia_studio_folders", kind: "folders" },
-  { key: "gaia_studio_shared_celebrated", legacy: "gaia_studio_celebrated", kind: "list" },
-  { key: "gaia_studio_shared_goal_celebrated", legacy: "gaia_studio_goal_celebrated", kind: "first" },
-  { key: "gaia_studio_shared_garden_bg", legacy: "gaia_studio_garden_bg", kind: "first" },
+  { key: `${NS}_shared_weekly_gardens`, legacy: `${NS}_weekly_gardens`, kind: "weeks" },
+  { key: `${NS}_shared_folders`, legacy: `${NS}_folders`, kind: "folders" },
+  { key: `${NS}_shared_celebrated`, legacy: `${NS}_celebrated`, kind: "list" },
+  { key: `${NS}_shared_goal_celebrated`, legacy: `${NS}_goal_celebrated`, kind: "first" },
+  { key: `${NS}_shared_garden_bg`, legacy: `${NS}_garden_bg`, kind: "first" },
 ];
 
 const parse = (v: string | null): unknown => {

@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { translateParagraphs } from "../translate/paragraphTranslator";
 
 /**
@@ -19,7 +20,8 @@ export const MIRROR_TIMEOUT_MS = 3500;
 /** A mirror that has not answered by then gets company: the next one starts in parallel. */
 export const HEDGE_MS = 1200;
 
-const SL = "zh-CN";
+/** Source language: the app's target language (Google: zh-CN, ja, ko). */
+const SL = EDITION.target === "zh" ? "zh-CN" : EDITION.target;
 /** Target language: the active workspace's language (vi, en, ja, ko, fr, th, id, ms, de, it or ru). */
 export type Tl = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "zh" | "da" | "tl";
 

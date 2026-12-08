@@ -1,3 +1,5 @@
+import { JK, LANG, candidatesFor } from "@/lib/lang/engine";
+import { TARGET_RE } from "@/lib/lang/script";
 import type { CoreDictionary } from "./core";
 import type { DictionaryStore } from "./store";
 import type { DictionaryInfo, DictionaryMatch, LookupResult, TermMetaRecord, TermRecord } from "./types";
@@ -12,7 +14,7 @@ import type { DictionaryInfo, DictionaryMatch, LookupResult, TermMetaRecord, Ter
  */
 
 const MAX_SCAN = 12;
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 type EnrichedEntry = DictionaryMatch["entries"][number];
 
@@ -113,8 +115,11 @@ export class DictionaryLookup {
       prefixes.push(acc);
     }
     if (!prefixes.includes(tokenText)) prefixes.push(tokenText);
-    const tokenChars = [...tokenText].filter((c) => HAN.test(c));
-    const keys = [...new Set([...prefixes, ...tokenChars])];
+    // Japanese: kanji only for the per-character breakdown; Korean: none (Hangul syllables aren't words).
+    const tokenChars = JK ? [...tokenText].filter((c) => LANG === "ja" && /\p{Script=Han}/u.test(c)) : [...tokenText].filter((c) => HAN.test(c));
+    // Japanese / Korean: the dictionary forms a conjugated word may come from (食べました → 食べる, 먹었어요 → 먹다).
+    const lemmas = JK ? candidatesFor(tokenText).slice(1, 16) : [];
+    const keys = [...new Set([...prefixes, ...tokenChars, ...lemmas])];
 
     const [termMap, metaMap] = await Promise.all([this.fetchTerms(keys), this.store.getMeta(keys)]);
 
@@ -129,7 +134,7 @@ export class DictionaryLookup {
     let primary = toMatch(tokenText, start);
     // Stage 2: Traditional → Simplified normalisation when the surface form isn't listed.
     let normalizedFrom: string | undefined;
-    if (!primary && this.core) {
+    if (!primary && this.core && !JK) {
       const simp = await this.core.toSimplified(tokenText);
       if (simp !== tokenText) {
         const extra = await this.fetchTerms([simp]);
@@ -141,6 +146,17 @@ export class DictionaryLookup {
             primary = { ...m, end };
             normalizedFrom = tokenText;
           }
+        }
+      }
+    }
+    // Stage 3 (Japanese / Korean): the dictionary form of a conjugated word or a noun with its particle.
+    if (!primary && JK) {
+      for (const lemma of lemmas) {
+        const m = toMatch(lemma, start);
+        if (m) {
+          primary = { ...m, end };
+          normalizedFrom = tokenText;
+          break;
         }
       }
     }

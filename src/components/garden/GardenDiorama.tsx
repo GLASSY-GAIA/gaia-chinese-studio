@@ -156,7 +156,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
         </div>
       )}
       {e.onClick && e.action && (
-        <button type="button" onClick={e.onClick} className="press mt-1.5 w-full rounded-md border-[1.5px] border-charcoal bg-rose px-2 py-0.5 text-[11px] font-bold text-cream hover:bg-rose-deep">
+        <button type="button" onClick={e.onClick} className="press mt-1.5 w-full rounded-md border-[1.5px] border-charcoal bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent hover:bg-accent-hover">
           {e.action}
         </button>
       )}

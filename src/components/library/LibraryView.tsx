@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -556,7 +558,7 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
                       {it.status !== "ready" && <span className="text-amber">· {it.status}</span>}
                     </div>
                   </div>
-                  {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
+                  {it.hskEstimate && <Tag className="bg-lavender">{levelLabel(EDITION, it.hskEstimate)}</Tag>}
                   {f && <FolderBadge folder={f} />}
                   <Link href={href} draggable={false} className="text-xs font-semibold text-rose-deep hover:underline">
                     {it.progressCursor > 0 ? L(`▸ Tiếp tục câu ${Math.min(it.progressCursor + 1, it.sentenceCount)}`, `▸ Continue at sentence ${Math.min(it.progressCursor + 1, it.sentenceCount)}`) : L("▸ Mở bài", "▸ Open")}

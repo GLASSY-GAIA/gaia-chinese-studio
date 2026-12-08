@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import { useMemo, useRef, useState } from "react";
 import type { DayScore } from "@/lib/analytics/stats";
@@ -12,7 +13,7 @@ const W = 640;
 const H = 190;
 const PAD = { l: 30, r: 34, t: 14, b: 26 };
 const INK = "#37343A";
-const LINE = "#B95C76"; // rose-deep: passes the palette checks on cream
+const LINE = EDITION.palette.deep; // rose-deep: passes the palette checks on cream
 const GRID = "#E7DDE1";
 
 const fmtDay = (d: string) => {

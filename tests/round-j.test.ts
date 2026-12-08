@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,20 +27,21 @@ const BV = "BV1GJ411x7h7";
 
 describe("Gaia Chinese Studio rebrand", () => {
   it("names the app everywhere it is installed or shared", () => {
-    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8")) as { name: string; short_name: string; icons: Array<{ src: string }> };
-    expect(manifest.name).toBe("Gaia Chinese Studio");
-    for (const i of manifest.icons) expect(existsSync(`public${i.src}`)).toBe(true);
+    const manifest = readFileSync("src/app/manifest.ts", "utf8");
+    expect(manifest).toContain("EDITION.appName");
+    for (const f of ["icon-192.png", "icon-512.png"]) expect(existsSync(`public/${f}`)).toBe(true);
+    expect(EDITION.appName).toBe("Gaia Chinese Studio");
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout).toContain('siteName: "Gaia Chinese Studio"');
+    expect(layout).toContain("siteName: EDITION.appName");
     expect(layout).toContain("/apple-icon.png");
-    expect(readFileSync("src/lib/backup.ts", "utf8")).toContain("gaia-chinese-studio-");
-    expect(readFileSync("src/lib/save/anki.ts", "utf8")).toContain("gaia-chinese-studio-");
+    expect(readFileSync("src/lib/backup.ts", "utf8")).toContain("${EDITION.slug}-");
+    expect(readFileSync("src/lib/save/anki.ts", "utf8")).toContain("${EDITION.slug}-");
   });
   it("ships the pixel-art icon in every size", () => {
     for (const f of ["icon.svg", "icon-32.png", "icon-192.png", "icon-512.png", "apple-icon.png"]) expect(existsSync(`public/${f}`)).toBe(true);
     const svg = readFileSync("public/icon.svg", "utf8");
     expect(svg).toContain("crispEdges");
-    expect(svg.toUpperCase()).toContain("#F5D5DD");
+    expect(svg.toUpperCase()).toContain(EDITION.palette.strong.toUpperCase());
   });
   it("has localized file-picker words in all five workspaces", () => {
     expect(MESSAGES.en["file.choose"]).toBe("Choose File");

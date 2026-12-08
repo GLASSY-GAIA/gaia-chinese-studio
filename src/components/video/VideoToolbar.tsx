@@ -33,7 +33,7 @@ function SubtitleSettings() {
               onClick={() => setLayer(k)}
               className={cx(
                 "press h-7 rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold",
-                layers[k] ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
+                layers[k] ? "bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
               )}
             >
               {layers[k] ? "☑" : "☐"} {label}
@@ -43,14 +43,14 @@ function SubtitleSettings() {
       </Field>
       <Field label={L("Pinyin trong bản ghi", "Pinyin in transcript")}>
         <Segmented<PinyinMode>
-          label="Pinyin"
+          label={L("Pinyin", "Pinyin")}
           size="sm"
           value={s.pinyinMode}
           onChange={(v) => update({ pinyinMode: v })}
           options={[
             { value: "always", label: L("Luôn hiện", "Always") },
             { value: "hover", label: L("Khi rê chuột", "On hover") },
-            { value: "hidden", label: "Ẩn" },
+            { value: "hidden", label: L("Ẩn", "Hidden") },
           ]}
         />
       </Field>
@@ -64,7 +64,7 @@ function SubtitleSettings() {
             { value: "full", label: L("Đầy đủ", "Full") },
             { value: "sentence", label: L("Câu", "Sentence") },
             { value: "word", label: L("Từ", "Word") },
-            { value: "hidden", label: "Ẩn" },
+            { value: "hidden", label: L("Ẩn", "Hidden") },
           ]}
         />
       </Field>

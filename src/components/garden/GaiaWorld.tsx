@@ -545,7 +545,7 @@ export function GaiaWorld() {
               </p>
             </div>
             <div className="flex gap-2 sm:flex-col">
-              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3.5 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
+              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
                 {L("🎙 Luyện nói", "🎙 Practise speaking")}
               </Link>
               <Button size="md" variant="ghost" onClick={() => setPicking(true)}>

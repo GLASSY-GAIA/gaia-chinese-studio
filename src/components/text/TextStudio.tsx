@@ -1,4 +1,7 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
+import { TARGET_RE } from "@/lib/lang/script";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -60,7 +63,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
 
   const queue = useRef<Blob[]>([]);
   const running = useRef(false);
-  const hanCount = (t: string) => [...t].filter((c) => /\p{Script=Han}/u.test(c)).length;
+  const hanCount = (t: string) => [...t].filter((c) => TARGET_RE.test(c)).length;
 
   /**
    * OCR images one after another; each result goes into the textarea after what is already there,
@@ -81,7 +84,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
         setOcr({ thumb, progress: 0, left: queue.current.length });
         try {
           const out = await recognizeChinese(img, (f) => setOcr((o) => (o ? { ...o, progress: Math.max(o.progress, f), left: queue.current.length } : o)));
-          if (/\p{Script=Han}/u.test(out)) {
+          if (TARGET_RE.test(out)) {
             total += hanCount(out);
             setText((t) => (t.trim() ? `${t.replace(/\s+$/, "")}\n\n${out}` : out));
           }
@@ -316,7 +319,7 @@ function ReadingCanvas() {
   return (
     // Desktop: the reading pane is the only scroller; TRÌNH PHÁT sits under it, flush with the bottom edge.
     <article ref={containerRef} className="mt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:pb-8">
-      <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]">
+      <div className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]">
         <header className="border-b border-charcoal px-5 pb-3 pt-4 md:px-10">
           <Link href="/text" className="font-mono text-[11px] text-charcoal/60 hover:text-rose">
             {L("← Bài mới", "← New text")}
@@ -324,7 +327,7 @@ function ReadingCanvas() {
           <h1 className="flex items-start gap-2 font-mixed-serif text-[26px] leading-snug text-charcoal" data-testid="pane-title"><SectionIcon section="read" className="mt-2 shrink-0" /><span className="min-w-0">{content.title}</span></h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-charcoal/60">
             <Tag>{content.sentenceCount} {L("câu", "sentences")}</Tag>
-            {content.hskEstimate && <Tag className="bg-lavender">≈ HSK {content.hskEstimate}</Tag>}
+            {content.hskEstimate && <Tag className="bg-lavender">≈ {levelLabel(EDITION, content.hskEstimate)}</Tag>}
             {content.originalText && <TraditionalPill original={content.originalText} />}
             {processing && content.processedSentences < content.sentenceCount && (
               <Tag className="bg-tile-warn">

@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { memo } from "react";
 
 /*
@@ -9,7 +10,7 @@ import { memo } from "react";
 
 const FILL: Record<string, string> = {
   o: "#37343A",
-  r: "#D77992",
+  r: EDITION.palette.mid,
   g: "#C9DCC5",
   l: "#DDD5F1",
   y: "#F6E2A6",

@@ -1,3 +1,6 @@
+import { EditionSegmenter, JK } from "@/lib/lang/engine";
+import { TARGET_CLASS } from "@/lib/lang/script";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 /**
  * Deterministic segmentation adapters. NEVER an LLM.
  *
@@ -102,10 +105,10 @@ export class FallbackSegmenter implements ISegmenter {
  * still loading; those sentences are re-segmented with jieba as soon as it is ready.
  */
 export function clauseCut(text: string): string[] {
-  return text.match(/\p{Script=Han}+|[A-Za-z0-9]+|[^\p{Script=Han}A-Za-z0-9]/gu) ?? [];
+  return text.match(new RegExp(`[${TARGET_CLASS}]+|[A-Za-z0-9]+|[^${TARGET_CLASS}A-Za-z0-9]`, "gu")) ?? [];
 }
 
-const REMOTE_KEY = "gaia_studio_segmenter";
+const REMOTE_KEY = `${NS}_segmenter`;
 
 /**
  * The browser's segmenter. On Node hosts /api/segment (native jieba) answers; on Cloudflare Workers
@@ -201,7 +204,10 @@ export class ClientSegmenter implements ISegmenter {
 }
 
 let clientSegmenter: ClientSegmenter | null = null;
-export function getClientSegmenter(): ClientSegmenter {
+let editionSegmenter: EditionSegmenter | null = null;
+/** Chinese: jieba (native or wasm). Japanese: Intl.Segmenter + conjugation merge. Korean: spaced words. */
+export function getClientSegmenter(): ISegmenter & { quickCut(texts: string[]): Promise<{ cuts: string[][]; exact: boolean }>; warm(): Promise<void> } {
+  if (JK) return (editionSegmenter ??= new EditionSegmenter());
   return (clientSegmenter ??= new ClientSegmenter());
 }
 

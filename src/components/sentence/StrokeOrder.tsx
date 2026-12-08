@@ -1,7 +1,9 @@
 "use client";
+import { decompose } from "@/lib/lang/ko/hangul";
+import { EDITION } from "@/config/appEdition";
 import { useEffect, useRef, useState } from "react";
 import { L } from "@/i18n/messages";
-import { cachedStrokes, loadStrokes, type StrokeData } from "@/lib/dictionary/strokes";
+import { STROKE_CHAR, cachedStrokes, loadStrokes, type StrokeData } from "@/lib/dictionary/strokes";
 import { cx } from "../ui/primitives";
 
 /**
@@ -15,7 +17,7 @@ import { cx } from "../ui/primitives";
 const BOX = 80;
 const GUIDE = "#DFD9E2";
 const INK = "#37343A";
-const ROSE = "#D77992";
+const ROSE = EDITION.palette.mid;
 /** Uniform pen width in the 1024 data grid: ≈4.8px in the 80px box. */
 const PEN = 62;
 /** Data-grid units drawn per millisecond at 1× (a long stroke takes ~0.4s). */
@@ -83,7 +85,7 @@ function Stroke({ m, color, progress = 1 }: { m: number[][]; color: string; prog
 }
 
 export function StrokeOrder({ word }: { word: string }) {
-  const chars = [...new Set([...word].filter((c) => /\p{Script=Han}/u.test(c)))];
+  const chars = [...new Set([...word].filter((c) => STROKE_CHAR.test(c)))];
   const [idx, setIdx] = useState(0);
   const ch = chars[Math.min(idx, chars.length - 1)] ?? "";
   const [data, setData] = useState<{ ch: string; d: StrokeData | null } | null>(() => (ch && cachedStrokes(ch) ? { ch, d: cachedStrokes(ch)! } : null));
@@ -243,8 +245,8 @@ export function StrokeOrder({ word }: { word: string }) {
                 role="tab"
                 aria-selected={c === ch}
                 onClick={() => setIdx(i)}
-                lang="zh-Hans"
-                className={cx("h-5 min-w-5 rounded-none border-[1.5px] border-charcoal px-1 font-zh-serif text-[12px] leading-none", c === ch ? "bg-rose text-cream" : "bg-paper hover:bg-blush-soft")}
+                lang={EDITION.htmlLang}
+                className={cx("h-5 min-w-5 rounded-none border-[1.5px] border-charcoal px-1 font-zh-serif text-[12px] leading-none", c === ch ? "bg-accent text-on-accent" : "bg-paper hover:bg-blush-soft")}
               >
                 {c}
               </button>
@@ -297,7 +299,7 @@ export function StrokeOrder({ word }: { word: string }) {
               </g>
             </svg>
           ) : (
-            <span lang="zh-Hans" className="absolute inset-0 flex items-center justify-center font-zh-serif text-[40px] text-charcoal/25">
+            <span lang={EDITION.htmlLang} className="absolute inset-0 flex items-center justify-center font-zh-serif text-[40px] text-charcoal/25">
               {ch}
             </span>
           )}
@@ -316,14 +318,34 @@ export function StrokeOrder({ word }: { word: string }) {
               ↻
             </button>
           </div>
-          <button type="button" onClick={togglePractice} disabled={!ready} aria-pressed={practice} className={cx(btn, "self-start", practice ? "bg-rose text-cream" : "bg-paper")}>
+          <button type="button" onClick={togglePractice} disabled={!ready} aria-pressed={practice} className={cx(btn, "self-start", practice ? "bg-accent text-on-accent" : "bg-paper")}>
             ✍ {practice ? L("Dừng tập", "Stop") : L("Tập viết", "Practice")}
           </button>
+          {EDITION.target === "ko" && <JamoParts ch={ch} />}
           <p className={cx("min-h-[14px] text-[10.5px] leading-tight", feedback?.kind === "miss" ? "text-rose-deep" : "text-charcoal/65")} role="status">
             {feedback?.text ?? (data?.ch === ch && !data.d ? L("Chưa có dữ liệu nét cho chữ này.", "No stroke data for this character.") : "")}
           </p>
         </div>
       </div>
     </section>
+  );
+}
+
+/** Korean: the syllable's blocks — 초성 (initial) · 중성 (vowel) · 종성 (final). */
+function JamoParts({ ch }: { ch: string }) {
+  const j = decompose(ch);
+  if (!j) return null;
+  const cell = (label: string, sub: string, v: string) => (
+    <span className="flex flex-col items-center border-[1.5px] border-charcoal bg-paper px-1 leading-tight" title={sub}>
+      <span lang="ko" className="font-zh-serif text-[15px]">{v || "∅"}</span>
+      <span className="font-mono text-[8.5px] text-charcoal/65">{label}</span>
+    </span>
+  );
+  return (
+    <div className="flex items-stretch gap-1" data-testid="jamo-parts" aria-label={L("Cấu tạo âm tiết", "Syllable blocks")}>
+      {cell("초성", L("Phụ âm đầu", "Initial consonant"), j.cho)}
+      {cell("중성", L("Nguyên âm", "Vowel"), j.jung)}
+      {cell("종성", L("Phụ âm cuối", "Final consonant"), j.jong)}
+    </div>
   );
 }

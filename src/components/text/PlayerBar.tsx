@@ -99,8 +99,8 @@ export function PlayerBar() {
         data-rec-stop={recording || undefined}
             aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : merged ? L("Luyện nói cả đoạn (M)", "Practice the merged lines (M)") : L("Luyện nói câu này (M)", "Practice this sentence (M)")}
             className={cx(
-              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A]",
-              recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A]",
+              recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
             )}
           >
             <PixelIcon name="mic" size={20} />

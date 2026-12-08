@@ -5,6 +5,11 @@ import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { retryTranslations, saveUserTranslation } from "@/lib/pipeline/run";
 import { hskPill, statusClasses } from "@/lib/design/tokens";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
+import { LANG } from "@/lib/lang/engine";
+import { rubyOf } from "@/lib/lang/ja/engine";
+import { toRomaji } from "@/lib/lang/ja/kana";
 import { withPinyin } from "@/lib/nlp/ensure";
 import { groupForLineBreak, sentenceTranslation } from "@/lib/nlp/text";
 import type { WordStatus } from "@/lib/providers/assessment/types";
@@ -109,10 +114,43 @@ const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: st
   list: LIST_TYPE,
 };
 
+/**
+ * Japanese word with furigana over its kanji only (食べる → た over 食, べる bare). "hover" keeps the
+ * kana as an overlay so lines never re-flow.
+ */
+function JaRuby({ token, hover, rtClass, markClass }: { token: Token; hover: boolean; rtClass: string; markClass?: string }) {
+  const parts = rubyOf(token);
+  return (
+    <span className={cx("inline-flex items-end", markClass)}>
+      {parts.map((p, i) =>
+        p.ruby ? (
+          <span key={i} className="relative inline-flex flex-col items-center">
+            <span
+              lang="ja-Hira"
+              className={cx(
+                "font-sans tracking-normal text-rose-deep/90 select-none whitespace-nowrap",
+                rtClass,
+                "!text-[0.5em]",
+                hover && "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 pb-0.5 opacity-0 group-hover/token:opacity-100 group-data-[active=true]/sentence:opacity-60",
+              )}
+            >
+              {p.ruby}
+            </span>
+            <span>{p.text}</span>
+          </span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
 function TokenView({
   token,
   index,
   pinyinMode,
+  showRomaji = false,
   showGloss,
   showHanViet,
   speaking,
@@ -126,6 +164,8 @@ function TokenView({
   token: Token;
   index: number;
   pinyinMode: PinyinMode;
+  /** Japanese: romaji row above the furigana. */
+  showRomaji?: boolean;
   showGloss: boolean;
   showHanViet: boolean;
   speaking: boolean;
@@ -137,6 +177,7 @@ function TokenView({
   onLeave: () => void;
   onClick: (i: number, el: HTMLElement) => void;
 }) {
+  const romajiRow = showRomaji;
   if (!token.isHan) {
     const rubyRows = pinyinMode === "always" || showGloss || showHanViet;
     if (!rubyRows || /^\s+$/.test(token.text)) return <span className="whitespace-pre-wrap">{token.text}</span>;
@@ -151,7 +192,8 @@ function TokenView({
       </span>
     );
   }
-  const py = token.pinyin.join("");
+  const py = LANG === "ja" ? (showRomaji ? toRomaji(token.pinyin[0] ?? "") : "") : token.pinyin.join("");
+  const pyRow = pinyinMode !== "hidden" && (LANG !== "ja" || showRomaji);
   return (
     <span
       role="button"
@@ -162,7 +204,7 @@ function TokenView({
         "hover:bg-blush hover:shadow-[inset_0_-1.5px_0_#37343A]",
         // Spoken word: a soft tint only (no underline, border, padding or weight change, so nothing shifts).
         "transition-colors duration-75",
-        speaking && "rounded-none bg-[#F5D5DD] text-[#37343A] hover:shadow-none",
+        speaking && "rounded-none bg-blush text-[#37343A] hover:shadow-none",
         selected && "bg-blush shadow-[inset_0_-2px_0_#D66885]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
@@ -172,9 +214,9 @@ function TokenView({
         onClick(index, e.currentTarget);
       }}
     >
-      {pinyinMode !== "hidden" && (
+      {pyRow && (
         <span
-          lang="zh-Latn-pinyin"
+          lang={LANG === "zh" ? "zh-Latn-pinyin" : `${LANG}-Latn`}
           className={cx(
             "font-sans tracking-normal text-rose-deep/90 select-none",
             styles.py,
@@ -186,7 +228,11 @@ function TokenView({
           {py || " "}
         </span>
       )}
-      <span className={cx(status && statusClasses[status].mark)}>{token.text}</span>
+      {LANG === "ja" && pinyinMode !== "hidden" ? (
+        <JaRuby token={token} hover={pinyinMode === "hover"} rtClass={styles.py} markClass={status && statusClasses[status].mark} />
+      ) : (
+        <span className={cx(status && statusClasses[status].mark)}>{token.text}</span>
+      )}
       {showHanViet && (
         <span lang="vi" className={cx("font-sans tracking-normal text-lavender-deep select-none", styles.gloss)}>
           {token.hanViet?.join(" ") || " "}
@@ -291,14 +337,14 @@ function InteractiveChineseSentenceImpl({
         practicing
           ? "border-rose bg-practice"
           : active && variant === "book"
-            ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_#D77992]"
+            ? "border-transparent bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]"
             : inChunk && variant === "book"
-              ? "border-transparent bg-[#FFF5F7] shadow-[inset_3px_0_0_#EBA9BA]"
+              ? "border-transparent bg-practice shadow-[inset_3px_0_0_color-mix(in_srgb,var(--accent-mid)_60%,white)]"
               : "border-transparent",
       )}
     >
       <p
-        lang="zh-Hans"
+        lang={EDITION.htmlLang}
         className={cx(styles.zh, "text-charcoal", variant !== "book" && !hasRuby && pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}
       >
         {groups.map((g) => (
@@ -312,6 +358,7 @@ function InteractiveChineseSentenceImpl({
                   token={t}
                   index={i}
                   pinyinMode={pm}
+                  showRomaji={settings.showRomaji}
                   showGloss={showWordGloss}
                   showHanViet={hv}
                   speaking={speakingChar >= t.start && speakingChar < t.end}
@@ -445,7 +492,7 @@ function InteractiveChineseSentenceImpl({
                   .slice(-2)
                   .map((h) => (
                     <Tag key={h} className={cx(hskPill[h!] ?? "bg-lavender")}>
-                      [{h === 7 ? "HSK 7-9" : `HSK ${h}`}]
+                      [{levelLabel(EDITION, h!)}]
                     </Tag>
                   ))}
               </span>
@@ -520,7 +567,7 @@ function SentenceActions({
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
         title={L("Luyện nói câu này (M)", "Practice this sentence (M)")}
-        className={cx(actBtn, h, "font-bold text-cream shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+        className={cx(actBtn, h, "font-bold text-on-accent shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
       >
         {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
         {recording && <PixelMeter />}
@@ -604,7 +651,7 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         data-testid="translation-editor"
         className="min-h-[28px] flex-1 resize-y rounded-none border-[1.5px] border-solid border-[#37343A] bg-[#FFFDF9] px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
       />
-      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-rose px-2 text-[12px] text-cream shadow-[2px_2px_0_#37343A]")}>
+      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-accent px-2 text-[12px] text-on-accent shadow-[2px_2px_0_#37343A]")}>
         {L("Lưu", "Save")}
       </button>
       <button type="button" onClick={onCancel} className={cx(actBtn, "h-7 bg-paper px-2 text-[12px]")}>

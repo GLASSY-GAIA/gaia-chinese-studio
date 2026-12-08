@@ -123,7 +123,7 @@ export function DictionaryManager() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-bold">{d.title}</span>
                     <Tag className="bg-cream">{d.revision}</Tag>
-                    {d.builtin && <Tag className="bg-rose text-cream">{L("Tích hợp sẵn", "Built-in")}</Tag>}
+                    {d.builtin && <Tag className="bg-accent text-on-accent">{L("Tích hợp sẵn", "Built-in")}</Tag>}
                     <Tag className={d.glossLanguage === activeWorkspace() ? "bg-sage" : "bg-lavender"}>{GLOSS_NAME[d.glossLanguage] ?? L("Khác", "Other")}</Tag>
                   </div>
                   <div className="text-xs text-charcoal/45">

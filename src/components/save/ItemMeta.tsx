@@ -80,7 +80,7 @@ export function ItemMeta({ item }: { item: SavedItem }) {
           <span key={t} className="stamp bg-lavender">
             #{t}
             {editing && (
-              <button type="button" onClick={() => removeTag(t)} aria-label={L(`Bỏ thẻ ${t}`, `Remove tag ${t}`)} className="ml-1 rounded-sm px-0.5 hover:bg-rose hover:text-cream">
+              <button type="button" onClick={() => removeTag(t)} aria-label={L(`Bỏ thẻ ${t}`, `Remove tag ${t}`)} className="ml-1 rounded-sm px-0.5 hover:bg-rose hover:text-on-accent">
                 ×
               </button>
             )}

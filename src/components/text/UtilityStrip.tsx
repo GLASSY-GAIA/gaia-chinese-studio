@@ -26,7 +26,7 @@ const tinyBtn =
   "press inline-flex h-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper px-1.5 text-[11px] font-semibold hover:bg-lavender";
 
 const uploadBtn =
-  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-2.5 text-[12px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
+  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-[12px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
 
 /** Hidden file input behind a button. */
 function FilePick({
@@ -101,7 +101,7 @@ function SfxRow({
         title={`${s.on ? L("Tắt", "Turn off") : L("Bật", "Turn on")} ${label}${mine ? ` · ${L("file của bạn", "your file")}: ${mine}` : ""}`}
         className={cx(
           "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold",
-          s.on ? "bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
+          s.on ? "bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
         )}
       >
         <span aria-hidden className="w-4 text-center">{emoji}</span>
@@ -301,7 +301,7 @@ export function UtilityStrip() {
 
   return (
     <div
-      className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_#DDD0D6]"
+      className="sticky top-[49px] z-20 flex h-[38px] items-center gap-2 border-[1.5px] border-charcoal bg-lavender px-1.5 shadow-[2px_2px_0_var(--accent-shadow)]"
       aria-label={L("Thanh âm thanh nền và cài đặt", "Ambient sound and settings")}
     >
       <button
@@ -383,7 +383,7 @@ export function UtilityStrip() {
         <SfxMixer />
       </RetroPopup>
       {recording ? (
-        <span className="stamp hidden shrink-0 animate-blink bg-rose text-cream xl:inline-flex" role="status">
+        <span className="stamp hidden shrink-0 animate-blink bg-accent text-on-accent xl:inline-flex" role="status">
           {L("● REC · nền đã giảm", "● REC · ambience lowered")}
         </span>
       ) : ducked && playing ? (

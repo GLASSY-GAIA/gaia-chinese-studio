@@ -16,7 +16,7 @@ const BAR = {
   lavender: "bg-lavender",
   sage: "bg-sage",
   cream: "bg-cream-deep",
-  rose: "bg-rose text-cream",
+  rose: "bg-accent text-on-accent",
 } as const;
 export type Tone = keyof typeof BAR;
 
@@ -28,7 +28,7 @@ export function CloseButton({ onClick, label = "Đóng" }: { onClick: () => void
       onClick={onClick}
       aria-label={label}
       title={`${label} (Esc)`}
-      className="press flex h-[18px] w-[18px] items-center justify-center border border-charcoal bg-cream font-mono text-[11px] leading-none text-charcoal hover:bg-rose hover:text-cream"
+      className="press flex h-[18px] w-[18px] items-center justify-center border border-charcoal bg-cream font-mono text-[11px] leading-none text-charcoal hover:bg-rose hover:text-on-accent"
     >
       ×
     </button>
@@ -88,7 +88,7 @@ export function WindowCard({
     <section
       className={cx(
         "border-[1.5px] border-charcoal bg-paper",
-        raised ? "shadow-[3px_3px_0_#37343A]" : "shadow-[2px_2px_0_#DDD0D6]",
+        raised ? "shadow-[3px_3px_0_#37343A]" : "shadow-[2px_2px_0_var(--accent-shadow)]",
         className,
       )}
     >
@@ -100,8 +100,8 @@ export function WindowCard({
 
 type Variant = "primary" | "soft" | "ghost" | "outline" | "speak";
 const BTN: Record<Variant, string> = {
-  primary: "border-[1.5px] border-charcoal bg-rose text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep",
-  speak: "border-[1.5px] border-charcoal bg-rose text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep font-bold",
+  primary: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover",
+  speak: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover font-bold",
   soft: "border-[1.5px] border-charcoal bg-blush text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
   outline: "border-[1.5px] border-charcoal bg-paper text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-cream-deep",
   ghost: "border border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
@@ -141,7 +141,7 @@ export function IconButton({
       aria-pressed={active}
       className={cx(
         "press inline-flex h-9 w-9 items-center justify-center rounded-md border-[1.5px] text-base",
-        active ? "border-charcoal bg-rose text-cream shadow-[2px_2px_0_#37343A]" : "border-charcoal bg-paper text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
+        active ? "border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "border-charcoal bg-paper text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
         className,
       )}
       {...rest}
@@ -178,7 +178,7 @@ export function Segmented<T extends string>({
             "font-semibold",
             i > 0 && "border-l border-charcoal",
             size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
-            value === o.value ? "bg-rose text-cream" : "text-charcoal/75 hover:bg-blush-soft",
+            value === o.value ? "bg-accent text-on-accent" : "text-charcoal/75 hover:bg-blush-soft",
           )}
         >
           {o.label}
