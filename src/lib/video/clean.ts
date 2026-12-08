@@ -86,7 +86,7 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
 }
 
 /** Rough language of a secondary (stacked) line set, to use it only when it is the workspace language. */
-export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | null {
+export function guessLang(cues: SubtitleCue[]): "en" | "vi" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "da" | "tl" | null {
   const t = cues.map((c) => c.text).join(" ");
   if (/\p{Script=Thai}/u.test(t)) return "th";
   if (/\p{Script=Cyrillic}/u.test(t)) return "ru";

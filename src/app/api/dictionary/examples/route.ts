@@ -45,7 +45,7 @@ async function search(term: string, lang: TatoebaLang) {
   return Promise.any([one(v1(term, lang)), one(v0(term, lang))]).catch(() => []);
 }
 
-const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm", de: "deu", it: "ita", ru: "rus", ar: "ara", es: "spa", pt: "por", hi: "hin" } as const;
+const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm", de: "deu", it: "ita", ru: "rus", ar: "ara", es: "spa", pt: "por", hi: "hin", zh: "eng", da: "dan", tl: "tgl" } as const;
 
 const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 
@@ -57,11 +57,13 @@ export async function GET(req: Request) {
   const target = isWorkspace(ws) ? ws : "vi";
   const lang = TATOEBA_LANG[target];
   // Workspace-language and English searches run together; English only fills a gap.
-  const [rows, engRows] = await Promise.all([search(term, lang), target === "en" ? Promise.resolve([]) : search(term, "eng")]);
-  let examples: ExampleSentence[] = rows.map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: r.tr, source: "tatoeba" }));
+  // zh (monolingual): any Chinese sentence will do, shown without a translation.
+  const mono = target === "zh";
+  const [rows, engRows] = await Promise.all([search(term, lang), target === "en" || mono ? Promise.resolve([]) : search(term, "eng")]);
+  let examples: ExampleSentence[] = rows.map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: mono ? "" : r.tr, source: "tatoeba" }));
   let source = examples.length ? `tatoeba:${lang}` : "none";
 
-  if (examples.length < 3 && target !== "en") {
+  if (examples.length < 3 && target !== "en" && !mono) {
     const known = new Set(examples.map((e) => e.zh));
     // Three short sentences, machine-translated with the cached translator.
     const eng = engRows.filter((r) => !known.has(r.zh)).sort((a, b) => a.zh.length - b.zh.length).slice(0, 3);

@@ -100,6 +100,21 @@ const PARTICLE_GLOSS_HI: Record<string, string> = {
   吗: "(प्रश्न: क्या…?)", 呢: "(और …? / प्रश्न)", 吧: "(चलो / है न?)", 啊: "(अरे!)", 呀: "(अरे!)", 们: "(बहुवचन)", 把: "(कर्म आगे)", 被: "(कर्मवाच्य: द्वारा)",
   在: "में, पर; रहा है", 是: "होना", 和: "और; के साथ", 也: "भी", 都: "सब", 就: "तुरंत; तो", 去: "जाना", 来: "आना",
 };
+const PARTICLE_GLOSS_ZH: Record<string, string> = {
+  的: "（结构助词：定语）", 地: "（结构助词：状语）", 得: "（结构助词：补语）", 了: "（动态助词：完成）", 着: "（动态助词：持续）", 过: "（动态助词：经历）",
+  吗: "（语气词：疑问）", 呢: "（语气词：追问）", 吧: "（语气词：建议/推测）", 啊: "（语气词：感叹）", 呀: "（语气词：感叹）", 们: "（复数）", 把: "（介词：提前宾语）", 被: "（介词：被动）",
+  在: "在；正在", 是: "判断动词", 和: "连词：和；跟", 也: "副词：也", 都: "副词：全部", 就: "副词：就", 去: "趋向动词：去", 来: "趋向动词：来",
+};
+const PARTICLE_GLOSS_DA: Record<string, string> = {
+  的: "(genitiv: -s / som)", 地: "(adverbiel: -t)", 得: "(komplement)", 了: "(afsluttet handling)", 着: "(vedvarende handling)", 过: "(har prøvet)",
+  吗: "(spørgsmål: …?)", 呢: "(og …? / spørgsmål)", 吧: "(lad os / ikke?)", 啊: "(åh!)", 呀: "(åh!)", 们: "(flertal)", 把: "(objekt foran)", 被: "(passiv: af)",
+  在: "i, på; er ved at", 是: "være", 和: "og; med", 也: "også", 都: "alle", 就: "så; straks", 去: "gå", 来: "komme",
+};
+const PARTICLE_GLOSS_TL: Record<string, string> = {
+  的: "(pag-aari: ng / na)", 地: "(pang-abay: nang)", 得: "(komplemento)", 了: "(tapos na)", 着: "(patuloy)", 过: "(naranasan na)",
+  吗: "(tanong: ba?)", 呢: "(e …? / tanong)", 吧: "(tara / di ba?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(maramihan: mga)", 把: "(layon sa unahan)", 被: "(balintiyak: ni/ng)",
+  在: "sa; kasalukuyang", 是: "ay", 和: "at; kasama", 也: "din", 都: "lahat", 就: "agad; kung gayon", 去: "pumunta", 来: "dumating",
+};
 export const PARTICLE_GLOSS: Record<string, string> = {
   vi: PARTICLE_GLOSS_VI,
   en: PARTICLE_GLOSS_EN,
@@ -116,6 +131,9 @@ export const PARTICLE_GLOSS: Record<string, string> = {
   es: PARTICLE_GLOSS_ES,
   pt: PARTICLE_GLOSS_PT,
   hi: PARTICLE_GLOSS_HI,
+  zh: PARTICLE_GLOSS_ZH,
+  da: PARTICLE_GLOSS_DA,
+  tl: PARTICLE_GLOSS_TL,
 }[activeWorkspace()];
 
 export interface AmbiguousToken {

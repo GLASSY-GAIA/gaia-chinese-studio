@@ -3,6 +3,7 @@ import { normalizeVi } from "@/lib/dictionary/gloss";
 import { MockLLMProvider } from "@/lib/providers/llm/mock";
 import type { TranslateRequest, TranslateResponse } from "@/lib/providers/llm/types";
 import { getLLMProvider } from "@/lib/providers/registry.server";
+import { NO_PARAPHRASE } from "../nlp/text";
 import { translateParagraphs } from "../translate/paragraphTranslator";
 import { googleTranslateMany } from "./google.server";
 
@@ -48,6 +49,26 @@ export async function translateSentences(req: TranslateRequest): Promise<Transla
   let reason: string | undefined;
   let detail: string | undefined;
   const got = new Map<string, string>();
+
+  // zh (monolingual immersion): never machine-translate Chinese into Chinese. Claude writes a short
+  // plain-Chinese paraphrase for hard sentences only; everything else is marked "nothing to add".
+  if (tl === "zh") {
+    if (p.id === "mock") return { translations: req.items.map((i) => ({ id: i.id, vi: NO_PARAPHRASE })), provider: "none", reason: "no_api_key" };
+    try {
+      const out = await withTimeout(p.translate({ items: req.items, context: req.context, targetLang: "zh" }), LLM_TIMEOUT_MS * 2);
+      const by = new Map(out.translations.map((t) => [t.id, t.vi?.trim() ?? ""]));
+      return {
+        translations: req.items.map((i) => {
+          const v = by.get(i.id) ?? "";
+          return { id: i.id, vi: v && v !== i.text.trim() ? v : NO_PARAPHRASE };
+        }),
+        provider: out.provider,
+      };
+    } catch (err) {
+      console.error("[translate] zh paraphrase failed", err);
+      return { translations: [], provider: "mock", reason: "llm_error", detail: describeError(err) };
+    }
+  }
 
   if (p.id === "mock") reason = "no_api_key";
   else {

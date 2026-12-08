@@ -70,6 +70,8 @@ export interface InteractiveChineseSentenceProps {
   onPracticeFocus?: () => void;
   /** ✎ and double-click edit the translation even without the action buttons (VIDEO subtitles). */
   editableTranslation?: boolean;
+  /** zh workspace: the sentence's original Traditional form, shown when there is no paraphrase. */
+  traditional?: string;
   /** Where an edited translation goes (defaults to the stored sentence). */
   onSaveTranslation?: (text: string) => Promise<void>;
 }
@@ -223,6 +225,7 @@ function InteractiveChineseSentenceImpl({
   practiceTarget,
   onPracticeFocus,
   editableTranslation = false,
+  traditional,
   onSaveTranslation,
 }: InteractiveChineseSentenceProps) {
   // TEXT and VIDEO lines share one pinyin path: anything missing readings is annotated here.
@@ -356,7 +359,12 @@ function InteractiveChineseSentenceImpl({
               data-testid={editableTranslation ? "editable-translation" : undefined}
             >
               {tr ??
-                (txState === "failed" && !translating ? (
+                (traditional ? (
+                  <span lang="zh-Hant" className="font-zh text-charcoal/70" data-testid="traditional-line">
+                    <span className="mr-1 border-[1.5px] border-charcoal/30 px-0.5 font-mono text-[9px] text-charcoal/50">繁</span>
+                    {traditional}
+                  </span>
+                ) : txState === "failed" && !translating ? (
                   <button
                     type="button"
                     onClick={(e) => {

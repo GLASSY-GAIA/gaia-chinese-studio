@@ -11,7 +11,8 @@ import { getLLMClient } from "@/lib/services/llm-client";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
 import { DATA_SYNCED_EVENT } from "@/lib/sync/reload";
-import { sentenceTranslation } from "@/lib/nlp/text";
+import { hasTranslationEntry } from "@/lib/nlp/text";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { ISSUE_TEXT, useTranslationStatus } from "@/lib/translation/status";
 import type { ContentItem, ContentSentence } from "@/lib/types/domain";
 import { Sprite } from "../pixel/Sprite";
@@ -235,7 +236,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
 function TranslationNotice({ sentences }: { sentences: ContentSentence[] }) {
   const issue = useTranslationStatus((s) => s.issue);
   const detail = useTranslationStatus((s) => s.detail);
-  const untranslated = sentences.filter((s) => !sentenceTranslation(s)).length;
+  const untranslated = sentences.filter((s) => !hasTranslationEntry(s)).length;
   if (!issue || !untranslated) return null;
   return (
     <span className="stamp h-auto max-w-full whitespace-normal bg-tile-warn py-0.5 leading-snug" role="status" title={detail ?? undefined}>
@@ -248,7 +249,7 @@ function TranslationNotice({ sentences }: { sentences: ContentSentence[] }) {
  * One reader sentence. Only the active row subscribes to playback (speakingChar ticks many times a
  * second), so karaoke progress and word lookups re-render one sentence, never the whole article.
  */
-const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating }: { sentence: ContentSentence; index: number; title: string; translating: boolean }) {
+const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating, traditional }: { sentence: ContentSentence; index: number; title: string; translating: boolean; traditional?: string }) {
   const isActive = usePlayer((s) => s.active === index);
   const speakingChar = usePlayer((s) => (s.active === index ? s.speakingChar : -1));
   const playing = usePlayer((s) => s.active === index && s.playing);
@@ -269,6 +270,7 @@ const ReaderRow = memo(function ReaderRow({ sentence, index, title, translating 
       sentence={sentence}
       variant="book"
       sourceTitle={title}
+      traditional={traditional}
       active={isActive}
       inChunk={inChunk}
       translating={translating}
@@ -301,6 +303,14 @@ function ReadingCanvas() {
   const processing = content.status === "processing";
   const translated = sentences.filter((s) => s.viTranslation).length;
   const long = sentences.length > 30;
+  // zh (monolingual): a text converted from Traditional shows each line's original under it
+  // (only when the conversion kept every offset, which character-level conversion does).
+  const original = activeWorkspace() === "zh" && content.originalText && content.originalText.length === content.rawText.length ? content.originalText : null;
+  const traditionalOf = (s: ContentSentence) => {
+    if (!original) return undefined;
+    const t = original.slice(s.startChar, s.endChar);
+    return t !== s.rawText ? t : undefined;
+  };
 
   return (
     // Desktop: the reading pane is the only scroller; TRÌNH PHÁT sits under it, flush with the bottom edge.
@@ -337,10 +347,10 @@ function ReadingCanvas() {
               {para.map((s) =>
                 long ? (
                   <div key={s.id} className="row-cv -mx-3.5 px-3.5">
-                    <ReaderRow sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
+                    <ReaderRow sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} traditional={traditionalOf(s)} />
                   </div>
                 ) : (
-                  <ReaderRow key={s.id} sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
+                  <ReaderRow key={s.id} sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} traditional={traditionalOf(s)} />
                 ),
               )}
             </div>

@@ -18,6 +18,8 @@ const browserFetch: Fetcher = (url, signal) => fetch(url, { signal: signal ?? Ab
  * Google Translate straight from the learner's browser for just those lines.
  */
 export async function withBrowserFallback(req: TranslateRequest, res: TranslateResponse, fetcher: Fetcher = browserFetch): Promise<TranslateResponse> {
+  // zh (monolingual): Google would only echo the Chinese back; paraphrases come from Claude alone.
+  if (req.targetLang === "zh") return res;
   const real = res.provider !== "mock";
   const have = new Map(real ? res.translations.filter((t) => t.vi?.trim()).map((t) => [t.id, t.vi]) : []);
   const missing = req.items.filter((i) => !have.has(i.id));

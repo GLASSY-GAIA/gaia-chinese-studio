@@ -1,4 +1,5 @@
 import type { WorkspaceId } from "../workspace/workspace";
+import { NO_PARAPHRASE } from "../nlp/text";
 /**
  * Hand-written, idiomatic Vietnamese for the built-in lessons, so they never wait on (or depend on)
  * a translation service. Keyed by the sentence text with whitespace and quote style normalized.
@@ -483,6 +484,70 @@ const BUILTIN_HI: Record<string, string> = {
   "服务员：不客气，请坐，咖啡马上就好。": "वेटर: कोई बात नहीं, बैठिए, कॉफ़ी अभी तैयार होती है।",
 };
 
+const BUILTIN_DA: Record<string, string> = {
+  "冬天的晚上，外面又冷又黑。": "Om vinteraftenen er det koldt og mørkt udenfor.",
+  "我家楼下有一家小书店，窗口总是亮着一盏温暖的灯。": "Nede under min lejlighed ligger en lille boghandel, og i vinduet lyser der altid en varm lampe.",
+  "书店的主人是一位老奶奶，她已经七十多岁了。": "Boghandlen ejes af en gammel dame, som allerede er over halvfjerds.",
+  "每天下班以后，我都会进去看看书。": "Hver dag efter arbejde går jeg ind og kigger i bøgerne.",
+  "奶奶总是给我倒一杯热茶，让我坐在灯下慢慢看。": "Hun skænker altid en kop varm te til mig og lader mig sidde og læse i ro under lampen.",
+  "有一天，我问她：\"您为什么每天都开着这盏灯？\"": "En dag spurgte jeg hende: »Hvorfor har De lampen tændt hver dag?«",
+  "她笑了笑说：\"因为下雪的晚上，路上的人需要一点光。\"": "Hun smilede og sagde: »Fordi folk på gaden har brug for lidt lys de aftener, hvor det sner.«",
+  "她还告诉我，年轻的时候，她在别的城市找工作。": "Hun fortalte mig også, at hun som ung søgte arbejde i en anden by.",
+  "那时候她没有朋友，常常一个人走很远的路回家。": "Dengang havde hun ingen venner og gik tit alene den lange vej hjem.",
+  "有一家小饭馆的窗口也有一盏灯，让她觉得不那么孤单。": "I vinduet på en lille restaurant stod der også en lampe, og den fik hende til at føle sig mindre ensom.",
+  "所以她开书店以后，决定每天都把灯打开。": "Så da hun åbnede boghandlen, besluttede hun at tænde lampen hver dag.",
+  "听完这个故事，我很感动。": "Da jeg havde hørt historien, blev jeg meget rørt.",
+  "后来，我也开始帮奶奶照顾书店。": "Senere begyndte jeg også at hjælpe hende med at passe boghandlen.",
+  "我们一起整理书，一起给客人介绍好看的小说。": "Vi sætter bøgerne på plads sammen og anbefaler gode romaner til kunderne sammen.",
+  "现在每到晚上，我都会记得把那盏灯打开。": "Nu husker jeg hver aften at tænde den lampe.",
+  "我希望走在路上的每一个人，都能感到一点温暖。": "Jeg håber, at alle, der går forbi på gaden, kan mærke lidt varme.",
+  "服务员：你好，你想喝点儿什么？": "Tjener: Hej, hvad vil du gerne have at drikke?",
+  "小明：我要一杯咖啡，谢谢。": "Xiaoming: Jeg vil gerne have en kop kaffe, tak.",
+  "服务员：你要热的还是冰的？": "Tjener: Skal den være varm eller iskold?",
+  "小明：热的，大杯的。": "Xiaoming: Varm, en stor.",
+  "服务员：好的，你还要吃点儿什么吗？": "Tjener: Fint, skal du have noget at spise også?",
+  "小明：这个蛋糕好吃吗？": "Xiaoming: Smager den her kage godt?",
+  "服务员：很好吃，今天早上刚做的。": "Tjener: Den er rigtig god, den er bagt her til morgen.",
+  "小明：那我也要一块蛋糕。": "Xiaoming: Så vil jeg også gerne have et stykke kage.",
+  "服务员：一共三十五块。": "Tjener: Det bliver femogtredive yuan i alt.",
+  "小明：我可以用手机付钱吗？": "Xiaoming: Kan jeg betale med mobilen?",
+  "服务员：可以，请扫这个二维码。": "Tjener: Ja, scan bare den her QR-kode.",
+  "小明：好了，谢谢！": "Xiaoming: Så er det klaret, tak!",
+  "服务员：不客气，请坐，咖啡马上就好。": "Tjener: Selv tak, sæt dig bare, kaffen kommer om lidt.",
+};
+
+const BUILTIN_TL: Record<string, string> = {
+  "冬天的晚上，外面又冷又黑。": "Sa mga gabi ng taglamig, malamig at madilim sa labas.",
+  "我家楼下有一家小书店，窗口总是亮着一盏温暖的灯。": "Sa ibaba ng bahay namin ay may maliit na tindahan ng libro, at sa bintana nito ay laging nakasindi ang isang mainit na lampara.",
+  "书店的主人是一位老奶奶，她已经七十多岁了。": "Ang may-ari ng tindahan ay isang matandang lola na mahigit pitumpung taong gulang na.",
+  "每天下班以后，我都会进去看看书。": "Araw-araw pagkatapos ng trabaho, pumapasok ako para tumingin ng mga libro.",
+  "奶奶总是给我倒一杯热茶，让我坐在灯下慢慢看。": "Lagi akong sinasalinan ni Lola ng isang tasang mainit na tsaa at hinahayaan akong magbasa nang dahan-dahan sa ilalim ng lampara.",
+  "有一天，我问她：\"您为什么每天都开着这盏灯？\"": "Isang araw, tinanong ko siya: \"Bakit po ninyo binubuksan ang lamparang ito araw-araw?\"",
+  "她笑了笑说：\"因为下雪的晚上，路上的人需要一点光。\"": "Ngumiti siya at sinabi: \"Dahil sa mga gabing umuulan ng niyebe, kailangan ng mga taong dumaraan ang kaunting liwanag.\"",
+  "她还告诉我，年轻的时候，她在别的城市找工作。": "Ikinuwento rin niya na noong bata pa siya, naghanap siya ng trabaho sa ibang lungsod.",
+  "那时候她没有朋友，常常一个人走很远的路回家。": "Noon ay wala siyang mga kaibigan, at madalas siyang naglalakad nang malayo nang mag-isa pauwi.",
+  "有一家小饭馆的窗口也有一盏灯，让她觉得不那么孤单。": "May lampara rin sa bintana ng isang maliit na kainan, at dahil doon ay hindi siya gaanong nalungkot.",
+  "所以她开书店以后，决定每天都把灯打开。": "Kaya nang magbukas siya ng tindahan ng libro, nagpasya siyang sindihan ang lampara araw-araw.",
+  "听完这个故事，我很感动。": "Pagkarinig ko sa kuwentong ito, labis akong naantig.",
+  "后来，我也开始帮奶奶照顾书店。": "Kalaunan, tumulong na rin ako kay Lola sa pag-aalaga ng tindahan.",
+  "我们一起整理书，一起给客人介绍好看的小说。": "Sabay naming inaayos ang mga libro at sabay naming inirerekomenda ang magagandang nobela sa mga customer.",
+  "现在每到晚上，我都会记得把那盏灯打开。": "Ngayon, tuwing gabi, naaalala kong sindihan ang lamparang iyon.",
+  "我希望走在路上的每一个人，都能感到一点温暖。": "Sana ang bawat taong dumaraan sa kalye ay makadama ng kaunting init.",
+  "服务员：你好，你想喝点儿什么？": "Weyter: Magandang araw, ano ang gusto mong inumin?",
+  "小明：我要一杯咖啡，谢谢。": "Xiaoming: Isang tasang kape po, salamat.",
+  "服务员：你要热的还是冰的？": "Weyter: Mainit ba o malamig?",
+  "小明：热的，大杯的。": "Xiaoming: Mainit, malaki.",
+  "服务员：好的，你还要吃点儿什么吗？": "Weyter: Sige, may gusto ka pa bang kainin?",
+  "小明：这个蛋糕好吃吗？": "Xiaoming: Masarap ba ang keyk na ito?",
+  "服务员：很好吃，今天早上刚做的。": "Weyter: Napakasarap, kagagawa lang kaninang umaga.",
+  "小明：那我也要一块蛋糕。": "Xiaoming: Kung gayon, isang hiwa rin ng keyk.",
+  "服务员：一共三十五块。": "Weyter: Tatlumpu't limang yuan lahat.",
+  "小明：我可以用手机付钱吗？": "Xiaoming: Puwede ba akong magbayad gamit ang cellphone?",
+  "服务员：可以，请扫这个二维码。": "Weyter: Puwede, paki-scan ang QR code na ito.",
+  "小明：好了，谢谢！": "Xiaoming: Ayan na, salamat!",
+  "服务员：不客气，请坐，咖啡马上就好。": "Weyter: Walang anuman, maupo ka, sandali na lang ang kape.",
+};
+
 const TABLE = new Map(Object.entries(BUILTIN).map(([zh, vi]) => [sentenceKey(zh), vi]));
 const table = (o: Record<string, string>) => new Map(Object.entries(o).map(([zh, t]) => [sentenceKey(zh), t]));
 const TABLES: Record<WorkspaceId, Map<string, string>> = {
@@ -501,6 +566,10 @@ const TABLES: Record<WorkspaceId, Map<string, string>> = {
   es: table(BUILTIN_ES),
   pt: table(BUILTIN_PT),
   hi: table(BUILTIN_HI),
+  // Chinese–Chinese: the starter stories are everyday HSK 2–3 Chinese, so no paraphrase is needed.
+  zh: new Map(Object.keys(BUILTIN_EN).map((zh) => [sentenceKey(zh), NO_PARAPHRASE])),
+  da: table(BUILTIN_DA),
+  tl: table(BUILTIN_TL),
 };
 
 /** The shipped translation for a built-in lesson sentence, or null. */

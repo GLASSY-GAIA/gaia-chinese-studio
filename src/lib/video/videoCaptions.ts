@@ -52,6 +52,9 @@ const MSG = {
     es: "Este enlace no es válido. Pega un enlace de YouTube o Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
     pt: "Este link não é válido. Cole um link do YouTube ou do Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
     hi: "यह लिंक सही नहीं है। YouTube या Bilibili का लिंक चिपकाएँ (bilibili.com/video/BV…, av…, b23.tv/…)।",
+    zh: "链接无效。请粘贴 YouTube 或 Bilibili 链接（bilibili.com/video/BV…、av…、b23.tv/…）。",
+    da: "Linket er ikke gyldigt. Indsæt et YouTube- eller Bilibili-link (bilibili.com/video/BV…, av…, b23.tv/…).",
+    tl: "Hindi wasto ang link na ito. Mag-paste ng link ng YouTube o Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
   },
   notFound: {
     vi: "Không tìm thấy video Bilibili này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -69,6 +72,9 @@ const MSG = {
     es: "No se encontró el vídeo de Bilibili (puede que se haya borrado, sea privado o esté bloqueado en tu región).",
     pt: "Vídeo do Bilibili não encontrado (pode ter sido excluído, estar privado ou bloqueado na sua região).",
     hi: "Bilibili वीडियो नहीं मिला (हो सकता है वह हटा दिया गया हो, निजी हो या आपके क्षेत्र में अवरुद्ध हो)।",
+    zh: "找不到这个 Bilibili 视频（可能已被删除、设为私密或因地区限制无法观看）。",
+    da: "Bilibili-videoen blev ikke fundet (den er måske slettet, privat eller blokeret i din region).",
+    tl: "Hindi nahanap ang Bilibili video (maaaring binura, ginawang pribado o naka-block sa rehiyon mo).",
   },
   noSubs: {
     vi: "Không tải được phụ đề này từ Bilibili. Phụ đề AI thường cần đăng nhập Bilibili; bạn có thể nạp file .SRT/.VTT riêng.",
@@ -86,6 +92,9 @@ const MSG = {
     es: "No se pudieron cargar estos subtítulos de Bilibili. Los subtítulos de IA suelen requerir iniciar sesión en Bilibili; puedes cargar tu propio archivo .SRT/.VTT.",
     pt: "Não foi possível carregar estas legendas do Bilibili. Legendas de IA costumam exigir login no Bilibili; você pode carregar seu próprio arquivo .SRT/.VTT.",
     hi: "Bilibili से यह सबटाइटल लोड नहीं हो सका। AI सबटाइटल के लिए अक्सर Bilibili लॉगिन ज़रूरी होता है; आप अपनी .SRT/.VTT फ़ाइल लोड कर सकते हैं।",
+    zh: "无法从 Bilibili 加载这条字幕。AI 字幕通常需要登录 Bilibili；你也可以加载自己的 .SRT/.VTT 文件。",
+    da: "Kunne ikke hente dette undertekstspor fra Bilibili. AI-undertekster kræver ofte Bilibili-login; du kan i stedet indlæse din egen .SRT/.VTT-fil.",
+    tl: "Hindi ma-load ang subtitle na ito mula sa Bilibili. Kadalasang kailangan ng Bilibili login ang AI subtitles; puwede kang mag-load ng sarili mong .SRT/.VTT file.",
   },
 };
 

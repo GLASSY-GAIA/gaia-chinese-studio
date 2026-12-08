@@ -215,6 +215,9 @@ const NO_CC = {
   es: "Este vídeo no tiene subtítulos CC públicos. Ve a la pestaña «Subir desde el dispositivo» para cargar un archivo de subtítulos .SRT/.VTT.",
   pt: "Este vídeo não tem legendas CC públicas. Vá para a aba “Enviar do dispositivo” para carregar um arquivo de legendas .SRT/.VTT.",
   hi: "इस वीडियो में सार्वजनिक CC सबटाइटल नहीं हैं। .SRT/.VTT सबटाइटल फ़ाइल लोड करने के लिए 'डिवाइस से अपलोड' टैब पर जाएँ।",
+  zh: "这个视频没有公开的 CC 字幕。请切换到「从设备上传」标签页，加载 .SRT/.VTT 字幕文件。",
+  da: "Denne video har ingen offentlige CC-undertekster. Skift til fanen »Upload fra enhed« for at indlæse en .SRT/.VTT-undertekstfil.",
+  tl: "Walang pampublikong CC subtitle ang video na ito. Lumipat sa tab na “Mag-upload mula sa device” para mag-load ng .SRT/.VTT na subtitle file.",
 };
 /** No tracks because YouTube walled the server (bot check / no playable answer), not because the video has none. */
 const BLOCKED = {
@@ -233,6 +236,9 @@ const BLOCKED = {
   es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo, así que no se pudieron cargar aunque existan. Puedes cargar un archivo .SRT/.VTT abajo o ir a la pestaña «Subir desde el dispositivo».",
   pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo, então não foi possível carregá-las mesmo que existam. Você pode carregar um arquivo .SRT/.VTT abaixo ou ir para a aba “Enviar do dispositivo”.",
   hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा, इसलिए वे मौजूद होने पर भी लोड नहीं हो सके। आप नीचे .SRT/.VTT फ़ाइल लोड कर सकते हैं या 'डिवाइस से अपलोड' टैब पर जा सकते हैं।",
+  zh: "YouTube 阻止了我们的服务器读取这个视频的字幕，所以即使有字幕也无法加载。你可以在下面加载 .SRT/.VTT 文件，或切换到「从设备上传」标签页。",
+  da: "YouTube blokerer vores server fra at læse videoens undertekster, så de kunne ikke hentes, selv hvis de findes. Du kan indlæse en .SRT/.VTT-fil nedenfor eller skifte til fanen »Upload fra enhed«.",
+  tl: "Hinaharangan ng YouTube ang server namin sa pagbasa ng subtitle ng video na ito, kaya hindi ito ma-load kahit mayroon. Puwede kang mag-load ng .SRT/.VTT file sa ibaba, o lumipat sa tab na “Mag-upload mula sa device”.",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -250,6 +256,9 @@ const BAD_LINK = {
   es: "Este enlace de YouTube no es válido. Pega un enlace youtube.com/watch?v=…, youtu.be/…, /shorts/… o /embed/….",
   pt: "Este link do YouTube não é válido. Cole um link youtube.com/watch?v=…, youtu.be/…, /shorts/… ou /embed/….",
   hi: "यह YouTube लिंक सही नहीं है। youtube.com/watch?v=…, youtu.be/…, /shorts/… या /embed/… जैसा लिंक चिपकाएँ।",
+  zh: "YouTube 链接无效。请粘贴 youtube.com/watch?v=…、youtu.be/…、/shorts/… 或 /embed/… 形式的链接。",
+  da: "Dette YouTube-link er ugyldigt. Indsæt et link som youtube.com/watch?v=…, youtu.be/…, /shorts/… eller /embed/….",
+  tl: "Hindi wasto ang YouTube link na ito. Mag-paste ng link na youtube.com/watch?v=…, youtu.be/…, /shorts/… o /embed/….",
 };
 const NOT_FOUND = {
   vi: "Không tìm thấy video này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -267,6 +276,9 @@ const NOT_FOUND = {
   es: "No se encontró el vídeo (puede que se haya borrado, sea privado o esté bloqueado en tu región).",
   pt: "Vídeo não encontrado (pode ter sido excluído, estar privado ou bloqueado na sua região).",
   hi: "वीडियो नहीं मिला (हो सकता है वह हटा दिया गया हो, निजी हो या आपके क्षेत्र में अवरुद्ध हो)।",
+  zh: "找不到这个视频（可能已被删除、设为私密或因地区限制无法观看）。",
+  da: "Videoen blev ikke fundet (den er måske slettet, privat eller blokeret i din region).",
+  tl: "Hindi nahanap ang video (maaaring binura, ginawang pribado o naka-block sa rehiyon mo).",
 };
 
 /**

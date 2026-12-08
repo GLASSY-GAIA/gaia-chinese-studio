@@ -197,8 +197,19 @@ export const UNTRANSLATED_VI = L("Chưa có bản dịch câu — nhấn vào t�
  * A natural Vietnamese sentence translation, or null. The offline mock "translation" is a
  * word-by-word gloss dump ("lượng mưa 10mm tron…"), so it is never shown as a sentence.
  */
+/**
+ * zh (monolingual) workspace: an everyday sentence needs no plain-Chinese paraphrase. This invisible
+ * marker (word joiner) records "looked at, nothing to add", so it is not requested again.
+ */
+export const NO_PARAPHRASE = "\u2060";
+
 export function sentenceTranslation(s: { viTranslation: string | null; viTranslationSource?: string }): string | null {
   const vi = s.viTranslation?.trim();
-  if (!vi || s.viTranslationSource === "mock") return null;
+  if (!vi || vi === NO_PARAPHRASE || s.viTranslationSource === "mock") return null;
   return vi;
+}
+
+/** The sentence has its translation (or, in zh, its paraphrase decision): nothing left to request. */
+export function hasTranslationEntry(s: { viTranslation: string | null; viTranslationSource?: string }): boolean {
+  return Boolean(s.viTranslation?.trim()) && s.viTranslationSource !== "mock";
 }
