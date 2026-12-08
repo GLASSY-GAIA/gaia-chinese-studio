@@ -108,8 +108,9 @@ export function splitSentences(raw: string): SentenceSpan[] {
       start = i;
       continue;
     }
-    // Korean (and Latin-punctuated text) ends sentences with "." — not inside 3.5 or "...".
-    const latinStop = ch === "." && !UNSPACED && (i + 1 >= n || /[\s"'”’)]/.test(raw[i + 1])) && !/\d/.test(raw[i - 1] ?? "");
+    // Korean (and Latin-punctuated text) ends sentences with "." — not inside 3.5 or "...". Pasted / OCR'd
+    // Korean often loses the space after the period (배워요.우리는), so a Hangul syllable right after "." counts too.
+    const latinStop = ch === "." && !UNSPACED && (i + 1 >= n || /[\s"'”’)\p{Script=Hangul}]/u.test(raw[i + 1])) && !/\d/.test(raw[i - 1] ?? "");
     if (TERMINATORS.has(ch) || latinStop) {
       let j = i + 1;
       while (j < n && CLOSERS.has(raw[j])) j++;

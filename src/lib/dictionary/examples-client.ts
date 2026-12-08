@@ -12,8 +12,13 @@ import { dedupeExamples, type ExampleSentence, type ExamplesManifest, type Examp
  */
 
 /** Bundled Tatoeba pairs of the active workspace: cmn–vie, cmn–eng, cmn–jpn, cmn–kor or cmn–fra. */
-// Japanese/Korean apps ship no bundled pairs yet: the manifest 404s and every lookup goes live.
+// Japanese/Korean apps ship no bundled pairs yet: every lookup goes live.
 export const EXAMPLES_BASE_URL = `/dictionaries/tatoeba-${EDITION.target}-${activeWorkspace()}`;
+/**
+ * Workspaces that ship bundled pairs (public/dictionaries/tatoeba-<target>-<ws>; tests/qa-matrix.test.ts keeps
+ * this in step with the folders). Others go live at once instead of requesting a manifest that 404s on every load.
+ */
+export const BUNDLED_EXAMPLES: ReadonlySet<string> = new Set(EDITION.target === "zh" ? ["ar", "da", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "pt", "ru", "tl", "vi", "zh"] : []);
 const LIVE_TTL_MS = 14 * 24 * 3600 * 1000;
 
 interface ExamplesDB extends DBSchema {
@@ -35,12 +40,14 @@ const db = () =>
 
 let manifestP: Promise<ExamplesManifest | null> | null = null;
 const manifest = () =>
-  (manifestP ??= fetch(`${EXAMPLES_BASE_URL}/manifest.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<ExamplesManifest>) : null))
-    .catch(() => {
-      manifestP = null;
-      return null;
-    }));
+  (manifestP ??= !BUNDLED_EXAMPLES.has(activeWorkspace())
+    ? Promise.resolve(null)
+    : fetch(`${EXAMPLES_BASE_URL}/manifest.json`)
+        .then((r) => (r.ok ? (r.json() as Promise<ExamplesManifest>) : null))
+        .catch(() => {
+          manifestP = null;
+          return null;
+        }));
 
 /** Fetch the manifest early (on workspace mount) so the first word click only needs its shard. */
 export function preloadExamples() {

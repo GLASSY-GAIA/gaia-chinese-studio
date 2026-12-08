@@ -29,25 +29,40 @@ export function scoreTier(score: number): { fill: string; bar: string; label: st
 }
 
 /**
- * The score chip: "90 / 100 · Xuất sắc!" in one small tier-coloured box (no big numerals, no meter).
+ * The score: an upright 38px tabular "90 / 100" with its tier label, and a 0–100 meter underneath.
  * Sharp corners, hard shadow; sparkles and the rising "+XP" float from it.
  */
 function ScoreCard({ practice, r, gained, isBest }: { practice: SentencePractice; r: AssessmentResult; gained: number; isBest: boolean }) {
-  const score = Math.round(r.overallScore);
+  const score = Math.max(0, Math.min(100, Math.round(r.overallScore)));
   const tier = scoreTier(score);
   return (
     <div
       data-testid="score-card"
-      className="relative inline-flex shrink-0 items-baseline gap-1.5 rounded-none border-[1.5px] border-[#37343A] px-2 py-1 shadow-[2px_2px_0_#37343A]"
-      style={{ background: tier.fill, boxShadow: `inset 0 -3px 0 ${tier.bar}, 2px 2px 0 #37343A` }}
+      className="relative inline-flex shrink-0 flex-col gap-1 rounded-none border-[1.5px] border-[#37343A] px-2.5 pb-1.5 pt-1 shadow-[2px_2px_0_#37343A]"
+      style={{ background: tier.fill }}
       role="group"
       aria-label={L(`${score} trên 100 điểm`, `${score} out of 100`)}
     >
       <XpFloat xp={gained} id={practice.at} />
       {isBest && <Celebrate key={practice.at} />}
-      <span className="text-[22px] font-black leading-none tracking-tight text-[#37343A] tabular-nums">{score}</span>
-      <span className="text-[11px] font-bold text-[#6E6875]">/100</span>
-      <span className="ml-0.5 text-[12px] font-bold leading-none text-[#37343A]">{tier.label}</span>
+      <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+        <span className="text-[38px] font-black leading-none tracking-tight text-[#37343A] tabular-nums" data-testid="score-value">
+          {score}
+        </span>
+        <span className="text-[15px] font-bold tabular-nums text-[#6E6875]">/ 100</span>
+        <span className="ml-1 text-[12px] font-bold leading-none text-[#37343A]">{tier.label}</span>
+      </span>
+      <span
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={score}
+        aria-label={L("Điểm 0–100", "Score 0–100")}
+        className="block h-[6px] w-full min-w-[120px] rounded-none border border-[#37343A] bg-[#FFFDF9]"
+        data-testid="score-meter"
+      >
+        <span className="block h-full" style={{ width: `${score}%`, background: tier.bar }} />
+      </span>
     </div>
   );
 }

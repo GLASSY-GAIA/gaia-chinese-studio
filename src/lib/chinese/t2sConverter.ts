@@ -1,4 +1,5 @@
 import * as OpenCC from "opencc-js/t2cn";
+import { EDITION } from "@/config/appEdition";
 
 /**
  * Traditional → Simplified Chinese, phrase-aware (OpenCC dictionaries: 頭髮 → 头发,
@@ -64,6 +65,8 @@ export function autoSimplify(s: string): { text: string; converted: boolean } {
 
 /** Subtitle cues: decide on the whole track (short lines alone are too small to judge). */
 export function simplifyCues<T extends { text: string }>(cues: T[], force = false): { cues: T[]; converted: boolean } {
+  // Japanese kanji (飲, 話) and Korean hanja look "Traditional" to OpenCC: only the Chinese app simplifies captions.
+  if (EDITION.target !== "zh") return { cues, converted: false };
   if (!force && !looksTraditional(cues.map((c) => c.text).join("\n"))) return { cues, converted: false };
   let converted = false;
   const out = cues.map((c) => {

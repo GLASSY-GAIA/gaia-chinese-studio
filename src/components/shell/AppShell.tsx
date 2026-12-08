@@ -147,6 +147,8 @@ function LeftSidebar({ pathname }: { pathname: string }) {
           <Link
             key={n.href}
             href={n.href}
+            // Full prefetch: the five panes are partially prerendered, so the default would leave the first switch a server round trip.
+            prefetch
             aria-current={active ? "page" : undefined}
             aria-label={n.label}
             title={collapsed ? n.label : undefined}
@@ -421,7 +423,7 @@ function Shell({ children }: { children: ReactNode }) {
         {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
+            <Link key={n.href} href={n.href} prefetch className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
               <PixelIcon name={n.icon} size={20} />
               {n.label}
             </Link>

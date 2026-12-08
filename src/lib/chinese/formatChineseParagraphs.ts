@@ -8,14 +8,16 @@ import { normalizeChineseText, type NormalizeOptions } from "./normalizeChineseT
  *   3. a line that starts with an indent (2+ spaces, tabs or full-width spaces) starts a paragraph
  *   4. a single \n stays a break only when the line before ends a sentence (。！？”」』…) AND is
  *      clearly short (under 72% of the block's median line length): the last line of a paragraph
- *   5. every other line break between Chinese characters is joined with no space
+ *   5. every other line break between Chinese characters (or Japanese kana) is joined with no space;
+ *      elsewhere (Korean eojeol, Latin words) it becomes one space
  *   6. no space before ，。？！
  *   7. 3+ newlines collapse to \n\n
  */
 
 const INDENT = ""; // survives normalizeChineseText, which trims each line
 const SENTENCE_END = /[。！？!?”」』…]$/;
-const HAN = "\\u4e00-\\u9fff\\u3400-\\u4dbf";
+// Han plus kana (and ー): a Japanese line broken mid-word (コー / ヒー) joins with no space too.
+const HAN = "\\u4e00-\\u9fff\\u3400-\\u4dbf\\u3040-\\u30ff\\u31f0-\\u31ff\\uff66-\\uff9f";
 
 function median(ns: number[]): number {
   if (!ns.length) return 0;

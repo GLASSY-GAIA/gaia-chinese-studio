@@ -54,7 +54,12 @@ function formatDue(iso: string) {
 
 function EmptyState() {
   return (
-    <WindowCard icon={<SectionIcon section="speaking" size={16} />} title={L("Chưa có câu nào để luyện", "Nothing to practise yet")} tone="cream" className="mx-auto max-w-xl">
+    <div className="mx-auto flex max-w-4xl flex-col gap-2.5">
+      {/* Same pane header as the filled view, so SPEAKING always shows its section icon (QA TC-UX-13). */}
+      <div className="flex h-10 shrink-0 items-center gap-2">
+        <h1 className="flex shrink-0 items-center gap-2 font-pixel text-lg tracking-wide" data-testid="pane-title"><SectionIcon section="speaking" />{L("LUYỆN NÓI", "SPEAKING")}</h1>
+      </div>
+    <WindowCard icon={<SectionIcon section="speaking" size={16} />} title={L("Chưa có câu nào để luyện", "Nothing to practise yet")} tone="cream" className="mx-auto w-full max-w-xl">
       <div className="space-y-4 p-6 text-center">
         <p className="text-sm text-charcoal/70">
           {L("Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn", "Speaking practice reviews sentences you saved. While reading or watching, press")} <b>{L("♡ Lưu", "♡ Save")}</b> {L("trên một câu để thêm vào hàng ôn tập.", "on a sentence to add it to your review queue.")}
@@ -64,6 +69,7 @@ function EmptyState() {
         </Link>
       </div>
     </WindowCard>
+    </div>
   );
 }
 

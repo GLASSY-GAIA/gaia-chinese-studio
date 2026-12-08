@@ -15,6 +15,11 @@ const eslintConfig = defineConfig([
     // Cloudflare (OpenNext / wrangler) build output:
     ".open-next/**",
     ".wrangler/**",
+    // Vendored third-party bundles (FFmpeg.wasm core/worker) and test output:
+    "public/ffmpeg/**",
+    "e2e/.results/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
