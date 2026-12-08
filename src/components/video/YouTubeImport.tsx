@@ -9,6 +9,8 @@ import { guessLang, prepareChineseCues, sameLang } from "@/lib/video/clean";
 import { Button, inputClass } from "../ui/primitives";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { L, t } from "@/i18n/messages";
+import { captionsViaExtension, extensionVersion } from "@/lib/video/extension";
+import Link from "next/link";
 
 /**
  * "🔗 Paste YouTube / Bilibili link": link → Check subtitles (title, length, cover, tracks) →
@@ -41,6 +43,8 @@ export interface LinkInfo {
   own: LinkTrack[];
   youtubeVideoId: string | null;
   bilibili: { bvid: string; cid: number; page: number; cover: string } | null;
+  /** Tracks were found through the Gaia browser extension: fetch them the same way. */
+  viaExtension?: boolean;
 }
 
 /** /api/video/captions answer (YouTube or Bilibili) → one shape for the picker. */
@@ -91,8 +95,13 @@ interface TrackBody {
   secondary?: SubtitleCue[] | null;
 }
 
-async function fetchTrack(track: LinkTrack): Promise<TrackBody> {
+async function fetchTrack(track: LinkTrack, viaExtension = false): Promise<TrackBody> {
   const q = new URLSearchParams({ ...track.query, ws: activeWorkspace() });
+  if (viaExtension) {
+    const r = await captionsViaExtension(q.toString()).catch(() => null);
+    const b = r?.body as Partial<TrackBody> | undefined;
+    if (r?.ok && b?.cues?.length) return { cues: b.cues, converted: b.converted, secondary: b.secondary ?? null };
+  }
   const res = await fetch(`/api/video/captions?${q.toString()}`);
   const body = (await res.json().catch(() => ({}))) as Partial<TrackBody> & { error?: string };
   if (!res.ok || !body.cues?.length) throw new Error(body.error ?? L("Không tải được phụ đề.", "Couldn't load the subtitles."));
@@ -110,6 +119,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [ext, setExt] = useState<string | null>(null);
   const link = parseVideoLink(url, parseYouTubeUrl);
   const ws = activeWorkspace();
 
@@ -122,12 +132,32 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     setInfo(null);
     setOwnZh(null);
     try {
-      const res = await fetch(`/api/video/captions?url=${encodeURIComponent(url.trim())}&ws=${ws}`);
-      const body = (await res.json().catch(() => ({}))) as (CaptionsInfo | BilibiliInfo) & { error?: string; notice?: string | null };
-      if (!res.ok) throw new Error(body.error ?? L("Không kiểm tra được video này.", "Couldn't check this video."));
-      const li = toLinkInfo(body, ws);
+      type Body = (CaptionsInfo | BilibiliInfo) & { error?: string; notice?: string | null };
+      const query = `url=${encodeURIComponent(url.trim())}&ws=${ws}`;
+      // The Gaia extension first (the learner's own connection, which YouTube/Bilibili don't wall),
+      // then the server (which may use Supadata), then a notice.
+      const v = await extensionVersion();
+      setExt(v);
+      let li: LinkInfo | null = null;
+      let body: Body | null = null;
+      if (v) {
+        const r = await captionsViaExtension(query).catch(() => null);
+        if (r?.ok) {
+          const local = toLinkInfo(r.body as unknown as Body, ws);
+          if (local.chinese.some((x) => x.available)) {
+            li = { ...local, viaExtension: true };
+            body = r.body as unknown as Body;
+          }
+        }
+      }
+      if (!li) {
+        const res = await fetch(`/api/video/captions?${query}`);
+        body = (await res.json().catch(() => ({}))) as Body;
+        if (!res.ok) throw new Error(body.error ?? L("Không kiểm tra được video này.", "Couldn't check this video."));
+        li = toLinkInfo(body, ws);
+      }
       setInfo(li);
-      setNotice(li.source === "bilibili" && body.notice ? body.notice : null);
+      setNotice(body?.notice && (li.source === "bilibili" || !li.chinese.length) ? body.notice : null);
       const zh = li.chinese.find((x) => x.available) ?? li.chinese[0];
       setChoice(zh?.key ?? "");
       setPair(li.own.find((x) => x.available)?.key ?? AUTO);
@@ -144,7 +174,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     try {
       const track = info.chinese.find((x) => x.key === choice);
       setBusy(L("Đang tải phụ đề tiếng Trung…", "Loading Chinese subtitles…"));
-      const zhBody = ownZh ? { cues: ownZh.cues, secondary: ownZh.secondary } : track ? await fetchTrack(track) : null;
+      const zhBody = ownZh ? { cues: ownZh.cues, secondary: ownZh.secondary } : track ? await fetchTrack(track, info.viaExtension) : null;
       const cues = zhBody?.cues;
       if (!cues?.length) throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
       // The workspace-language track becomes the ready-made translations; "auto" (or a track that
@@ -154,7 +184,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
       const own = info.own.find((x) => x.key === pair);
       if (own) {
         setBusy(t("yt.loadingTranslationTrack"));
-        viCues = (await fetchTrack(own).catch(() => null))?.cues ?? null;
+        viCues = (await fetchTrack(own, info.viaExtension).catch(() => null))?.cues ?? null;
       }
       if (!viCues && zhBody?.secondary && sameLang(guessLang(zhBody.secondary), ws)) viCues = zhBody.secondary;
       setBusy(L("Đang tách từ & tra từ điển…", "Segmenting & looking up words…"));
@@ -233,6 +263,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
             <p className="text-[11px] text-charcoal/60">
               {info.author && <>{info.author} · </>}
               {info.durationMs ? formatClock(info.durationMs) : "—"}
+              {info.viaExtension && <span className="ml-2 inline-block border-[1.5px] border-charcoal bg-sage px-1 text-[10px] font-bold" data-testid="via-ext">🧩 {L("qua tiện ích Gaia", "via Gaia extension")}</span>}
               {!info.embeddable && <b className="ml-2 text-rose-deep">{L("⚠ Chủ video có thể chặn phát nhúng", "⚠ The owner may block embedded playback")}</b>}
             </p>
             {info.chinese.length > 0 ? (
@@ -247,9 +278,17 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                 </select>
               </label>
             ) : (
-              <p role="status" className="border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]">
-                {L("Video này không có sẵn phụ đề tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}
-              </p>
+              <div role="status" className="space-y-1 border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]" data-testid="no-zh-notice">
+                <p>{notice ?? L("Video này không có sẵn phụ đề tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}</p>
+                {!ext && (
+                  <p className="font-semibold">
+                    🧩 {L("Cài tiện ích Gaia cho trình duyệt để đọc phụ đề YouTube/Bilibili qua chính trình duyệt của bạn.", "Install the Gaia browser extension to read YouTube/Bilibili subtitles through your own browser.")}{" "}
+                    <Link href="/extension" className="underline" data-testid="ext-install-link">
+                      {L("Cách cài →", "How to install →")}
+                    </Link>
+                  </p>
+                )}
+              </div>
             )}
             <label className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
               {t("link.ownTrack")}
@@ -267,7 +306,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                 ? L("Gaia sẽ dịch theo từng đoạn để câu văn liền mạch.", "Gaia translates paragraph by paragraph so lines read naturally.")
                 : L("✓ Dùng phụ đề có sẵn làm bản dịch, khớp theo thời gian.", "✓ Using the video's own track as the translation, matched by timing.")}
             </p>
-            {notice && (
+            {notice && info.chinese.length > 0 && (
               <p role="status" className="border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[11px]" data-testid="link-notice">
                 {notice}
               </p>

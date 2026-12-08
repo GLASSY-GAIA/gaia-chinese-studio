@@ -237,3 +237,17 @@ plus `L` loop line and `A` set A / set B / clear.
 - ~~**Phase 3**~~ — done: video + SRT/VTT/ASS, synchronized transcript, A–B repeat, auto-pause, timestamp clipping (FFmpeg on demand).
 - ~~**Phase 4**~~ — done: multi-field search, Collection mode, speaking SRS scheduler, Anki export.
 - ~~**Phase 5**~~ — done: Auto Collections, folders/archive, STAT, Tone Weakness Analyzer, vocabulary intelligence, Gaia World.
+
+
+## Gaia browser extension (YouTube / Bilibili subtitles)
+
+YouTube and Bilibili wall data-centre servers, so the server can't always read a video's caption
+tracks. `extension/` is a small Chrome/Edge (MV3) and Firefox extension that reads them through the
+learner's own browser, the way asbplayer does. The VIDEO tab detects it (window.postMessage
+handshake), runs the same caption handlers in the page with every request relayed through the
+extension, and only falls back to the server (and Supadata, if `SUPADATA_API_KEY` is set) when it
+finds nothing. The extension only fetches an allow-list of public subtitle endpoints and sends
+cookies only to caption files and Bilibili's subtitle list.
+
+Install: open `/extension` on the site (download `gaia-extension.zip`, then Load unpacked).
+After editing `extension/`, run `node scripts/pack-extension.mjs` to rebuild the zip.
