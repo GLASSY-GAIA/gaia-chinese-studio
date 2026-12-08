@@ -2,6 +2,7 @@ import { parseSubtitles } from "@/lib/video/subtitles";
 import { captionsInfo, chineseScript, isChineseTrack, tidyCues, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 import { isWorkspace } from "@/lib/workspace/workspace";
+import { sameFamily, supadataEnabled, supadataTranscript } from "@/lib/video/supadata";
 
 /**
  * GET /api/youtube/captions?videoId=<id|url>
@@ -9,6 +10,9 @@ import { isWorkspace } from "@/lib/workspace/workspace";
  *   (&ws=en|ja|ko|fr|th|id|ms picks a track in that language as translationTrack; default vi)
  * GET /api/youtube/captions?videoId=<id>&lang=zh-Hans[&kind=asr]
  *   → { cues: SubtitleCue[] } for that caption track
+ *
+ * When YouTube walls the server (data-centre IPs get a bot check, and timedtext needs a PO token),
+ * the optional SUPADATA_API_KEY secret reads the same native captions through Supadata.
  *
  * Reads YouTube's public caption tracks without any login or cookies: InnerTube /player with
  * mobile / VR / embedded clients (IOS, ANDROID_VR, ANDROID, TVHTML5_SIMPLY_EMBEDDED_PLAYER, MWEB),
@@ -207,6 +211,20 @@ const NO_CC = {
   it: "Questo video non ha sottotitoli CC pubblici. Passa alla scheda «Carica dal dispositivo» per caricare un file di sottotitoli .SRT/.VTT.",
   ru: "У этого видео нет общедоступных субтитров CC. Перейдите на вкладку «Загрузить с устройства», чтобы загрузить файл субтитров .SRT/.VTT.",
 };
+/** No tracks because YouTube walled the server (bot check / no playable answer), not because the video has none. */
+const BLOCKED = {
+  vi: "YouTube đang chặn máy chủ đọc phụ đề của video này, nên chưa lấy được phụ đề dù video có thể có sẵn. Bạn có thể nạp file .SRT/.VTT bên dưới, hoặc chuyển sang tab 'Tải file từ máy'.",
+  en: "YouTube is blocking our server from reading this video's subtitles, so they couldn't be loaded even if the video has them. You can load an .SRT/.VTT file below, or switch to the 'Upload from device' tab.",
+  ja: "YouTubeがサーバーからの字幕取得をブロックしているため、この動画の字幕を読み込めませんでした（字幕自体はある可能性があります）。下で .SRT/.VTT ファイルを読み込むか、「端末からアップロード」タブを使ってください。",
+  ko: "YouTube가 서버의 자막 읽기를 막고 있어서 이 영상의 자막을 불러오지 못했어요(자막은 있을 수 있어요). 아래에서 .SRT/.VTT 파일을 불러오거나 '기기에서 업로드' 탭을 사용하세요.",
+  fr: "YouTube empêche notre serveur de lire les sous-titres de cette vidéo, ils n'ont donc pas pu être chargés même s'ils existent. Chargez un fichier .SRT/.VTT ci-dessous ou passez à l'onglet « Importer depuis l'appareil ».",
+  th: "YouTube กำลังบล็อกไม่ให้เซิร์ฟเวอร์อ่านคำบรรยายของวิดีโอนี้ จึงโหลดไม่ได้แม้วิดีโอจะมีคำบรรยาย โหลดไฟล์ .SRT/.VTT ด้านล่าง หรือเปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์'",
+  id: "YouTube memblokir server kami membaca subtitel video ini, jadi subtitel tidak bisa dimuat meski videonya punya. Muat berkas .SRT/.VTT di bawah, atau pindah ke tab 'Unggah dari perangkat'.",
+  ms: "YouTube menyekat pelayan kami daripada membaca sari kata video ini, jadi sari kata tidak dapat dimuatkan walaupun video itu ada. Muatkan fail .SRT/.VTT di bawah, atau tukar ke tab 'Muat naik dari peranti'.",
+  de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen, deshalb konnten sie nicht geladen werden, auch wenn es welche gibt. Lade unten eine .SRT/.VTT-Datei oder wechsle zum Tab „Vom Gerät hochladen“.",
+  it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video, quindi non è stato possibile caricarli anche se esistono. Carica un file .SRT/.VTT qui sotto o passa alla scheda «Carica dal dispositivo».",
+  ru: "YouTube не даёт нашему серверу читать субтитры этого видео, поэтому их не удалось загрузить, даже если они есть. Загрузите файл .SRT/.VTT ниже или перейдите на вкладку «Загрузить с устройства».",
+};
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
   en: "That YouTube link isn't valid. Paste a youtube.com/watch?v=…, youtu.be/…, /shorts/… or /embed/… link.",
@@ -292,19 +310,38 @@ export async function GET(req: Request) {
   if (!lang) {
     if (!p && !meta) return Response.json({ error: NOT_FOUND[ws] }, { status: 404 });
     // Pair the Chinese track with one in the workspace language when the video has it.
-    const info = captionsInfo(videoId, p ?? {}, meta?.title, ws);
+    let info = captionsInfo(videoId, p ?? {}, meta?.title, ws);
+    // Walled server: ask Supadata (when configured) which caption languages the video really has.
+    let via: "youtube" | "supadata" = "youtube";
+    if (!info.chinese.length && supadataEnabled()) {
+      const sd = await supadataTranscript(videoId, "zh");
+      if (sd && sd.availableLangs.some((l) => sameFamily(l, "zh"))) {
+        const captionTracks = sd.availableLangs.map((l) => ({ languageCode: l, baseUrl: `supadata:${l}`, name: { simpleText: l } }));
+        info = captionsInfo(videoId, { ...(p ?? {}), captions: { playerCaptionsTracklistRenderer: { captionTracks } } }, meta?.title, ws);
+        via = "supadata";
+      }
+    }
     if (!info.author && meta?.author_name) info.author = meta.author_name;
+    const walled = !p || p.playabilityStatus?.status !== "OK";
     // YouTube's own bot-wall wording never reaches the learner: no tracks → one helpful notice.
     return Response.json(
-      { ...info, notice: info.chinese.length ? null : NO_CC[ws] },
+      { ...info, via, notice: info.chinese.length ? null : walled ? BLOCKED[ws] : NO_CC[ws] },
       { headers: { "Cache-Control": info.tracks.length ? "public, max-age=300, s-maxage=3600" : "no-store" } },
     );
   }
 
   const tracks = p ? tracksFromPlayer(p) : [];
-  const track = tracks.find((t) => t.lang === lang && t.kind === kind) ?? tracks.find((t) => t.lang === lang);
+  let track: { lang: string; kind: "manual" | "asr"; name?: string; vssId?: string } | undefined = tracks.find((t) => t.lang === lang && t.kind === kind) ?? tracks.find((t) => t.lang === lang);
+  let raw = track && "baseUrl" in track ? await trackCues((track as { baseUrl: string }).baseUrl, found!.ua, videoId, track.lang, track.kind) : [];
+  // The signed URL answered nothing (PO token / walled IP) or the player was walled: Supadata, if configured.
+  if (!raw.length && supadataEnabled()) {
+    const sd = await supadataTranscript(videoId, lang);
+    if (sd && sameFamily(sd.lang, lang)) {
+      raw = tidyCues(sd.cues);
+      track = track ?? { lang, kind: "manual", name: lang };
+    }
+  }
   if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
-  const raw = await trackCues(track.baseUrl, found!.ua, videoId, track.lang, track.kind);
   if (!raw.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
   // Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified.
   const zh = isChineseTrack(track);
