@@ -1,3 +1,4 @@
+import { dropPinyinLines } from "./cleanSubtitles";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 /**
  * Subtitle ingestion: SRT, WebVTT and ASS/SSA → timed cues.
@@ -39,7 +40,8 @@ const HAN = /\p{Script=Han}/u;
 /** Join the lines of one cue: no space between CJK runs, one space between Latin words. */
 function joinLines(lines: string[]): string {
   let out = "";
-  for (const raw of lines) {
+  // A pinyin reading under the Chinese line goes before the lines are glued together.
+  for (const raw of dropPinyinLines(lines.map((l) => l.trim()).filter(Boolean))) {
     const line = raw.trim();
     if (!line) continue;
     if (!out) out = line;

@@ -6,7 +6,15 @@
  * original text through UTF-16 character offsets [start, end).
  */
 
+import type { WorkspaceId } from "../workspace/workspace";
+
 export type ContentType = "text" | "video";
+
+/**
+ * Translations per workspace language. Content is shared by every workspace; each one reads its own
+ * language from here (projected into viTranslation by the repository) and fills it in lazily.
+ */
+export type TranslationsByLang = Partial<Record<WorkspaceId, string>>;
 
 export type HskLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = HSK 3.0 bands 7–9
 
@@ -159,6 +167,18 @@ export interface ContentSentence {
   viTranslation: string | null;
   /** Which provider produced the translation (mock, anthropic, …). */
   viTranslationSource?: string;
+  /**
+   * Stored shape (shared across workspaces): every language's translation and its source. The
+   * repository projects the active workspace's entry into viTranslation / viTranslationSource.
+   */
+  translationsByLang?: TranslationsByLang;
+  translationSourcesByLang?: Partial<Record<WorkspaceId, string>>;
+  /** True when the learner wrote the active language's translation (never overwritten). */
+  isUserEdited?: boolean;
+  /** Language of the token glosses (tokens[].viGloss); glosses in another language are hidden. */
+  glossLang?: WorkspaceId;
+  /** In memory only: the workspace whose translation viTranslation holds (set when read). */
+  viewLang?: WorkspaceId;
   /** Set only on an in-memory merge of consecutive VIDEO lines (see lib/video/merge.ts). */
   mergedLineIds?: string[];
 }
@@ -176,6 +196,14 @@ export interface SavedItem {
   rawText: string;
   pinyin: string;
   viTranslation: string | null;
+  /** Every language's translation (shared across workspaces); viTranslation is the active one. */
+  translationsByLang?: TranslationsByLang;
+  /** True when the learner edited the active language's translation before saving. */
+  isUserEdited?: boolean;
+  /** Stored: the languages whose translation the learner wrote. */
+  userEditedLangs?: WorkspaceId[];
+  /** In memory only: the workspace whose translation viTranslation holds (set when read). */
+  viewLang?: WorkspaceId;
   clipStartMs: number | null;
   clipEndMs: number | null;
   thumbnailUrl: string | null;

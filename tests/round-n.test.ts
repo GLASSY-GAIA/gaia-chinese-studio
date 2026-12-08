@@ -23,7 +23,8 @@ describe("normalizeChineseText", () => {
   });
   it("converts Traditional to Simplified (auto for passages, always for OCR)", () => {
     expect(normalizeChineseText("我們今天在學校裡學習中文，這個問題很難。")).toBe("我们今天在学校里学习中文，这个问题很难。");
-    expect(cleanOcrText("我 們 今 天\n學 習 中 文 。")).toBe("我们今天\n学习中文。");
+    // OCR line breaks inside a paragraph are joined (formatChineseParagraphs).
+    expect(cleanOcrText("我 們 今 天\n學 習 中 文 。")).toBe("我们今天学习中文。");
   });
   it("keeps offsets when used for pinyin and TTS", () => {
     const s = "⼯作​好";

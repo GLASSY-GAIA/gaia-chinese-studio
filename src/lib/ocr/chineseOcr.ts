@@ -1,5 +1,5 @@
 "use client";
-import { normalizeChineseText } from "../chinese/normalizeChineseText";
+import { formatChineseParagraphs } from "../chinese/formatChineseParagraphs";
 
 /**
  * 📷 Nhập từ ảnh: Mandarin OCR in the browser.
@@ -97,9 +97,12 @@ async function serverOcr(img: Blob): Promise<string> {
   return j.text ?? "";
 }
 
-/** Clean OCR output: Simplified, standard code points, no spaces between Chinese characters. */
+/**
+ * Clean OCR output: Simplified, standard code points, no spaces between Chinese characters, and
+ * the page's layout line breaks rebuilt into real paragraphs.
+ */
 export function cleanOcrText(raw: string): string {
-  return normalizeChineseText(raw, { joinHanSpaces: true, simplify: "always" });
+  return formatChineseParagraphs(raw, { joinHanSpaces: true, simplify: "always" });
 }
 
 export async function recognizeChinese(img: Blob, onProgress?: OcrProgress): Promise<string> {

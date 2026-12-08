@@ -138,7 +138,7 @@ function distinctReadings(entries: EnrichedEntry[]): string[] {
 /** Glosses in the workspace language win; ja/ko/fr fall back to the English (CC-CEDICT) entries. */
 const GLOSS = activeWorkspace();
 
-function pickGloss(entries: EnrichedEntry[] | undefined): { gloss?: string; dict?: string } {
+export function pickGloss(entries: EnrichedEntry[] | undefined): { gloss?: string; dict?: string } {
   if (!entries?.length) return {};
   const order: Array<(e: EnrichedEntry) => boolean> = [
     (e) => e.glossLanguage === GLOSS && e.role === "lexicon",

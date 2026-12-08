@@ -72,6 +72,7 @@ export function mergeSentences(lines: ContentSentence[]): ContentSentence {
     viTranslation: vis.length ? vis.join(" ") : null,
     mergedLineIds: lines.map((l) => l.id),
     viTranslationSource: lines.some((l) => l.viTranslationSource === "mock") && vis.length < lines.length ? "mock" : first.viTranslationSource,
+    ...(lines.some((l) => l.isUserEdited) ? { isUserEdited: true } : {}),
   };
 }
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { itemSentence } from "@/lib/video/merge";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useState } from "react";
-import { hydrateSavedSentences } from "@/lib/pipeline/run";
+import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
 import { type HskFilter, hskLabel, itemHskLevels, matchesHsk } from "@/lib/save/hsk";
@@ -106,6 +106,8 @@ export function SaveView() {
       void hydrateSavedSentences(Object.values(map), getLLMClient()).then((done) => {
         if (done.length) setSentences((cur) => ({ ...cur, ...Object.fromEntries(done.map((d) => [d.id, d])) }));
       });
+      // Shared across workspaces: items saved in another language get this language's translation.
+      void hydrateSavedItems(items, getLLMClient()).then((done) => useSaved.getState().absorb(done));
       // Items saved before Phase 4 get their search document once their sentences are known.
       void useSaved.getState().indexMissing(map);
     });

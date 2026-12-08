@@ -10,11 +10,12 @@ function memStore(init: Record<string, string>) {
 
 describe("GAIA STUDIO storage migration", () => {
   it("copies legacy localStorage keys without overwriting new ones or deleting old ones", () => {
-    const s = memStore({ glassy_gaia_layout: "A", "gg.garden.bg": "B", [LS.weeklyGardens]: "new", glassy_gaia_weekly_gardens: "old" });
+    // Legacy names go to the vi workspace's own names first (from there they merge into the shared keys).
+    const s = memStore({ glassy_gaia_layout: "A", "gg.garden.bg": "B", gaia_studio_weekly_gardens: "new", glassy_gaia_weekly_gardens: "old" });
     expect(migrateLocalStorage(s)).toBe(2);
     expect(s.getItem(LS.layout)).toBe("A");
-    expect(s.getItem(LS.gardenBg)).toBe("B");
-    expect(s.getItem(LS.weeklyGardens)).toBe("new");
+    expect(s.getItem("gaia_studio_garden_bg")).toBe("B");
+    expect(s.getItem("gaia_studio_weekly_gardens")).toBe("new");
     expect(s.getItem("glassy_gaia_layout")).toBe("A");
     expect(migrateLocalStorage(s)).toBe(0);
   });

@@ -3,7 +3,8 @@ import { sentenceTranslation } from "../nlp/text";
 import { putCachedTranslation } from "../translation/cache";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository } from "../storage/repository";
-import type { ContentItem, ContentSentence } from "../types/domain";
+import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
+import { activeWorkspace } from "../workspace/workspace";
 import { type AnalyzedSentence, analyzeSentences, enrichSentences, type PipelineDeps } from "./process";
 
 /**
@@ -94,6 +95,13 @@ const attempted = new Set<string>();
  * finished it also marks a "processing" item ready.
  */
 export async function resumeTranslations(item: ContentItem, sentences: ContentSentence[], llm: PipelineDeps["llm"]): Promise<void> {
+  // A shared text analysed in another workspace: word glosses in this language (once).
+  if (!reglossing.has(item.id) && sentences.some((s) => s.glossLang && s.glossLang !== activeWorkspace())) {
+    reglossing.add(item.id);
+    void reglossSentences(sentences)
+      .catch((err) => console.warn("[ingest] regloss failed", err))
+      .finally(() => reglossing.delete(item.id));
+  }
   if (active.has(item.id)) return;
   // Still being analyzed in another tab / an interrupted run: only finish once every sentence exists.
   if (item.status === "processing" && (item.processedSentences < item.sentenceCount || sentences.length < item.sentenceCount)) return;
@@ -158,7 +166,8 @@ export async function hydrateSavedSentences(sentences: ContentSentence[], llm: P
 /** Saves a learner's own Vietnamese for one sentence (and remembers it for identical sentences). */
 export async function saveUserTranslation(sentence: ContentSentence, vi: string): Promise<ContentSentence> {
   const text = vi.trim();
-  const next: ContentSentence = { ...sentence, viTranslation: text || null, viTranslationSource: text ? "user" : undefined };
+  // Source "user" even when cleared, so the stored learner wording is really removed.
+  const next: ContentSentence = { ...sentence, viTranslation: text || null, viTranslationSource: "user", isUserEdited: Boolean(text) };
   await getRepository().putSentences([next]);
   if (text) await putCachedTranslation(sentence.rawText, text, "user");
   emit(sentence.contentId);
@@ -251,4 +260,69 @@ async function runIngestionInner(initial: ContentItem, spans: SentenceSpan[], op
   cb.onItem?.(item);
   emit(item.id);
   return item;
+}
+
+const savedAttempted = new Set<string>();
+const reglossing = new Set<string>();
+
+/**
+ * Saved items are shared by every workspace: one saved in another language has no translation in
+ * this one yet. Translate those in the background (cache first), store them under this language,
+ * and return the updated items.
+ */
+export async function hydrateSavedItems(items: SavedItem[], llm: PipelineDeps["llm"]): Promise<SavedItem[]> {
+  const text = (i: SavedItem) => (i.itemType === "vocab" && i.headword ? i.headword : i.rawText).trim();
+  const todo = items.filter((i) => !i.viTranslation?.trim() && !savedAttempted.has(i.id) && text(i));
+  for (const i of todo) savedAttempted.add(i.id);
+  if (!todo.length) return [];
+  const repo = getRepository();
+  const out: SavedItem[] = [];
+  for (let g = 0; g < todo.length; g += TRANSLATE_BATCH) {
+    const group = todo.slice(g, g + TRANSLATE_BATCH);
+    const pseudo: AnalyzedSentence[] = group.map((i) => ({
+      ambiguous: [],
+      sentence: { id: `saved:${i.id}`, contentId: "", seqIndex: 0, paragraphIndex: 0, rawText: text(i), startChar: 0, endChar: 0, startMs: null, endMs: null, tokens: [], pinyinText: i.pinyin, viTranslation: null },
+    }));
+    try {
+      const done = await enrichSentences(pseudo, llm, { translate: true });
+      for (let k = 0; k < group.length; k++) {
+        const vi = done[k] ? sentenceTranslation(done[k]) : null;
+        if (!vi) continue;
+        const next = { ...group[k], viTranslation: vi };
+        await repo.putSaved(next);
+        out.push(next);
+      }
+    } catch (err) {
+      console.warn("[saved] translation failed", err);
+    }
+  }
+  return out;
+}
+
+/**
+ * Word glosses under the characters are in the language a text was analysed in. Shared texts read
+ * in another workspace get this language's glosses from its dictionary (stored, so once only).
+ */
+export async function reglossSentences(sentences: ContentSentence[]): Promise<ContentSentence[]> {
+  const ws = activeWorkspace();
+  const todo = sentences.filter((s) => s.glossLang && s.glossLang !== ws && s.tokens.some((t) => t.isHan));
+  if (!todo.length) return [];
+  const [{ getDictionaryLookup }, { pickGloss }] = await Promise.all([import("../dictionary"), import("../nlp/annotate")]);
+  const keys = [...new Set(todo.flatMap((s) => s.tokens.filter((t) => t.isHan).map((t) => t.text)))];
+  const entries = await getDictionaryLookup().entriesFor(keys);
+  const out = todo.map((s) => ({
+    ...s,
+    glossLang: ws,
+    tokens: s.tokens.map((t) => {
+      if (!t.isHan) return t;
+      const { gloss, dict } = pickGloss(entries.get(t.text));
+      const { viGloss: _g, hanViet: _h, ...rest } = t;
+      void _g;
+      void _h;
+      return gloss ? { ...rest, viGloss: gloss, ...(dict ? { dictSource: dict } : {}) } : rest;
+    }),
+  }));
+  await getRepository().putSentences(out);
+  for (const id of new Set(out.map((s) => s.contentId))) emit(id);
+  return out;
 }

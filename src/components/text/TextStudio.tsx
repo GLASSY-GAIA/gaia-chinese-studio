@@ -53,46 +53,76 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [ocr, setOcr] = useState<{ thumb: string; progress: number } | null>(null);
+  const [ocr, setOcr] = useState<{ thumb: string; progress: number; left: number } | null>(null);
   const [ocrMsg, setOcrMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
-  /** OCR an image and put the (editable) text into the textarea, after anything already there. */
-  const readImage = async (img: Blob) => {
-    if (ocr) return;
-    const thumb = URL.createObjectURL(img);
-    setOcr({ thumb, progress: 0 });
+  const queue = useRef<Blob[]>([]);
+  const running = useRef(false);
+  const hanCount = (t: string) => [...t].filter((c) => /\p{Script=Han}/u.test(c)).length;
+
+  /**
+   * OCR images one after another; each result goes into the textarea after what is already there,
+   * separated by a blank line, so several screenshots build one text instead of overwriting it.
+   */
+  const readImages = async (imgs: Blob[]) => {
+    queue.current.push(...imgs);
+    if (running.current) return;
+    running.current = true;
     setOcrMsg(null);
+    let total = 0;
+    let failed = false;
     try {
       const { recognizeChinese } = await import("@/lib/ocr/chineseOcr");
-      const out = await recognizeChinese(img, (f) => setOcr((o) => (o ? { ...o, progress: Math.max(o.progress, f) } : o)));
-      if (!/\p{Script=Han}/u.test(out)) setOcrMsg({ ok: false, text: L("Không tìm thấy chữ Hán trong ảnh này.", "No Chinese text found in this image.") });
-      else {
-        setText((t) => (t.trim() ? `${t.replace(/\s+$/, "")}\n${out}` : out));
-        setOcrMsg({ ok: true, text: L(`Đã nhận diện ${[...out].filter((c) => /\p{Script=Han}/u.test(c)).length} chữ Hán. Bạn có thể sửa trước khi tạo bài.`, `Recognized ${[...out].filter((c) => /\p{Script=Han}/u.test(c)).length} Chinese characters. Edit them before creating the lesson.`) });
-        requestAnimationFrame(() => areaRef.current?.focus());
+      while (queue.current.length) {
+        const img = queue.current.shift()!;
+        const thumb = URL.createObjectURL(img);
+        setOcr({ thumb, progress: 0, left: queue.current.length });
+        try {
+          const out = await recognizeChinese(img, (f) => setOcr((o) => (o ? { ...o, progress: Math.max(o.progress, f), left: queue.current.length } : o)));
+          if (/\p{Script=Han}/u.test(out)) {
+            total += hanCount(out);
+            setText((t) => (t.trim() ? `${t.replace(/\s+$/, "")}\n\n${out}` : out));
+          }
+        } catch {
+          failed = true;
+        } finally {
+          URL.revokeObjectURL(thumb);
+        }
       }
     } catch {
-      setOcrMsg({ ok: false, text: L("Không đọc được ảnh. Hãy thử ảnh rõ hơn hoặc kiểm tra kết nối mạng.", "Couldn't read the image. Try a clearer image or check your connection.") });
+      failed = true;
     } finally {
-      URL.revokeObjectURL(thumb);
+      running.current = false;
       setOcr(null);
     }
+    if (total) {
+      setOcrMsg({ ok: true, text: L(`Đã nhận diện ${total} chữ Hán. Bạn có thể sửa trước khi tạo bài.`, `Recognized ${total} Chinese characters. Edit them before creating the lesson.`) });
+      requestAnimationFrame(() => areaRef.current?.focus());
+    } else if (failed) setOcrMsg({ ok: false, text: L("Không đọc được ảnh. Hãy thử ảnh rõ hơn hoặc kiểm tra kết nối mạng.", "Couldn't read the image. Try a clearer image or check your connection.") });
+    else setOcrMsg({ ok: false, text: L("Không tìm thấy chữ Hán trong ảnh này.", "No Chinese text found in this image.") });
   };
-  const imageFrom = (list: DataTransferItemList | null | undefined, files: FileList | null | undefined): File | null => {
-    for (const f of Array.from(files ?? [])) if (/^image\/(png|jpe?g|webp)$/.test(f.type)) return f;
-    for (const it of Array.from(list ?? [])) if (it.kind === "file" && /^image\//.test(it.type)) return it.getAsFile();
-    return null;
+  const imagesFrom = (list: DataTransferItemList | null | undefined, files: FileList | null | undefined): File[] => {
+    const fromFiles = Array.from(files ?? []).filter((f) => /^image\/(png|jpe?g|webp|gif|bmp)$/.test(f.type));
+    if (fromFiles.length) return fromFiles;
+    return Array.from(list ?? [])
+      .filter((it) => it.kind === "file" && /^image\//.test(it.type))
+      .map((it) => it.getAsFile())
+      .filter((f): f is File => !!f);
   };
   const onPaste = (e: React.ClipboardEvent) => {
     // Only images are taken over; pasting text behaves as usual.
-    if (e.clipboardData.getData("text/plain")) return;
-    const img = imageFrom(e.clipboardData.items, e.clipboardData.files);
-    if (!img) return;
+    const imgs = imagesFrom(e.clipboardData.items, e.clipboardData.files);
+    if (!imgs.length || e.clipboardData.getData("text/plain")) return;
     e.preventDefault();
-    void readImage(img);
+    void readImages(imgs);
+  };
+  const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  const autoFormat = async () => {
+    const { formatChineseParagraphs } = await import("@/lib/chinese/formatChineseParagraphs");
+    setText((t) => formatChineseParagraphs(t));
   };
 
   const start = async (t: string, body: string) => {
@@ -113,24 +143,35 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   return (
     <WindowCard title={L("BÀI ĐỌC MỚI", "NEW READING")} tone="blush">
       <div
-        className={cx("space-y-3 p-4", dragging && "bg-blush-soft")}
+        className={cx("relative space-y-3 p-4", dragging && "bg-blush-soft")}
         onPaste={onPaste}
+        onDragEnter={(e) => {
+          if (hasFiles(e)) setDragging(true);
+        }}
         onDragOver={(e) => {
-          if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) {
+          if (hasFiles(e)) {
             e.preventDefault();
             setDragging(true);
           }
         }}
-        onDragLeave={() => setDragging(false)}
+        onDragLeave={(e) => {
+          // Leaving for a child element is not leaving the panel.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
         onDrop={(e) => {
           setDragging(false);
-          const img = imageFrom(e.dataTransfer.items, e.dataTransfer.files);
-          if (!img) return;
+          const imgs = imagesFrom(e.dataTransfer.items, e.dataTransfer.files);
+          if (!imgs.length) return;
           e.preventDefault();
-          void readImage(img);
+          void readImages(imgs);
         }}
         data-testid="new-reading"
       >
+        {dragging && (
+          <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-none border-[1.5px] border-dashed border-charcoal bg-cream/95 p-4 text-center text-[14px] font-bold text-charcoal shadow-[3px_3px_0_#37343A]" data-testid="ocr-drop-banner">
+            📷 {L("Thả ảnh vào đây để trích xuất chữ Hán (OCR)", "Drop image here to extract Chinese text (OCR)")}
+          </div>
+        )}
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("Tiêu đề (không bắt buộc)", "Title (optional)")} className={inputClass} />
         <textarea
           ref={areaRef}
@@ -153,15 +194,19 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           <input
             ref={fileRef}
             type="file"
+            multiple
             accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
             className="hidden"
             data-testid="ocr-file"
             onChange={(e) => {
-              const f = e.target.files?.[0];
+              const fs = Array.from(e.target.files ?? []);
               e.target.value = "";
-              if (f) void readImage(f);
+              if (fs.length) void readImages(fs);
             }}
           />
+          <Button variant="outline" disabled={busy || !!ocr || !text.trim()} onClick={() => void autoFormat()} title={L("Nối các dòng bị ngắt giữa câu và giữ lại các đoạn văn", "Join lines broken mid-sentence and keep real paragraphs")} data-testid="auto-format-btn">
+            ✨ {L("Định dạng lại", "Auto-format")}
+          </Button>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-charcoal/55">{text.length.toLocaleString()} {L("ký tự", "characters")}</span>
         </div>
         {ocr && (
@@ -171,6 +216,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-semibold">
                 {L("Đang nhận diện chữ Hán...", "Recognizing Chinese characters...")} {Math.round(ocr.progress * 100)}%
+                {ocr.left > 0 && <span className="ml-1 text-charcoal/60">· {L(`còn ${ocr.left} ảnh`, `${ocr.left} more image(s)`)}</span>}
               </p>
               <div className="mt-1 h-2 border-[1.5px] border-charcoal bg-paper">
                 <div className="h-full bg-rose transition-[width] duration-200" style={{ width: `${Math.round(ocr.progress * 100)}%` }} />

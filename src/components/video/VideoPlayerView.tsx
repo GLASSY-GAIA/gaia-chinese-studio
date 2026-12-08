@@ -84,7 +84,9 @@ function Screen() {
   const shrinkStart = useVideo((s) => s.shrinkStart);
   const clearRange = useVideo((s) => s.clearRange);
   // The strip shows the whole merged chunk when lines are merged, otherwise the playing line.
-  const line = useMemo(() => selectedUnit({ sentences, active, range }), [sentences, active, range]);
+  const chunkEdits = useVideo((s) => s.chunkEdits);
+  const editTranslation = useVideo((s) => s.editTranslation);
+  const line = useMemo(() => selectedUnit({ sentences, active, range, chunkEdits }), [sentences, active, range, chunkEdits]);
   const first = range?.start ?? active;
   const last = range?.end ?? active;
   const pinyinMode = useSettings((s) => s.settings.pinyinMode);
@@ -186,6 +188,8 @@ function Screen() {
                   translationMode={layers.vi ? "sentence" : "hidden"}
                   showHanViet={false}
                   sourceTitle={content?.title}
+                  editableTranslation
+                  onSaveTranslation={(text) => editTranslation(line, text)}
                 />
               ) : (
                 // Chinese hidden (listening drill): only the helper layers that are switched on.
@@ -404,6 +408,7 @@ function Transcript() {
   const range = useVideo((s) => s.range);
   const bySentence = useSaved((s) => s.bySentence);
   const toggleSave = useSaved((s) => s.toggleSentence);
+  const editTranslation = useVideo((s) => s.editTranslation);
   const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
 
@@ -514,6 +519,8 @@ function Transcript() {
                     showPractice={false}
                     sourceTitle={content?.title}
                     onActivate={() => seekToLine(i)}
+                    editableTranslation
+                    onSaveTranslation={(text) => editTranslation(s, text)}
                   />
                 </div>
                 <SaveHeartButton saved={Boolean(bySentence[s.id])} rowActive={isActive} onToggle={() => void toggleSave(s, content?.title ?? null)} className="mt-0.5" />

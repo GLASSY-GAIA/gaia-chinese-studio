@@ -30,6 +30,13 @@ interface VideoState {
   stopAtMs: number | null;
   /** Consecutive lines merged into one practice / clip unit (start < end), or null for a single line. */
   range: { start: number; end: number } | null;
+  /** The learner's own translation of a merged chunk (by its stable merged id), until the room closes. */
+  chunkEdits: Record<string, string>;
+  /**
+   * ✎ on a subtitle: one line is stored on the cue (per language, marked as the learner's, never
+   * overwritten); a merged chunk keeps its wording for this session and goes into SAVED with ♡.
+   */
+  editTranslation(unit: ContentSentence, text: string): Promise<void>;
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   close(): void;
@@ -117,18 +124,38 @@ export const useVideo = create<VideoState>((set, get) => ({
   loopSentence: false,
   stopAtMs: null,
   range: null,
+  chunkEdits: {},
+
+  async editTranslation(unit, text) {
+    const ids = unit.mergedLineIds ?? [unit.id];
+    if (ids.length > 1) {
+      const chunkEdits = { ...get().chunkEdits };
+      if (text.trim()) chunkEdits[unit.id] = text.trim();
+      else delete chunkEdits[unit.id];
+      set({ chunkEdits });
+      return;
+    }
+    const line = get().sentences.find((s) => s.id === ids[0]);
+    if (!line) return;
+    const { saveUserTranslation } = await import("../pipeline/run");
+    const next = await saveUserTranslation(line, text);
+    // Card and list show it at once (the store reload that follows brings the same).
+    set({ sentences: get().sentences.map((s) => (s.id === next.id ? next : s)) });
+  },
 
   open(content, sentences) {
     autoPausedAt = -1;
     const resume = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
-    set({ content, sentences, active: sentences.length ? resume : -1, currentMs: 0, playing: false, stopAtMs: null, loopSentence: false, range: null });
+    set({ content, sentences, active: sentences.length ? resume : -1, currentMs: 0, playing: false, stopAtMs: null, loopSentence: false, range: null, chunkEdits: {} });
   },
   appendSentences(content, more) {
     if (get().content?.id !== content.id) return;
     const map = new Map(get().sentences.map((s) => [s.seqIndex, s]));
     for (const s of more) {
       const old = map.get(s.seqIndex);
-      if (old && old.id === s.id && old.viTranslation === s.viTranslation && old.pinyinText === s.pinyinText) continue;
+      if (old && old.id === s.id && old.viTranslation === s.viTranslation && old.pinyinText === s.pinyinText && old.glossLang === s.glossLang) continue;
+      // A learner's edit shown already is never replaced by an older copy still in flight.
+      if (old?.isUserEdited && !s.isUserEdited && old.id === s.id) continue;
       map.set(s.seqIndex, s);
     }
     set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
@@ -397,7 +424,10 @@ export function selectedLines(st: Pick<VideoState, "sentences" | "active" | "ran
 }
 
 /** What 🎙 / ♥ act on: the merged range as one sentence, else the active line. */
-export function selectedUnit(st?: Pick<VideoState, "sentences" | "active" | "range">): ContentSentence | undefined {
+export function selectedUnit(st?: Pick<VideoState, "sentences" | "active" | "range"> & { chunkEdits?: Record<string, string> }): ContentSentence | undefined {
   const lines = selectedLines(st);
-  return lines.length ? mergeSentences(lines) : undefined;
+  if (!lines.length) return undefined;
+  const unit = mergeSentences(lines);
+  const own = (st ?? useVideo.getState()).chunkEdits?.[unit.id];
+  return own ? { ...unit, viTranslation: own, viTranslationSource: "user", isUserEdited: true } : unit;
 }

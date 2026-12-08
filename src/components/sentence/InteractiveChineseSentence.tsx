@@ -67,6 +67,10 @@ export interface InteractiveChineseSentenceProps {
   practiceTarget?: PracticeTarget;
   /** Called when this card's 🎙 is pressed (lets a list make it the single active target). */
   onPracticeFocus?: () => void;
+  /** ✎ and double-click edit the translation even without the action buttons (VIDEO subtitles). */
+  editableTranslation?: boolean;
+  /** Where an edited translation goes (defaults to the stored sentence). */
+  onSaveTranslation?: (text: string) => Promise<void>;
 }
 
 /**
@@ -217,6 +221,8 @@ function InteractiveChineseSentenceImpl({
   playLabel = "▸ Nghe",
   practiceTarget,
   onPracticeFocus,
+  editableTranslation = false,
+  onSaveTranslation,
 }: InteractiveChineseSentenceProps) {
   // TEXT and VIDEO lines share one pinyin path: anything missing readings is annotated here.
   const sentence = useMemo(() => withPinyin(given), [given]);
@@ -239,6 +245,7 @@ function InteractiveChineseSentenceImpl({
   const selected = usePopover((s) => (s.target?.sentence.id === sentence.id ? s.target.tokenIndex : -1));
   const styles = VARIANT_STYLE[variant];
   const [editing, setEditing] = useState(false);
+  const canEdit = editableTranslation || (showActions && variant !== "subtitle");
 
   const onEnter = useCallback(() => {}, []);
   const onLeave = useCallback(() => {}, []);
@@ -325,14 +332,33 @@ function InteractiveChineseSentenceImpl({
               initial={tr ?? ""}
               onCancel={() => setEditing(false)}
               onSave={async (vi) => {
-                await saveUserTranslation(sentence, vi);
+                await (onSaveTranslation ? onSaveTranslation(vi) : saveUserTranslation(sentence, vi).then(() => undefined));
                 setEditing(false);
               }}
             />
           ) : (
-            <p lang="vi" className={cx("min-w-0 flex-1 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
+            <p
+              lang="vi"
+              className={cx("min-w-0 flex-1 font-sans whitespace-pre-line text-ink-soft", styles.tr, variant === "subtitle" && "text-center", canEdit && "cursor-text")}
+              onDoubleClick={
+                canEdit
+                  ? (e) => {
+                      e.stopPropagation();
+                      window.getSelection()?.removeAllRanges();
+                      setEditing(true);
+                    }
+                  : undefined
+              }
+              title={editableTranslation ? L("Nhấp đúp để sửa bản dịch", "Double-click to edit the translation") : undefined}
+              data-testid={editableTranslation ? "editable-translation" : undefined}
+            >
               {tr ?? (translating ? <span className="animate-pulse italic text-charcoal/40">{L("Đang dịch…", "Translating…")}</span> : null)}
-              {showActions && variant !== "subtitle" && (
+              {sentence.isUserEdited && tr && editableTranslation && (
+                <span className="ml-1 align-[1px] text-[10px] text-charcoal/45" title={L("Bản dịch của bạn", "Your translation")} data-testid="user-edited-mark">
+                  ✍
+                </span>
+              )}
+              {canEdit && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -341,9 +367,10 @@ function InteractiveChineseSentenceImpl({
                   }}
                   title={tr ? L("Sửa bản dịch", "Edit translation") : L("Tự thêm bản dịch", "Add your own translation")}
                   aria-label={tr ? L("Sửa bản dịch", "Edit translation") : L("Thêm bản dịch", "Add translation")}
+                  data-testid="edit-translation-btn"
                   className={cx(
                     "press ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md align-[-2px] text-[12px] text-charcoal/50 hover:bg-lavender hover:text-charcoal",
-                    !active && "opacity-0 group-hover/sentence:opacity-100 focus-visible:opacity-100",
+                    editableTranslation ? "opacity-60 hover:opacity-100 focus-visible:opacity-100" : !active && "opacity-0 group-hover/sentence:opacity-100 focus-visible:opacity-100",
                   )}
                 >
                   ✎
@@ -515,7 +542,7 @@ function SentenceActions({
   );
 }
 
-/** Inline ✎ editor for one sentence's Vietnamese. Enter saves, Esc cancels. */
+/** Inline ✎ editor for one sentence's translation. Enter saves, Shift+Enter adds a line, Esc cancels. */
 function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onSave: (vi: string) => Promise<void>; onCancel: () => void }) {
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -528,7 +555,7 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
     <div className="mt-[3px] flex min-w-0 flex-1 items-start gap-1.5" onClick={(e) => e.stopPropagation()}>
       <textarea
         autoFocus
-        rows={1}
+        rows={Math.min(4, Math.max(1, value.split("\n").length))}
         value={value}
         lang="vi"
         aria-label={L("Bản dịch tiếng Việt", "English translation")}
@@ -539,9 +566,14 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
             e.preventDefault();
             void save();
           }
-          if (e.key === "Escape") onCancel();
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            onCancel();
+          }
         }}
-        className="min-h-[28px] flex-1 resize-y border-[1.5px] border-charcoal bg-paper px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
+        data-testid="translation-editor"
+        className="min-h-[28px] flex-1 resize-y rounded-none border-[1.5px] border-solid border-[#37343A] bg-[#FFFDF9] px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
       />
       <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-rose px-2 text-[12px] text-cream shadow-[2px_2px_0_#37343A]")}>
         {L("Lưu", "Save")}
