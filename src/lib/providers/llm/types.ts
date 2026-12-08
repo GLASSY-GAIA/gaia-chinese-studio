@@ -22,7 +22,7 @@ export interface TranslateItem {
 }
 
 /** Language translations are written in: the workspace language. */
-export type TargetLang = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru";
+export type TargetLang = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi";
 
 export interface TranslateRequest {
   items: TranslateItem[];

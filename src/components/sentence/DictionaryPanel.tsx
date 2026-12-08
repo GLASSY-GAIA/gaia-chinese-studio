@@ -88,12 +88,12 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
           <ol className="space-y-0.5 text-[12.5px] leading-[1.45] text-charcoal">
             {v.lines.slice(0, maxVi).map((l) => (
               <li key={l} className="flex gap-1.5">
-                <span className="w-4 shrink-0 text-right font-mono text-[10.5px] leading-[1.7] text-rose-deep tabular-nums">{++n}.</span>
-                <span className="vi-safe">{l}</span>
+                <span className="w-4 shrink-0 text-end font-mono text-[10.5px] leading-[1.7] text-rose-deep tabular-nums">{++n}.</span>
+                <span className="vi-safe" dir="auto">{l}</span>
               </li>
             ))}
           </ol>
-          <p className="ml-5 text-[9.5px] uppercase tracking-wide text-[#8A8391]">— {v.source}</p>
+          <p className="ms-5 text-[9.5px] uppercase tracking-wide text-[#8A8391]">— {v.source}</p>
         </div>
       ))}
       {g.chars.map((c) => (

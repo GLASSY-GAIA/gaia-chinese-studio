@@ -100,6 +100,10 @@ const TRACK_LABELS = {
   de: { hans: "Chinesisch (vereinfacht)", hant: "Chinesisch (traditionell)", hk: "Chinesisch (traditionell, Hongkong)", yue: "Kantonesisch", zh: "Chinesisch", vi: "Vietnamesisch", en: "Englisch", de: "Deutsch", asr: "automatisch erstellt" },
   it: { hans: "cinese (semplificato)", hant: "cinese (tradizionale)", hk: "cinese (tradizionale, Hong Kong)", yue: "cantonese", zh: "cinese", vi: "vietnamita", en: "inglese", it: "italiano", asr: "generati automaticamente" },
   ru: { hans: "китайский (упрощённый)", hant: "китайский (традиционный)", hk: "китайский (традиционный, Гонконг)", yue: "кантонский", zh: "китайский", vi: "вьетнамский", en: "английский", ru: "русский", asr: "автоматически" },
+  ar: { hans: "الصينية (المبسطة)", hant: "الصينية (التقليدية)", hk: "الصينية (التقليدية، هونغ كونغ)", yue: "الكانتونية", zh: "الصينية", vi: "الفيتنامية", en: "الإنجليزية", ar: "العربية", asr: "مُنشأة تلقائيًا" },
+  es: { hans: "chino (simplificado)", hant: "chino (tradicional)", hk: "chino (tradicional, Hong Kong)", yue: "cantonés", zh: "chino", vi: "vietnamita", en: "inglés", es: "español", asr: "generados automáticamente" },
+  pt: { hans: "chinês (simplificado)", hant: "chinês (tradicional)", hk: "chinês (tradicional, Hong Kong)", yue: "cantonês", zh: "chinês", vi: "vietnamita", en: "inglês", pt: "português", asr: "gerada automaticamente" },
+  hi: { hans: "चीनी (सरलीकृत)", hant: "चीनी (पारंपरिक)", hk: "चीनी (पारंपरिक, हांगकांग)", yue: "कैंटोनीज़", zh: "चीनी", vi: "वियतनामी", en: "अंग्रेज़ी", hi: "हिन्दी", asr: "स्वतः बनाए गए" },
 } as const;
 
 type Ws = keyof typeof TRACK_LABELS;
@@ -128,7 +132,7 @@ export function trackLabelVi(t: Pick<CaptionTrack, "lang" | "kind" | "name">, ws
   return t.kind === "asr" ? `${base} (${n.asr})` : base;
 }
 
-const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié", th: "แปลงเป็นตัวย่ออัตโนมัติ", id: "otomatis diubah ke Sederhana", ms: "ditukar automatik ke Ringkas", de: "automatisch in vereinfachte Zeichen umgewandelt", it: "convertito automaticamente in semplificato", ru: "автоматически переведено в упрощённые" } as const;
+const TO_SIMPLIFIED = { vi: "tự động chuyển sang Giản thể", en: "auto-converted to Simplified", ja: "簡体字に自動変換", ko: "간체로 자동 변환", fr: "converti automatiquement en simplifié", th: "แปลงเป็นตัวย่ออัตโนมัติ", id: "otomatis diubah ke Sederhana", ms: "ditukar automatik ke Ringkas", de: "automatisch in vereinfachte Zeichen umgewandelt", it: "convertito automaticamente in semplificato", ru: "автоматически переведено в упрощённые", ar: "حُوِّلت تلقائيًا إلى المبسطة", es: "convertido automáticamente a simplificado", pt: "convertido automaticamente para simplificado", hi: "स्वतः सरलीकृत में बदला गया" } as const;
 /** "Traditional Chinese (zh-Hant) · auto-converted to Simplified". */
 export function traditionalLabel(base: string, lang: string, ws: Ws = "vi"): string {
   return `${base} (${lang}) · ${TO_SIMPLIFIED[ws]}`;

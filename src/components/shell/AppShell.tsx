@@ -4,7 +4,7 @@ import { YouTubeBgm } from "./YouTubeBgm";
 import { installStudyDucking } from "@/lib/audio/study-duck";
 import { seedStarter } from "@/lib/workspace/seed";
 import { L, t } from "@/i18n/messages";
-import { activeWorkspace, isWorkspace, readWorkspace, rememberWorkspace, setRenderWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
+import { activeWorkspace, isRtl, isWorkspace, readWorkspace, rememberWorkspace, setRenderWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import { WorkspaceProvider, WorkspaceSwitcher } from "../workspace/WorkspaceSwitcher";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -287,6 +287,10 @@ const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
   de: "Gaia Chinese Studio — Chinesisch im Kontext lernen",
   it: "Gaia Chinese Studio — Impara il cinese nel contesto",
   ru: "Gaia Chinese Studio — Китайский язык в контексте",
+  ar: "Gaia Chinese Studio — تعلّم الصينية من السياق",
+  es: "Gaia Chinese Studio — Aprende chino en contexto",
+  pt: "Gaia Chinese Studio — Aprenda chinês no contexto",
+  hi: "Gaia Chinese Studio — संदर्भ से चीनी सीखें",
 };
 
 export function WorkspaceLoading({ label = "Gaia Chinese Studio" }: { label?: string }) {
@@ -348,6 +352,8 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The root layout is static (lang="vi", Vietnamese title); other workspaces correct both.
     document.documentElement.lang = activeWorkspace();
+    // Arabic reads right to left; Chinese, pinyin and the stroke canvas stay LTR (globals.css).
+    document.documentElement.dir = isRtl(activeWorkspace()) ? "rtl" : "ltr";
     const title = WORKSPACE_TITLE[activeWorkspace()];
     if (title) document.title = title;
   }, [pathname]);

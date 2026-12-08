@@ -48,6 +48,10 @@ const MSG = {
     de: "Dieser Link ist ungültig. Füge einen YouTube- oder Bilibili-Link ein (bilibili.com/video/BV…, av…, b23.tv/…).",
     it: "Questo link non è valido. Incolla un link di YouTube o Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
     ru: "Ссылка недействительна. Вставьте ссылку YouTube или Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
+    ar: "هذا الرابط غير صالح. الصق رابط YouTube أو Bilibili (bilibili.com/video/BV…، av…، b23.tv/…).",
+    es: "Este enlace no es válido. Pega un enlace de YouTube o Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
+    pt: "Este link não é válido. Cole um link do YouTube ou do Bilibili (bilibili.com/video/BV…, av…, b23.tv/…).",
+    hi: "यह लिंक सही नहीं है। YouTube या Bilibili का लिंक चिपकाएँ (bilibili.com/video/BV…, av…, b23.tv/…)।",
   },
   notFound: {
     vi: "Không tìm thấy video Bilibili này (có thể đã bị xoá, để riêng tư hoặc bị chặn theo khu vực).",
@@ -61,6 +65,10 @@ const MSG = {
     de: "Bilibili-Video nicht gefunden (es wurde vielleicht gelöscht, ist privat oder in deiner Region gesperrt).",
     it: "Video Bilibili non trovato (potrebbe essere stato eliminato, reso privato o bloccato nella tua regione).",
     ru: "Видео Bilibili не найдено (возможно, оно удалено, скрыто или заблокировано в вашем регионе).",
+    ar: "لم يُعثر على فيديو Bilibili (ربما حُذف أو أصبح خاصًا أو محجوبًا في منطقتك).",
+    es: "No se encontró el vídeo de Bilibili (puede que se haya borrado, sea privado o esté bloqueado en tu región).",
+    pt: "Vídeo do Bilibili não encontrado (pode ter sido excluído, estar privado ou bloqueado na sua região).",
+    hi: "Bilibili वीडियो नहीं मिला (हो सकता है वह हटा दिया गया हो, निजी हो या आपके क्षेत्र में अवरुद्ध हो)।",
   },
   noSubs: {
     vi: "Không tải được phụ đề này từ Bilibili. Phụ đề AI thường cần đăng nhập Bilibili; bạn có thể nạp file .SRT/.VTT riêng.",
@@ -74,6 +82,10 @@ const MSG = {
     de: "Diese Untertitelspur konnte nicht von Bilibili geladen werden. KI-Untertitel brauchen oft ein Bilibili-Login; du kannst stattdessen deine eigene .SRT/.VTT-Datei laden.",
     it: "Impossibile caricare questi sottotitoli da Bilibili. I sottotitoli IA spesso richiedono l'accesso a Bilibili; puoi caricare invece un tuo file .SRT/.VTT.",
     ru: "Не удалось загрузить эти субтитры с Bilibili. Для ИИ-субтитров часто нужен вход в Bilibili; вместо этого можно загрузить свой файл .SRT/.VTT.",
+    ar: "تعذّر تحميل هذه الترجمة من Bilibili. ترجمات الذكاء الاصطناعي تتطلب غالبًا تسجيل الدخول إلى Bilibili؛ يمكنك تحميل ملف ‎.SRT/.VTT‎ الخاص بك بدلًا من ذلك.",
+    es: "No se pudieron cargar estos subtítulos de Bilibili. Los subtítulos de IA suelen requerir iniciar sesión en Bilibili; puedes cargar tu propio archivo .SRT/.VTT.",
+    pt: "Não foi possível carregar estas legendas do Bilibili. Legendas de IA costumam exigir login no Bilibili; você pode carregar seu próprio arquivo .SRT/.VTT.",
+    hi: "Bilibili से यह सबटाइटल लोड नहीं हो सका। AI सबटाइटल के लिए अक्सर Bilibili लॉगिन ज़रूरी होता है; आप अपनी .SRT/.VTT फ़ाइल लोड कर सकते हैं।",
   },
 };
 

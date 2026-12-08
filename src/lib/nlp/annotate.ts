@@ -80,6 +80,26 @@ const PARTICLE_GLOSS_RU: Record<string, string> = {
   吗: "(вопрос: ли?)", 呢: "(а …? / вопрос)", 吧: "(давай / ведь?)", 啊: "(ах!)", 呀: "(ах!)", 们: "(мн. число)", 把: "(вынос дополнения)", 被: "(пассив)",
   在: "в, на; сейчас", 是: "быть, являться", 和: "и; с", 也: "тоже", 都: "все", 就: "сразу; тогда", 去: "идти", 来: "приходить",
 };
+const PARTICLE_GLOSS_AR: Record<string, string> = {
+  的: "(أداة إضافة/وصف)", 地: "(حال: بطريقة …)", 得: "(مكمّل درجة)", 了: "(فعل مكتمل)", 着: "(استمرار)", 过: "(تجربة سابقة)",
+  吗: "(سؤال: هل…؟)", 呢: "(وماذا عن…؟)", 吧: "(هيا / أليس كذلك؟)", 啊: "(آه!)", 呀: "(آه!)", 们: "(جمع)", 把: "(تقديم المفعول)", 被: "(مبني للمجهول)",
+  在: "في؛ يفعل الآن", 是: "يكون", 和: "و؛ مع", 也: "أيضًا", 都: "كلّ", 就: "حالًا؛ إذن", 去: "يذهب", 来: "يأتي",
+};
+const PARTICLE_GLOSS_ES: Record<string, string> = {
+  的: "(de: posesivo/atributo)", 地: "(adverbio: de forma …)", 得: "(complemento de grado)", 了: "(acción completada)", 着: "(en curso)", 过: "(experiencia: ya)",
+  吗: "(pregunta: ¿…?)", 呢: "(¿y …? / pregunta)", 吧: "(vamos / ¿verdad?)", 啊: "(¡ah!)", 呀: "(¡ah!)", 们: "(plural)", 把: "(objeto antepuesto)", 被: "(pasiva: por)",
+  在: "en; estar + gerundio", 是: "ser", 和: "y; con", 也: "también", 都: "todos", 就: "enseguida; entonces", 去: "ir", 来: "venir",
+};
+const PARTICLE_GLOSS_PT: Record<string, string> = {
+  的: "(de: posse/atributo)", 地: "(advérbio: de modo …)", 得: "(complemento de grau)", 了: "(ação concluída)", 着: "(em andamento)", 过: "(experiência: já)",
+  吗: "(pergunta: …?)", 呢: "(e …? / pergunta)", 吧: "(vamos / né?)", 啊: "(ah!)", 呀: "(ah!)", 们: "(plural)", 把: "(objeto anteposto)", 被: "(passiva: por)",
+  在: "em; estar + gerúndio", 是: "ser", 和: "e; com", 也: "também", 都: "todos", 就: "logo; então", 去: "ir", 来: "vir",
+};
+const PARTICLE_GLOSS_HI: Record<string, string> = {
+  的: "(का/की/के)", 地: "(क्रियाविशेषण: … से)", 得: "(मात्रा पूरक)", 了: "(पूर्ण क्रिया)", 着: "(जारी क्रिया)", 过: "(पहले का अनुभव)",
+  吗: "(प्रश्न: क्या…?)", 呢: "(और …? / प्रश्न)", 吧: "(चलो / है न?)", 啊: "(अरे!)", 呀: "(अरे!)", 们: "(बहुवचन)", 把: "(कर्म आगे)", 被: "(कर्मवाच्य: द्वारा)",
+  在: "में, पर; रहा है", 是: "होना", 和: "और; के साथ", 也: "भी", 都: "सब", 就: "तुरंत; तो", 去: "जाना", 来: "आना",
+};
 export const PARTICLE_GLOSS: Record<string, string> = {
   vi: PARTICLE_GLOSS_VI,
   en: PARTICLE_GLOSS_EN,
@@ -92,6 +112,10 @@ export const PARTICLE_GLOSS: Record<string, string> = {
   de: PARTICLE_GLOSS_DE,
   it: PARTICLE_GLOSS_IT,
   ru: PARTICLE_GLOSS_RU,
+  ar: PARTICLE_GLOSS_AR,
+  es: PARTICLE_GLOSS_ES,
+  pt: PARTICLE_GLOSS_PT,
+  hi: PARTICLE_GLOSS_HI,
 }[activeWorkspace()];
 
 export interface AmbiguousToken {

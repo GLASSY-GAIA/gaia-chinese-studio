@@ -2,7 +2,7 @@ import { z } from "zod";
 import { lookupCoreTerms, type CoreId } from "@/lib/dictionary/core-server";
 import { isWorkspace } from "@/lib/workspace/workspace";
 
-/** Batched bundled-dictionary lookup (zh-vi-core, or zh-{en,ja,ko,fr,th,id,ms,de,it,ru}-yomitan with ?ws=) (the browser's fast path before its shards are cached). */
+/** Batched bundled-dictionary lookup (zh-vi-core, or zh-{en,ja,ko,fr,th,id,ms,de,it,ru,ar,es,pt,hi}-yomitan with ?ws=) (the browser's fast path before its shards are cached). */
 
 const body = z.object({ keys: z.array(z.string().min(1).max(16)).max(5000) });
 

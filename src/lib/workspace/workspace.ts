@@ -1,5 +1,5 @@
 /**
- * Workspaces. GAIA STUDIO has eleven fully separate learning spaces, each explaining Chinese in
+ * Workspaces. GAIA STUDIO has fifteen learning spaces, each explaining Chinese in
  * one language:
  *   vi  🇻🇳 Hoa – Việt            (the original workspace)
  *   en  🇬🇧 Chinese – English
@@ -12,6 +12,10 @@
  *   de  🇩🇪 Chinesisch – Deutsch
  *   it  🇮🇹 Cinese – Italiano
  *   ru  🇷🇺 Китайский – Русский
+ *   ar  🇸🇦 الصينية – العربية     (right-to-left)
+ *   es  🇪🇸 Chino – Español
+ *   pt  🇧🇷 Chinês – Português
+ *   hi  🇮🇳 चीनी – हिन्दी
  *
  * Learning data (content, folders, saved items, SRS, attempts, stats, weekly gardens, garden
  * scenery, sync bookkeeping) is shared by every workspace under gaia_studio_shared_*; each sentence
@@ -24,8 +28,8 @@
  * the server can render the right language. Switching reloads the page: the same content then shows
  * in the other language, and anything not yet translated into it is translated in the background.
  */
-export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru";
-export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru"];
+export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi";
+export const WORKSPACES: WorkspaceId[] = ["en", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi"];
 export const WORKSPACE_KEY = "gaia_studio_active_workspace";
 export const WORKSPACE_COOKIE = "gaia_ws";
 
@@ -41,13 +45,42 @@ export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; 
   de: { flag: "🇩🇪", name: "Chinesisch – Deutsch", short: "DE", lang: "de" },
   it: { flag: "🇮🇹", name: "Cinese – Italiano", short: "IT", lang: "it" },
   ru: { flag: "🇷🇺", name: "Китайский – Русский", short: "RU", lang: "ru" },
+  ar: { flag: "🇸🇦", name: "الصينية – العربية", short: "AR", lang: "ar" },
+  es: { flag: "🇪🇸", name: "Chino – Español", short: "ES", lang: "es" },
+  pt: { flag: "🇧🇷", name: "Chinês – Português", short: "PT", lang: "pt" },
+  hi: { flag: "🇮🇳", name: "चीनी – हिन्दी", short: "HI", lang: "hi" },
+};
+
+/** Right-to-left workspaces (translations, definitions and UI text; Chinese and pinyin stay left-to-right). */
+export const isRtl = (ws: WorkspaceId) => ws === "ar";
+
+/**
+ * What the language search in the workspace menu matches: native name, English name and ISO code
+ * (besides the label itself).
+ */
+export const WORKSPACE_ALIASES: Record<WorkspaceId, string[]> = {
+  en: ["English", "Anh", "en"],
+  vi: ["Tiếng Việt", "Vietnamese", "vi"],
+  ja: ["日本語", "Japanese", "Nihongo", "ja"],
+  ko: ["한국어", "Korean", "Hangugeo", "ko"],
+  fr: ["Français", "French", "fr"],
+  th: ["ไทย", "Thai", "th"],
+  id: ["Bahasa Indonesia", "Indonesian", "id"],
+  ms: ["Bahasa Melayu", "Malay", "ms"],
+  de: ["Deutsch", "German", "de"],
+  it: ["Italiano", "Italian", "it"],
+  ru: ["Русский", "Russian", "ru"],
+  ar: ["العربية", "Arabic", "Arabiya", "ar"],
+  es: ["Español", "Spanish", "Castellano", "es"],
+  pt: ["Português", "Portuguese", "Brasil", "pt"],
+  hi: ["हिन्दी", "हिंदी", "Hindi", "hi"],
 };
 
 export const isWorkspace = (v: unknown): v is WorkspaceId => typeof v === "string" && (WORKSPACES as string[]).includes(v);
 
 /** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
 export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
-  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru)\b/);
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi)\b/);
   return m ? (m[1] as WorkspaceId) : null;
 }
 
@@ -63,7 +96,7 @@ const LEGACY_VI_KEYS = [
 ];
 
 /**
- * First visit: pick the workspace from the browser languages (vi/ja/ko/fr/th/id/ms/de/it/ru, anything else
+ * First visit: pick the workspace from the browser languages (vi/ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi, anything else
  * en). "in" is the legacy ISO code for Indonesian that some Android browsers still report.
  */
 export function detectWorkspace(languages: readonly string[] | undefined): WorkspaceId {

@@ -9,7 +9,7 @@ import { Button, cx, Tag, Select, WindowCard } from "../ui/primitives";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 
 /** Gloss language names, each written in its own language. */
-const GLOSS_NAME: Record<string, string> = { vi: "Tiếng Việt", en: "English", ja: "日本語", ko: "한국어", fr: "Français", th: "ไทย", id: "Bahasa Indonesia", ms: "Bahasa Melayu", de: "Deutsch", it: "Italiano", ru: "Русский" };
+const GLOSS_NAME: Record<string, string> = { vi: "Tiếng Việt", en: "English", ja: "日本語", ko: "한국어", fr: "Français", th: "ไทย", id: "Bahasa Indonesia", ms: "Bahasa Melayu", de: "Deutsch", it: "Italiano", ru: "Русский", ar: "العربية", es: "Español", pt: "Português", hi: "हिन्दी" };
 
 const ROLE_LABEL: Record<DictionaryRole, string> = {
   lexicon: L("Từ vựng (tách từ + âm đọc)", "Vocabulary (segmentation + readings)"),
