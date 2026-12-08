@@ -1,5 +1,6 @@
 import { activeWorkspace, type WorkspaceId } from "@/lib/workspace/workspace";
 import arL from "./locales/ar.json";
+import daL from "./locales/da.json";
 import deL from "./locales/de.json";
 import esL from "./locales/es.json";
 import hiL from "./locales/hi.json";
@@ -12,9 +13,11 @@ import koL from "./locales/ko.json";
 import msL from "./locales/ms.json";
 import ruL from "./locales/ru.json";
 import thL from "./locales/th.json";
+import tlL from "./locales/tl.json";
+import zhL from "./locales/zh.json";
 
 /**
- * UI copy for all fifteen workspaces: vi, en, ja, ko, fr, th, id, ms, de, it, ru, ar, es, pt, hi. The language follows the active
+ * UI copy for all eighteen workspaces: vi, en, zh, ja, ko, fr, th, id, ms, de, it, ru, ar, es, pt, hi, da, tl. The language follows the active
  * workspace (switching reloads the page).
  *
  * Two ways to write a string, both typed so neither language can be forgotten:
@@ -773,12 +776,162 @@ const hi: Record<MessageKey, string> = {
   "rank.lv": "स्तर {n}",
 };
 
-export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, ja, ko, fr, th, id, ms, de, it, ru, ar, es, pt, hi };
+const zh: Record<MessageKey, string> = {
+  "brand.tagline": "你的内容 · 你的语言 · 你的小世界",
+  "nav.read": "阅读",
+  "nav.read.sub": "文本与文章",
+  "nav.video": "视频",
+  "nav.video.sub": "影视与片段",
+  "nav.saved": "已保存",
+  "nav.saved.sub": "句子与词语",
+  "nav.library": "资料库",
+  "nav.library.sub": "内容与花园",
+  "nav.speaking": "口语",
+  "nav.speaking.sub": "SRS 复习",
+  "nav.collapse": "收起",
+  "nav.expand": "展开",
+  "nav.shortcuts": "键盘快捷键",
+  "top.voiceReading": "语音与阅读",
+  "top.speaking": "口语",
+  "top.streak": "连续",
+  "top.signIn": "使用 Google 登录",
+  "ws.switch": "切换学习空间",
+  "ws.switching": "正在切换学习空间…",
+  "ws.hint": "每个学习空间都有自己的资料库、已保存内容、复习队列和花园。",
+  "ws.search": "🔍 搜索语言...",
+  "ws.noMatch": "没有匹配的语言",
+  "ws.clear": "清除搜索",
+  "dict.title": "现代汉语词典",
+  "dict.search": "搜索：你好、nihao、问候…",
+  "dict.searchBtn": "查",
+  "dict.empty": "点击任意中文词语，查看释义、拼音和例句",
+  "dict.saveWord": "♡ 保存词语",
+  "dict.savedWord": "♥ 已保存",
+  "dict.chars": "单字",
+  "dict.compounds": "合成词",
+  "dict.notFound": "词典中没有找到。",
+  "dict.examples": "TATOEBA 例句",
+  "dict.moreExamples": "+ 显示更多例句",
+  "common.close": "关闭",
+  "common.cancel": "取消",
+  "common.save": "保存",
+  "common.delete": "删除",
+  "common.all": "全部",
+  "common.loading": "加载中…",
+  "yt.loadingTranslationTrack": "正在加载中文字幕…",
+  "link.autoTranslate": "Gaia 白话释义（仅难句）",
+  "link.ownTrack": "中文字幕",
+  "file.choose": "选择文件",
+  "file.none": "未选择文件",
+  "rank.lv": "{n} 级",
+};
+
+const da: Record<MessageKey, string> = {
+  "brand.tagline": "Dit indhold · Dit sprog · Din lille verden",
+  "nav.read": "LÆS",
+  "nav.read.sub": "Tekster og artikler",
+  "nav.video": "VIDEO",
+  "nav.video.sub": "Film og klip",
+  "nav.saved": "GEMT",
+  "nav.saved.sub": "Sætninger og ord",
+  "nav.library": "BIBLIOTEK",
+  "nav.library.sub": "Indhold og have",
+  "nav.speaking": "TALE",
+  "nav.speaking.sub": "SRS-gentagelse",
+  "nav.collapse": "Fold sammen",
+  "nav.expand": "Fold ud",
+  "nav.shortcuts": "Tastaturgenveje",
+  "top.voiceReading": "Stemme og læsning",
+  "top.speaking": "Tale",
+  "top.streak": "Stime",
+  "top.signIn": "Log ind med Google",
+  "ws.switch": "Skift læringsrum",
+  "ws.switching": "Skifter læringsrum…",
+  "ws.hint": "Hvert læringsrum har sit eget bibliotek, gemte elementer, gentagelseskø og have.",
+  "ws.search": "🔍 Søg sprog...",
+  "ws.noMatch": "Intet sprog matcher",
+  "ws.clear": "Ryd søgning",
+  "dict.title": "Kinesisk–Dansk Ordbog",
+  "dict.search": "Søg: 你好, nihao, hej…",
+  "dict.searchBtn": "Søg",
+  "dict.empty": "Klik på et kinesisk ord for at se betydning, pinyin og eksempler",
+  "dict.saveWord": "♡ Gem ord",
+  "dict.savedWord": "♥ Gemt",
+  "dict.chars": "Enkelte tegn",
+  "dict.compounds": "Sammensatte ord",
+  "dict.notFound": "Ikke fundet i ordbogen.",
+  "dict.examples": "TATOEBA-EKSEMPLER",
+  "dict.moreExamples": "+ Vis flere eksempler",
+  "common.close": "Luk",
+  "common.cancel": "Annullér",
+  "common.save": "Gem",
+  "common.delete": "Slet",
+  "common.all": "Alle",
+  "common.loading": "Indlæser…",
+  "yt.loadingTranslationTrack": "Indlæser danske undertekster…",
+  "link.autoTranslate": "Gaia oversætter automatisk (dansk)",
+  "link.ownTrack": "Danske undertekster",
+  "file.choose": "Vælg fil",
+  "file.none": "Ingen fil valgt",
+  "rank.lv": "Niv. {n}",
+};
+
+const tl: Record<MessageKey, string> = {
+  "brand.tagline": "Iyong nilalaman · Iyong wika · Iyong munting mundo",
+  "nav.read": "MAGBASA",
+  "nav.read.sub": "Mga teksto at artikulo",
+  "nav.video": "BIDYO",
+  "nav.video.sub": "Pelikula at clip",
+  "nav.saved": "NAKA-SAVE",
+  "nav.saved.sub": "Pangungusap at salita",
+  "nav.library": "AKLATAN",
+  "nav.library.sub": "Nilalaman at hardin",
+  "nav.speaking": "MAGSALITA",
+  "nav.speaking.sub": "SRS na pag-uulit",
+  "nav.collapse": "I-collapse",
+  "nav.expand": "I-expand",
+  "nav.shortcuts": "Mga keyboard shortcut",
+  "top.voiceReading": "Boses at pagbasa",
+  "top.speaking": "Pagsasalita",
+  "top.streak": "Streak",
+  "top.signIn": "Mag-sign in gamit ang Google",
+  "ws.switch": "Magpalit ng learning space",
+  "ws.switching": "Nagpapalit ng learning space…",
+  "ws.hint": "May sariling aklatan, naka-save, pila ng pag-uulit at hardin ang bawat learning space.",
+  "ws.search": "🔍 Maghanap ng wika...",
+  "ws.noMatch": "Walang tugmang wika",
+  "ws.clear": "I-clear ang paghahanap",
+  "dict.title": "Diksyunaryong Tsino–Tagalog",
+  "dict.search": "Maghanap: 你好, nihao, kumusta…",
+  "dict.searchBtn": "Hanapin",
+  "dict.empty": "I-click ang anumang salitang Tsino para makita ang kahulugan, pinyin at mga halimbawa",
+  "dict.saveWord": "♡ I-save ang salita",
+  "dict.savedWord": "♥ Naka-save",
+  "dict.chars": "Iisang karakter",
+  "dict.compounds": "Tambalang salita",
+  "dict.notFound": "Wala sa diksyunaryo.",
+  "dict.examples": "MGA HALIMBAWA MULA SA TATOEBA",
+  "dict.moreExamples": "+ Magpakita ng higit pang halimbawa",
+  "common.close": "Isara",
+  "common.cancel": "Kanselahin",
+  "common.save": "I-save",
+  "common.delete": "Burahin",
+  "common.all": "Lahat",
+  "common.loading": "Naglo-load…",
+  "yt.loadingTranslationTrack": "Nilo-load ang subtitle na Tagalog…",
+  "link.autoTranslate": "Awtomatikong isasalin ng Gaia (Tagalog)",
+  "link.ownTrack": "Subtitle na Tagalog",
+  "file.choose": "Pumili ng file",
+  "file.none": "Walang napiling file",
+  "rank.lv": "Lv. {n}",
+};
+
+export const MESSAGES: Record<WorkspaceId, Record<MessageKey, string>> = { vi, en, zh, ja, ko, fr, th, id, ms, de, it, ru, ar, es, pt, hi, da, tl };
 
 /** Workspaces whose UI copy comes from a locale catalog keyed by English. */
 export type LocaleWs = Exclude<WorkspaceId, "vi" | "en">;
 /** UI copy for ja/ko/fr/th/id/ms/de/it/ru, keyed by the English string written in L(vi, en). */
-export const LOCALES: Record<LocaleWs, Record<string, string>> = { ja: jaL, ko: koL, fr: frL, th: thL, id: idL, ms: msL, de: deL, it: itL, ru: ruL, ar: arL, es: esL, pt: ptL, hi: hiL };
+export const LOCALES: Record<LocaleWs, Record<string, string>> = { ja: jaL, ko: koL, fr: frL, th: thL, id: idL, ms: msL, de: deL, it: itL, ru: ruL, ar: arL, es: esL, pt: ptL, hi: hiL, zh: zhL, da: daL, tl: tlL };
 
 type Pattern = { re: RegExp; out: string; order: number[] };
 const patternCache = new WeakMap<object, Pattern[]>();
