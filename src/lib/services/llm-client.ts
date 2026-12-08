@@ -8,10 +8,10 @@ import type {
   TranslateRequest,
   TranslateResponse,
 } from "../providers/llm/types";
-import { translateBatchViaMirrors, type Fetcher } from "../translation/google-shared";
+import { MIRROR_TIMEOUT_MS, translateBatchViaMirrors, type Fetcher } from "../translation/google-shared";
 import { activeWorkspace } from "../workspace/workspace";
 
-const browserFetch: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(8000), credentials: "omit", referrerPolicy: "no-referrer" });
+const browserFetch: Fetcher = (url, signal) => fetch(url, { signal: signal ?? AbortSignal.timeout(MIRROR_TIMEOUT_MS), credentials: "omit", referrerPolicy: "no-referrer" });
 
 /**
  * When the server couldn't translate some lines (its network blocked Google, no LLM key…), ask

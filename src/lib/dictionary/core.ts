@@ -349,6 +349,8 @@ export class CoreDictionary {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ keys: missing.slice(a, a + 5000) }),
+            // A stuck lookup never freezes the panel: after 3.5 s the local shards answer instead.
+            signal: AbortSignal.timeout(3500),
           });
           if (!res.ok) throw new Error(`dict ${res.status}`);
           const json = (await res.json()) as { terms: Record<string, [string, Array<[number, string, string]>, CoreTermMeta?] | 0> };
@@ -358,7 +360,8 @@ export class CoreDictionary {
         return;
       } catch (err) {
         console.warn("[dictionary] /api/dict unavailable, downloading shards", err);
-        this.remoteOk = false;
+        // A one-off timeout keeps the fast path for the next lookup; a real failure turns it off.
+        if ((err as Error)?.name !== "TimeoutError") this.remoteOk = false;
       }
     }
     await this.ensure(keys);

@@ -8,9 +8,6 @@ import { loadHskData } from "@/lib/nlp/hsk";
 import { ingestText } from "@/lib/pipeline/ingest";
 import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
-import { SAMPLE_EN_LAMP_TEXT, SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
-import { STARTER_TITLES } from "@/lib/workspace/seed";
-import { activeWorkspace } from "@/lib/workspace/workspace";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
 import { DATA_SYNCED_EVENT } from "@/lib/sync/reload";
@@ -185,9 +182,6 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
           <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void start(title, text)}>
             {busy ? L("Đang xử lý…", "Processing…") : L("Tạo bài đọc & luyện nói", "Create reading & practice")}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={() => { const ws = activeWorkspace(); void (ws === "vi" ? start(SAMPLE_TITLE, SAMPLE_TEXT) : start(STARTER_TITLES[ws].lamp, SAMPLE_EN_LAMP_TEXT)); }}>
-            {L("Dùng bài mẫu", "Load Sample Story")}
-          </Button>
           <Button variant="outline" disabled={busy || !!ocr} onClick={() => fileRef.current?.click()} title={L("Dán (Ctrl+V), kéo thả hoặc chọn ảnh .png .jpg .webp", "Paste (Ctrl+V), drop or choose a .png .jpg .webp image")} data-testid="ocr-btn">
             📷 {L("Nhập từ ảnh (OCR)", "Import from image (OCR)")}
           </Button>
@@ -306,6 +300,7 @@ function ReadingCanvas() {
   for (const s of sentences) (paragraphs[s.paragraphIndex] ??= []).push(s);
   const processing = content.status === "processing";
   const translated = sentences.filter((s) => s.viTranslation).length;
+  const long = sentences.length > 30;
 
   return (
     // Desktop: the reading pane is the only scroller; TRÌNH PHÁT sits under it, flush with the bottom edge.
@@ -338,9 +333,16 @@ function ReadingCanvas() {
         {paragraphs.map((para, pi) =>
           para ? (
             <div key={pi} className="flex flex-col gap-2">
-              {para.map((s) => (
-                <ReaderRow key={s.id} sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
-              ))}
+              {/* Long readings: rows far off screen skip layout/paint (the padding keeps the active row's bleed visible). */}
+              {para.map((s) =>
+                long ? (
+                  <div key={s.id} className="row-cv -mx-3.5 px-3.5">
+                    <ReaderRow sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
+                  </div>
+                ) : (
+                  <ReaderRow key={s.id} sentence={s} index={indexOf.get(s.id) ?? -1} title={content.title} translating={processing} />
+                ),
+              )}
             </div>
           ) : null,
         )}

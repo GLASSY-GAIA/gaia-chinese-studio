@@ -112,8 +112,8 @@ function LeftSidebar({ pathname }: { pathname: string }) {
   return (
     <aside
       className={cx(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col gap-1.5 overflow-hidden border-r-[1.5px] border-charcoal bg-cream py-3 transition-[width] duration-200 md:flex",
-        collapsed ? "w-[52px] px-1.5" : "w-56 px-3",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col gap-2 overflow-hidden border-r-[1.5px] border-charcoal bg-cream py-2.5 transition-[width] duration-200 md:flex",
+        collapsed ? "w-[52px] px-1.5" : "w-56 px-2.5",
       )}
       aria-label={L("Điều hướng chính", "Main navigation")}
     >
@@ -123,7 +123,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       <Link
         href="/text"
         title="Gaia Chinese Studio"
-        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-2")}
+        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
@@ -134,7 +134,9 @@ function LeftSidebar({ pathname }: { pathname: string }) {
         )}
       </Link>
       {/* Workspace dropdown (EN · VI · JA · KO · FR), right under the brand card. */}
-      <div className={cx("mb-3", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="badge" /> : <WorkspaceSwitcher />}</div>
+      <div className={cx("mb-1", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="badge" /> : <WorkspaceSwitcher />}</div>
+      {/* The five tabs, evenly spaced as one group in the upper half. */}
+      <nav className="flex flex-col gap-1.5" aria-label={L("Các mục", "Sections")}>
       {items.map((n) => {
         const active = pathname.startsWith(n.href);
         const practice = n === PRACTICE;
@@ -147,9 +149,9 @@ function LeftSidebar({ pathname }: { pathname: string }) {
             title={collapsed ? n.label : undefined}
             className={cx(
               "flex items-center border-[1.5px] text-sm",
-              collapsed ? "justify-center px-0 py-2" : "gap-3 px-3 py-2",
+              collapsed ? "justify-center px-0 py-1.5" : "gap-2.5 px-2.5 py-1.5",
               practice
-                ? cx("mt-3 border-charcoal font-bold text-cream shadow-[3px_3px_0_#37343A]", active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep")
+                ? cx("mt-1.5 border-charcoal font-bold text-cream shadow-[3px_3px_0_#37343A]", active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep")
                 : active
                   ? "border-charcoal bg-rose font-bold text-cream shadow-[2px_2px_0_#37343A]"
                   : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
@@ -165,6 +167,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
           </Link>
         );
       })}
+      </nav>
       <div className={cx("mt-auto", collapsed && "flex justify-center")}>
         <ShortcutsButton compact={collapsed} />
       </div>

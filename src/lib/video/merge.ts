@@ -100,3 +100,25 @@ export function itemSentence(
   );
   return lines.length ? mergeSentences(lines) : undefined;
 }
+
+/** The stored lines behind saved items (one sentence, or every line inside a clip): what SAVED and SPEAKING show. */
+export function itemSourceSentences(
+  items: ReadonlyArray<{ sentenceId: string | null; contentId: string | null; itemType: string; clipStartMs: number | null; clipEndMs: number | null }>,
+  byId: Record<string, ContentSentence>,
+): ContentSentence[] {
+  const out = new Map<string, ContentSentence>();
+  const all = Object.values(byId);
+  for (const item of items) {
+    if (item.sentenceId) {
+      const s = byId[item.sentenceId];
+      if (s) out.set(s.id, s);
+    } else if (item.itemType === "video_snippet" && item.contentId && item.clipStartMs != null && item.clipEndMs != null)
+      for (const s of linesInRange(
+        all.filter((x) => x.contentId === item.contentId),
+        item.clipStartMs,
+        item.clipEndMs,
+      ))
+        out.set(s.id, s);
+  }
+  return [...out.values()];
+}

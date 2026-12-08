@@ -379,3 +379,29 @@ vercel-live-feedback,
   background-color: #F5D5DD;
   color: #B85A74;
 }
+
+/* "Translating…" placeholder while a sentence translation is in flight: a soft light sweep. */
+.tx-shimmer {
+  background: linear-gradient(90deg, rgba(232, 222, 245, 0.35) 0%, rgba(232, 222, 245, 0.95) 50%, rgba(232, 222, 245, 0.35) 100%);
+  background-size: 200% 100%;
+  animation: tx-shimmer 1.3s linear infinite;
+}
+@keyframes tx-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-shimmer {
+    animation: none;
+  }
+}
+
+/* Long readings and transcripts: rows off screen skip layout and paint until scrolled near. */
+.row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}

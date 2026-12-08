@@ -2,7 +2,9 @@
 import { L } from "@/i18n/messages";
 import { LS } from "@/lib/storage/migrate";
 import Link from "next/link";
-import { itemSentence } from "@/lib/video/merge";
+import { itemSentence, itemSourceSentences } from "@/lib/video/merge";
+import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
+import { getLLMClient } from "@/lib/services/llm-client";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
@@ -118,7 +120,15 @@ export function PracticeView() {
     const ids = contentKey ? contentKey.split(",") : [];
     let alive = true;
     void Promise.all(ids.map((id) => getRepository().getSentences(id))).then((all) => {
-      if (alive) setSentences(Object.fromEntries(all.flat().map((s) => [s.id, s])));
+      if (!alive) return;
+      const map = Object.fromEntries(all.flat().map((s) => [s.id, s]));
+      setSentences(map);
+      // The card shows its translation: fill in the ones this language doesn't have yet (cache first).
+      const saved = useSaved.getState().items.filter(isPracticeable);
+      void hydrateSavedSentences(itemSourceSentences(saved, map), getLLMClient()).then((done) => {
+        if (alive && done.length) setSentences((cur) => ({ ...(cur ?? {}), ...Object.fromEntries(done.map((d) => [d.id, d])) }));
+      });
+      void hydrateSavedItems(saved, getLLMClient()).then((done) => useSaved.getState().absorb(done));
     });
     return () => {
       alive = false;

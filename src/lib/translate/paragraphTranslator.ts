@@ -7,7 +7,7 @@
  * keeps pronouns, names, tense and register consistent. The `[n]` / `【n】` markers that come back
  * are parsed into one translation per sentence. Anything misaligned (a missing, duplicated or
  * empty number) is retried as a small numbered sub-block of 2–3 sentences, and finally line by
- * line, so a translation never lands under a neighbouring sentence.
+ * line (each in parallel), so a translation never lands under a neighbouring sentence.
  *
  * Pure: the caller supplies `translate(numberedBlock)`: the LLM, the Google mirrors (one multi-line
  * request), or the browser fallback.
@@ -113,7 +113,7 @@ export function parseNumbered(out: string, count: number): Array<string | null> 
 export type BlockTranslator = (numbered: string, count: number) => Promise<string | null>;
 
 export interface ParagraphOptions extends GroupOptions {
-  /** Parallel blocks (default 3). */
+  /** Parallel blocks (default 4). */
   concurrency?: number;
   /** Sub-block size for retrying misaligned lines (default 3). */
   retrySize?: number;
@@ -165,20 +165,30 @@ export async function translateParagraphs(items: ParagraphItem[], translate: Blo
   const live = items.map((x, i) => ({ ...x, i })).filter((x) => x.text.trim());
   const retrySize = Math.max(1, opts.retrySize ?? 3);
   const blocks = groupBlocks(live, opts);
-  await pool(blocks, opts.concurrency ?? 3, async ([a, b]) => {
+  await pool(blocks, opts.concurrency ?? 4, async ([a, b]) => {
     const block = live.slice(a, b);
     const got = await run(block, translate);
     // Misaligned lines: small numbered sub-blocks (2–3 sentences, still some context), then one by one.
-    if (block.length > 1)
-      for (const idx of missingRuns(got, retrySize)) {
-        if (idx.length < 2 || idx.length === block.length) continue; // the same request again would answer the same
-        const sub = await run(
-          idx.map((k) => block[k]),
-          translate,
-        );
-        idx.forEach((k, j) => (got[k] = sub[j]));
-      }
-    for (let k = 0; k < block.length; k++) if (got[k] == null) got[k] = (await run([block[k]], translate))[0];
+    // The retries of one block run in parallel (Promise.allSettled), so a misaligned block costs one
+    // extra round trip, not one per sentence.
+    if (block.length > 1) {
+      const runs = missingRuns(got, retrySize).filter((idx) => idx.length >= 2 && idx.length < block.length); // the same request again would answer the same
+      await Promise.allSettled(
+        runs.map(async (idx) => {
+          const sub = await run(
+            idx.map((k) => block[k]),
+            translate,
+          );
+          idx.forEach((k, j) => (got[k] = sub[j]));
+        }),
+      );
+    }
+    const single = block.map((_, k) => k).filter((k) => got[k] == null);
+    await Promise.allSettled(
+      single.map(async (k) => {
+        got[k] = (await run([block[k]], translate))[0];
+      }),
+    );
     block.forEach((x, k) => (result[x.i] = got[k]));
   });
   return result;
