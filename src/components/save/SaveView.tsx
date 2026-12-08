@@ -29,6 +29,7 @@ import { ClipPlayer } from "./ClipPlayer";
 import { saveFrame } from "./saveFrame";
 import { useSnippetFrame } from "@/lib/video/snippetFrame";
 import { ItemMeta, MasteryBadge } from "./ItemMeta";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
 /** Saved video snippet, left column: embedded cut-scene player, then the clip range and the .mp4 export. */
 function SnippetMedia({ item }: { item: SavedItem }) {
@@ -169,7 +170,7 @@ export function SaveView() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-pixel text-xl tracking-wide">{L("ĐÃ LƯU", "SAVED")}</h1>
+        <h1 className="flex items-center gap-2 font-pixel text-xl tracking-wide" data-testid="pane-title"><SectionIcon section="saved" />{L("ĐÃ LƯU", "SAVED")}</h1>
         <PinyinToggle className="ml-auto" />
         {practiceable > 0 && (
           <Link

@@ -1,8 +1,8 @@
 {
   "id": "zh-id-yomitan",
   "title": "Wiktionary 中文 → Indonesia (wty 2026.10.22)",
-  "version": "15047e68a3",
-  "builtAt": "2026-12-07",
+  "version": "4597cc28cd",
+  "builtAt": "2026-12-08",
   "shardCount": 64,
   "shardKey": "codePointAt(0) % shardCount",
   "searchShardCount": 32,
@@ -19,6 +19,8 @@
       "title": "Wiktionary (Indonesia)",
       "role": "lexicon",
       "glossLanguage": "id",
+      "lang": "id",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (Indonesia)",
       "role": "lexicon",
       "glossLanguage": "id",
+      "lang": "id",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,568 +37,570 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
   "counts": {
-    "terms": 27356,
-    "native": 3274,
-    "englishFallback": 24082,
-    "aliases": 2068,
+    "terms": 27473,
+    "native": 3477,
+    "englishFallback": 23996,
+    "aliases": 2212,
     "withHsk": 11358,
-    "withFreq": 26808,
+    "withFreq": 26886,
     "perSource": {
-      "cedict-en": 24082,
+      "cedict-en": 23996,
       "wty-id": 315,
-      "wty-id-gloss": 3033
+      "wty-id-gloss": 3239
     }
   },
   "files": [
     {
       "name": "shard_00.json",
-      "bytes": 72547,
-      "terms": 575,
-      "sha1": "8c6918722aa5"
+      "bytes": 72738,
+      "terms": 577,
+      "sha1": "5a5326426551"
     },
     {
       "name": "shard_01.json",
-      "bytes": 69469,
-      "terms": 571,
-      "sha1": "8098460ec73e"
+      "bytes": 69810,
+      "terms": 573,
+      "sha1": "f6f39ca2a1ab"
     },
     {
       "name": "shard_02.json",
-      "bytes": 40005,
-      "terms": 327,
-      "sha1": "ec6548855024"
+      "bytes": 40233,
+      "terms": 330,
+      "sha1": "d199ccccc282"
     },
     {
       "name": "shard_03.json",
-      "bytes": 44106,
-      "terms": 357,
-      "sha1": "ccaef2f40cdc"
+      "bytes": 44582,
+      "terms": 361,
+      "sha1": "2fc89a9b0a30"
     },
     {
       "name": "shard_04.json",
-      "bytes": 48180,
-      "terms": 389,
-      "sha1": "49ed7f2ac8c2"
+      "bytes": 48329,
+      "terms": 390,
+      "sha1": "dc24ab1d5cf5"
     },
     {
       "name": "shard_05.json",
-      "bytes": 53179,
-      "terms": 444,
-      "sha1": "31986c0f4c01"
+      "bytes": 53414,
+      "terms": 446,
+      "sha1": "a0c49ca6498a"
     },
     {
       "name": "shard_06.json",
-      "bytes": 57250,
-      "terms": 471,
-      "sha1": "7f28df645684"
+      "bytes": 57458,
+      "terms": 473,
+      "sha1": "af30639b4f01"
     },
     {
       "name": "shard_07.json",
-      "bytes": 55309,
-      "terms": 446,
-      "sha1": "4601d3633b0c"
+      "bytes": 55426,
+      "terms": 447,
+      "sha1": "68fdb9d8b07c"
     },
     {
       "name": "shard_08.json",
-      "bytes": 39689,
+      "bytes": 39761,
       "terms": 326,
-      "sha1": "473a829a488a"
+      "sha1": "12bed8abe054"
     },
     {
       "name": "shard_09.json",
-      "bytes": 71776,
-      "terms": 579,
-      "sha1": "c62626d2008d"
+      "bytes": 72334,
+      "terms": 583,
+      "sha1": "d429d91e487f"
     },
     {
       "name": "shard_10.json",
-      "bytes": 44533,
-      "terms": 358,
-      "sha1": "2d5192346594"
+      "bytes": 44675,
+      "terms": 359,
+      "sha1": "407947fc9511"
     },
     {
       "name": "shard_11.json",
-      "bytes": 59402,
-      "terms": 489,
-      "sha1": "c1cd3a85edd8"
+      "bytes": 60014,
+      "terms": 494,
+      "sha1": "bd358c768149"
     },
     {
       "name": "shard_12.json",
-      "bytes": 51616,
-      "terms": 445,
-      "sha1": "1b4dd60ca75e"
+      "bytes": 51758,
+      "terms": 447,
+      "sha1": "9b9b0a641925"
     },
     {
       "name": "shard_13.json",
-      "bytes": 90670,
-      "terms": 741,
-      "sha1": "7ce313c4c3a7"
+      "bytes": 90714,
+      "terms": 742,
+      "sha1": "609a1036f265"
     },
     {
       "name": "shard_14.json",
-      "bytes": 54493,
-      "terms": 440,
-      "sha1": "f8202c969e40"
+      "bytes": 54766,
+      "terms": 443,
+      "sha1": "bca036875fbe"
     },
     {
       "name": "shard_15.json",
-      "bytes": 58541,
-      "terms": 476,
-      "sha1": "4a8ee5b4d93d"
+      "bytes": 58773,
+      "terms": 478,
+      "sha1": "e2a9eae1ed04"
     },
     {
       "name": "shard_16.json",
-      "bytes": 42186,
-      "terms": 353,
-      "sha1": "aa6065b25df2"
+      "bytes": 42316,
+      "terms": 354,
+      "sha1": "fb956a0710d8"
     },
     {
       "name": "shard_17.json",
-      "bytes": 65771,
+      "bytes": 65713,
       "terms": 553,
-      "sha1": "ba5d9e30cd6a"
+      "sha1": "90356ac1dc6d"
     },
     {
       "name": "shard_18.json",
-      "bytes": 39370,
-      "terms": 324,
-      "sha1": "b800f6d1d674"
+      "bytes": 39410,
+      "terms": 325,
+      "sha1": "c551f3c95020"
     },
     {
       "name": "shard_19.json",
-      "bytes": 46416,
-      "terms": 368,
-      "sha1": "979e990fb311"
+      "bytes": 46476,
+      "terms": 369,
+      "sha1": "5dc4173d18c6"
     },
     {
       "name": "shard_20.json",
-      "bytes": 47125,
-      "terms": 381,
-      "sha1": "9752c1f5fbb9"
+      "bytes": 47505,
+      "terms": 385,
+      "sha1": "08d20e08c8ed"
     },
     {
       "name": "shard_21.json",
-      "bytes": 38743,
+      "bytes": 38720,
       "terms": 321,
-      "sha1": "e93fbbf64a18"
+      "sha1": "c1fc49f4bb9a"
     },
     {
       "name": "shard_22.json",
-      "bytes": 43405,
-      "terms": 372,
-      "sha1": "c34904f763fb"
+      "bytes": 43696,
+      "terms": 374,
+      "sha1": "14323156327a"
     },
     {
       "name": "shard_23.json",
-      "bytes": 59497,
+      "bytes": 59485,
       "terms": 500,
-      "sha1": "c83abb370bb4"
+      "sha1": "35c8133aa5f5"
     },
     {
       "name": "shard_24.json",
-      "bytes": 51346,
+      "bytes": 51342,
       "terms": 420,
-      "sha1": "b60602875c0a"
+      "sha1": "384da3f8de63"
     },
     {
       "name": "shard_25.json",
-      "bytes": 40752,
-      "terms": 329,
-      "sha1": "a4542a4954ae"
+      "bytes": 41057,
+      "terms": 332,
+      "sha1": "0bff7c3f1993"
     },
     {
       "name": "shard_26.json",
-      "bytes": 49906,
-      "terms": 413,
-      "sha1": "b575a9f9309f"
+      "bytes": 50029,
+      "terms": 414,
+      "sha1": "ca1851b9011b"
     },
     {
       "name": "shard_27.json",
-      "bytes": 45730,
+      "bytes": 45729,
       "terms": 384,
-      "sha1": "958bf73e9b8f"
+      "sha1": "59fb9f1542b9"
     },
     {
       "name": "shard_28.json",
-      "bytes": 45775,
+      "bytes": 45669,
       "terms": 384,
-      "sha1": "2b27eb7891df"
+      "sha1": "e41e729e506f"
     },
     {
       "name": "shard_29.json",
-      "bytes": 38351,
-      "terms": 313,
-      "sha1": "6c0a66df3461"
+      "bytes": 38507,
+      "terms": 315,
+      "sha1": "d7e54370c45b"
     },
     {
       "name": "shard_30.json",
-      "bytes": 46390,
-      "terms": 371,
-      "sha1": "7bdf63d69d08"
+      "bytes": 46558,
+      "terms": 373,
+      "sha1": "49093affd008"
     },
     {
       "name": "shard_31.json",
-      "bytes": 65881,
-      "terms": 548,
-      "sha1": "cc8f5ddbceda"
+      "bytes": 66290,
+      "terms": 553,
+      "sha1": "1ea71a1cd73f"
     },
     {
       "name": "shard_32.json",
-      "bytes": 55117,
-      "terms": 448,
-      "sha1": "2223fc17c19e"
+      "bytes": 55431,
+      "terms": 450,
+      "sha1": "565ee267849a"
     },
     {
       "name": "shard_33.json",
-      "bytes": 49259,
-      "terms": 406,
-      "sha1": "75bd872fde1c"
+      "bytes": 49529,
+      "terms": 408,
+      "sha1": "ca878f5cfd96"
     },
     {
       "name": "shard_34.json",
-      "bytes": 41671,
-      "terms": 359,
-      "sha1": "5dec91c20530"
+      "bytes": 41786,
+      "terms": 360,
+      "sha1": "1cc1a4f3f55d"
     },
     {
       "name": "shard_35.json",
-      "bytes": 43707,
-      "terms": 350,
-      "sha1": "acf7faf37e36"
+      "bytes": 44007,
+      "terms": 352,
+      "sha1": "0593587ae42a"
     },
     {
       "name": "shard_36.json",
-      "bytes": 42768,
-      "terms": 355,
-      "sha1": "c9eb8b40a83d"
+      "bytes": 42920,
+      "terms": 356,
+      "sha1": "2a96d351bb3c"
     },
     {
       "name": "shard_37.json",
-      "bytes": 62324,
-      "terms": 516,
-      "sha1": "fc749d3f8d99"
+      "bytes": 62539,
+      "terms": 518,
+      "sha1": "5c18b0c6cbaf"
     },
     {
       "name": "shard_38.json",
-      "bytes": 48965,
+      "bytes": 49085,
       "terms": 411,
-      "sha1": "29240081e5d6"
+      "sha1": "469b8854bab2"
     },
     {
       "name": "shard_39.json",
-      "bytes": 65573,
-      "terms": 532,
-      "sha1": "5b92d39caf4f"
+      "bytes": 65662,
+      "terms": 533,
+      "sha1": "29505b43c472"
     },
     {
       "name": "shard_40.json",
-      "bytes": 64891,
-      "terms": 537,
-      "sha1": "06ee05ed7789"
+      "bytes": 65482,
+      "terms": 540,
+      "sha1": "73f9aa9938bf"
     },
     {
       "name": "shard_41.json",
-      "bytes": 45636,
-      "terms": 377,
-      "sha1": "123246f8cd4f"
+      "bytes": 45707,
+      "terms": 378,
+      "sha1": "01e63173aedc"
     },
     {
       "name": "shard_42.json",
-      "bytes": 57506,
-      "terms": 471,
-      "sha1": "e4b56377a947"
+      "bytes": 57686,
+      "terms": 472,
+      "sha1": "96c194264a85"
     },
     {
       "name": "shard_43.json",
-      "bytes": 41406,
-      "terms": 342,
-      "sha1": "837db5cd22c8"
+      "bytes": 41740,
+      "terms": 345,
+      "sha1": "b97c7edee87d"
     },
     {
       "name": "shard_44.json",
-      "bytes": 55273,
-      "terms": 438,
-      "sha1": "f28aae6ce3d7"
+      "bytes": 55580,
+      "terms": 441,
+      "sha1": "73c5d2f9bad1"
     },
     {
       "name": "shard_45.json",
-      "bytes": 53378,
-      "terms": 428,
-      "sha1": "c8b0d70d4136"
+      "bytes": 53557,
+      "terms": 430,
+      "sha1": "e1f723f8f6b2"
     },
     {
       "name": "shard_46.json",
-      "bytes": 41975,
+      "bytes": 41989,
       "terms": 346,
-      "sha1": "78e8dacadd54"
+      "sha1": "5c09858034e8"
     },
     {
       "name": "shard_47.json",
-      "bytes": 47083,
-      "terms": 386,
-      "sha1": "3e531e29c2e9"
+      "bytes": 47354,
+      "terms": 388,
+      "sha1": "a17b55d837f0"
     },
     {
       "name": "shard_48.json",
-      "bytes": 61699,
-      "terms": 527,
-      "sha1": "0f17c6c285e5"
+      "bytes": 62073,
+      "terms": 531,
+      "sha1": "391a4ddfba0e"
     },
     {
       "name": "shard_49.json",
-      "bytes": 50767,
-      "terms": 414,
-      "sha1": "f0eaab676522"
+      "bytes": 50951,
+      "terms": 415,
+      "sha1": "1d29aba6684f"
     },
     {
       "name": "shard_50.json",
-      "bytes": 35181,
-      "terms": 301,
-      "sha1": "5fb4d7a5e68b"
+      "bytes": 35309,
+      "terms": 302,
+      "sha1": "dc9157585924"
     },
     {
       "name": "shard_51.json",
-      "bytes": 53283,
-      "terms": 452,
-      "sha1": "25ac10fb755f"
+      "bytes": 53467,
+      "terms": 453,
+      "sha1": "f1c76c7a8131"
     },
     {
       "name": "shard_52.json",
-      "bytes": 65771,
-      "terms": 560,
-      "sha1": "2c5124066bc2"
+      "bytes": 66083,
+      "terms": 563,
+      "sha1": "c70967df2603"
     },
     {
       "name": "shard_53.json",
-      "bytes": 33231,
-      "terms": 277,
-      "sha1": "673839020cc3"
+      "bytes": 33289,
+      "terms": 278,
+      "sha1": "e8f83e469b01"
     },
     {
       "name": "shard_54.json",
-      "bytes": 49180,
+      "bytes": 49232,
       "terms": 411,
-      "sha1": "a7cfa438620d"
+      "sha1": "f326fd8cb37f"
     },
     {
       "name": "shard_55.json",
-      "bytes": 47727,
-      "terms": 399,
-      "sha1": "f84941ca820c"
+      "bytes": 48423,
+      "terms": 406,
+      "sha1": "9d3c821d0969"
     },
     {
       "name": "shard_56.json",
-      "bytes": 48007,
-      "terms": 400,
-      "sha1": "6980e026c908"
+      "bytes": 48252,
+      "terms": 403,
+      "sha1": "81f1c4f5c751"
     },
     {
       "name": "shard_57.json",
-      "bytes": 50757,
-      "terms": 410,
-      "sha1": "6421844c0b90"
+      "bytes": 50952,
+      "terms": 412,
+      "sha1": "14f639cb21d5"
     },
     {
       "name": "shard_58.json",
-      "bytes": 73416,
-      "terms": 600,
-      "sha1": "66dc34f2e17e"
+      "bytes": 73423,
+      "terms": 601,
+      "sha1": "bef66d12a1fe"
     },
     {
       "name": "shard_59.json",
-      "bytes": 60278,
-      "terms": 501,
-      "sha1": "02ef31463564"
+      "bytes": 60364,
+      "terms": 502,
+      "sha1": "dbaa7491f226"
     },
     {
       "name": "shard_60.json",
       "bytes": 32099,
       "terms": 272,
-      "sha1": "dcffd9fdd1d5"
+      "sha1": "d786710387d4"
     },
     {
       "name": "shard_61.json",
-      "bytes": 55039,
-      "terms": 447,
-      "sha1": "b3e07849643a"
+      "bytes": 55364,
+      "terms": 451,
+      "sha1": "305da453033e"
     },
     {
       "name": "shard_62.json",
-      "bytes": 52392,
-      "terms": 426,
-      "sha1": "2bdbdac4acdf"
+      "bytes": 52566,
+      "terms": 428,
+      "sha1": "52fca8f9128c"
     },
     {
       "name": "shard_63.json",
-      "bytes": 59427,
-      "terms": 489,
-      "sha1": "be50f359071e"
+      "bytes": 59673,
+      "terms": 492,
+      "sha1": "5d4cd2bd3e8d"
     }
   ],
   "searchFiles": [
     {
       "name": "search_00.json",
-      "bytes": 77,
-      "keys": 3
+      "bytes": 446,
+      "keys": 18
     },
     {
       "name": "search_01.json",
-      "bytes": 96447,
-      "keys": 2856
+      "bytes": 97579,
+      "keys": 2897
     },
     {
       "name": "search_02.json",
-      "bytes": 133198,
-      "keys": 4599
+      "bytes": 135154,
+      "keys": 4664
     },
     {
       "name": "search_03.json",
-      "bytes": 162056,
-      "keys": 5216
+      "bytes": 162263,
+      "keys": 5227
     },
     {
       "name": "search_04.json",
-      "bytes": 122217,
-      "keys": 4206
+      "bytes": 123087,
+      "keys": 4239
     },
     {
       "name": "search_05.json",
-      "bytes": 53714,
-      "keys": 1451
+      "bytes": 54072,
+      "keys": 1466
     },
     {
       "name": "search_06.json",
-      "bytes": 92739,
-      "keys": 3063
+      "bytes": 93216,
+      "keys": 3086
     },
     {
       "name": "search_07.json",
-      "bytes": 91597,
-      "keys": 3310
+      "bytes": 92954,
+      "keys": 3358
     },
     {
       "name": "search_08.json",
-      "bytes": 100099,
-      "keys": 3589
+      "bytes": 101035,
+      "keys": 3620
     },
     {
       "name": "search_09.json",
-      "bytes": 44153,
-      "keys": 1207
+      "bytes": 45341,
+      "keys": 1252
     },
     {
       "name": "search_10.json",
-      "bytes": 92061,
-      "keys": 3520
+      "bytes": 93266,
+      "keys": 3563
     },
     {
       "name": "search_11.json",
-      "bytes": 49230,
-      "keys": 1870
+      "bytes": 50799,
+      "keys": 1921
     },
     {
       "name": "search_12.json",
-      "bytes": 93657,
-      "keys": 3298
+      "bytes": 94660,
+      "keys": 3338
     },
     {
       "name": "search_13.json",
-      "bytes": 101092,
-      "keys": 3377
+      "bytes": 102232,
+      "keys": 3419
     },
     {
       "name": "search_14.json",
-      "bytes": 48047,
-      "keys": 1668
+      "bytes": 48521,
+      "keys": 1685
     },
     {
       "name": "search_15.json",
-      "bytes": 38118,
-      "keys": 1125
+      "bytes": 38640,
+      "keys": 1145
     },
     {
       "name": "search_16.json",
-      "bytes": 106905,
-      "keys": 3337
+      "bytes": 108494,
+      "keys": 3396
     },
     {
       "name": "search_17.json",
-      "bytes": 47333,
-      "keys": 1845
+      "bytes": 48323,
+      "keys": 1879
     },
     {
       "name": "search_18.json",
-      "bytes": 71945,
-      "keys": 2165
+      "bytes": 72436,
+      "keys": 2186
     },
     {
       "name": "search_19.json",
-      "bytes": 243359,
-      "keys": 8030
+      "bytes": 245572,
+      "keys": 8108
     },
     {
       "name": "search_20.json",
-      "bytes": 119702,
-      "keys": 3995
+      "bytes": 120627,
+      "keys": 4027
     },
     {
       "name": "search_21.json",
-      "bytes": 22500,
-      "keys": 678
+      "bytes": 22734,
+      "keys": 688
     },
     {
       "name": "search_22.json",
-      "bytes": 26351,
-      "keys": 865
+      "bytes": 26683,
+      "keys": 879
     },
     {
       "name": "search_23.json",
-      "bytes": 72410,
-      "keys": 2466
+      "bytes": 73386,
+      "keys": 2505
     },
     {
       "name": "search_24.json",
-      "bytes": 68457,
-      "keys": 2692
+      "bytes": 69640,
+      "keys": 2737
     },
     {
       "name": "search_25.json",
-      "bytes": 86198,
-      "keys": 3343
+      "bytes": 87138,
+      "keys": 3382
     },
     {
       "name": "search_26.json",
-      "bytes": 99583,
-      "keys": 3866
+      "bytes": 100268,
+      "keys": 3892
     },
     {
       "name": "search_27.json",
-      "bytes": 2,
-      "keys": 0
+      "bytes": 214,
+      "keys": 9
     },
     {
       "name": "search_28.json",
-      "bytes": 37,
-      "keys": 1
+      "bytes": 604,
+      "keys": 25
     },
     {
       "name": "search_29.json",
-      "bytes": 2,
-      "keys": 0
+      "bytes": 761,
+      "keys": 30
     },
     {
       "name": "search_30.json",
-      "bytes": 28,
-      "keys": 1
+      "bytes": 126,
+      "keys": 5
     },
     {
       "name": "search_31.json",
-      "bytes": 2,
-      "keys": 0
+      "bytes": 1278,
+      "keys": 52
     }
   ]
 }

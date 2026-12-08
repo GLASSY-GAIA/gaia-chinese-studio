@@ -309,7 +309,7 @@ const manifest = {
   shardKey: "codePointAt(0) % shardCount",
   searchShardCount: SEARCH_SHARDS,
   source: { title: index.title, revision: index.revision, author: index.author, attribution: index.attribution, url: index.url },
-  sources: [{ id: "cedict-en", title: index.title ?? "CC-CEDICT", role: "lexicon", glossLanguage: "en", license: "CC BY-SA 4.0, MDBG CC-CEDICT" }],
+  sources: [{ id: "cedict-en", title: index.title ?? "CC-CEDICT", role: "lexicon", glossLanguage: "en", lang: "en", isFallbackEnglish: false, license: "CC BY-SA 4.0, MDBG CC-CEDICT" }],
   counts: { terms: terms.size, rows: rowCount, aliases: aliases.size, withHsk, withFreq, perSource: { "cedict-en": terms.size } },
   files,
   searchFiles,

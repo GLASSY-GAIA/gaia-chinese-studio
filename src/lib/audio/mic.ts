@@ -7,12 +7,15 @@ import { encodeWav, resample } from "./wav";
  * Web Audio microphone capture for speaking practice.
  *
  *   getUserMedia (echo cancel / noise suppress / AGC, mono, 16 kHz where the device allows)
- *     └─ MediaStreamSource ─ highpass 85 Hz ─ lowpass 7.5 kHz ─ compressor (−28 dB, 4:1)
+ *     └─ MediaStreamSource ─ highpass 90 Hz ─ presence +2.5 dB @ 2.8 kHz ─ lowpass 7.8 kHz ─ compressor (−28 dB, 4:1)
  *          └─ AudioWorklet "gaia-capture" ─► Float32 blocks on the main thread
  *                                                           ├─ level meter (0–1)
  *                                                           ├─ silence auto-stop (energy VAD)
- *                                                           └─ on stop: 16 kHz mono, soft noise gate +
- *                                                              trim + SNR (denoise.ts), 16-bit WAV
+ *                                                           └─ on stop: 16 kHz mono, spectral subtraction +
+ *                                                              soft noise gate + trim + SNR (denoise.ts) →
+ *                                                              the SAME cleaned samples are scored and
+ *                                                              encoded to the 16-bit WAV that "Play back
+ *                                                              your voice" plays.
  *
  * WAV/16 kHz is what speech-assessment APIs expect, so the take can go to any provider untouched.
  * Falls back to a ScriptProcessorNode where AudioWorklet isn't available.
@@ -41,22 +44,29 @@ export interface MicTake {
   noisy: boolean;
 }
 
-/** Web Audio clean-up before capture: rumble and hiss filters, then gentle compression. */
+/** Web Audio conditioning before capture: rumble cut, Mandarin presence lift, hiss cut, gentle compression. */
 export function buildCleanupChain(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode } {
   const hp = ctx.createBiquadFilter();
   hp.type = "highpass";
-  hp.frequency.value = 85;
+  hp.frequency.value = 90;
   hp.Q.value = 0.7;
+  // Initials (zh/ch/sh/j/q/x) and tone contours live around 2–4 kHz: a small lift keeps them clear.
+  const presence = ctx.createBiquadFilter();
+  presence.type = "peaking";
+  presence.frequency.value = 2800;
+  presence.Q.value = 1;
+  presence.gain.value = 2.5;
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
-  lp.frequency.value = Math.min(7500, ctx.sampleRate / 2 - 100);
+  lp.frequency.value = Math.min(7800, ctx.sampleRate / 2 - 100);
   lp.Q.value = 0.7;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -28;
   comp.ratio.value = 4;
   comp.attack.value = 0.005;
   comp.release.value = 0.15;
-  hp.connect(lp);
+  hp.connect(presence);
+  presence.connect(lp);
   lp.connect(comp);
   return { input: hp, output: comp };
 }

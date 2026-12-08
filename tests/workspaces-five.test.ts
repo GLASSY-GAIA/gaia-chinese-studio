@@ -116,7 +116,7 @@ describe("speaking take clean-up", () => {
     return x;
   }
 
-  it("measures the noise floor from the quietest 10% of 20 ms frames", () => {
+  it("measures the noise floor from the quietest 15% of 20 ms frames", () => {
     const rms = frameRms(take(2, 0.01, 0.3), 320);
     expect(rms.length).toBe(100);
     const floor = noiseFloorOf(rms);
@@ -124,7 +124,7 @@ describe("speaking take clean-up", () => {
     expect(floor).toBeLessThan(0.007);
   });
 
-  it("gates noise by 18 dB with 10 ms cosine ramps and trims around the speech", () => {
+  it("subtracts the noise spectrum, gates by 22 dB with cosine ramps and trims around the speech", () => {
     const c = cleanTake(take(2.5, 0.01, 0.3), RATE);
     expect(c.noisy).toBe(false);
     expect(c.snrDb).toBeGreaterThan(20);
@@ -132,12 +132,12 @@ describe("speaking take clean-up", () => {
     // 1.0 s of speech + 120 ms before + 160 ms after (± one frame).
     expect(c.samples.length / RATE).toBeGreaterThan(1.25);
     expect(c.samples.length / RATE).toBeLessThan(1.32);
-    // The leading pre-roll is noise, attenuated to about 1/8.
+    // The leading pre-roll is noise, removed by spectral subtraction and the −22 dB gate.
     const head = frameRms(c.samples.subarray(0, 1600), 1600)[0];
     expect(head).toBeLessThan(0.0015);
-    // Ramps are smooth: gain moves from −18 dB to 1 over 160 samples without jumps.
+    // Ramps are smooth: gain moves from −22 dB to 1 over 160 samples without jumps.
     const g = gateGains(new Float32Array([0, 0, 1, 1]), 0.5, 320, 1280, 160);
-    expect(g[639]).toBeCloseTo(10 ** (-18 / 20), 5);
+    expect(g[639]).toBeCloseTo(10 ** (-22 / 20), 5);
     expect(g[640 + 159]).toBeCloseTo(1, 5);
     for (let i = 641; i < 800; i++) expect(Math.abs(g[i] - g[i - 1])).toBeLessThan(0.02);
   });

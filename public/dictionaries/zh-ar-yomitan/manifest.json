@@ -1,7 +1,7 @@
 {
   "id": "zh-ar-yomitan",
   "title": "Wiktionary 中文 → العربية (wty 2026.10.22)",
-  "version": "b206c8eb8d",
+  "version": "bfb0ac2f62",
   "builtAt": "2026-12-08",
   "shardCount": 64,
   "shardKey": "codePointAt(0) % shardCount",
@@ -19,6 +19,8 @@
       "title": "Wiktionary (العربية)",
       "role": "lexicon",
       "glossLanguage": "ar",
+      "lang": "ar",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (العربية)",
       "role": "lexicon",
       "glossLanguage": "ar",
+      "lang": "ar",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,6 +37,8 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
@@ -482,8 +488,8 @@
     },
     {
       "name": "search_09.json",
-      "bytes": 41600,
-      "keys": 1147
+      "bytes": 41577,
+      "keys": 1146
     },
     {
       "name": "search_10.json",

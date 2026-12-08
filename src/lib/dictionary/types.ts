@@ -27,6 +27,8 @@ export interface DictionaryInfo {
   targetLanguage?: string;
   role: DictionaryRole;
   glossLanguage: GlossLanguage;
+  /** Bundled English CC-CEDICT standing in for a missing native entry: ranks below native dictionaries by default. */
+  fallbackEnglish?: boolean;
   /** Lower number = higher priority. */
   priority: number;
   enabled: boolean;

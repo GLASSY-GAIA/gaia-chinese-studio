@@ -1,7 +1,7 @@
 {
   "id": "zh-ru-yomitan",
   "title": "Wiktionary 中文 → русский (wty 2026.10.22)",
-  "version": "71af52f792",
+  "version": "59acd82716",
   "builtAt": "2026-12-08",
   "shardCount": 128,
   "shardKey": "codePointAt(0) % shardCount",
@@ -19,6 +19,8 @@
       "title": "Wiktionary (русский)",
       "role": "lexicon",
       "glossLanguage": "ru",
+      "lang": "ru",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (русский)",
       "role": "lexicon",
       "glossLanguage": "ru",
+      "lang": "ru",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,6 +37,8 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
@@ -1026,8 +1032,8 @@
     },
     {
       "name": "search_41.json",
-      "bytes": 28055,
-      "keys": 846
+      "bytes": 28032,
+      "keys": 845
     },
     {
       "name": "search_42.json",

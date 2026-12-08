@@ -175,6 +175,9 @@ export function groupForLineBreak(tokens: ReadonlyArray<{ text: string; isHan: b
 export function sanitizeForTts(input: string): string {
   // Kangxi radicals / compatibility ideographs → standard characters, zero-width marks → spaces.
   return normalizeSameLength(input)
+    // Natural breath phrasing: …… → …, —— (and a lone dash) → ，
+    .replace(/…{2,}|\.{3,}/g, "…")
+    .replace(/—{1,}|－{2,}/g, "，")
     .replace(/<[^>]*>/g, " ")
     .replace(/&[a-z]+;|&#\d+;/gi, " ")
     .replace(/[*_`#>~|[\]{}\\]/g, " ")

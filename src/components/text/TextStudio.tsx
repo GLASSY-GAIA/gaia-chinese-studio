@@ -21,6 +21,7 @@ import { Button, cx, inputClass, Tag, WindowCard } from "../ui/primitives";
 import { ContinueList } from "../content/ContinueList";
 import { PlayerBar } from "./PlayerBar";
 import { UtilityStrip } from "./UtilityStrip";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
 /** "繁 → 简": the passage was pasted in Traditional characters; click to show the original. */
 function TraditionalPill({ original }: { original: string }) {
@@ -139,7 +140,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   return (
-    <WindowCard title={L("BÀI ĐỌC MỚI", "NEW READING")} tone="blush">
+    <WindowCard title={L("BÀI ĐỌC MỚI", "NEW READING")} icon={<SectionIcon section="read" size={16} />} tone="blush">
       <div
         className={cx("relative space-y-3 p-4", dragging && "bg-blush-soft")}
         onPaste={onPaste}
@@ -320,7 +321,7 @@ function ReadingCanvas() {
           <Link href="/text" className="font-mono text-[11px] text-charcoal/60 hover:text-rose">
             {L("← Bài mới", "← New text")}
           </Link>
-          <h1 className="font-mixed-serif text-[26px] leading-snug text-charcoal">{content.title}</h1>
+          <h1 className="flex items-start gap-2 font-mixed-serif text-[26px] leading-snug text-charcoal" data-testid="pane-title"><SectionIcon section="read" className="mt-2 shrink-0" /><span className="min-w-0">{content.title}</span></h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-charcoal/60">
             <Tag>{content.sentenceCount} {L("câu", "sentences")}</Tag>
             {content.hskEstimate && <Tag className="bg-lavender">≈ HSK {content.hskEstimate}</Tag>}
@@ -441,7 +442,7 @@ export function TextStudio() {
           <div className="flex items-end gap-4">
             <Sprite name="mochi" size={5} title="Mochi" className="shrink-0" />
             <div>
-              <h1 className="font-pixel text-xl tracking-wide text-charcoal">{L("ĐỌC & NGHE", "READ & LISTEN")}</h1>
+              <h1 className="flex items-center gap-2 font-pixel text-xl tracking-wide text-charcoal" data-testid="pane-title"><SectionIcon section="read" />{L("ĐỌC & NGHE", "READ & LISTEN")}</h1>
               <p className="text-sm text-charcoal/65">{L("Dán văn bản tiếng Trung để đọc, nghe và luyện nói từng câu.", "Paste Chinese text to read, listen and practise speaking sentence by sentence.")}</p>
             </div>
           </div>

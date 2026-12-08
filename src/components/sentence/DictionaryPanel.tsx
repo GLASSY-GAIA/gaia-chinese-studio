@@ -7,6 +7,7 @@ import { posLabel, searchCore } from "@/lib/dictionary/core";
 import { isEn, L, t as tr } from "@/i18n/messages";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { hanVietReading, senseLines } from "@/lib/dictionary/gloss";
+import { translateFallbackSenses } from "@/lib/dictionary/fallback-translate";
 import type { DictionaryMatch, LookupResult } from "@/lib/dictionary/types";
 import { hskPill } from "@/lib/design/tokens";
 import { sameReading, splitAlternativeReadings } from "@/lib/nlp/pinyin-utils";
@@ -32,7 +33,8 @@ type Entry = DictionaryMatch["entries"][number];
 
 interface ReadingGroup {
   reading: string;
-  vi: Array<{ source: string; lines: string[] }>;
+  /** fallbackEn: English CC-CEDICT senses standing in for missing workspace-language senses. */
+  vi: Array<{ source: string; lines: string[]; fallbackEn?: boolean }>;
   en: string[];
   chars: Array<{ source: string; lines: string[] }>;
 }
@@ -67,23 +69,67 @@ function groupByReading(entries: Entry[], single: boolean): ReadingGroup[] {
       if (fresh.length) g.vi.push({ source: e.dictTitle, lines: fresh });
     }
   }
-  // ja/ko/fr: a word Wiktionary doesn't cover yet shows its English (CC-CEDICT) senses as the main list.
+  // Native senses always come first. A word the workspace's own dictionaries don't cover yet shows its
+  // English (CC-CEDICT) senses as the main list, auto-translated into the workspace language.
   const ws = activeWorkspace();
-  if (ws !== "vi" && ws !== "en") {
+  if (ws !== "en") {
     for (const g of groups) {
       if (g.vi.length || !g.en.length) continue;
-      g.vi.push({ source: L("Tiếng Anh (CC-CEDICT)", "English (CC-CEDICT)"), lines: g.en });
+      g.vi.push({ source: L("Tiếng Anh (CC-CEDICT)", "English (CC-CEDICT)"), lines: g.en, fallbackEn: true });
       g.en = [];
     }
   }
   return groups.filter((g) => g.vi.length || g.en.length || g.chars.length);
 }
 
+/** English fallback senses, shown translated into the workspace language with the original a click away. */
+function FallbackSenses({ lines, start }: { lines: string[]; start: number }) {
+  const ws = activeWorkspace();
+  const [tx, setTx] = useState<{ key: string; lines: string[] | null } | null>(null);
+  const key = `${ws}|${lines.join("\n")}`;
+  useEffect(() => {
+    let live = true;
+    void translateFallbackSenses(lines, ws).then((r) => live && setTx({ key, lines: r }));
+    return () => {
+      live = false;
+    };
+  }, [key, lines, ws]);
+  const shown = tx?.key === key && tx.lines ? tx.lines : null;
+  const pending = tx?.key !== key;
+  return (
+    <div data-testid="fallback-senses">
+      <ol className="space-y-0.5 text-[12.5px] leading-[1.45] text-charcoal">
+        {(shown ?? lines).map((l, i) => (
+          <li key={i} className="flex gap-1.5">
+            <span className="w-4 shrink-0 text-end font-mono text-[10.5px] leading-[1.7] text-rose-deep tabular-nums">{start + i + 1}.</span>
+            <span className={cx("vi-safe", pending && "opacity-60")} dir="auto">{l}</span>
+          </li>
+        ))}
+      </ol>
+      {shown ? (
+        <details className="ms-5 text-[9.5px] text-[#8A8391]">
+          <summary className="cursor-pointer uppercase tracking-wide" data-testid="fallback-note">— {L("Tự dịch từ CC-CEDICT", "Auto-translated from CC-CEDICT")}</summary>
+          <p className="mt-0.5 text-[11px] normal-case leading-snug text-charcoal/60">
+            <span className="mr-1 font-mono text-[9.5px] font-bold">EN</span>
+            {lines.join("; ")}
+          </p>
+        </details>
+      ) : (
+        <p className="ms-5 text-[9.5px] uppercase tracking-wide text-[#8A8391]">— {L("Tiếng Anh (CC-CEDICT)", "English (CC-CEDICT)")}</p>
+      )}
+    </div>
+  );
+}
+
 function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
   let n = 0;
   return (
     <div className="space-y-1.5">
-      {g.vi.map((v) => (
+      {g.vi.map((v) =>
+        // A fallback list only exists when the reading has no native senses, so it is always the first list.
+        v.fallbackEn && activeWorkspace() !== "en" ? (
+          <FallbackSenses key={v.source} lines={v.lines.slice(0, maxVi)} start={0} />
+        ) : (
         <div key={v.source}>
           <ol className="space-y-0.5 text-[12.5px] leading-[1.45] text-charcoal">
             {v.lines.slice(0, maxVi).map((l) => (
@@ -95,7 +141,8 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
           </ol>
           <p className="ms-5 text-[9.5px] uppercase tracking-wide text-[#8A8391]">— {v.source}</p>
         </div>
-      ))}
+        ),
+      )}
       {g.chars.map((c) => (
         <details key={c.source} className="ml-6 text-[12.5px] text-charcoal/85">
           <summary className="cursor-pointer font-mono text-[10.5px] text-lavender-deep">Thiều Chửu ({c.lines.length})</summary>

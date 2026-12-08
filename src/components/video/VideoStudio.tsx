@@ -19,6 +19,7 @@ import { ContinueList } from "../content/ContinueList";
 import { VideoPlayerView } from "./VideoPlayerView";
 import { VideoToolbar } from "./VideoToolbar";
 import { YouTubeImport } from "./YouTubeImport";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
 const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v";
 const SUB_ACCEPT = ".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip";
@@ -145,7 +146,7 @@ function NewVideoPanel({ onCreated }: { onCreated: (id: string) => void }) {
     ) : null;
 
   return (
-    <WindowCard title={L("VIDEO MỚI", "NEW VIDEO")} tone="blush">
+    <WindowCard title={L("VIDEO MỚI", "NEW VIDEO")} icon={<SectionIcon section="video" size={16} />} tone="blush">
       <div role="tablist" aria-label={L("Nguồn video", "Video source")} className="flex border-b-[1.5px] border-charcoal bg-paper">
         {(
           [
@@ -273,7 +274,7 @@ export function VideoStudio() {
           <div className="flex items-end gap-4">
             <Sprite name="clapper" size={5} title={L("Phòng video", "Video room")} className="shrink-0" />
             <div>
-              <h1 className="font-pixel text-xl tracking-wide text-charcoal">{L("PHÒNG VIDEO · NGHE · NHẠI", "VIDEO ROOM · LISTEN · SHADOW")}</h1>
+              <h1 className="flex items-center gap-2 font-pixel text-xl tracking-wide text-charcoal" data-testid="pane-title"><SectionIcon section="video" />{L("PHÒNG VIDEO · NGHE · NHẠI", "VIDEO ROOM · LISTEN · SHADOW")}</h1>
               <p className="text-sm text-charcoal/65">{L("Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp câu, gộp nhiều câu, tự dừng sau mỗi câu và luyện nói theo từng dòng.", "Bring your Chinese videos in: interactive subtitles, sentence loops, line merging, auto-pause after each line and line-by-line speaking practice.")}</p>
             </div>
           </div>

@@ -134,10 +134,14 @@ export class DictionaryStore {
       users.forEach((d, i) => void tx.store.put({ ...d, priority: builtins.length + i }));
     }
     for (const b of fresh) void tx.store.put(b);
-    for (const b of stale) {
+    // Updated bundle: keep the slots the built-in sources held, but put native sources above the English
+    // CC-CEDICT stand-in (older versions could have ranked it first). Imported dictionaries keep their places.
+    const slots = stale.map((b) => known.get(b.id)!.priority).sort((a, b) => a - b);
+    const ordered = [...stale].sort((a, b) => Number(!!a.fallbackEnglish) - Number(!!b.fallbackEnglish) || known.get(a.id)!.priority - known.get(b.id)!.priority);
+    ordered.forEach((b, i) => {
       const cur = known.get(b.id)!;
-      void tx.store.put({ ...b, priority: cur.priority, enabled: cur.enabled, role: cur.role });
-    }
+      void tx.store.put({ ...b, priority: slots[i], enabled: cur.enabled, role: cur.role });
+    });
     await tx.done;
     this.emit();
   }

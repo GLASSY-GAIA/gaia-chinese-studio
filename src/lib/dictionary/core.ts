@@ -48,6 +48,15 @@ export interface CoreSource {
   role: DictionaryRole;
   glossLanguage: GlossLanguage;
   license?: string;
+  /** Language the definitions are written in (same as glossLanguage; tagged by the build scripts). */
+  lang?: string;
+  /** English CC-CEDICT senses that stand in where the workspace's own dictionary has no entry. */
+  isFallbackEnglish?: boolean;
+}
+
+/** Native-language sources first, the English stand-in last; manifest order otherwise. */
+export function nativeFirst<T extends { isFallbackEnglish?: boolean }>(sources: T[]): T[] {
+  return sources.map((s, i) => [s, i] as const).sort((a, b) => Number(!!a[0].isFallbackEnglish) - Number(!!b[0].isFallbackEnglish) || a[1] - b[1]).map(([s]) => s);
 }
 
 export interface CoreManifest {
@@ -532,7 +541,7 @@ export class CoreDictionary {
   /** DictionaryInfo rows for the dictionary manager (enabled + priority are user-editable). */
   async infos(startPriority = 0): Promise<DictionaryInfo[]> {
     const m = await this.loadManifest();
-    return m.sources.map((s, i) => ({
+    return nativeFirst(m.sources).map((s, i) => ({
       id: coreDictId(s.id),
       title: s.title,
       revision: `${m.id} ${m.version}`,
@@ -540,6 +549,7 @@ export class CoreDictionary {
       attribution: s.license,
       role: s.role,
       glossLanguage: s.glossLanguage,
+      fallbackEnglish: !!s.isFallbackEnglish,
       priority: startPriority + i,
       enabled: true,
       termCount: m.counts.perSource?.[s.id] ?? 0,

@@ -1,7 +1,7 @@
 {
   "id": "zh-pt-yomitan",
   "title": "Wiktionary 中文 → português (wty 2026.10.22)",
-  "version": "b17b548f9d",
+  "version": "f6869d23bc",
   "builtAt": "2026-12-08",
   "shardCount": 64,
   "shardKey": "codePointAt(0) % shardCount",
@@ -19,6 +19,8 @@
       "title": "Wiktionary (português)",
       "role": "lexicon",
       "glossLanguage": "pt",
+      "lang": "pt",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -26,6 +28,8 @@
       "title": "Wiktionary glosses (português)",
       "role": "lexicon",
       "glossLanguage": "pt",
+      "lang": "pt",
+      "isFallbackEnglish": false,
       "license": "CC BY-SA 4.0, Wiktionary via kaikki.org / wty"
     },
     {
@@ -33,6 +37,8 @@
       "title": "CC-CEDICT",
       "role": "lexicon",
       "glossLanguage": "en",
+      "lang": "en",
+      "isFallbackEnglish": true,
       "license": "CC BY-SA 4.0, MDBG CC-CEDICT"
     }
   ],
@@ -108,7 +114,7 @@
       "name": "shard_09.json",
       "bytes": 81885,
       "terms": 665,
-      "sha1": "7917ca40319e"
+      "sha1": "39bb9e09e5c8"
     },
     {
       "name": "shard_10.json",
@@ -483,8 +489,8 @@
     },
     {
       "name": "search_09.json",
-      "bytes": 52119,
-      "keys": 1451
+      "bytes": 52096,
+      "keys": 1450
     },
     {
       "name": "search_10.json",
@@ -533,7 +539,7 @@
     },
     {
       "name": "search_19.json",
-      "bytes": 267628,
+      "bytes": 267610,
       "keys": 8754
     },
     {
