@@ -390,7 +390,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
             aria-pressed={Boolean(savedId)}
             className={cx(
               "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 py-1 text-xs font-bold shadow-[2px_2px_0_#37343A]",
-              savedId ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-accent text-on-accent hover:bg-accent-hover",
+              savedId ? "!border-2 bg-saved text-rose-deep" : "bg-accent text-on-accent hover:bg-accent-hover",
             )}
           >
             <PixelHeartIcon filled={Boolean(savedId)} />

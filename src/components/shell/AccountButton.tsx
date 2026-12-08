@@ -51,9 +51,9 @@ const field = "h-8 w-full border-[1.5px] border-charcoal bg-paper px-2 text-[12.
 
 const DOT = {
   idle: { icon: "✓", bg: "#C9DCC5", label: L("Đã lưu", "Saved") },
-  syncing: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
+  syncing: { icon: "↻", bg: "var(--accent-alt)", label: L("Đang đồng bộ", "Syncing") },
   error: { icon: "!", bg: "#F6C9C4", label: L("Lỗi đồng bộ, bấm để thử lại", "Sync error, click to retry") },
-  off: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
+  off: { icon: "↻", bg: "var(--accent-alt)", label: L("Đang đồng bộ", "Syncing") },
 } as const;
 
 /** ⬇ / ⬆ JSON backup row (used in the dialog and the account menu). */

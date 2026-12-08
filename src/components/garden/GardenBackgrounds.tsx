@@ -88,7 +88,7 @@ function Thumb({ id }: { id: GardenBgId }) {
   const files = useGardenBg((s) => s.files);
   const bg = resolveBackground(id, { urls, files });
   return (
-    <span className="relative block aspect-[2/1] w-full overflow-hidden border-[1.5px] border-charcoal" style={{ background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)" }}>
+    <span className="relative block aspect-[2/1] w-full overflow-hidden border-[1.5px] border-charcoal" style={{ background: "linear-gradient(color-mix(in srgb, var(--accent-soft) 30%, #FFF9F1) 0%, color-mix(in srgb, var(--accent-soft) 14%, #FFF9F1) 38%, #FFF9F1 55%)" }}>
       {bg.kind === "meadow" ? (
         <span className="absolute inset-x-0 bottom-0" style={{ top: "38%" }}>
           <Terrain />

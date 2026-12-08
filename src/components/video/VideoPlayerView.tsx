@@ -423,7 +423,7 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
       }}
       className={cx(
         "row-cv group/row flex gap-2 px-2.5 py-2",
-        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]" : "hover:bg-cream-deep",
+        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_var(--accent-alt-deep)]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]" : "hover:bg-cream-deep",
         inRange && isActive && "shadow-[inset_3px_0_0_var(--accent-mid)]",
       )}
     >

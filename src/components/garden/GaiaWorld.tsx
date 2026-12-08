@@ -121,7 +121,7 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                   onClick={() => (open ? onPick(c.id) : setToast(L(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`, `Reach ${c.unlockXp} speaking XP to unlock ${c.nameVi}!`)))}
                   className={cx(
                     "press relative flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] bg-paper p-3 pt-7 text-center",
-                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_#DDD0D6] hover:bg-cream",
+                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-cream",
                   )}
                 >
                   <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">{L("Hạng", "Tier")} {tier.tier} · {tier.name}</span>

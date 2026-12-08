@@ -20,10 +20,11 @@ describe("editions", () => {
     expect(levelLabel(EDITIONS.ko, 6)).toBe("TOPIK 6");
     expect(paletteVars(EDITIONS.ja.palette)["--accent-strong" as never]).toBe("#8C56D4");
   });
-  it("keeps the monolingual workspace second and 18 workspaces", () => {
-    expect(EDITIONS.ja.workspaces.slice(0, 2)).toEqual(["en", "ja"]);
-    expect(EDITIONS.ko.workspaces.slice(0, 2)).toEqual(["en", "ko"]);
-    for (const e of Object.values(EDITIONS)) expect(e.workspaces).toHaveLength(18);
+  it("offers only workspaces that have a dictionary of their own", () => {
+    expect(EDITIONS.zh.workspaces.slice(0, 2)).toEqual(["en", "zh"]);
+    expect(EDITIONS.zh.workspaces).toHaveLength(18);
+    expect(EDITIONS.ja.workspaces).toEqual(["en", "vi", "ko", "zh", "fr", "de", "it"]);
+    expect(EDITIONS.ko.workspaces).toEqual(["en", "ar", "es", "fr", "id"]);
     expect(EDITIONS.ja.storageNs).toBe("gaia_ja_studio");
     expect(EDITIONS.ko.storageNs).toBe("gaia_ko_studio");
   });

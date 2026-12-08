@@ -80,4 +80,4 @@ export function SaveHeartButton({ saved, onToggle, rowActive = false, className 
 }
 
 /** The "Đã lưu" pill used on ĐÃ LƯU cards and the sentence action row. */
-export const savedPillClass = "border-2 border-charcoal bg-[#FADCE4] text-rose-deep";
+export const savedPillClass = "border-2 border-charcoal bg-saved text-rose-deep";

@@ -52,6 +52,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-16.png", sizes: "16x16", type: "image/png" },
       { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
     ],
     shortcut: "/icon-32.png",
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#FFF9F1" };
+export const viewport: Viewport = { themeColor: EDITION.palette.soft };
 
 /** The workspace (vi, en, ja, ko, fr, th, id, ms, de, it, ru, ar, es, pt or hi; see lib/workspace): the cookie mirrors localStorage. No cookie yet: the browser decides. */
 async function WorkspaceRoot({ children }: { children: React.ReactNode }) {

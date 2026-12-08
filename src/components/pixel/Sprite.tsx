@@ -13,7 +13,7 @@ const PALETTE: Record<string, string> = {
   r: EDITION.mascot.dark,
   s: "#C9DCC5",
   g: "#8FB289",
-  l: "#DDD5F1",
+  l: EDITION.palette.alt,
   y: "#E9B949",
   b: "#B08968",
 };
