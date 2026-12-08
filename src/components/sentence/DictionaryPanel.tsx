@@ -401,7 +401,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
 
         <div className="space-y-2.5 px-3 py-2.5">
           {!current && <p className="font-mono text-xs text-charcoal/50">{L("Đang tra…", "Looking up…")}</p>}
-          {r?.normalizedFrom && <p className="font-mono text-[10.5px] text-charcoal/55">{L("Phồn → giản", "Traditional → Simplified")}: {primary?.entries[0]?.term}</p>}
+          {r?.normalizedFrom && <p className="font-mono text-[10.5px] text-charcoal/55">{EDITION.target === "zh" ? L("Phồn → giản", "Traditional → Simplified") : L("Dạng từ điển", "Dictionary form")}: {primary?.entries[0]?.term}</p>}
           {main && <Senses g={main} />}
           {current && !primary && r && r.characters.length > 0 && (
             <div className="space-y-1.5">
