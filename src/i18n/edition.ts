@@ -15,6 +15,7 @@ const COMMON: Rule[] = [
   ["Gaia Chinese Studio", "Gaia Japanese Studio", "Gaia Korean Studio"],
   ["GAIA CHINESE STUDIO", "GAIA JAPANESE STUDIO", "GAIA KOREAN STUDIO"],
   ["Gaia Chinese", "Gaia Japanese", "Gaia Korean"],
+  ["CC-CEDICT", "JMdict", "KRDict"],
   ["HSK 3.0", "JLPT", "TOPIK"],
   ["HSK", "JLPT", "TOPIK"],
   // Sample text in placeholders and search hints.

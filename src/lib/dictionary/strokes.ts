@@ -87,7 +87,7 @@ export function loadStrokes(ch: string): Promise<StrokeData | null> {
         if (!res.ok) return null;
         data = (await res.json()) as StrokeData;
       }
-      if (!Array.isArray(data?.strokes) || !data.strokes.length) return null;
+      if (!Array.isArray(data?.medians) || !data.medians.length) return null;
       mem.set(ch, data);
       void d?.put("chars", data, ch).catch(() => undefined);
       return data;
