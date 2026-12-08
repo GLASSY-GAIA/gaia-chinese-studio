@@ -62,7 +62,8 @@ describe("Gaia garden sprites (64×64)", () => {
         const g = gardenSprite(c.id, st);
         expect(g, `${c.id} ${st}`).toHaveLength(64);
         for (const r of g) expect(r).toHaveLength(64);
-        expect(g.slice(60).join(""), `${c.id} ${st}: nothing below the ground`).toMatch(/^\.*$/);
+        // Below the ground: only the soft 2px ground shadow ("~", rows 60–61).
+        expect(g.slice(60).join(""), `${c.id} ${st}: nothing below the ground`).toMatch(/^[.~]*$/);
         expect(g[57], `${c.id} ${st}: ground`).toMatch(/[dDaA]/);
       }
   });
@@ -87,7 +88,7 @@ describe("Gaia garden sprites (64×64)", () => {
     const height = (g: string[]) => 56 - g.findIndex((r) => /[^.k]/.test(r));
     for (const c of GARDEN_CATALOG) {
       const h = height(gardenSprite(c.id, 4));
-      if (c.type === "animal" && !["xanh_dolphin", "maytrang_whale", "bongbong_fish"].includes(c.id)) expect(h, c.id).toBeGreaterThanOrEqual(34);
+      if (c.type === "animal" && !["xanh_dolphin", "maytrang_whale", "bongbong_fish", "teacup_tortoise"].includes(c.id)) expect(h, c.id).toBeGreaterThanOrEqual(34);
       if (c.type === "animal") expect(h, c.id).toBeLessThanOrEqual(48);
       if (c.type === "tree") expect(h, c.id).toBeGreaterThanOrEqual(24);
     }

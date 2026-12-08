@@ -80,32 +80,34 @@ function SoundToggles() {
 }
 
 function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCatalogId) => void; carry: number; lifetime: number; onCancel?: () => void }) {
-  const [type, setType] = useState<GardenEntityType>("tree");
+  const [type, setType] = useState<GardenEntityType | "all">("all");
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
-  const list = GARDEN_CATALOG.filter((c) => c.type === type).sort((a, b) => a.unlockXp - b.unlockXp);
+  const list = GARDEN_CATALOG.filter((c) => type === "all" || c.type === type).sort((a, b) => a.unlockXp - b.unlockXp || (a.type === b.type ? 0 : a.type === "tree" ? -1 : 1));
+  const count = (t: GardenEntityType) => GARDEN_CATALOG.filter((c) => c.type === t).length;
   return (
     <WindowCard title={L("Chọn dự án mới", "Pick a new project")} tone="sage" onClose={onCancel}>
       <div className="space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented<GardenEntityType>
+          <Segmented<GardenEntityType | "all">
             label={L("Loại", "Type")}
             value={type}
             onChange={setType}
             options={[
-              { value: "tree", label: L("🌳 Trồng cây", "🌳 Grow a plant") },
-              { value: "animal", label: L("🐾 Nuôi bạn đồng hành", "🐾 Raise a companion") },
+              { value: "all", label: `${L("Tất cả", "All")} (${GARDEN_CATALOG.length})` },
+              { value: "tree", label: `🌳 ${L("Trồng cây", "Plants")} (${count("tree")})` },
+              { value: "animal", label: `🐾 ${L("Nuôi bạn đồng hành", "Companions")} (${count("animal")})` },
             ]}
           />
           <p className="text-xs text-charcoal/60">
             {L("Mỗi lần chỉ một dự án.", "One project at a time.")} {carry > 0 ? <b>{carry} {L("XP chưa dùng sẽ chuyển vào ngay.", "unused XP will carry over right away.")}</b> : L("Luyện nói để nó lớn lên.", "Practise speaking to help it grow.")} {L("Bạn đang có", "You have")} <b className="tabular-nums">{lifetime} XP</b>.
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="picker-grid">
           {list.map((c) => {
             const open = isUnlocked(c, lifetime);
             const tier = tierFor(c.unlockXp);

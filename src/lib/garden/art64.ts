@@ -145,7 +145,27 @@ function ground(p: Pix, half: number, kind: "soil" | "grass" | "water" = "soil",
 // Plants
 // ---------------------------------------------------------------------------------------------
 
-type PlantKind = "sakura" | "oak" | "pine" | "tropical_palm" | "golden_flower" | "autumn_maple" | "rose" | "sunflower" | "lily" | "cactus" | "lotus" | "bamboo";
+type PlantKind =
+  | "sakura"
+  | "oak"
+  | "pine"
+  | "tropical_palm"
+  | "golden_flower"
+  | "autumn_maple"
+  | "rose"
+  | "sunflower"
+  | "lily"
+  | "cactus"
+  | "lotus"
+  | "bamboo"
+  | "lantern_persimmon"
+  | "moon_magnolia"
+  | "matcha_terrace"
+  | "starfruit_tree"
+  | "hydrangea_bush"
+  | "weeping_willow"
+  | "pomegranate_tree"
+  | "fern_hollow";
 
 function seed(p: Pix, kind: PlantKind) {
   ground(p, 9, kind === "lotus" ? "water" : "soil");
@@ -458,6 +478,230 @@ function bamboo(p: Pix, stage: 2 | 3 | 4) {
   }
 }
 
+
+// ----- Expansion plants (8): same grid, outline, 3-tone shading and ground strip as above -----
+
+/** Five-point star fruit, 5×5. */
+function star(p: Pix, x: number, y: number, t: Tones) {
+  x = Math.round(x);
+  y = Math.round(y);
+  for (const [dx, dy, k] of [[0, -2, 0], [0, -1, 0], [-2, 0, 0], [-1, 0, 0], [0, 0, 1], [1, 0, 1], [2, 0, 2], [0, 1, 1], [-1, 2, 1], [1, 2, 2], [-1, 1, 1], [1, 1, 2]] as const) p.set(x + dx, y + dy, t[k]);
+}
+
+/** A hanging paper lantern on a 2px cord (attached to the crown). */
+function lantern(p: Pix, x: number, y: number) {
+  p.set(x, y, "B");
+  p.set(x, y + 1, "B");
+  p.oval(x, y + 3.5, 1.6, 2, ["t", "x", "R"], { ink: true });
+  p.set(x, y + 3, "Y");
+  p.set(x, y + 6, "u");
+}
+
+function persimmonTree(p: Pix, stage: 2 | 3 | 4) {
+  const r = [0, 0, 7, 11, 15][stage];
+  const trunkTop = FOOT - [0, 0, 7, 11, 14][stage];
+  ground(p, [0, 0, 10, 14, 18][stage]);
+  trunk(p, trunkTop - 2, [0, 0, 2, 3, 4][stage]);
+  if (stage === 4) {
+    p.stroke(31, trunkTop + 2, 24, trunkTop - 2, "b", 2);
+    p.stroke(33, trunkTop + 1, 40, trunkTop - 3, "B", 2);
+  }
+  const cy = trunkTop - r * 0.55;
+  // Autumn canopy: leaf green with amber turning at the top.
+  crown(p, 32, cy, r, T.leaf, `persimmon${stage}`, stage === 2 ? 4 : 7);
+  const R = rng(hash(`persimmon:${stage}`));
+  const box: [number, number, number, number] = [32 - r * 1.4, cy - r, 32 + r * 1.4, cy + r * 0.7];
+  dots(p, R, [0, 0, 3, 10, 18][stage], "sgG", ["y", "Y"], box);
+  // Fruit: 2×2 orange-coral rounds with a dark calyx pixel.
+  const fruit = [0, 0, 3, 7, 12][stage];
+  for (let i = 0, tries = 0; i < fruit && tries < 400; tries++) {
+    const x = Math.round(box[0] + R() * (box[2] - box[0]));
+    const y = Math.round(cy - r * 0.2 + R() * r * 0.8);
+    if (!"sgGyY".includes(p.get(x, y)) || !"sgGyY".includes(p.get(x + 1, y + 1))) continue;
+    p.set(x, y, "o");
+    p.set(x + 1, y, "O");
+    p.set(x, y + 1, "O");
+    p.set(x + 1, y + 1, "t");
+    p.set(x, y - 1, "H");
+    i++;
+  }
+  if (stage === 4) for (const dx of [-11, 10]) lantern(p, 32 + dx, Math.round(cy + r * 0.55));
+}
+
+function magnolia(p: Pix, stage: 2 | 3 | 4) {
+  const r = [0, 0, 6, 10, 13][stage];
+  const trunkTop = FOOT - [0, 0, 8, 12, 16][stage];
+  ground(p, [0, 0, 10, 13, 17][stage]);
+  trunk(p, trunkTop - 2, [0, 0, 2, 3, 3][stage]);
+  p.stroke(32, trunkTop + 2, 26, trunkTop - 3, "B", stage === 4 ? 2 : 1);
+  p.stroke(32, trunkTop + 1, 38, trunkTop - 4, "b", stage === 4 ? 2 : 1);
+  const cy = trunkTop - r * 0.5;
+  // Silver-tinted night foliage.
+  crown(p, 32, cy, r, ["s", "n", "N"], `magnolia${stage}`, stage === 2 ? 3 : 6);
+  const R = rng(hash(`magnolia:${stage}`));
+  const cups = stage === 2 ? 2 : stage === 3 ? 5 : 8;
+  for (let i = 0; i < cups; i++) {
+    const a = (i / cups) * Math.PI * 2 + R() * 0.4;
+    const x = 32 + Math.cos(a) * r * 0.85;
+    const y = cy + Math.sin(a) * r * 0.55 - 1;
+    // Chalice: two upright ivory petals and a blush base.
+    p.leaf(x, y + 2, 4, -Math.PI / 2 - 0.35, ["w", "c", "p"], 0.45);
+    p.leaf(x, y + 2, 4, -Math.PI / 2 + 0.35, ["w", "c", "P"], 0.45);
+    p.set(x, y + 2, "P");
+  }
+  // Moonlit petals resting on the grass.
+  if (stage === 4) for (const dx of [-13, -9, 8, 12]) p.set(32 + dx, GROUND_TOP - 1, dx < 0 ? "c" : "p");
+}
+
+function matchaTerrace(p: Pix, stage: 2 | 3 | 4) {
+  ground(p, [0, 0, 11, 14, 18][stage]);
+  const tiers = [0, 0, 1, 2, 3][stage];
+  const R = rng(hash(`matcha${stage}`));
+  for (let i = 0; i < tiers; i++) {
+    const w = [12, 9, 6][i] + (stage === 4 ? 4 : stage === 3 ? 2 : 0);
+    const y = FOOT - 4 - i * 8;
+    // Sculpted shrub row: a flat-bottomed dome with clipped rows of leaf texture.
+    p.oval(32, y, w, 4.2, T.leaf, { ink: true });
+    for (let x = 32 - w + 2; x <= 32 + w - 2; x += 3) p.set(x, y + 1, "G");
+    for (let x = 32 - w + 3; x <= 32 + w - 3; x += 4) p.set(x, y - 2, "s");
+  }
+  if (stage === 2) {
+    p.oval(32, FOOT - 9, 4, 3, T.leaf, { ink: true });
+  }
+  // Morning dew and tiny white tea flowers.
+  dots(p, R, [0, 0, 2, 5, 9][stage], "sgG", ["w", "i"], [14, 20, 50, FOOT]);
+  if (stage >= 3) dots(p, R, stage === 4 ? 6 : 3, "sgG", ["c"], [14, 20, 50, FOOT]);
+  if (stage === 4) {
+    // A white tea flower opening on the top tier.
+    p.oval(32, FOOT - 25, 2, 1.6, ["w", "c", "Y"], { ink: true });
+    p.set(32, FOOT - 25, "y");
+  }
+}
+
+function starfruitTree(p: Pix, stage: 2 | 3 | 4) {
+  const h = [0, 0, 10, 15, 19][stage];
+  ground(p, [0, 0, 10, 13, 17][stage]);
+  // Twisted driftwood trunk: a wavy 3px column.
+  for (let y = FOOT; y >= FOOT - h; y--) {
+    const k = (FOOT - y) / h;
+    const x = 32 + Math.round(Math.sin(k * 5) * (stage === 4 ? 2 : 1));
+    p.set(x - 1, y, "c");
+    p.set(x, y, "m");
+    p.set(x + 1, y, "b");
+  }
+  const r = [0, 0, 7, 10, 14][stage];
+  const cy = FOOT - h - r * 0.45;
+  crown(p, 32, cy, r, T.leaf, `starfruit${stage}`, stage === 2 ? 4 : 6);
+  const fruits: Array<[number, number]> = stage === 2 ? [[28, cy + 3]] : stage === 3 ? [[26, cy + 4], [37, cy + 2], [31, cy + r * 0.7]] : [[24, cy + 4], [39, cy + 3], [31, cy + r * 0.7], [35, cy - 4], [27, cy - 3]];
+  for (const [x, y] of fruits) star(p, x, y, T.gold);
+  if (stage === 4) for (const [x, y] of fruits.slice(0, 3)) p.set(Math.round(x) + 2, Math.round(y) - 2, "w");
+}
+
+function hydrangea(p: Pix, stage: 2 | 3 | 4) {
+  ground(p, [0, 0, 10, 13, 17][stage]);
+  const w = [0, 0, 7, 10, 14][stage];
+  const h = [0, 0, 10, 16, 22][stage];
+  const R = rng(hash(`hydrangea${stage}`));
+  // Broad veined leaves around the base.
+  for (let i = 0; i < [0, 0, 4, 7, 10][stage]; i++) {
+    const side = i % 2 ? 1 : -1;
+    p.leaf(32 + side * R() * 2, FOOT - R() * 2, 6 + R() * w * 0.6, side > 0 ? -0.3 - R() * 0.7 : Math.PI + 0.3 + R() * 0.7, T.leaf, 0.5);
+  }
+  if (stage === 2) {
+    p.oval(32, FOOT - h, 3, 2.5, T.lav, { ink: true });
+    return;
+  }
+  const heads: Array<[number, number, number, Tones]> =
+    stage === 3
+      ? [[28, FOOT - h + 3, 4.2, T.lav], [37, FOOT - h + 5, 3.8, ["i", "a", "A"]]]
+      : [[25, FOOT - h + 7, 4.6, T.lav], [32, FOOT - h + 1, 5, ["i", "a", "A"]], [40, FOOT - h + 6, 4.4, T.blush], [33, FOOT - h + 10, 3.6, T.lav]];
+  for (const [x, y, r, t] of heads) {
+    // Each flower head sits on its own stem from the ground.
+    p.stroke(32 + (x - 32) * 0.3, FOOT, x, y + r * 0.6, "G");
+    p.leaf(32 + (x - 32) * 0.5, y + r + 2, 5, x < 32 ? Math.PI + 0.3 : -0.3, T.leaf, 0.5);
+    p.oval(x, y, r, r * 0.9, t, { ink: true });
+    // Four-petal florets texture.
+    for (let dy = -Math.floor(r) + 1; dy < r; dy += 2) for (let dx = -Math.floor(r) + 1 + (dy & 1); dx < r; dx += 3) if (p.get(x + dx, y + dy) === t[1]) p.set(x + dx, y + dy, t[0]);
+  }
+}
+
+function weepingWillow(p: Pix, stage: 2 | 3 | 4) {
+  const trunkH = [0, 0, 10, 15, 20][stage];
+  ground(p, [0, 0, 10, 14, 18][stage]);
+  trunk(p, FOOT - trunkH, stage === 2 ? 2 : 3);
+  const r = [0, 0, 6, 9, 12][stage];
+  const top = FOOT - trunkH - 2;
+  crown(p, 32, top, r, T.leaf, `willow${stage}`, 4);
+  // Cascading mint fronds hang from the crown edge towards the ground.
+  const R = rng(hash(`willow:${stage}`));
+  for (let x = 32 - r - 2; x <= 32 + r + 2; x += 3) {
+    const start = top + Math.round(Math.sqrt(Math.max(0, 1 - ((x - 32) / (r + 2)) ** 2)) * r * 0.5);
+    const len = Math.round(trunkH * (0.55 + R() * 0.35));
+    const sway = x < 32 ? -1 : 1;
+    for (let i = 0; i < len; i++) {
+      const fx = x + Math.round(Math.sin(i / 5) * 0.8 * sway);
+      p.set(fx, start + i, i % 3 === 0 ? "s" : i % 3 === 1 ? "g" : "G");
+    }
+    if (stage === 4 && R() < 0.35) p.set(x + sway, start + len - 2, "Y");
+  }
+}
+
+function pomegranate(p: Pix, stage: 2 | 3 | 4) {
+  const r = [0, 0, 7, 10, 14][stage];
+  const trunkTop = FOOT - [0, 0, 7, 10, 13][stage];
+  ground(p, [0, 0, 10, 13, 17][stage]);
+  trunk(p, trunkTop - 2, [0, 0, 2, 3, 3][stage]);
+  const cy = trunkTop - r * 0.55;
+  // Glossy dark-emerald foliage.
+  crown(p, 32, cy, r, T.pine, `pomegranate${stage}`, stage === 2 ? 4 : 7);
+  const R = rng(hash(`pomegranate:${stage}`));
+  dots(p, R, [0, 0, 3, 6, 10][stage], "gGH", ["s"], [32 - r * 1.3, cy - r, 32 + r * 1.3, cy + r * 0.6]);
+  const fruits: Array<[number, number]> = stage === 2 ? [[29, cy + 2]] : stage === 3 ? [[26, cy + 3], [37, cy + 1], [31, cy + r * 0.6]] : [[23, cy + 3], [40, cy + 2], [31, cy + r * 0.65], [35, cy - 5], [27, cy - 4]];
+  for (const [x, y] of fruits) {
+    p.oval(x, y, 2.4, 2.2, ["x", "R", "R"], { ink: true });
+    p.set(Math.round(x) - 1, Math.round(y) - 1, "q");
+    p.set(Math.round(x), Math.round(y - 3), "y");
+  }
+}
+
+function fernHollow(p: Pix, stage: 2 | 3 | 4) {
+  ground(p, [0, 0, 11, 14, 18][stage]);
+  // Mossy stump.
+  const sw = [0, 0, 5, 7, 10][stage];
+  const sh = [0, 0, 7, 12, 19][stage];
+  for (let y = FOOT - sh; y <= FOOT; y++) for (let x = -sw; x <= sw; x++) p.set(32 + x, y, x <= -sw + 1 ? "m" : x >= sw - 1 ? "B" : x % 3 === 0 ? "B" : "b");
+  p.oval(32, FOOT - sh, sw, 1.6, ["c", "m", "b"], { ink: true });
+  p.set(32, FOOT - sh, "B");
+  p.set(31, FOOT - sh, "b");
+  for (let x = -sw; x <= sw; x += 2) p.set(32 + x, FOOT - sh + 1, "g");
+  // Unfurling fiddlehead ferns on both sides.
+  const ferns = stage === 2 ? [[-1, 8]] : stage === 3 ? [[-1, 13], [1, 12]] : [[-1, 19], [1, 18], [-1, 13], [1, 12]];
+  for (const [side, len] of ferns) {
+    const x0 = 32 + side * (sw + 2);
+    p.leaf(x0, FOOT, len, -Math.PI / 2 + side * 0.45, T.leaf, 0.3);
+    const tipX = x0 + Math.cos(-Math.PI / 2 + side * 0.45) * len;
+    const tipY = FOOT + Math.sin(-Math.PI / 2 + side * 0.45) * len;
+    p.set(tipX + side, tipY, "G");
+    p.set(tipX + side, tipY + 1, "G");
+    p.set(tipX, tipY + 1, "s");
+  }
+  // Pastel toadstools.
+  const caps: Array<[number, number, Tones]> =
+    stage === 2 ? [[40, 3, T.blush]] : stage === 3 ? [[42, 5, T.blush], [21, 4, T.lav]] : [[46, 7, T.blush], [18, 6, T.lav], [40, 4, ["i", "W", "a"]], [25, 3, ["w", "Y", "y"]]];
+  for (const [x, h, t] of caps) {
+    p.column(x, FOOT - h, FOOT, 1, T.white);
+    p.oval(x, FOOT - h - 1, Math.max(2, h * 0.7), 1.6, t, { ink: true });
+    p.set(x - 1, FOOT - h - 2, "w");
+  }
+  if (stage === 4) {
+    // A glowing toadstool growing out of the stump's top.
+    const top = FOOT - sh + 1;
+    p.column(35, top - 4, top, 1, T.white);
+    p.oval(35, top - 5, 2.5, 1.5, ["w", "W", "a"], { ink: true });
+    p.set(34, top - 6, "w");
+  }
+}
+
 function plant(kind: PlantKind, stage: GardenStage): Pix {
   const p = new Pix();
   if (stage === 0) seed(p, kind);
@@ -473,6 +717,14 @@ function plant(kind: PlantKind, stage: GardenStage): Pix {
     else if (kind === "lily") lily(p, s);
     else if (kind === "cactus") cactus(p, s);
     else if (kind === "lotus") lotus(p, s);
+    else if (kind === "lantern_persimmon") persimmonTree(p, s);
+    else if (kind === "moon_magnolia") magnolia(p, s);
+    else if (kind === "matcha_terrace") matchaTerrace(p, s);
+    else if (kind === "starfruit_tree") starfruitTree(p, s);
+    else if (kind === "hydrangea_bush") hydrangea(p, s);
+    else if (kind === "weeping_willow") weepingWillow(p, s);
+    else if (kind === "pomegranate_tree") pomegranate(p, s);
+    else if (kind === "fern_hollow") fernHollow(p, s);
     else bamboo(p, s);
   }
   return p;
@@ -498,7 +750,11 @@ type AnimalKind =
   | "xanh_dolphin"
   | "maytrang_whale"
   | "perry_platypus"
-  | "leo_sealion";
+  | "leo_sealion"
+  | "kitsune_fox"
+  | "porcelain_crane"
+  | "teacup_tortoise"
+  | "starlight_tanuki";
 
 interface Critter {
   fur: Tones;
@@ -536,15 +792,19 @@ const CRITTERS: Partial<Record<AnimalKind, Critter>> = {
   songnho_otter: { fur: T.dark, belly: T.tan, ears: "round", inner: "h", muzzle: T.cream, nose: "h", tail: "long", body: [10, 11], head: [9, 7.5] },
   perry_platypus: { fur: T.dark, belly: T.tan, ears: "none", beak: T.grey, feet: T.grey, tail: "flat", body: [12, 10], head: [9.5, 8.5] },
   leo_sealion: { fur: T.grey, belly: T.white, ears: "none", muzzle: T.white, nose: "h", flippers: true, tail: "none", body: [10, 12], head: [8.5, 7.5] },
+  // Expansion companions.
+  kitsune_fox: { fur: ["y", "o", "O"], belly: T.cream, ears: "cat", inner: "w", muzzle: T.cream, nose: "h", tail: "none", cheeks: true, head: [10, 8] },
+  porcelain_crane: { fur: T.white, belly: T.white, ears: "none", feet: T.grey, wings: true, tail: "none", body: [10.5, 10], head: [8, 7.5] },
+  starlight_tanuki: { fur: ["m", "b", "B"], belly: T.cream, ears: "round", inner: "h", muzzle: T.cream, nose: "h", tail: "none", cheeks: true, body: [12, 10], head: [10, 8.5] },
 };
 
-function eye(p: Pix, x: number, y: number, big: boolean) {
+/** Every companion's eye: 2×2 ink with a 1px white catchlight (babies included). */
+function eye(p: Pix, x: number, y: number, _big: boolean) {
+  void _big;
   p.set(x, y, "k");
   p.set(x, y + 1, "k");
-  if (big) {
-    p.set(x + 1, y, "w");
-    p.set(x + 1, y + 1, "k");
-  }
+  p.set(x + 1, y, "w");
+  p.set(x + 1, y + 1, "k");
 }
 
 /**
@@ -689,6 +949,10 @@ const EGG_PATTERN: Record<AnimalKind, EggPattern> = {
   hatde_hamster: { kind: "speckles", on: ["M", "Q"] },
   gomuc_beaver: { kind: "speckles", on: ["M", "Q"] },
   tihon_mouse: { kind: "speckles", on: ["M", "Q"] },
+  kitsune_fox: { kind: "stripes", on: ["o", "O"] },
+  porcelain_crane: { kind: "spots", on: ["x", "R"] },
+  teacup_tortoise: { kind: "speckles", on: ["M", "Q"] },
+  starlight_tanuki: { kind: "spots", on: ["C", "b"] },
 };
 
 /** Egg outline: 27 wide × 32 tall (rows 24–55), round bottom, gently tapered top. */
@@ -883,6 +1147,94 @@ function whale(p: Pix, s: number) {
   return { hcx: 32 + rx * 0.5, hcy: cy - ry * 0.4, hrx: 4 * s, hry: 3 * s, bcy: cy, bry: ry, brx: rx * 0.5 };
 }
 
+
+/** Fluffy fox tails fanned behind the body (one as a kit, five once fully grown), pastel tips. */
+function foxTails(p: Pix, s: number, count: number) {
+  const base: [number, number] = [32 + 7 * s, FOOT - 5 * s];
+  const tips: Tones[] = [T.cream, T.blush, T.lav, ["i", "W", "a"], T.cream];
+  for (let i = 0; i < count; i++) {
+    const a = count === 1 ? -0.55 : -0.05 - (i / (count - 1)) * 1.45;
+    const len = (count === 1 ? 11 : 17 - (i % 2) * 2) * s;
+    p.leaf(base[0], base[1], len, a, ["y", "o", "O"], 0.4);
+    const tx = base[0] + Math.cos(a) * len * 0.92;
+    const ty = base[1] + Math.sin(a) * len * 0.92;
+    p.oval(tx, ty, 2.2 * s, 2 * s, tips[i % tips.length], { ink: true });
+  }
+  const a = count === 1 ? -0.55 : -1.5;
+  return { x: base[0] + Math.cos(a) * 17 * s, y: base[1] + Math.sin(a) * 17 * s - 2 };
+}
+
+/** Moss-and-jade tortoise: domed shell with plates, head peeking out to the left. */
+function tortoise(p: Pix, s: number, stage: GardenStage) {
+  ground(p, Math.round(15 * s) + 2, "grass");
+  const rx = 13 * s;
+  const ry = 8 * s;
+  const cy = FOOT - ry * 0.55;
+  // Legs and head first (the shell overlaps their roots).
+  for (const dx of [-rx * 0.6, rx * 0.55]) p.oval(32 + dx, FOOT - 1.2 * s, 2.6 * s, 2 * s, ["s", "g", "G"], { ink: true });
+  const hx = 32 - rx - 2.5 * s;
+  const hy = cy - ry * 0.15;
+  p.oval(hx, hy, 4.2 * s, 3.4 * s, ["s", "g", "G"], { ink: true });
+  eye(p, Math.round(hx - 1.5 * s), Math.round(hy - 1), s >= 0.9);
+  p.set(Math.round(hx - 2.5 * s), Math.round(hy + 1.5 * s), "q");
+  // Shell: upper half-dome in jade with darker plate seams, moss rim along the bottom.
+  for (let y = Math.floor(cy - ry); y <= Math.round(cy + ry * 0.35); y++)
+    for (let x = Math.floor(32 - rx); x <= Math.ceil(32 + rx); x++) {
+      const nx = (x - 32) / rx;
+      const ny = (y - cy) / ry;
+      if (nx * nx + ny * ny > 1 || ny > 0.35) continue;
+      const d = nx * 0.55 + ny * 0.85;
+      p.set(x, y, ny > 0.12 ? "G" : d < -0.4 ? "M" : d > 0.35 ? "g" : "Q");
+    }
+  // Hexagonal plate seams.
+  for (const [x, y] of [[-0.35, -0.35], [0.3, -0.4], [0, 0], [-0.62, 0.02], [0.6, -0.02]] as const) {
+    const px = Math.round(32 + x * rx);
+    const py = Math.round(cy + y * ry);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [-1, -2], [1, -2], [-1, 2], [1, 2]] as const) if ("MQg".includes(p.get(px + dx, py + dy))) p.set(px + dx, py + dy, "H");
+  }
+  if (stage === 4) {
+    // A tiny tea sprout blooming on top of the shell.
+    const top = Math.round(cy - ry);
+    p.column(32, top - 5, top - 1, 1, T.pine);
+    p.leaf(32, top - 3, 4, Math.PI + 0.5, T.leaf, 0.45);
+    p.leaf(32, top - 4, 4, -0.5, T.leaf, 0.45);
+    p.oval(32, top - 6.5, 1.6, 1.4, ["w", "c", "Y"], { ink: true });
+    p.set(32, top - 6, "y");
+  }
+  return { hcx: hx, hcy: hy, hrx: 4 * s, hry: 3 * s, bcy: cy, bry: ry, brx: rx };
+}
+
+/** Raccoon-dog eye mask: dark patches on the fur either side of each eye. */
+function tanukiMask(p: Pix, f: { hcx: number; hcy: number; hrx: number; hry: number }) {
+  const ey = Math.round(f.hcy - f.hry * 0.05);
+  const edx = Math.round(f.hrx * 0.45);
+  for (const cx of [f.hcx - edx - 1, f.hcx + edx - 1])
+    for (let dy = -1; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const x = Math.round(cx + dx);
+        const y = ey + dy;
+        if ("mbBc".includes(p.get(x, y))) p.set(x, y, "h");
+      }
+}
+
+/** A broad leaf worn as a hat; stage 4 adds a night-blue scarf with gold stars. */
+function leafHat(p: Pix, f: { hcx: number; hcy: number; hry: number }) {
+  const y = f.hcy - f.hry - 1;
+  p.leaf(f.hcx - 5, y + 1, 10, -0.25, T.leaf, 0.45);
+  p.set(Math.round(f.hcx - 6), Math.round(y + 2), "G");
+}
+function starScarf(p: Pix, f: { hcy: number; hry: number; brx: number }) {
+  const y = Math.round(f.hcy + f.hry) + 1;
+  for (let x = Math.round(32 - f.brx * 0.75); x <= Math.round(32 + f.brx * 0.75); x++) {
+    if (p.get(x, y) === "." || p.get(x, y) === "k") continue;
+    p.set(x, y, x % 4 === 0 ? "Y" : "A");
+    if (p.get(x, y + 1) !== "." && p.get(x, y + 1) !== "k") p.set(x, y + 1, x % 4 === 2 ? "y" : "A");
+  }
+  // Scarf tail.
+  p.stroke(32 + f.brx * 0.6, y + 1, 32 + f.brx * 0.9, y + 5, "A", 2);
+  p.set(Math.round(32 + f.brx * 0.9), y + 5, "Y");
+}
+
 function animal(kind: AnimalKind, stage: GardenStage): Pix {
   const p = new Pix();
   const c = CRITTERS[kind];
@@ -898,6 +1250,10 @@ function animal(kind: AnimalKind, stage: GardenStage): Pix {
     fishBowl(p, s, baby);
     return p;
   } else if (kind === "xanh_dolphin") f = dolphin(p, s);
+  else if (kind === "teacup_tortoise") {
+    tortoise(p, s, stage);
+    return p;
+  }
   else if (kind === "maytrang_whale") f = whale(p, s);
   else {
     ground(p, Math.round(14 * s) + 2, "grass");
@@ -909,24 +1265,109 @@ function animal(kind: AnimalKind, stage: GardenStage): Pix {
         p.leaf(32 + side * 5, wy + 3, 12, -Math.PI / 2 + side * 1.35, ["w", "l", "v"], 0.34);
       }
     }
+    // Kitsune: tails fan out behind the body; the grown fox carries a small spirit flame on one tip.
+    const flame = kind === "kitsune_fox" ? foxTails(p, s, stage === 4 ? 5 : 1) : null;
+    if (flame && stage === 4) {
+      p.leaf(flame.x, flame.y + 1, 5, -Math.PI / 2, ["i", "W", "a"], 0.45);
+      p.set(Math.round(flame.x), Math.round(flame.y - 3), "w");
+    }
+    // Crane: slate-blue tail feathers; the grown crane rests on a ring of lotus petals.
+    if (kind === "porcelain_crane") {
+      if (stage === 4) for (const a of [-2.95, -2.55, -2.15, -0.99, -0.59, -0.19]) p.leaf(32, FOOT - 1, 17, a, T.blush, 0.36);
+      p.leaf(32 + 7 * s, FOOT - 7 * s, 9 * s, -0.35, ["n", "N", "A"], 0.35);
+      p.leaf(32 + 7 * s, FOOT - 6 * s, 8 * s, 0.05, ["f", "n", "A"], 0.35);
+    }
+    if (kind === "starlight_tanuki") {
+      // Striped bushy tail.
+      p.oval(32 + 12 * s, FOOT - 5 * s, 4 * s, 3.2 * s, ["m", "b", "B"], { ink: true });
+      for (let dx = -2; dx <= 2; dx += 2) p.set(Math.round(32 + 12 * s + dx * s), Math.round(FOOT - 5 * s), "h");
+    }
     f = critter(p, c!, s, baby);
+    if (kind === "porcelain_crane") {
+      // Long slim amber beak, crimson crown on the head, slate wingtip.
+      const by = Math.round(f.hcy + f.hry * 0.25);
+      const bx = Math.round(f.hcx - f.hrx * 0.55);
+      for (let i = 0; i < Math.round(6 * s); i++) {
+        p.set(bx - i, by, i === 0 ? "u" : "y");
+        if (i < 3 * s) p.set(bx - i, by + 1, "u");
+      }
+      p.set(bx - Math.round(6 * s), by + 1, "k");
+      const top = Math.round(f.hcy - f.hry);
+      for (const dx of [-1, 0, 1]) p.set(Math.round(f.hcx) + dx, top + 1, "x");
+      p.set(Math.round(f.hcx), top, "R");
+      p.set(Math.round(32 + f.brx * 0.75), Math.round(f.bcy + f.bry * 0.3), "A");
+      p.set(Math.round(32 + f.brx * 0.65), Math.round(f.bcy + f.bry * 0.4), "A");
+    }
+    if (kind === "starlight_tanuki") {
+      tanukiMask(p, f);
+      // Re-draw the eyes over the mask (white catchlights stay visible).
+      const ey = Math.round(f.hcy - f.hry * 0.05);
+      const edx = Math.round(f.hrx * 0.45);
+      eye(p, f.hcx - edx - (s >= 0.9 ? 1 : 0), ey, s >= 0.9);
+      eye(p, f.hcx + edx - (s >= 0.9 ? 1 : 0), ey, s >= 0.9);
+      leafHat(p, f);
+      if (stage === 4) {
+        starScarf(p, f);
+        return p;
+      }
+    }
     if (kind === "luna_unicorn" && stage === 4) {
       // Horn glow (the twinkling stars are a DOM overlay, so nothing floats in the sprite).
       const tipY = Math.round(f.hcy - f.hry - 7 * s);
       for (const [dx, dy] of [[-3, 0], [1, 0], [-1, -2], [-1, 2], [-3, -2], [1, -2]] as const) if (p.get(31 + dx, tipY + dy) === ".") p.set(31 + dx, tipY + dy, "Y");
     }
   }
-  if (stage === 4) flourish(p, f);
+  if (stage === 4 && kind !== "porcelain_crane") flourish(p, f);
   return p;
 }
 
 // ---------------------------------------------------------------------------------------------
 
-const PLANTS = new Set<string>(["sakura", "oak", "pine", "tropical_palm", "golden_flower", "autumn_maple", "rose", "sunflower", "lily", "cactus", "lotus", "bamboo"]);
+const PLANTS = new Set<string>([
+  "sakura",
+  "oak",
+  "pine",
+  "tropical_palm",
+  "golden_flower",
+  "autumn_maple",
+  "rose",
+  "sunflower",
+  "lily",
+  "cactus",
+  "lotus",
+  "bamboo",
+  "lantern_persimmon",
+  "moon_magnolia",
+  "matcha_terrace",
+  "starfruit_tree",
+  "hydrangea_bush",
+  "weeping_willow",
+  "pomegranate_tree",
+  "fern_hollow",
+]);
 
 /** 64×64 sprite rows for a catalog species at a growth stage (0 seed/egg → 4 full/special). */
 export function sprite64(id: GardenCatalogId, stage: GardenStage): string[] {
   const p = PLANTS.has(id) ? plant(id as PlantKind, stage) : animal(id as AnimalKind, stage);
   p.outline();
+  groundShadow(p);
   return p.grid();
+}
+
+/**
+ * The same soft baseline under every species: a 2px translucent ink shadow ("~",
+ * rgba(55,52,58,0.18)) on rows 60–61, as wide as the ground strip it sits under.
+ */
+function groundShadow(p: Pix) {
+  const row = GROUND_TOP + 2;
+  let l = N;
+  let r = -1;
+  for (let x = 0; x < N; x++)
+    if (p.c[row][x] !== ".") {
+      l = Math.min(l, x);
+      r = Math.max(r, x);
+    }
+  if (r < 0) return;
+  for (let x = l + 1; x <= r - 1; x++) p.c[60][x] = "~";
+  for (let x = l + 3; x <= r - 3; x++) p.c[61][x] = "~";
 }
