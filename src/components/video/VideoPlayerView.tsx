@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
 import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
@@ -601,7 +603,7 @@ export function VideoPlayerView() {
             <h2 className="min-w-0 flex-1 truncate">{L("TRÌNH PHÁT", "PLAYER")}</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
               {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
-              {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}
+              {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ {levelLabel(EDITION, content.hskEstimate)}</span>}
               <span className="stamp h-4 bg-cream">{L("VI", "EN")}: {content.viTrack === "file" ? L("phụ đề", "subtitles") : L("máy dịch", "machine")}</span>
             </span>
           </header>

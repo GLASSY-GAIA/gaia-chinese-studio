@@ -1,3 +1,5 @@
+import { EDITION } from "@/config/appEdition";
+import { TARGET_RE } from "@/lib/lang/script";
 import "server-only";
 import { decodeWav, encodeWav, resample } from "../../audio/wav";
 import { detectSpeech } from "../../audio/features";
@@ -63,7 +65,7 @@ export interface AzureRecognition {
 
 const scores = (u: AzUnit | undefined): AzScores => ({ ...(u ?? {}), ...(u?.PronunciationAssessment ?? {}) });
 
-const isHan = (ch: string) => /\p{Script=Han}/u.test(ch);
+const isHan = (ch: string) => TARGET_RE.test(ch);
 
 /** Azure needs 16 kHz mono 16-bit PCM WAV; the recorder already sends that, but normalise anyway. */
 export function toAzureWav(audio: ArrayBuffer): { wav: ArrayBuffer; samples: Float32Array; sampleRate: number } | null {
@@ -220,7 +222,7 @@ export class AzureSpeechAssessmentProvider implements ISpeechAssessmentProvider 
     const custom = process.env.AZURE_SPEECH_STT_ENDPOINT;
     const base = custom || `https://${process.env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1`;
     const url = new URL(base);
-    url.searchParams.set("language", "zh-CN");
+    url.searchParams.set("language", EDITION.locale);
     url.searchParams.set("format", "detailed");
     return url.toString();
   }

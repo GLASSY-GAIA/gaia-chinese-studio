@@ -1,3 +1,4 @@
+import { TARGET_CLASS, TARGET_RE, UNSPACED } from "@/lib/lang/script";
 import { L } from "@/i18n/messages";
 import { normalizeSameLength } from "../chinese/normalizeChineseText";
 /**
@@ -8,7 +9,8 @@ import { normalizeSameLength } from "../chinese/normalizeChineseText";
  * segment / look up on clean text while always rendering the user's raw text.
  */
 
-export const HAN_RE = /\p{Script=Han}/u;
+/** A target-language character (Han in Chinese, kanji/kana in Japanese, Hangul in Korean). */
+export const HAN_RE = TARGET_RE;
 export const isHan = (s: string) => HAN_RE.test(s);
 
 export function normalizeForLookup(raw: string): string {
@@ -34,7 +36,7 @@ export interface SentenceSpan {
 const TERMINATORS = new Set(["。", "！", "？", "!", "?", "；", ";", "…"]);
 const CLOSERS = new Set(["”", "’", "」", "』", "）", ")", "】", "》", '"', "'", "…", "。", "！", "？", "!", "?"]);
 
-const HAN_CHAR = /\p{Script=Han}/u;
+const HAN_CHAR = TARGET_RE;
 const MID_SENTENCE_END = /[，、：,:—]$/u;
 const visible = (l: string) => [...l.replace(/\s+/g, "")].length;
 
@@ -64,7 +66,8 @@ export function joinSoftWraps(raw: string): string {
           Boolean(next) &&
           (MID_SENTENCE_END.test(prev) ||
             (HAN_CHAR.test(last) && HAN_CHAR.test(next[0] ?? "") && visible(prev) >= 14 && visible(prev) >= longest * 0.8));
-        out = soft ? out.trimEnd() + next : `${out}\n${lines[i]}`;
+        // Chinese and Japanese join directly; Korean keeps its word spacing (띄어쓰기).
+        out = soft ? out.trimEnd() + (UNSPACED ? "" : " ") + next : `${out}\n${lines[i]}`;
       }
       return out;
     })
@@ -105,7 +108,9 @@ export function splitSentences(raw: string): SentenceSpan[] {
       start = i;
       continue;
     }
-    if (TERMINATORS.has(ch)) {
+    // Korean (and Latin-punctuated text) ends sentences with "." — not inside 3.5 or "...".
+    const latinStop = ch === "." && !UNSPACED && (i + 1 >= n || /[\s"'”’)]/.test(raw[i + 1])) && !/\d/.test(raw[i - 1] ?? "");
+    if (TERMINATORS.has(ch) || latinStop) {
       let j = i + 1;
       while (j < n && CLOSERS.has(raw[j])) j++;
       push(start, j);
@@ -183,7 +188,7 @@ export function sanitizeForTts(input: string): string {
     .replace(/[*_`#>~|[\]{}\\]/g, " ")
     .replace(/[(（][^()（）]*[\p{Script=Latin}][^()（）]*[)）]/gu, " ")
     .replace(/[\p{Script=Latin}\u0300-\u036f']+/gu, " ")
-    .replace(/[^\p{Script=Han}0-9０-９，。！？、；：“”‘’「」『』《》…—,.!?;:\s]/gu, " ")
+    .replace(new RegExp(`[^${TARGET_CLASS}0-9０-９，。！？、；：“”‘’「」『』《》…—,.!?;:\\s]`, "gu"), " ")
     .replace(/\s+/g, " ")
     // Spaces only survive between two numbers (Mandarin needs none).
     .replace(/ (?![0-9０-９])|(?<![0-9０-９]) /g, "")

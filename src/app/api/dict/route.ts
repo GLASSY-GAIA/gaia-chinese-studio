@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { z } from "zod";
 import { lookupCoreTerms, type CoreId } from "@/lib/dictionary/core-server";
 import { isWorkspace } from "@/lib/workspace/workspace";
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "invalid body" }, { status: 400 });
   try {
     const ws = new URL(req.url).searchParams.get("ws");
-    const id: CoreId = isWorkspace(ws) && ws !== "vi" ? `zh-${ws}-yomitan` : "zh-vi-core";
+    const id: CoreId = EDITION.target === "ja" ? "ja-en-core" : EDITION.target === "ko" ? "ko-en-core" : isWorkspace(ws) && ws !== "vi" ? `zh-${ws}-yomitan` : "zh-vi-core";
     return Response.json(await lookupCoreTerms(parsed.data.keys, id));
   } catch (err) {
     console.error("[api/dict]", err);

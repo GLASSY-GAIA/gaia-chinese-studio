@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { simplifyCues } from "../chinese/t2sConverter";
 import { cleanSubtitleCues } from "./cleanSubtitles";
@@ -16,7 +17,7 @@ import { mergeFragments, tidyCues } from "./youtube";
 
 export { stripFormatting, stripSoundEffects } from "./cleanSubtitles";
 
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 const KANA_HANGUL = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const isChineseLine = (l: string) => HAN.test(l) && !KANA_HANGUL.test(l);
 

@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
@@ -146,7 +148,7 @@ function VocabRow({ v, titleOf }: { v: VocabInsight; titleOf: (contentId: string
         <span className="block text-xs text-charcoal/70">{v.pinyin}</span>
         {v.gloss && <span className="block truncate text-[11px] text-charcoal/55">{v.gloss}</span>}
       </span>
-      {v.hsk && <Tag className="bg-lavender">HSK {v.hsk}</Tag>}
+      {v.hsk && <Tag className="bg-lavender">{levelLabel(EDITION, v.hsk)}</Tag>}
       <span className="w-16 text-right font-mono text-[11px] tabular-nums text-charcoal/65" title={L("Số lần gặp trong nội dung của bạn", "Times seen in your content")}>
         {L("gặp", "seen")} {v.encounters}×
       </span>

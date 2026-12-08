@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { getAudioEngine } from "../audio/engine";
 import { sanitizeForTts } from "../nlp/text";
 import { useSettings } from "../state/settings";
@@ -33,7 +34,7 @@ export async function speakWord(text: string, override?: Partial<UserSettings["v
     if (gen !== generation || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
-    u.lang = "zh-CN";
+    u.lang = EDITION.locale;
     u.rate = Math.min(1, deviceRate(settings.voice.speed, settings.voice));
     u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const v = deviceVoiceFor(settings.voice);
@@ -71,7 +72,7 @@ export async function previewVoice(): Promise<"provider" | "device"> {
     if (gen !== generation || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(PREVIEW_LINE);
-    u.lang = "zh-CN";
+    u.lang = EDITION.locale;
     u.rate = deviceRate(settings.voice.speed, settings.voice);
     u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const v = deviceVoiceFor(settings.voice);

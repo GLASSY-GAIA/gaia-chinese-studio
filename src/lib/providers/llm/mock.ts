@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import { sameReading } from "../../nlp/pinyin-utils";
 import type {
   DisambiguateItem,
@@ -55,7 +56,7 @@ export class MockLLMProvider implements ILLMProvider {
             parts.push(PUNCT_MAP[t.text]);
             continue;
           }
-          if (!/\p{Script=Han}/u.test(t.text)) {
+          if (!TARGET_RE.test(t.text)) {
             if (t.text.trim()) parts.push(t.text.trim());
             continue;
           }

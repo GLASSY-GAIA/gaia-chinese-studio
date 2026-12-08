@@ -1,5 +1,6 @@
 import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../../types/domain";
 import { clampPitch, clampSpeed, normalizePersonality } from "./types";
+import { EDITION } from "@/config/appEdition";
 
 /**
  * Curated Mandarin voice roster. Each persona names the studio voice for every engine:
@@ -26,7 +27,7 @@ export interface Persona {
   female: boolean;
 }
 
-export const PERSONAS: Record<VoicePersonality, Persona> = {
+const ZH_PERSONAS: Record<VoicePersonality, Persona> = {
   xiaoxiao: {
     azure: "zh-CN-XiaoxiaoNeural",
     edge: "zh-CN-XiaoxiaoNeural",
@@ -109,6 +110,49 @@ export const PERSONAS: Record<VoicePersonality, Persona> = {
   },
 };
 
+/**
+ * Japanese / Korean editions keep the same eight characters (warm storyteller, broadcast male…) but voice
+ * them with that language's neural voices. Edge only serves two voices per language for free
+ * (ja: Nanami, Keita; ko: SunHi, InJoon), so the rest borrow those plus their prosody tweak.
+ */
+const JK_VOICES: Record<"ja" | "ko", Record<VoicePersonality, { azure: string; device: RegExp }>> = {
+  ja: {
+    xiaoxiao: { azure: "ja-JP-NanamiNeural", device: /nanami|kyoko|natural/i },
+    xiaoyi: { azure: "ja-JP-AoiNeural", device: /aoi|nanami|kyoko/i },
+    xiaomeng: { azure: "ja-JP-MayuNeural", device: /mayu|nanami|kyoko/i },
+    xiaorui: { azure: "ja-JP-ShioriNeural", device: /shiori|nanami|kyoko/i },
+    yunxi: { azure: "ja-JP-KeitaNeural", device: /keita|otoya|male/i },
+    yunjian: { azure: "ja-JP-DaichiNeural", device: /daichi|keita|otoya/i },
+    yunyang: { azure: "ja-JP-NaokiNeural", device: /naoki|keita|otoya/i },
+    yunxia: { azure: "ja-JP-MasaruMultilingualNeural", device: /masaru|keita|otoya/i },
+  },
+  ko: {
+    xiaoxiao: { azure: "ko-KR-SunHiNeural", device: /sunhi|yuna|natural/i },
+    xiaoyi: { azure: "ko-KR-JiMinNeural", device: /jimin|sunhi|yuna/i },
+    xiaomeng: { azure: "ko-KR-SeoHyeonNeural", device: /seohyeon|sunhi|yuna/i },
+    xiaorui: { azure: "ko-KR-YuJinNeural", device: /yujin|sunhi|yuna/i },
+    yunxi: { azure: "ko-KR-InJoonNeural", device: /injoon|male/i },
+    yunjian: { azure: "ko-KR-BongJinNeural", device: /bongjin|injoon|male/i },
+    yunyang: { azure: "ko-KR-GookMinNeural", device: /gookmin|injoon|male/i },
+    yunxia: { azure: "ko-KR-HyunsuNeural", device: /hyunsu|injoon|male/i },
+  },
+};
+
+function editionPersonas(): Record<VoicePersonality, Persona> {
+  if (EDITION.target === "zh") return ZH_PERSONAS;
+  const table = JK_VOICES[EDITION.target];
+  const out = {} as Record<VoicePersonality, Persona>;
+  for (const [id, p] of Object.entries(ZH_PERSONAS) as [VoicePersonality, Persona][]) {
+    const v = table[id];
+    const edge = p.female ? EDITION.voices.female : EDITION.voices.male;
+    // Azure speaking styles are zh-CN only; other locales ignore or reject them.
+    out[id] = { ...p, azure: v.azure, edge, azureStyle: undefined, device: v.device, edgeTweak: v.azure === edge ? undefined : (p.edgeTweak ?? { pitchPct: p.base.pitchPct, ratePct: 0 }) };
+  }
+  return out;
+}
+
+export const PERSONAS: Record<VoicePersonality, Persona> = editionPersonas();
+
 export const personaOf = (v: Pick<VoiceConfig, "personality">) => PERSONAS[normalizePersonality(v.personality)];
 
 export const EMOTION_STYLE: Record<Emotion, { style?: string; degree?: number; pitchPct: number; ratePct: number }> = {
@@ -148,6 +192,6 @@ export function planVoice(v: VoiceConfig, engine: "azure" | "edge" = "azure"): V
     voice: engine === "edge" ? persona.edge : persona.azure,
     rate: pct((speed - 1) * 100 + persona.base.ratePct + emo.ratePct + rs.ratePct + (tweak.ratePct ?? 0)),
     pitch: pct(persona.base.pitchPct + emo.pitchPct + clampPitch(v.pitch) + (tweak.pitchPct ?? 0)),
-    expressAs: style ? { style, degree: emo.degree } : undefined,
+    expressAs: style && EDITION.target === "zh" ? { style, degree: emo.degree } : undefined,
   };
 }

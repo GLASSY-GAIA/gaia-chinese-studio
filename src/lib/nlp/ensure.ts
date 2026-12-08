@@ -1,3 +1,5 @@
+import { JK, annotateSentence, segmentSync } from "@/lib/lang/engine";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import type { ContentSentence, SavedItem, Token } from "../types/domain";
 import { annotateTokens, contextualPinyin, sentencePinyin } from "./annotate";
 import { isHan } from "./text";
@@ -34,6 +36,7 @@ function wordSpans(text: string): Array<{ text: string; start: number; end: numb
 
 /** Fresh tokens for a raw line: the deterministic annotate stage without dictionary lookups. */
 export function annotateRaw(text: string): Token[] {
+  if (JK) return annotateSentence(text, segmentSync(text), new Map(), activeWorkspace()).tokens;
   return annotateTokens(text, wordSpans(text), new Map()).tokens;
 }
 
@@ -49,6 +52,8 @@ function repairedSentence(s: ContentSentence): ContentSentence {
 /** True when every Han token carries one pinyin syllable per character. */
 export function hasFullPinyin(s: Pick<ContentSentence, "rawText" | "tokens">): boolean {
   if (!s.tokens.length) return !isHan(s.rawText);
+  // Japanese / Korean: one reading per word (a word with no known reading stays bare).
+  if (JK) return s.tokens.map((t) => t.text).join("") === s.rawText;
   let covered = 0;
   for (const t of s.tokens) {
     if (!t.isHan) continue;

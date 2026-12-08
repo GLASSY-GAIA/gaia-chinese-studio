@@ -1,3 +1,4 @@
+import { TARGET_CLASS } from "@/lib/lang/script";
 import { dedupeExamples, type ExampleSentence, parseTatoebaSearch, rankExamples, type TatoebaLang } from "@/lib/dictionary/examples";
 import { annotateRaw } from "@/lib/nlp/ensure";
 import { sentencePinyin } from "@/lib/nlp/annotate";
@@ -50,7 +51,7 @@ const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th
 const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 
 export async function GET(req: Request) {
-  const term = (new URL(req.url).searchParams.get("term") ?? "").replace(/[^\p{Script=Han}]/gu, "").slice(0, 12);
+  const term = (new URL(req.url).searchParams.get("term") ?? "").replace(new RegExp(`[^${TARGET_CLASS}]`, "gu"), "").slice(0, 12);
   if (!term) return Response.json({ examples: [], source: "none", reason: "term must contain Chinese characters" }, { status: 400 });
 
   const ws = new URL(req.url).searchParams.get("lang");

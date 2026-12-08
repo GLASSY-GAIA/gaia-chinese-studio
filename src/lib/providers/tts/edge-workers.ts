@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import "server-only";
 import { MsEdgeTTS } from "msedge-tts";
 
@@ -38,7 +39,7 @@ const xmlEscape = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">
 
 export function buildSsml(text: string, voice: string, rate: string, pitch: string) {
   return (
-    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="zh-CN">` +
+    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${EDITION.locale}">` +
     `<voice name="${voice}"><prosody pitch="${pitch}" rate="${rate}" volume="+0%">${xmlEscape(text)}</prosody></voice></speak>`
   );
 }

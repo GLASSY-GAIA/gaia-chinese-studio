@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 /*
  * Example sentences from Tatoeba (https://tatoeba.org, CC BY 2.0 FR) for the dictionary sidebar.
  *
@@ -38,7 +39,7 @@ export interface ExamplesShard {
   entries: ExampleSentence[];
 }
 
-const HAN_RE = /\p{Script=Han}/u;
+const HAN_RE = TARGET_RE;
 
 export const hanChars = (s: string) => [...s].filter((c) => HAN_RE.test(c));
 

@@ -1,4 +1,10 @@
 "use client";
+import { levelLabel } from "@/config/editions";
+import { EDITION } from "@/config/appEdition";
+
+/** The English dictionary whose senses stand in for a missing native entry. */
+const EN_DICT_NAME = EDITION.target === "ja" ? "JMdict" : EDITION.target === "ko" ? "KRDict · Kengdic" : "CC-CEDICT";
+import { TARGET_CLASS, TARGET_RE } from "@/lib/lang/script";
 import { useEffect, useState } from "react";
 import { pinyin as pinyinPro } from "pinyin-pro";
 import { normalizeChineseText } from "@/lib/chinese/normalizeChineseText";
@@ -75,7 +81,7 @@ function groupByReading(entries: Entry[], single: boolean): ReadingGroup[] {
   if (ws !== "en") {
     for (const g of groups) {
       if (g.vi.length || !g.en.length) continue;
-      g.vi.push({ source: L("Tiếng Anh (CC-CEDICT)", "English (CC-CEDICT)"), lines: g.en, fallbackEn: true });
+      g.vi.push({ source: `${L("Tiếng Anh", "English")} (${EN_DICT_NAME})`, lines: g.en, fallbackEn: true });
       g.en = [];
     }
   }
@@ -183,7 +189,7 @@ function MiniMatch({ m, label }: { m: DictionaryMatch; label?: string }) {
 }
 
 
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 /** A stand-alone target for the quick-search box (no source sentence). */
 function searchTarget(q: string): PopoverTarget {
@@ -220,7 +226,7 @@ function SearchBox() {
   const en = isEn();
   // Kana / hangul / Latin queries search the workspace-language index; Han-only text is looked up directly.
   const native = en && /[\u3040-\u30ff\uac00-\ud7af]/.test(q);
-  const valid = (HAN.test(q) && !native) || (en && /\p{L}{2,}/u.test(q.replace(/\p{Script=Han}/gu, "")));
+  const valid = (HAN.test(q) && !native) || (en && /\p{L}{2,}/u.test(q.replace(new RegExp(`[${TARGET_CLASS}]`, "gu"), "")));
   return (
     <div className="border-b-[1.5px] border-charcoal bg-cream">
       <form
@@ -229,7 +235,7 @@ function SearchBox() {
           e.preventDefault();
           if (HAN.test(q) && !native) {
             setHits(null);
-            open(searchTarget(q.replace(/[^\p{Script=Han}]/gu, "")));
+            open(searchTarget(q.replace(new RegExp(`[^${TARGET_CLASS}]`, "gu"), "")));
           } else if (valid) {
             const query = q;
             void searchCore(query).then((terms) => {
@@ -367,8 +373,8 @@ export function DictionaryPanel({ className }: { className?: string }) {
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-1 [&>.stamp]:h-auto [&>.stamp]:px-1.5 [&>.stamp]:py-0.5 [&>.stamp]:text-[10px] [&>.stamp]:leading-none">
-            {hskShown && <Tag className={cx(hskPill[hskShown] ?? "bg-sage")}>[{hskShown === 7 ? "HSK 7-9" : `HSK ${hskShown}`}]</Tag>}
-            {hsk3 > 0 && hsk3 !== hskShown && <Tag className="bg-cream" title="HSK 3.0">[3.0: {hsk3 === 7 ? "7-9" : hsk3}]</Tag>}
+            {hskShown && <Tag className={cx(hskPill[hskShown] ?? "bg-sage")}>[{levelLabel(EDITION, hskShown)}]</Tag>}
+            {EDITION.target === "zh" && hsk3 > 0 && hsk3 !== hskShown && <Tag className="bg-cream" title="HSK 3.0">[3.0: {hsk3 === 7 ? "7-9" : hsk3}]</Tag>}
             {[...new Set((meta?.p ?? []).map(posLabel))].slice(0, 2).map((label) => (
               <Tag key={label} className="bg-sage">
                 {label}

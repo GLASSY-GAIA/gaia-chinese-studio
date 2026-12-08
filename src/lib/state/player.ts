@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { deviceUnitMs, SpokenWordTracker } from "../audio/spokenWordTracker";
 import { alignOffsets } from "../providers/tts/align";
 import { L } from "@/i18n/messages";
@@ -99,7 +100,7 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     const text = sanitizeForTts(s.rawText);
     if (!text) return resolve();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "zh-CN";
+    u.lang = EDITION.locale;
     u.rate = deviceRate(settings.voice.speed, settings.voice);
     u.pitch = devicePitch(settings.voice.pitch, settings.voice);
     const zh = deviceVoiceFor(settings.voice);

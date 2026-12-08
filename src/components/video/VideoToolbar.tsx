@@ -43,14 +43,14 @@ function SubtitleSettings() {
       </Field>
       <Field label={L("Pinyin trong bản ghi", "Pinyin in transcript")}>
         <Segmented<PinyinMode>
-          label="Pinyin"
+          label={L("Pinyin", "Pinyin")}
           size="sm"
           value={s.pinyinMode}
           onChange={(v) => update({ pinyinMode: v })}
           options={[
             { value: "always", label: L("Luôn hiện", "Always") },
             { value: "hover", label: L("Khi rê chuột", "On hover") },
-            { value: "hidden", label: "Ẩn" },
+            { value: "hidden", label: L("Ẩn", "Hidden") },
           ]}
         />
       </Field>
@@ -64,7 +64,7 @@ function SubtitleSettings() {
             { value: "full", label: L("Đầy đủ", "Full") },
             { value: "sentence", label: L("Câu", "Sentence") },
             { value: "word", label: L("Từ", "Word") },
-            { value: "hidden", label: "Ẩn" },
+            { value: "hidden", label: L("Ẩn", "Hidden") },
           ]}
         />
       </Field>

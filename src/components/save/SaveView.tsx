@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { itemSentence, itemSourceSentences } from "@/lib/video/merge";
@@ -230,7 +232,7 @@ export function SaveView() {
               onChange={setHsk}
               options={[
                 { value: "any", label: L("Mọi HSK", "Any HSK") },
-                ...(["1", "2", "3", "4", "5", "6"] as const).map((h) => ({ value: h, label: `HSK ${h}` })),
+                ...(["1", "2", "3", "4", "5", "6"] as const).slice(0, EDITION.level.count === 7 ? 6 : EDITION.level.count).map((h) => ({ value: h, label: levelLabel(EDITION, Number(h)) })),
                 { value: "none", label: L("Chưa gắn HSK", "No HSK tag") },
               ]}
             />

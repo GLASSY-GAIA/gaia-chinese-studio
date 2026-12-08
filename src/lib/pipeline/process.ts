@@ -1,4 +1,9 @@
+import { JK, annotateSentence, lookupKeys } from "@/lib/lang/engine";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import { type AmbiguousToken, annotateTokens, applyReadingChoice, sentencePinyin } from "../nlp/annotate";
+
+/** Japanese / Korean particles have no per-language gloss table yet: their dictionary sense is used. */
+const PARTICLE_GLOSS_JK: Record<string, string> | undefined = undefined;
 import { refineSegmentation, type LexiconSource } from "../nlp/refine";
 import type { ISegmenter } from "../nlp/segmenter";
 import { isHan, normalizeForLookup, wordsToSpans, type SentenceSpan } from "../nlp/text";
@@ -73,21 +78,24 @@ export async function analyzeSentences(
   else cuts = await seg.cutMany(normalized);
 
   // 3. Refine each sentence with the dictionaries.
+  // (Japanese / Korean: the edition segmenter already merged conjugations; no jieba refinement.)
   const refined = await Promise.all(
-    normalized.map((n, i) => refineSegmentation(wordsToSpans(n, cuts[i]), deps.lexicon)),
+    normalized.map((n, i) => (JK ? Promise.resolve(wordsToSpans(n, cuts[i])) : refineSegmentation(wordsToSpans(n, cuts[i]), deps.lexicon))),
   );
 
   // 4. One batched dictionary query for every token + every Han character.
   const keys = new Set<string>();
-  for (const r of refined)
-    for (const t of r) {
-      if (!isHan(t.text)) continue;
-      keys.add(t.text);
-      for (const c of t.text) if (isHan(c)) keys.add(c);
-    }
+  if (JK) for (const r of refined) for (const k of lookupKeys(r)) keys.add(k);
+  else
+    for (const r of refined)
+      for (const t of r) {
+        if (!isHan(t.text)) continue;
+        keys.add(t.text);
+        for (const c of t.text) if (isHan(c)) keys.add(c);
+      }
   const entries = await deps.lexicon.entriesFor([...keys]);
 
-  const annotated = refined.map((r, i) => annotateTokens(normalized[i], r, entries));
+  const annotated = refined.map((r, i) => (JK ? annotateSentence(normalized[i], r, entries, activeWorkspace(), PARTICLE_GLOSS_JK) : annotateTokens(normalized[i], r, entries)));
   // Restore raw surface text in tokens (normalization is 1:1 so offsets are identical).
   annotated.forEach((a, i) => {
     a.tokens = a.tokens.map((t) => ({ ...t, text: spans[i].text.slice(t.start, t.end) }));

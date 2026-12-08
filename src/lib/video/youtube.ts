@@ -1,3 +1,4 @@
+import { TARGET_RE, endsUnspaced, startsUnspaced } from "@/lib/lang/script";
 import type { SubtitleCue } from "./subtitles";
 
 /*
@@ -246,7 +247,7 @@ export function parseJson3(json: Json3): SubtitleCue[] {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+      .reduce((acc, l) => (!acc ? l : endsUnspaced(acc) || startsUnspaced(l) ? acc + l : `${acc} ${l}`), "");
     if (!text) continue;
     const startMs = e.tStartMs;
     const endMs = startMs + (e.dDurationMs ?? 2000);
@@ -301,7 +302,7 @@ export function parseSrv3(xml: string): SubtitleCue[] {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+      .reduce((acc, l) => (!acc ? l : endsUnspaced(acc) || startsUnspaced(l) ? acc + l : `${acc} ${l}`), "");
     if (!text) continue;
     const prev = cues[cues.length - 1];
     if (prev && prev.endMs > t) prev.endMs = Math.max(prev.startMs + 200, t);
@@ -322,7 +323,7 @@ export function parseTimedTextList(xml: string): Array<{ lang: string; kind: "ma
 }
 
 const SENTENCE_END = /[。！？!?…；;」』”.)]$/;
-const han = (s: string) => [...s].filter((c) => /\p{Script=Han}/u.test(c)).length;
+const han = (s: string) => [...s].filter((c) => TARGET_RE.test(c)).length;
 
 /**
  * Join caption fragments into natural lines: a cue that doesn't end a sentence is merged with the
@@ -356,7 +357,7 @@ export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
       han(prev.text) + han(text) <= 28 &&
       c.endMs - prev.startMs <= 9000
     ) {
-      const cjk = /\p{Script=Han}$/u.test(prev.text) || /^\p{Script=Han}/u.test(text) || /[，、]$/.test(prev.text);
+      const cjk = endsUnspaced(prev.text) || startsUnspaced(text) || /[，、]$/.test(prev.text);
       prev.text = cjk ? prev.text + text : `${prev.text} ${text}`;
       prev.endMs = Math.max(prev.endMs, c.endMs);
       continue;
