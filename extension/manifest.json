@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Gaia Chinese Studio Helper",
+  "name": "Gaia Studio Helper",
   "short_name": "Gaia Helper",
   "version": "1.0.0",
-  "description": "Lets Gaia Chinese Studio read YouTube and Bilibili subtitles through your own browser, the way subtitle tools like asbplayer do.",
+  "description": "Lets Gaia Studio read YouTube and Bilibili subtitles through your own browser, the way subtitle tools like asbplayer do.",
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",

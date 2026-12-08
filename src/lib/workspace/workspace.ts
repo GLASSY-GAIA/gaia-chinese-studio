@@ -35,7 +35,7 @@ const NS = EDITION.storageNs;
  * in the other language, and anything not yet translated into it is translated in the background.
  */
 export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "zh" | "da" | "tl";
-/** Switcher order: English first, the monolingual workspace (the target language explained in itself) second. */
+/** Switcher order (from the edition): English first, then the workspaces that have their own dictionary. */
 export const WORKSPACES: WorkspaceId[] = [...EDITION.workspaces];
 /** The monolingual immersion workspace: 中文 – 中文, 日本語 – 日本語 or 한국어 – 한국어. */
 export const MONO_WS: WorkspaceId = EDITION.target;
@@ -110,8 +110,9 @@ export const isWorkspace = (v: unknown): v is WorkspaceId => typeof v === "strin
 
 /** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
 export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
-  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi|zh|da|tl)\b/);
-  return m ? (m[1] as WorkspaceId) : null;
+  // Only this edition's workspaces: a cookie left by a workspace the app no longer offers is ignored.
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=([a-z]{2})\b/);
+  return m && isWorkspace(m[1]) ? m[1] : null;
 }
 
 /** Storage names that only exist if the person used GAIA before workspaces (always Vietnamese). */
@@ -158,7 +159,7 @@ export function readWorkspace(): WorkspaceId {
   const c = workspaceFromCookie(document.cookie);
   let ws: WorkspaceId;
   if (c) ws = c;
-  else if (ls && LEGACY_VI_KEYS.some((k) => ls!.getItem(k) !== null)) ws = "vi";
+  else if (ls && isWorkspace("vi") && LEGACY_VI_KEYS.some((k) => ls!.getItem(k) !== null)) ws = "vi";
   else ws = detectWorkspace(navigator.languages?.length ? navigator.languages : [navigator.language]);
   rememberWorkspace(ws);
   return ws;

@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { L, t } from "@/i18n/messages";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
@@ -28,11 +29,17 @@ import { Button, cx, inputClass, Meter, RetroPopup, WindowCard } from "../ui/pri
 
 /** Little pixel crest with the level number. */
 const CREST = ["..kkkkkk..", ".kyyyyyyk.", "kyyYYYYyyk", "kyYYYYYYyk", "kyYYYYYYyk", "kyyYYYYyyk", ".kyyYYyyk.", "..kyyyyk..", "...kyyk...", "....kk...."];
+/** a → b by t (0…1), for "#RRGGBB" colours. */
+function mixHex(a: string, b: string, t: number): string {
+  const c = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(c(a, i) + (c(b, i) - c(a, i)) * t).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+/** Crest colours by rank tier; tier 4 wears the edition accent. */
 const CREST_PAL: Record<number, Record<string, string>> = {
   1: { k: "#37343A", y: "#C9E8B0", Y: "#E4F4D8" },
   2: { k: "#37343A", y: "#CFE6F5", Y: "#EAF4FB" },
   3: { k: "#37343A", y: "#DDD5F1", Y: "#F1EDFA" },
-  4: { k: "#37343A", y: "#F5D5DD", Y: "#FBEBEF" },
+  4: { k: "#37343A", y: EDITION.palette.soft, Y: mixHex(EDITION.palette.soft, "#FFFDF9", 0.55) },
   5: { k: "#37343A", y: "#F2C94C", Y: "#FFF1BE" },
 };
 
@@ -248,7 +255,7 @@ export function DailyQuests() {
 /* 10×10 pixel badges. o = outline, a/b = colours, w = highlight. */
 const BADGE_ART: Record<BadgeId, { grid: string[]; a: string; b: string }> = {
   flame3: { grid: ["....oo....", "...oao....", "..oaao.o..", ".oaabaooa.", ".oabbbaao.", "oabbwbbao.", "oabwwwbao.", "oabbwbbao.", ".oabbbao..", "..oooooo.."], a: "#F08A4B", b: "#F6E2A6" },
-  streak7: { grid: ["oooooooooo", "oaaaaaaaao", "oabbbbbbao", "oaaaabbaao", "oaaabbaaao", "oaaabbaaao", "oaabbaaaao", "oaabbaaaao", "oaaaaaaaao", "oooooooooo"], a: "#F5D5DD", b: "#C25C78" },
+  streak7: { grid: ["oooooooooo", "oaaaaaaaao", "oabbbbbbao", "oaaaabbaao", "oaaabbaaao", "oaaabbaaao", "oaabbaaaao", "oaabbaaaao", "oaaaaaaaao", "oooooooooo"], a: EDITION.palette.soft, b: EDITION.palette.strong },
   speak100: { grid: ["...oooo...", "..oaaaao..", "..oawaao..", "..oaaaao..", "..oaaaao..", "o.oaaaao.o", "o..oaao..o", ".o..oo..o.", "..oooooo..", "....oo...."], a: "#DDD5F1", b: "#B7A6E0" },
   gold95: { grid: ["....oo....", "...oaao...", "...oaao...", "oooaaaaooo", "oaaawwaaao", ".oaaaaaao.", "..oaaaao..", ".oaaooaao.", ".oao..oao.", ".oo....oo."], a: "#F2C94C", b: "#E3A040" },
   clips20: { grid: ["oooooooooo", "oaoaoaoaoo", "oooooooooo", "obbbbbbbbo", "obbbwbbbbo", "obbbwwbbbo", "obbbwbbbbo", "obbbbbbbbo", "oooooooooo", "oaoaoaoaoo"], a: "#FFFDF8", b: "#8FC1E3" },

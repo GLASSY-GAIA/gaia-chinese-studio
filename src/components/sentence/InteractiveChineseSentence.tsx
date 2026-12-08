@@ -88,14 +88,14 @@ export interface InteractiveChineseSentenceProps {
  */
 export const SENTENCE_TYPE = {
   zh: "font-zh text-[length:var(--reading-size)] leading-[1.35] !text-[#1E1A18]",
-  py: "text-[11px] leading-none mb-[var(--gaia-pinyin-gap)] !text-[#9E5A6B]",
+  py: "text-[11px] leading-none mb-[var(--gaia-pinyin-gap)] !text-ruby",
   gloss: "text-[10.5px] leading-[1.3]",
   tr: "mt-[var(--gaia-translation-gap)] font-vi text-[13.5px] leading-[1.4] !text-[#5A534E]",
 };
 
 export const LIST_TYPE = {
   zh: "font-zh text-[length:calc(var(--reading-size)*0.8)] leading-[1.35] !text-[#1E1A18]",
-  py: "text-[9px] leading-none mb-[calc(var(--gaia-pinyin-gap)*0.8)] !text-[#9E5A6B]",
+  py: "text-[9px] leading-none mb-[calc(var(--gaia-pinyin-gap)*0.8)] !text-ruby",
   gloss: "text-[9px] leading-[1.3]",
   tr: "mt-[calc(var(--gaia-translation-gap)*0.8)] font-vi text-[11px] leading-[1.35] !text-[#5A534E]",
 };
@@ -104,7 +104,7 @@ const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: st
   // Compact reading rhythm: 5–7 full sentences (pinyin + hanzi + Vietnamese) fit in one viewport.
   book: {
     zh: "font-zh-serif text-[length:var(--reading-size)] leading-[1.35] tracking-[var(--reading-tracking)]",
-    py: "mb-[var(--gaia-pinyin-gap)] text-[11px] leading-none !text-[#9E5A6B]",
+    py: "mb-[var(--gaia-pinyin-gap)] text-[11px] leading-none !text-ruby",
     gloss: "text-[0.5em] leading-[1.3]",
     tr: "mt-[var(--gaia-translation-gap)] font-vi text-[13.5px] leading-[1.4] !text-[#5C5560]",
   },
@@ -205,7 +205,7 @@ function TokenView({
         // Spoken word: a soft tint only (no underline, border, padding or weight change, so nothing shifts).
         "transition-colors duration-75",
         speaking && "rounded-none bg-blush text-[#37343A] hover:shadow-none",
-        selected && "bg-blush shadow-[inset_0_-2px_0_#D66885]",
+        selected && "bg-blush shadow-[inset_0_-2px_0_var(--accent-mid)]",
       )}
       onMouseEnter={(e) => onEnter(index, e.currentTarget)}
       onMouseLeave={onLeave}
@@ -595,7 +595,7 @@ function SentenceActions({
         }}
         aria-pressed={saved}
         title={L("Lưu câu (S)", "Save sentence (S)")}
-        className={cx(actBtn, h, "gap-1.5", saved ? "!border-2 bg-[#FADCE4] text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
+        className={cx(actBtn, h, "gap-1.5", saved ? "!border-2 bg-saved text-rose-deep" : "bg-paper text-charcoal hover:bg-blush-soft")}
       >
         <PixelHeartIcon filled={saved} />
         {saved ? L("Đã lưu", "Saved") : L("Lưu", "Save")}

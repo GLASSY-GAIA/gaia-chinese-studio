@@ -274,7 +274,7 @@ function FolderCard({
       data-testid={folder ? `folder-card-${folder.name}` : "folder-card-all"}
       className={cx(
         "group/folder relative border-[1.5px] bg-paper transition-transform",
-        active ? "border-rose-deep shadow-[3px_3px_0_#C25C78]" : "border-charcoal shadow-[2px_2px_0_#37343A]",
+        active ? "border-rose-deep shadow-[3px_3px_0_var(--accent-strong)]" : "border-charcoal shadow-[2px_2px_0_#37343A]",
         over && "-translate-y-0.5 outline outline-2 outline-offset-2 outline-dashed outline-rose-deep",
       )}
     >

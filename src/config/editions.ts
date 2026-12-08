@@ -54,7 +54,10 @@ export interface Edition {
   ruby: { en: string; vi: string };
   /** Default neural voices (warm female, clear male). */
   voices: { female: string; male: string };
-  /** Workspace order in the switcher; #2 is the monolingual workspace. */
+  /**
+   * Workspace order in the switcher. Only workspaces with a bundled dictionary of their own are
+   * offered (public/dictionaries); the monolingual one, when there is one, comes second.
+   */
   workspaces: Ws[];
   /** Switcher labels, written in each workspace's language. */
   workspaceNames: Record<Ws, string>;
@@ -117,7 +120,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
     level: { name: "JLPT", count: 5 },
     ruby: { en: "Furigana", vi: "Furigana" },
     voices: { female: "ja-JP-NanamiNeural", male: "ja-JP-KeitaNeural" },
-    workspaces: ["en", "ja", "vi", "ko", "zh", ...ORDER_TAIL],
+    // Jitendex (en) and Wiktionary (vi, ko, zh with Cantonese, fr, de, it); no ja–ja dictionary yet.
+    workspaces: ["en", "vi", "ko", "zh", "fr", "de", "it"],
     workspaceNames: {
       en: "Japanese – English", ja: "日本語 – 日本語", vi: "Nhật – Việt", ko: "일본어 – 한국어", zh: "日语 – 中文", fr: "Japonais – Français",
       th: "ญี่ปุ่น – ไทย", id: "Jepang – Indonesia", ms: "Jepun – Melayu", de: "Japanisch – Deutsch", it: "Giapponese – Italiano", ru: "Японский – Русский",
@@ -152,7 +156,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
     level: { name: "TOPIK", count: 6 },
     ruby: { en: "Romanization", vi: "Phiên âm La-tinh" },
     voices: { female: "ko-KR-SunHiNeural", male: "ko-KR-InJoonNeural" },
-    workspaces: ["en", "ko", "vi", "ja", "zh", ...ORDER_TAIL],
+    // KRDICT learner dictionaries (en, ar, es, fr, id); no ko–ko dictionary yet.
+    workspaces: ["en", "ar", "es", "fr", "id"],
     workspaceNames: {
       en: "Korean – English", ko: "한국어 – 한국어", vi: "Hàn – Việt", ja: "韓国語 – 日本語", zh: "韩语 – 中文", fr: "Coréen – Français",
       th: "เกาหลี – ไทย", id: "Korea – Indonesia", ms: "Korea – Melayu", de: "Koreanisch – Deutsch", it: "Coreano – Italiano", ru: "Корейский – Русский",

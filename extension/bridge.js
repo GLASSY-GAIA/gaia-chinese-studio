@@ -1,4 +1,4 @@
-// Runs on the Gaia Chinese Studio page. Passes the page's subtitle requests to the extension's
+// Runs on the Gaia Studio page (Chinese, Japanese or Korean). Passes the page's subtitle requests to the extension's
 // background worker (which may reach YouTube / Bilibili) and hands the answers back.
 // Only pages that answer the Gaia handshake use it, and the background worker only fetches a
 // short allow-list of public subtitle endpoints (see background.js).

@@ -39,6 +39,10 @@
   --color-tile-warn: #f6e2a6;
   --color-tile-bad: color-mix(in srgb, var(--accent-soft) 70%, var(--accent-mid));
   --color-tile-none: #e3e4e8;
+  /* Reading aid above the words (pinyin / furigana / romanization): the edition accent, inked down. */
+  --color-ruby: color-mix(in srgb, var(--accent-deep) 72%, #37343a);
+  /* "Saved" pills and toggles. */
+  --color-saved: color-mix(in srgb, var(--accent-soft) 65%, #fffdf9);
 
   /*
    * Font stacks. Vietnamese must never land in a CJK font (Noto SC's Latin glyphs are wide and its

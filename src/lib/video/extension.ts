@@ -2,7 +2,7 @@
 import { withNet } from "@/lib/video/net";
 
 /**
- * Talks to the Gaia Chinese Studio Helper extension (repo: /extension). Its content script answers
+ * Talks to the Gaia Studio Helper extension (repo: /extension). Its content script answers
  * a window.postMessage handshake and relays fetches to its background worker, which may reach
  * YouTube and Bilibili with the learner's own connection, the same way asbplayer reads subtitles.
  */
