@@ -325,6 +325,7 @@ export function SaveView() {
                       {s ? (
                         <div>
                           <InteractiveChineseSentence
+                            micNotice
                             sentence={s}
                             variant="card"
                             sourceTitle={it.sourceTitle}
@@ -347,6 +348,7 @@ export function SaveView() {
                   </div>
                 ) : s ? (
                   <InteractiveChineseSentence
+                    micNotice
                     sentence={s}
                     variant="card"
                     sourceTitle={it.sourceTitle}

@@ -8,7 +8,7 @@ import { encodeWav, resample } from "./wav";
  *
  *   getUserMedia (chosen mic, echo cancel / noise suppress / AGC, mono; retried with `audio: true`)
  *     └─ MediaStreamSource ─ highpass 90 Hz ─ presence +2.5 dB @ 2.8 kHz ─ lowpass 7.8 kHz ─ compressor (−28 dB, 4:1)
- *          └─ AudioWorklet "gaia-capture" ─ gain 0 ─ destination (the graph is always pulled)
+ *          └─ ScriptProcessor(4096) ─ gain 0 ─ destination (the graph is always pulled)
  *                                         ─► Float32 blocks on the main thread
  *                                                           ├─ level meter (0–1)
  *                                                           ├─ silence auto-stop (20 ms frame VAD, adaptive p10 floor)
@@ -19,7 +19,8 @@ import { encodeWav, resample } from "./wav";
  *                                                              your voice" plays.
  *
  * WAV/16 kHz is what speech-assessment APIs expect, so the take can go to any provider untouched.
- * Falls back to a ScriptProcessorNode where AudioWorklet isn't available.
+ * Falls back to an AudioWorklet (inline blob module) where ScriptProcessor isn't available. An
+ * AnalyserNode on the raw source gives a second, independent reading of the input level.
  */
 
 export const ASSESSMENT_SAMPLE_RATE = 16_000;
@@ -124,21 +125,63 @@ export const VAD_OFF_MIN = 0.001;
 /** The noise floor is the 10th percentile of the last ~10 s of frames. */
 const FLOOR_HISTORY = 500;
 
-/** Open the microphone: the chosen device with voice processing, falling back to any mic. */
-export async function openMicStream(deviceId = getMicDeviceId()): Promise<MediaStream> {
+/**
+ * Inputs that are really loopbacks or virtual drivers: they open fine and then deliver digital
+ * silence (Stereo Mix, OBS / VB-Audio cables, Steam, NVIDIA Broadcast with no source, …).
+ */
+const VIRTUAL_MIC = /stereo mix|what u hear|wave out|loopback|virtual|cable output|vb-audio|voicemeeter|steam streaming|obs|blackhole|soundflower|nvidia broadcast|krisp/i;
+
+export function isVirtualMic(label: string): boolean {
+  return VIRTUAL_MIC.test(label);
+}
+
+/** Real microphones first; virtual / loopback inputs last (never dropped: the learner may pick one). */
+export function rankMics<T extends { label: string }>(mics: T[]): T[] {
+  return [...mics].sort((a, b) => Number(isVirtualMic(a.label)) - Number(isVirtualMic(b.label)));
+}
+
+/** A freshly opened mic can deliver 150–350 ms of muted zeros while the hardware wakes up. */
+export const UNMUTE_WAIT_MS = 300;
+
+export function waitForUnmute(track: MediaStreamTrack, ms = UNMUTE_WAIT_MS): Promise<boolean> {
+  if (!track.muted) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      clearTimeout(t);
+      track.removeEventListener("unmute", onUnmute);
+      resolve(ok);
+    };
+    const onUnmute = () => done(true);
+    const t = setTimeout(() => done(!track.muted), ms);
+    track.addEventListener("unmute", onUnmute);
+  });
+}
+
+function voiceConstraints(deviceId?: string): MediaTrackConstraints {
   const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
   // "ideal", never "exact": browsers rotate device ids, and an exact miss would fail the take.
   if (deviceId) audio.deviceId = { ideal: deviceId };
+  return audio;
+}
+
+/**
+ * Open the microphone: the chosen device with voice processing, falling back to any mic. With no
+ * saved choice, a default that turns out to be a virtual / loopback input is swapped for the first
+ * real microphone.
+ */
+export async function openMicStream(deviceId = getMicDeviceId()): Promise<MediaStream> {
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: voiceConstraints(deviceId) });
   } catch (err) {
     const name = err instanceof DOMException || err instanceof Error ? err.name : "";
     // A remembered mic that was unplugged, or constraints the device can't meet: use any mic.
     if (name !== "OverconstrainedError" && name !== "ConstraintNotSatisfiedError" && !(deviceId && name === "NotFoundError")) throw err;
     if (deviceId) setMicDeviceId("");
+    deviceId = "";
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   }
+  if (!deviceId) stream = await avoidVirtualDefault(stream);
   const track = stream.getAudioTracks()[0];
   if (!track || track.readyState !== "live") {
     stream.getTracks().forEach((t) => t.stop());
@@ -146,6 +189,21 @@ export async function openMicStream(deviceId = getMicDeviceId()): Promise<MediaS
   }
   track.enabled = true;
   return stream;
+}
+
+async function avoidVirtualDefault(stream: MediaStream): Promise<MediaStream> {
+  const label = stream.getAudioTracks()[0]?.label ?? "";
+  if (!label || !isVirtualMic(label) || !navigator.mediaDevices.enumerateDevices) return stream;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const real = devices.find((d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications" && d.label && !isVirtualMic(d.label));
+    if (!real) return stream;
+    const next = await navigator.mediaDevices.getUserMedia({ audio: { ...voiceConstraints(), deviceId: { exact: real.deviceId } } });
+    stream.getTracks().forEach((t) => t.stop());
+    return next;
+  } catch {
+    return stream;
+  }
 }
 
 /** A container the browser can record AND decode again (Chrome/Firefox: WebM-Opus, Safari: MP4). */
@@ -221,6 +279,15 @@ export class MicCapture {
   private floor = 0;
   private peak = 0;
   private sink: GainNode | null = null;
+  /** Raw-input analyser (before the clean-up chain): a second, independent view of the signal. */
+  private analyser: AnalyserNode | null = null;
+  private analyserBuf: Float32Array<ArrayBuffer> | null = null;
+  private analyserPeak = 0;
+  /** The mic was released mid-take (flat input: the recognizer carries on alone). */
+  private released = false;
+  private track: MediaStreamTrack | null = null;
+  /** The track stayed muted by the OS / hardware after the wake-up wait. */
+  private mutedAtStart = false;
 
   constructor(private opts: MicOptions = {}) {}
 
@@ -240,7 +307,53 @@ export class MicCapture {
 
   /** True once live PCM blocks have carried any signal (the meter / VAD are working). */
   get liveSignal(): boolean {
-    return this.peak >= 0.001;
+    return this.livePeak >= 0.001;
+  }
+
+  /** Highest raw peak seen so far by the PCM tap or the analyser. */
+  get livePeak(): number {
+    const a = this.analyser;
+    const buf = this.analyserBuf;
+    if (a && buf && this.ctx) {
+      a.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i++) {
+        const v = Math.abs(buf[i]);
+        if (v > this.analyserPeak) this.analyserPeak = v;
+      }
+    }
+    return Math.max(this.peak, this.analyserPeak);
+  }
+
+  /** What the take knows about the device, for a precise error message. */
+  get device(): { label: string; muted: boolean; released: boolean } {
+    return { label: this.track?.label ?? "", muted: this.mutedAtStart || Boolean(this.track?.muted), released: this.released };
+  }
+
+  /** Milliseconds since the mic opened. */
+  get elapsedMs(): number {
+    return this.startedAt ? performance.now() - this.startedAt : 0;
+  }
+
+  /**
+   * Hand the microphone back to the OS mid-take. Some single-client audio drivers feed zeros to
+   * getUserMedia while the speech recognizer holds the device (or the reverse): with the stream
+   * closed, the recognizer gets the device to itself. The take then ends with no audio.
+   */
+  releaseMic() {
+    if (this.released) return;
+    this.released = true;
+    const rec = this.recorder;
+    this.recorder = null;
+    try {
+      if (rec && rec.state !== "inactive") rec.stop();
+    } catch {
+      /* already stopped */
+    }
+    this.chunks = [];
+    this.blocks = [];
+    this.teardown();
+    void this.ctx?.close().catch(() => undefined);
+    this.ctx = null;
   }
 
   async start(): Promise<void> {
@@ -249,6 +362,14 @@ export class MicCapture {
     if (this.cancelled) {
       // cancel() ran while the permission prompt was open.
       this.stream.getTracks().forEach((t) => t.stop());
+      this.stream = null;
+      throw new DOMException("Recording was cancelled", "AbortError");
+    }
+    // A just-opened device may deliver muted zeros while it wakes up: wait (≤ 300 ms) for it.
+    this.track = this.stream.getAudioTracks()[0] ?? null;
+    if (this.track) this.mutedAtStart = !(await waitForUnmute(this.track));
+    if (this.cancelled) {
+      this.stream?.getTracks().forEach((t) => t.stop());
       this.stream = null;
       throw new DOMException("Recording was cancelled", "AbortError");
     }
@@ -290,12 +411,31 @@ export class MicCapture {
       await Promise.race([ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 1500))]);
     }
     this.source = ctx.createMediaStreamSource(stream);
+    try {
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 512;
+      this.analyserBuf = new Float32Array(this.analyser.fftSize);
+      this.source.connect(this.analyser);
+    } catch {
+      this.analyser = null;
+    }
     this.chain = buildCleanupChain(ctx);
     this.source.connect(this.chain.input);
     const tail = this.chain.output;
     const onBlock = (block: Float32Array) => this.onBlock(block);
     let node: AudioNode | null = null;
-    if (ctx.audioWorklet) {
+    // A ScriptProcessor first: self-contained, no module to load (CSP, extensions and some
+    // browsers break worklet modules), and it runs on every engine. The worklet is the fallback.
+    if (typeof ctx.createScriptProcessor === "function") {
+      try {
+        const sp = ctx.createScriptProcessor(4096, 1, 1);
+        sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
+        node = sp;
+      } catch {
+        node = null;
+      }
+    }
+    if (!node && ctx.audioWorklet) {
       try {
         const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
         try {
@@ -310,11 +450,7 @@ export class MicCapture {
         node = null; // CSP or an old engine: use the ScriptProcessor below
       }
     }
-    if (!node) {
-      const sp = ctx.createScriptProcessor(4096, 1, 1);
-      sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
-      node = sp;
-    }
+    if (!node) throw new Error("No audio processing node available");
     tail.connect(node);
     // Kept on the instance (never only in a closure) so it can't be garbage-collected mid-take, and
     // routed to the destination through gain 0 so the engine keeps pulling it every quantum.
@@ -431,6 +567,8 @@ export class MicCapture {
   }
 
   private teardown() {
+    this.analyser?.disconnect();
+    this.analyser = null;
     this.source?.disconnect();
     this.chain?.output.disconnect();
     this.node?.disconnect();
@@ -447,6 +585,8 @@ export class MicCapture {
   async stop(): Promise<MicTake> {
     const rate = this.ctx?.sampleRate ?? ASSESSMENT_SAMPLE_RATE;
     const recorded = this.stopRecorder();
+    this.analyser?.disconnect();
+    this.analyser = null;
     this.source?.disconnect();
     this.chain?.output.disconnect();
     this.node?.disconnect();
