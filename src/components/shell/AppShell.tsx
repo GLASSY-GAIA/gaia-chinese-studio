@@ -248,8 +248,28 @@ function RecordingBadge() {
       setInPageVisible(false);
     };
   }, [recording]);
+  // An error auto-hides after 10 s.
+  useEffect(() => {
+    if (!error || recording) return;
+    const t = setTimeout(() => useRecorder.setState({ error: null }), 10_000);
+    return () => clearTimeout(t);
+  }, [error, recording]);
   if (!recording && !error) return null;
   if (recording && inPageVisible) return null;
+  // Errors sit at the TOP of the page, never over the Speak [M] controls at the bottom.
+  if (!recording)
+    return (
+      <div
+        role="alert"
+        data-testid="mic-error"
+        className="fixed left-1/2 top-14 z-50 flex max-w-[min(92vw,640px)] -translate-x-1/2 items-start gap-2 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2 text-sm font-bold text-charcoal shadow-[3px_3px_0_#37343A]"
+      >
+        <span className="min-w-0 flex-1">⚠ {error}</span>
+        <button type="button" onClick={() => useRecorder.setState({ error: null })} aria-label={t("common.close")} className="press shrink-0 px-1 leading-none">
+          ×
+        </button>
+      </div>
+    );
   return (
     <button
       type="button"

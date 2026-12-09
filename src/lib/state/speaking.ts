@@ -52,7 +52,7 @@ interface SpeakingState {
   best: Record<string, number>;
   assessTake(
     target: PracticeTarget,
-    take: { blob: Blob; url: string; durationMs: number; snrDb?: number; noisy?: boolean; recognition?: RecognitionOutcome },
+    take: { blob: Blob; url: string; durationMs: number; snrDb?: number; noisy?: boolean; recognition?: RecognitionOutcome; audioSilent?: boolean },
   ): Promise<void>;
   loadBest(sentenceIds: string[]): Promise<void>;
   /** Close the result for a key and end its SRS "visit" (the next take counts as a new review). */
@@ -87,6 +87,27 @@ export function withRecognition(
   return { ...checked, recognition };
 }
 
+/**
+ * A neutral starting result built from the sentence (every word "correct" at 80): withRecognition
+ * then marks what the recognizer did not hear. Used only when the audio itself was unusable.
+ */
+export function transcriptOnlyResult(sentence: Pick<ContentSentence, "tokens">, durationMs: number): AssessmentResult {
+  const words = sentence.tokens
+    .filter((t) => /[\p{L}\p{N}]/u.test(t.text))
+    .map((t) => ({ text: t.text, start: t.start, end: t.end, status: "correct" as const, score: 80, syllables: [] }));
+  const fluency = Math.max(40, Math.min(85, Math.round(85 - Math.max(0, durationMs / 1000 - words.length * 0.6) * 4)));
+  return {
+    overallScore: 80,
+    pronunciationScore: 80,
+    toneScore: 80,
+    fluencyScore: fluency,
+    completenessScore: 100,
+    words,
+    tips: [],
+    provider: "transcript",
+  };
+}
+
 export const useSpeaking = create<SpeakingState>((set, get) => ({
   byKey: {},
   combo: 0,
@@ -106,7 +127,11 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
     set((s) => ({ byKey: { ...s.byKey, [key]: { status: "assessing", takeUrl: take.url, previousBest, at: Date.now() } } }));
     try {
       const settings = useSettings.getState().settings;
-      const assessed = await requestAssessment(sentence, take, settings);
+      // No usable audio but the recognizer heard the sentence: score from the transcript alone.
+      const assessed =
+        take.audioSilent && take.recognition?.transcript
+          ? { result: transcriptOnlyResult(sentence, take.durationMs), ledger: null }
+          : await requestAssessment(sentence, take, settings);
       const { ledger } = assessed;
       const result = withRecognition(assessed.result, sentence, take.recognition, settings.assessmentWeights);
       let awards: XpAward[];

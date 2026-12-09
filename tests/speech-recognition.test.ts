@@ -130,3 +130,23 @@ describe("withRecognition", () => {
     expect(r.recognition?.mode).toBe("speech");
   });
 });
+
+describe("transcript-only scoring (no usable audio)", () => {
+  it("scores the words the recognizer heard and marks the rest not heard", async () => {
+    const { transcriptOnlyResult } = await import("@/lib/state/speaking");
+    const s = SAMPLES[EDITION.target];
+    let at = 0;
+    const tokens = s.words.map((text) => {
+      const start = at;
+      at += text.length;
+      return { text, start, end: at, isHan: false, pinyin: [] as string[] };
+    });
+    const base = transcriptOnlyResult({ tokens } as never, 2500);
+    expect(base.words).toHaveLength(s.words.length);
+    const r = withRecognition(base, { tokens } as never, { supported: true, lang: EDITION.locale, transcript: s.partial });
+    expect(r.recognition?.mode).toBe("speech");
+    expect(r.words.some((w) => w.status === "undetected")).toBe(true);
+    expect(r.words.some((w) => w.status !== "undetected")).toBe(true);
+    expect(r.overallScore).toBeGreaterThan(0);
+  });
+});

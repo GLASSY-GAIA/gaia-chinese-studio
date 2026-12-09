@@ -61,10 +61,23 @@ const MAX_TAKE_MS = 60_000;
 export const TRAILING_SILENCE_MS = 3000;
 /** Time to read the sentence and take a breath before the first word. */
 export const INITIAL_WAIT_MS = 6000;
+/** Pause between releasing playback and opening the mic. */
+export const HANDOFF_MS = 120;
 let mic: MicCapture | null = null;
 let target: PracticeTarget | null = null;
 /** The take's speech recognizer (this app's language), recreated for every take. */
 let recognizer: RecognitionSession | null = null;
+/** Watches a take whose live meter is silent (see startBlindWatch). */
+let blindTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopBlindWatch() {
+  if (blindTimer) clearInterval(blindTimer);
+  blindTimer = null;
+}
+
+/** With no live signal, a take is ended by the recognizer going quiet, or after this long. */
+export const BLIND_MAX_MS = 15_000;
+export const BLIND_TRANSCRIPT_IDLE_MS = 2500;
 let levelRaf = 0;
 let pendingLevel = 0;
 
@@ -87,8 +100,8 @@ export const recorderMessages = {
     ),
   silent: () =>
     L(
-      "Micro không thu được tín hiệu (0%) — hãy kiểm tra micro đã chọn trong 🎙 Luyện nói.",
-      "Microphone input is silent (0% signal). Check the selected mic in 🎙 Speaking settings.",
+      "Micro không thu được âm thanh nào — hãy kiểm tra micro đã chọn (⚙ Giọng & Đọc) và quyền micro của hệ điều hành cho trình duyệt.",
+      "The microphone delivered no sound at all. Check the selected mic (⚙ Voice & Reading) and your operating system's microphone permission for the browser.",
     ),
   tooShort: () =>
     L("Bản ghi quá ngắn — hãy đọc trọn câu rồi mới bấm dừng.", "Recording too short. Read the full sentence before you stop."),
@@ -119,6 +132,43 @@ export function noSpeechOutcome(stats: MicStats): "silent" | "score" | "noVoice"
   return "noVoice";
 }
 
+/**
+ * While the live meter shows no signal (a Web Audio graph some browsers / headsets leave silent),
+ * the take is still being recorded by MediaRecorder and heard by the recognizer. This watch ends it:
+ * once the recognizer has words and then nothing new for 2.5 s, or after 15 s, or at the cap.
+ */
+function startBlindWatch(capture: MicCapture, autoStop: boolean) {
+  stopBlindWatch();
+  const startedAt = Date.now();
+  let lastText = "";
+  let lastChange = startedAt;
+  let probing = false;
+  let lastProbe = 0;
+  blindTimer = setInterval(() => {
+    if (mic !== capture) return stopBlindWatch();
+    const now = Date.now();
+    if (now - startedAt >= MAX_TAKE_MS) return void useRecorder.getState().stop();
+    if (capture.liveSignal || !autoStop) return;
+    const text = recognizer?.peek() ?? "";
+    if (text !== lastText) {
+      lastText = text;
+      lastChange = now;
+    }
+    if (text && now - lastChange >= BLIND_TRANSCRIPT_IDLE_MS) return void useRecorder.getState().stop();
+    if (now - startedAt >= BLIND_MAX_MS) return void useRecorder.getState().stop();
+    // A dead microphone shouldn't make the learner wait 15 s: once the recorded copy shows no
+    // sound at all and the recognizer has nothing either, end the take now (stop() says why).
+    if (!text && !probing && now - startedAt >= INITIAL_WAIT_MS && now - lastProbe >= 2000) {
+      probing = true;
+      lastProbe = now;
+      void capture.recordedPeak().then((p) => {
+        probing = false;
+        if (mic === capture && p !== null && p < SILENT_PEAK && !capture.liveSignal && !recognizer?.peek()) void useRecorder.getState().stop();
+      });
+    }
+  }, 250);
+}
+
 export const useRecorder = create<RecorderState>((set, get) => ({
   recording: false,
   targetKey: null,
@@ -140,6 +190,10 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     } catch {
       /* audio engine not yet created – nothing to duck */
     }
+    // Let the browser / OS hand the audio device from playback to capture (Bluetooth headsets
+    // switch profile) before the mic opens.
+    await new Promise((r) => setTimeout(r, HANDOFF_MS));
+    if (get().recording || mic) return;
     const capture = new MicCapture({
       // Meter updates are throttled to one store write per frame.
       onLevel: (l) => {
@@ -159,8 +213,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
             const outcome = noSpeechOutcome(stats);
             // The recognizer understood words: that is speech, whatever the level meter thought.
             if (outcome === "score" || recognizer?.peek()) return void get().stop();
-            get().cancel();
-            set({ error: outcome === "silent" ? recorderMessages.silent() : recorderMessages.noVoice() });
+            // The live meter reads 0%: that alone is not a verdict. The MediaRecorder copy and the
+            // recognizer keep running and the blind watch ends the take; the verdict comes at stop().
+            if (outcome === "silent") return;
+            // Only background noise so far: end the take and let the full pipeline (clean-up,
+            // recorded copy, recognizer) judge it, instead of throwing it away here.
+            void get().stop();
           }
         : undefined,
       maxMs: MAX_TAKE_MS,
@@ -177,6 +235,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
         recognizer?.abort();
         recognizer = startRecognition();
       }
+      if (mic === capture) startBlindWatch(capture, autoStopOnSilence);
     } catch (err) {
       capture.cancel();
       if (mic === capture) {
@@ -190,6 +249,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
   async stop() {
     const capture = mic;
     if (!get().recording || !capture) return;
+    stopBlindWatch();
     mic = null;
     const t = target;
     target = null;
@@ -198,9 +258,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     const rec = recognizer;
     recognizer = null;
     const [take, recognition] = await Promise.all([capture.stop(), rec ? rec.finish() : Promise.resolve(undefined)]);
-    // A dead input or a mis-tap gets a specific message, never a fake score.
-    if (take.peak < SILENT_PEAK || take.durationMs < MIN_TAKE_MS) {
-      set({ error: take.durationMs < MIN_TAKE_MS ? recorderMessages.tooShort() : recorderMessages.silent() });
+    // An error only when EVERY track came back empty: the live PCM, the MediaRecorder copy and
+    // the speech recognizer. A transcript alone is enough to score the take.
+    const heard = Boolean(recognition?.transcript?.trim());
+    const audioSilent = take.peak < SILENT_PEAK;
+    if (!heard && (audioSilent || take.durationMs < MIN_TAKE_MS)) {
+      set({ error: audioSilent && take.durationMs >= MIN_TAKE_MS ? recorderMessages.silent() : recorderMessages.tooShort() });
       return;
     }
     const prev = get().lastTake;
@@ -208,11 +271,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
     const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, snrDb: take.snrDb, noisy: take.noisy, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
-    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy, recognition });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy && !audioSilent, recognition, audioSilent });
   },
   cancel() {
     const capture = mic;
     if (!capture) return;
+    stopBlindWatch();
     mic = null;
     target = null;
     recognizer?.abort();
