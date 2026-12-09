@@ -14,6 +14,9 @@
  *     Trim         = keep [first speech − 120 ms … last speech + 160 ms].
  *   SNR = mean speech-frame power over noise-floor power of the RAW take, in dB.
  *
+ *   Normalise    = a quiet take (peak < 0.25) is lifted by up to +12 dB, peak-limited to 0.88, so a
+ *                  soft mic still gives clear energy to the scorer and an audible play-back.
+ *
  * A take with SNR < 6 dB or almost no speech is flagged `noisy`: the app then shows a gentle
  * "move the mic closer" tip instead of a low (unfair) score.
  */
@@ -25,6 +28,13 @@ export const RAMP_MS = 12;
 export const PRE_ROLL_MS = 120;
 export const POST_ROLL_MS = 160;
 export const MIN_SNR_DB = 6;
+/** Speech frames must clear this absolute RMS too (−52 dBFS: digital near-silence never counts). */
+export const MIN_SPEECH_RMS = 0.0025;
+/** Gentle make-up gain for quiet takes. */
+export const MAX_MAKEUP_DB = 12;
+export const NORMALIZE_PEAK = 0.88;
+/** Takes already this loud are left as they are. */
+export const NORMALIZE_BELOW = 0.25;
 /** Less voiced time than this is "near-zero speech". */
 export const MIN_SPEECH_MS = 160;
 /** Frames skipped when measuring the noise floor (mic warm-up). */
@@ -221,7 +231,7 @@ export function cleanTake(x: Float32Array, rate: number): CleanTake {
   const floor = noiseFloorOf(rms.length > 25 ? rms.subarray(WARMUP_FRAMES) : rms);
   const threshold = floor * GATE_RATIO;
   // Speech frames: clearly above the floor (and above digital near-silence).
-  const speechThr = Math.max(floor * 2, 0.004);
+  const speechThr = Math.max(floor * 2, MIN_SPEECH_RMS);
   let first = -1;
   let last = -1;
   let speechFrames = 0;
@@ -248,5 +258,17 @@ export function cleanTake(x: Float32Array, rate: number): CleanTake {
   const y = spectralSubtract(x, rate);
   const out = new Float32Array(b - a);
   for (let i = a; i < b; i++) out[i - a] = y[i] * gains[i];
+  normalizeQuiet(out);
   return { samples: out, noiseFloor: floor, snrDb, speechMs, noisy };
+}
+
+/** In place: lift a quiet take by up to +12 dB, never past a 0.88 peak. Loud takes are untouched. */
+export function normalizeQuiet(x: Float32Array): number {
+  let peak = 0;
+  for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+  if (peak <= 1e-6 || peak >= NORMALIZE_BELOW) return 1;
+  const gain = Math.min(Math.pow(10, MAX_MAKEUP_DB / 20), NORMALIZE_PEAK / peak);
+  if (gain <= 1) return 1;
+  for (let i = 0; i < x.length; i++) x[i] *= gain;
+  return gain;
 }
