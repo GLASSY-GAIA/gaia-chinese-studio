@@ -50,6 +50,8 @@ export interface MicTake {
   peak: number;
   /** Speech found in the take (ms). */
   speechMs: number;
+  /** Which capture track the take came from: the live Web Audio PCM, or the MediaRecorder copy. */
+  source: "pcm" | "recorder" | "none";
 }
 
 /** Web Audio conditioning before capture: rumble cut, Mandarin presence lift, hiss cut, gentle compression. */
@@ -125,7 +127,8 @@ const FLOOR_HISTORY = 500;
 /** Open the microphone: the chosen device with voice processing, falling back to any mic. */
 export async function openMicStream(deviceId = getMicDeviceId()): Promise<MediaStream> {
   const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
-  if (deviceId) audio.deviceId = { exact: deviceId };
+  // "ideal", never "exact": browsers rotate device ids, and an exact miss would fail the take.
+  if (deviceId) audio.deviceId = { ideal: deviceId };
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -143,6 +146,44 @@ export async function openMicStream(deviceId = getMicDeviceId()): Promise<MediaS
   }
   track.enabled = true;
   return stream;
+}
+
+/** A container the browser can record AND decode again (Chrome/Firefox: WebM-Opus, Safari: MP4). */
+export function recorderMimeType(): string | undefined {
+  if (typeof MediaRecorder === "undefined") return undefined;
+  for (const t of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) {
+    try {
+      if (MediaRecorder.isTypeSupported(t)) return t;
+    } catch {
+      /* older engines throw on unknown types */
+    }
+  }
+  return undefined;
+}
+
+/** Decode a recorded blob to mono PCM at `rate` (OfflineAudioContext: no running context, no gesture needed). */
+export async function decodeToMono(blob: Blob, rate: number): Promise<Float32Array> {
+  const data = await blob.arrayBuffer();
+  const Offline: typeof OfflineAudioContext =
+    window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+  const ctx = new Offline(1, 1, rate);
+  const buf = await ctx.decodeAudioData(data);
+  if (buf.numberOfChannels === 1) return buf.getChannelData(0).slice();
+  const out = new Float32Array(buf.length);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const ch = buf.getChannelData(c);
+    for (let i = 0; i < ch.length; i++) out[i] += ch[i] / buf.numberOfChannels;
+  }
+  return out;
+}
+
+function peakOf(x: Float32Array): number {
+  let p = 0;
+  for (let i = 0; i < x.length; i++) {
+    const a = Math.abs(x[i]);
+    if (a > p) p = a;
+  }
+  return p;
 }
 
 export interface MicOptions {
@@ -180,22 +221,13 @@ export class MicCapture {
   private floor = 0;
   private peak = 0;
   private sink: GainNode | null = null;
-  private resumed: Promise<void> | null = null;
 
   constructor(private opts: MicOptions = {}) {}
 
-  /**
-   * Create and resume the AudioContext NOW, synchronously inside the click / M keydown that started
-   * the take (Safari and Chrome only allow audio to start from a user gesture). Called by start()
-   * too, so it is safe to skip.
-   */
-  prime() {
-    if (this.ctx) return;
-    const Ctor: typeof AudioContext =
-      window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new Ctor({ latencyHint: "interactive" });
-    this.resumed = this.ctx.state === "running" ? Promise.resolve() : this.ctx.resume().catch(() => undefined);
-  }
+  /** Track B: a MediaRecorder copy of the raw mic stream, independent of the Web Audio graph. */
+  private recorder: MediaRecorder | null = null;
+  private chunks: Blob[] = [];
+  private cancelled = false;
 
   get stats(): MicStats {
     return {
@@ -206,49 +238,91 @@ export class MicCapture {
     };
   }
 
+  /** True once live PCM blocks have carried any signal (the meter / VAD are working). */
+  get liveSignal(): boolean {
+    return this.peak >= 0.001;
+  }
+
   async start(): Promise<void> {
-    this.prime();
-    // The context may NOT be created after getUserMedia: the permission prompt eats the gesture.
+    this.cancelled = false;
     this.stream = await openMicStream();
-    if (!this.ctx) {
+    if (this.cancelled) {
       // cancel() ran while the permission prompt was open.
       this.stream.getTracks().forEach((t) => t.stop());
+      this.stream = null;
       throw new DOMException("Recording was cancelled", "AbortError");
     }
-    if (this.ctx.state !== "running") {
-      await this.resumed;
-      if ((this.ctx.state as string) !== "running") await this.ctx.resume();
+    this.startedAt = performance.now();
+    this.lastVoiceAt = this.startedAt;
+    // Track B first: it only needs the stream, so a Web Audio problem can never lose the take.
+    const mimeType = recorderMimeType();
+    if (mimeType !== undefined || typeof MediaRecorder !== "undefined") {
+      try {
+        const rec = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size) this.chunks.push(e.data);
+        };
+        rec.start(500);
+        this.recorder = rec;
+      } catch {
+        this.recorder = null;
+      }
     }
-    this.source = this.ctx.createMediaStreamSource(this.stream);
-    this.chain = buildCleanupChain(this.ctx);
+    // Track A of the audio: live PCM for the meter, the silence auto-stop and the cleanest take.
+    // Created AFTER getUserMedia (as in the version that worked): a context opened before the mic
+    // can be left on the old device format when the mic switches the headset / sample rate.
+    try {
+      await this.startLiveGraph(this.stream);
+    } catch (err) {
+      if (!this.recorder) throw err;
+      // The recorder still has the take; only the live meter is lost.
+      console.warn("[mic] live audio graph unavailable, using the recorded copy", err);
+    }
+  }
+
+  private async startLiveGraph(stream: MediaStream) {
+    const Ctor: typeof AudioContext =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctor({ latencyHint: "interactive" });
+    this.ctx = ctx;
+    if (ctx.state !== "running") {
+      // Never hang on resume(): a context the browser keeps suspended just means no live meter.
+      await Promise.race([ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 1500))]);
+    }
+    this.source = ctx.createMediaStreamSource(stream);
+    this.chain = buildCleanupChain(ctx);
     this.source.connect(this.chain.input);
     const tail = this.chain.output;
     const onBlock = (block: Float32Array) => this.onBlock(block);
-    if (this.ctx.audioWorklet) {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+    let node: AudioNode | null = null;
+    if (ctx.audioWorklet) {
       try {
-        await this.ctx.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+        try {
+          await ctx.audioWorklet.addModule(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        const w = new AudioWorkletNode(ctx, "gaia-capture", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+        w.port.onmessage = (ev: MessageEvent<Float32Array>) => onBlock(ev.data);
+        node = w;
+      } catch {
+        node = null; // CSP or an old engine: use the ScriptProcessor below
       }
-      const node = new AudioWorkletNode(this.ctx, "gaia-capture", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
-      node.port.onmessage = (ev: MessageEvent<Float32Array>) => onBlock(ev.data);
-      tail.connect(node);
-      this.node = node;
-    } else {
-      const sp = this.ctx.createScriptProcessor(2048, 1, 1);
-      sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
-      tail.connect(sp);
-      this.node = sp;
     }
-    // A silent terminal connection: without a path to the destination some engines stop pulling
-    // the capture node and the take stays empty. Gain 0, so the learner never hears themself.
-    this.sink = this.ctx.createGain();
+    if (!node) {
+      const sp = ctx.createScriptProcessor(4096, 1, 1);
+      sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
+      node = sp;
+    }
+    tail.connect(node);
+    // Kept on the instance (never only in a closure) so it can't be garbage-collected mid-take, and
+    // routed to the destination through gain 0 so the engine keeps pulling it every quantum.
+    this.node = node;
+    this.sink = ctx.createGain();
     this.sink.gain.value = 0;
-    this.node.connect(this.sink);
-    this.sink.connect(this.ctx.destination);
-    this.startedAt = performance.now();
-    this.lastVoiceAt = this.startedAt;
+    node.connect(this.sink);
+    this.sink.connect(ctx.destination);
   }
 
   /** Speech-onset threshold: 2.2× the adaptive noise floor, never below −56 dBFS. */
@@ -324,14 +398,62 @@ export class MicCapture {
     return true;
   }
 
-  /** Stop capturing and return the take as 16 kHz mono WAV. */
-  async stop(): Promise<MicTake> {
-    const rate = this.ctx?.sampleRate ?? ASSESSMENT_SAMPLE_RATE;
+  /** Peak (0–1) of what MediaRecorder has captured so far; null when it can't be measured yet. */
+  async recordedPeak(): Promise<number | null> {
+    if (!this.chunks.length) return null;
+    try {
+      const blob = new Blob(this.chunks, { type: this.recorder?.mimeType || this.chunks[0].type });
+      return peakOf(await decodeToMono(blob, ASSESSMENT_SAMPLE_RATE));
+    } catch {
+      return null;
+    }
+  }
+
+  private stopRecorder(): Promise<Blob | null> {
+    const rec = this.recorder;
+    this.recorder = null;
+    if (!rec) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const done = () => resolve(this.chunks.length ? new Blob(this.chunks, { type: rec.mimeType || this.chunks[0].type }) : null);
+      if (rec.state === "inactive") return done();
+      const t = setTimeout(done, 1500);
+      rec.onstop = () => {
+        clearTimeout(t);
+        done();
+      };
+      try {
+        rec.stop();
+      } catch {
+        clearTimeout(t);
+        done();
+      }
+    });
+  }
+
+  private teardown() {
     this.source?.disconnect();
     this.chain?.output.disconnect();
     this.node?.disconnect();
     this.sink?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+  }
+
+  /**
+   * Stop capturing and return the take as 16 kHz mono WAV. The live PCM is used when it carried
+   * signal; otherwise the MediaRecorder copy is decoded, so a silent Web Audio graph never loses a
+   * take the microphone really recorded.
+   */
+  async stop(): Promise<MicTake> {
+    const rate = this.ctx?.sampleRate ?? ASSESSMENT_SAMPLE_RATE;
+    const recorded = this.stopRecorder();
+    this.source?.disconnect();
+    this.chain?.output.disconnect();
+    this.node?.disconnect();
+    this.sink?.disconnect();
+    const blob = await recorded;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
     await this.ctx?.close().catch(() => undefined);
     this.ctx = null;
     const length = this.blocks.reduce((a, b) => a + b.length, 0);
@@ -342,27 +464,50 @@ export class MicCapture {
       o += b.length;
     }
     this.blocks = [];
-    const raw = resample(all, rate, ASSESSMENT_SAMPLE_RATE);
+    this.chunks = [];
+    let raw = resample(all, rate, ASSESSMENT_SAMPLE_RATE);
+    let peak = this.peak;
+    let source: MicTake["source"] = raw.length ? "pcm" : "none";
+    if (peak < 0.001 && blob) {
+      try {
+        const decoded = await decodeToMono(blob, ASSESSMENT_SAMPLE_RATE);
+        const p = peakOf(decoded);
+        if (p > peak || !raw.length) {
+          raw = decoded;
+          peak = p;
+          source = "recorder";
+        }
+      } catch (err) {
+        console.warn("[mic] could not decode the recorded copy", err);
+      }
+    }
+    const elapsedMs = this.startedAt ? performance.now() - this.startedAt : 0;
     const clean = cleanTake(raw, ASSESSMENT_SAMPLE_RATE);
     return {
       samples: clean.samples,
       wav: new Blob([encodeWav(clean.samples, ASSESSMENT_SAMPLE_RATE)], { type: "audio/wav" }),
       // Practice time counts the whole take, not just the trimmed speech.
-      durationMs: (raw.length / ASSESSMENT_SAMPLE_RATE) * 1000,
+      durationMs: Math.max((raw.length / ASSESSMENT_SAMPLE_RATE) * 1000, raw.length ? 0 : elapsedMs),
       snrDb: clean.snrDb,
       noisy: clean.noisy,
-      peak: this.peak,
+      peak,
       speechMs: clean.speechMs,
+      source,
     };
   }
 
   /** Abort without producing a take (e.g. permission revoked, navigation). */
   cancel() {
-    this.source?.disconnect();
-    this.chain?.output.disconnect();
-    this.node?.disconnect();
-    this.sink?.disconnect();
-    this.stream?.getTracks().forEach((t) => t.stop());
+    this.cancelled = true;
+    const rec = this.recorder;
+    this.recorder = null;
+    try {
+      if (rec && rec.state !== "inactive") rec.stop();
+    } catch {
+      /* already stopped */
+    }
+    this.chunks = [];
+    this.teardown();
     void this.ctx?.close().catch(() => undefined);
     this.ctx = null;
     this.blocks = [];
