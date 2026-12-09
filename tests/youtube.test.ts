@@ -116,7 +116,7 @@ describe("/api/youtube/captions without login", () => {
     const info = await res.json();
     expect(res.status).toBe(200);
     expect(info.title).toBe("Bài học");
-    expect(info.notice).toMatch(/Tải file từ máy/);
+    expect(info.notice).toMatch(/dán bản chép lời/);
     expect(JSON.stringify(info)).not.toMatch(/not a bot|robot/i);
   });
 });

@@ -2,6 +2,7 @@ import { EDITION } from "@/config/appEdition";
 import { net } from "@/lib/video/net";
 import { parseSubtitles } from "@/lib/video/subtitles";
 import { captionsInfo, chineseScript, isChineseTrack, tidyCues, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
+import type { SubtitleCue } from "@/lib/video/subtitles";
 import { cleanCues, prepareChineseCues } from "@/lib/video/clean";
 import { isWorkspace } from "@/lib/workspace/workspace";
 import { sameFamily, supadataEnabled, supadataTranscript } from "@/lib/video/supadata";
@@ -9,6 +10,9 @@ import { sameFamily, supadataEnabled, supadataTranscript } from "@/lib/video/sup
 /**
  * GET /api/youtube/captions?videoId=<id|url>
  *   → CaptionsInfo { title, durationMs, thumbnail, tracks, chinese, vietnamese, english, translationTrack, embeddable }
+ *     plus `cues` / `cuesTrack` for the default Chinese track (fetched in the same call, so the
+ *     picker can build the room without a second request) or `cuesError` when YouTube listed the
+ *     track but refused its lines
  *   (&ws=en|ja|ko|fr|th|id|ms picks a track in that language as translationTrack; default vi)
  * GET /api/youtube/captions?videoId=<id>&lang=zh-Hans[&kind=asr]
  *   → { cues: SubtitleCue[] } for that caption track
@@ -57,8 +61,8 @@ const CLIENTS: Array<{ name: string; header: string; version: string; ua: string
     name: "ANDROID",
     header: "3",
     version: "19.09.37",
-    ua: "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip",
-    client: { androidSdkVersion: 30, platform: "MOBILE", osName: "Android", osVersion: "11" },
+    ua: "com.google.android.youtube/19.09.37 (Linux; U; Android 14) gzip",
+    client: { androidSdkVersion: 34, platform: "MOBILE", osName: "Android", osVersion: "14" },
   },
   {
     name: "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
@@ -165,26 +169,75 @@ async function oembed(videoId: string): Promise<OEmbed | null> {
   }
 }
 
+/** One answer from a discovery strategy: the player response, the UA that asked, and the client's rank. */
+export interface Hit {
+  p: PlayerResponse;
+  ua: string;
+  /** Client name (IOS, ANDROID, …, WEB for the watch page, LIST for the legacy list). */
+  client: string;
+  /** Lower is better: the order cue downloads are tried in. */
+  rank: number;
+}
+
+/**
+ * Track URLs from the web clients (watch page, MWEB) carry `exp=xpe`: YouTube then answers the cue
+ * download with `200 OK` and an empty body unless a browser Proof-of-Origin token (`pot`) is
+ * attached, which a server can't mint. URLs from the IOS / ANDROID / TV clients don't, so those
+ * are tried first.
+ */
+export const needsPot = (url: string) => /[?&]exp=[^&]*\bxpe\b/.test(url) || /[?&]pot=/.test(url);
+
+/** Download order: native-app clients first, web last (see needsPot). */
+const RANK: Record<string, number> = { IOS: 0, ANDROID: 1, ANDROID_VR: 2, TVHTML5_SIMPLY_EMBEDDED_PLAYER: 3, MWEB: 4, WEB: 5, LIST: 6 };
+
+/** Every discovery strategy, started at once. */
+function attempts(videoId: string): Array<Promise<Hit | null>> {
+  return [
+    watchPage(videoId).then((p) => (p ? { p, ua: WEB_UA, client: "WEB", rank: RANK.WEB } : null)),
+    ...CLIENTS.flatMap((c, i) => ENDPOINTS.map((ep) => innertube(videoId, c, ep).then((p) => (p ? { p, ua: c.ua, client: c.name, rank: (RANK[c.name] ?? 4) + i / 100 } : null)))),
+  ];
+}
+
+const hasTracks = (h: Hit | null) => Boolean(h && tracksFromPlayer(h.p).length);
+const hasCleanTracks = (h: Hit | null) => Boolean(h && tracksFromPlayer(h.p).some((t) => !needsPot(t.baseUrl)));
+
 /**
  * Caption-track discovery cascade, run in parallel so a slow or walled strategy never holds the
  * others up: (A) the watch page in zh-CN, (B) InnerTube IOS, (C) ANDROID_VR / ANDROID /
  * TVHTML5_SIMPLY_EMBEDDED_PLAYER / MWEB, each on both InnerTube hosts, then (D) the legacy
- * timedtext list. The first answer with caption tracks wins (watch page preferred when several
- * do); otherwise the first playable answer (title, length) is returned without tracks.
+ * timedtext list.
+ *
+ * Returns as soon as one client answers with downloadable (pot-free) track URLs, or once every
+ * strategy has settled. `hits` holds every answer with tracks received so far, best client first:
+ * cue downloads walk that list, so a web URL that answers 0 bytes never ends the search.
+ * `primary` is the answer used for the title, length and track list.
  */
-async function player(videoId: string): Promise<{ p: PlayerResponse; ua: string } | null> {
-  type Hit = { p: PlayerResponse; ua: string } | null;
-  const attempts: Array<Promise<Hit>> = [
-    watchPage(videoId).then((p) => (p ? { p, ua: WEB_UA } : null)),
-    ...CLIENTS.flatMap((c) => ENDPOINTS.map((ep) => innertube(videoId, c, ep).then((p) => (p ? { p, ua: c.ua } : null)))),
-  ];
-  const withTracks = await firstWith(attempts, (h) => Boolean(h && tracksFromPlayer(h.p).length));
-  if (withTracks) return withTracks;
-  const all = await Promise.all(attempts);
-  const playable = all.find((h) => h?.p.playabilityStatus?.status === "OK" && h.p.videoDetails) ?? null;
-  const legacy = await timedTextList(videoId);
-  if (legacy && tracksFromPlayer(legacy).length) return { p: { ...(playable?.p ?? {}), captions: legacy.captions }, ua: WEB_UA };
-  return playable;
+async function discover(videoId: string): Promise<{ primary: Hit | null; hits: Hit[] }> {
+  const all = attempts(videoId);
+  const got: Hit[] = [];
+  for (const a of all) void a.then((h) => h && got.push(h));
+  const clean = await firstWith(all, hasCleanTracks);
+  if (!clean) await Promise.all(all);
+  let hits = got.filter(hasTracks).sort((a, b) => a.rank - b.rank);
+  if (!hits.length) {
+    const legacy = await timedTextList(videoId);
+    if (legacy && tracksFromPlayer(legacy).length) {
+      const playable = got.find((h) => h.p.playabilityStatus?.status === "OK" && h.p.videoDetails);
+      hits = [{ p: { ...(playable?.p ?? {}), captions: legacy.captions }, ua: WEB_UA, client: "LIST", rank: RANK.LIST }];
+    }
+  }
+  // The track list: the answer with the most tracks (web clients sometimes list more), else the first playable one.
+  const primary =
+    [...hits].sort((a, b) => tracksFromPlayer(b.p).length - tracksFromPlayer(a.p).length || a.rank - b.rank)[0] ??
+    got.find((h) => h.p.playabilityStatus?.status === "OK" && h.p.videoDetails) ??
+    got[0] ??
+    null;
+  // Title / length from any playable answer when the track answer lacks them.
+  if (primary && !primary.p.videoDetails) {
+    const withDetails = got.find((h) => h.p.videoDetails);
+    if (withDetails) return { primary: { ...primary, p: { ...primary.p, videoDetails: withDetails.p.videoDetails, playabilityStatus: primary.p.playabilityStatus ?? withDetails.p.playabilityStatus } }, hits };
+  }
+  return { primary, hits };
 }
 
 /** Resolves with the first result that passes `ok` (in completion order), or null once all settle without one. */
@@ -222,24 +275,24 @@ const NO_CC = {
 };
 /** No tracks because YouTube walled the server (bot check / no playable answer), not because the video has none. */
 const BLOCKED = {
-  vi: "YouTube đang chặn máy chủ đọc phụ đề của video này, nên chưa lấy được phụ đề dù video có thể có sẵn. Bạn có thể nạp file .SRT/.VTT bên dưới, hoặc chuyển sang tab 'Tải file từ máy'.",
-  en: "YouTube is blocking our server from reading this video's subtitles, so they couldn't be loaded even if the video has them. You can load an .SRT/.VTT file below, or switch to the 'Upload from device' tab.",
-  ja: "YouTubeがサーバーからの字幕取得をブロックしているため、この動画の字幕を読み込めませんでした（字幕自体はある可能性があります）。下で .SRT/.VTT ファイルを読み込むか、「端末からアップロード」タブを使ってください。",
-  ko: "YouTube가 서버의 자막 읽기를 막고 있어서 이 영상의 자막을 불러오지 못했어요(자막은 있을 수 있어요). 아래에서 .SRT/.VTT 파일을 불러오거나 '기기에서 업로드' 탭을 사용하세요.",
-  fr: "YouTube empêche notre serveur de lire les sous-titres de cette vidéo, ils n'ont donc pas pu être chargés même s'ils existent. Chargez un fichier .SRT/.VTT ci-dessous ou passez à l'onglet « Importer depuis l'appareil ».",
-  th: "YouTube กำลังบล็อกไม่ให้เซิร์ฟเวอร์อ่านคำบรรยายของวิดีโอนี้ จึงโหลดไม่ได้แม้วิดีโอจะมีคำบรรยาย โหลดไฟล์ .SRT/.VTT ด้านล่าง หรือเปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์'",
-  id: "YouTube memblokir server kami membaca subtitel video ini, jadi subtitel tidak bisa dimuat meski videonya punya. Muat berkas .SRT/.VTT di bawah, atau pindah ke tab 'Unggah dari perangkat'.",
-  ms: "YouTube menyekat pelayan kami daripada membaca sari kata video ini, jadi sari kata tidak dapat dimuatkan walaupun video itu ada. Muatkan fail .SRT/.VTT di bawah, atau tukar ke tab 'Muat naik dari peranti'.",
-  de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen, deshalb konnten sie nicht geladen werden, auch wenn es welche gibt. Lade unten eine .SRT/.VTT-Datei oder wechsle zum Tab „Vom Gerät hochladen“.",
-  it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video, quindi non è stato possibile caricarli anche se esistono. Carica un file .SRT/.VTT qui sotto o passa alla scheda «Carica dal dispositivo».",
-  ru: "YouTube не даёт нашему серверу читать субтитры этого видео, поэтому их не удалось загрузить, даже если они есть. Загрузите файл .SRT/.VTT ниже или перейдите на вкладку «Загрузить с устройства».",
-  ar: "يمنع YouTube خادمنا من قراءة ترجمات هذا الفيديو، لذلك تعذّر تحميلها حتى لو كانت موجودة. يمكنك تحميل ملف ‎.SRT/.VTT‎ أدناه، أو الانتقال إلى تبويب «رفع من الجهاز».",
-  es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo, así que no se pudieron cargar aunque existan. Puedes cargar un archivo .SRT/.VTT abajo o ir a la pestaña «Subir desde el dispositivo».",
-  pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo, então não foi possível carregá-las mesmo que existam. Você pode carregar um arquivo .SRT/.VTT abaixo ou ir para a aba “Enviar do dispositivo”.",
-  hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा, इसलिए वे मौजूद होने पर भी लोड नहीं हो सके। आप नीचे .SRT/.VTT फ़ाइल लोड कर सकते हैं या 'डिवाइस से अपलोड' टैब पर जा सकते हैं।",
-  zh: "YouTube 阻止了我们的服务器读取这个视频的字幕，所以即使有字幕也无法加载。你可以在下面加载 .SRT/.VTT 文件，或切换到「从设备上传」标签页。",
-  da: "YouTube blokerer vores server fra at læse videoens undertekster, så de kunne ikke hentes, selv hvis de findes. Du kan indlæse en .SRT/.VTT-fil nedenfor eller skifte til fanen »Upload fra enhed«.",
-  tl: "Hinaharangan ng YouTube ang server namin sa pagbasa ng subtitle ng video na ito, kaya hindi ito ma-load kahit mayroon. Puwede kang mag-load ng .SRT/.VTT file sa ibaba, o lumipat sa tab na “Mag-upload mula sa device”.",
+  vi: "YouTube đang chặn máy chủ đọc phụ đề của video này. Bạn vẫn lấy được phụ đề: dán bản chép lời (transcript) của video vào ô bên dưới, hoặc nạp file .SRT/.VTT.",
+  en: "YouTube is blocking our server from reading this video's subtitles. You can still get them: paste the video's transcript into the box below, or load an .SRT/.VTT file.",
+  ja: "YouTubeがサーバーからの字幕取得をブロックしています。下の欄に動画の文字起こしを貼り付けるか、.SRT/.VTT ファイルを読み込めば字幕を使えます。",
+  ko: "YouTube가 서버의 자막 읽기를 막고 있어요. 아래 칸에 영상의 스크립트를 붙여 넣거나 .SRT/.VTT 파일을 불러오면 자막을 쓸 수 있어요.",
+  fr: "YouTube empêche notre serveur de lire les sous-titres de cette vidéo. Vous pouvez quand même les obtenir : collez la transcription de la vidéo ci-dessous ou chargez un fichier .SRT/.VTT.",
+  th: "YouTube กำลังบล็อกไม่ให้เซิร์ฟเวอร์อ่านคำบรรยายของวิดีโอนี้ คุณยังใช้คำบรรยายได้: วางข้อความถอดเสียงของวิดีโอในช่องด้านล่าง หรือโหลดไฟล์ .SRT/.VTT",
+  id: "YouTube memblokir server kami membaca subtitel video ini. Kamu tetap bisa mendapatkannya: tempel transkrip video di kotak di bawah, atau muat berkas .SRT/.VTT.",
+  ms: "YouTube menyekat pelayan kami daripada membaca sari kata video ini. Anda masih boleh mendapatkannya: tampal transkrip video dalam kotak di bawah, atau muatkan fail .SRT/.VTT.",
+  de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen. Du bekommst sie trotzdem: Füge unten das Transkript des Videos ein oder lade eine .SRT/.VTT-Datei.",
+  it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video. Puoi comunque ottenerli: incolla la trascrizione del video nella casella qui sotto o carica un file .SRT/.VTT.",
+  ru: "YouTube не даёт нашему серверу читать субтитры этого видео. Их всё равно можно получить: вставьте расшифровку видео в поле ниже или загрузите файл .SRT/.VTT.",
+  ar: "يمنع YouTube خادمنا من قراءة ترجمات هذا الفيديو. لا يزال بإمكانك الحصول عليها: الصق نص الفيديو في المربع أدناه، أو حمّل ملف ‎.SRT/.VTT‎.",
+  es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo. Aun así puedes tenerlos: pega la transcripción del vídeo en el cuadro de abajo o carga un archivo .SRT/.VTT.",
+  pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo. Você ainda pode obtê-las: cole a transcrição do vídeo na caixa abaixo ou carregue um arquivo .SRT/.VTT.",
+  hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा। फिर भी आप उन्हें पा सकते हैं: नीचे के बॉक्स में वीडियो का ट्रांसक्रिप्ट चिपकाएँ, या .SRT/.VTT फ़ाइल लोड करें।",
+  zh: "YouTube 阻止了服务器读取这个视频的字幕。你仍然可以使用字幕：把视频的文字记录粘贴到下面的框里，或加载 .SRT/.VTT 文件。",
+  da: "YouTube blokerer vores server fra at læse videoens undertekster. Du kan stadig få dem: indsæt videoens transskription i feltet nedenfor, eller indlæs en .SRT/.VTT-fil.",
+  tl: "Hinaharangan ng YouTube ang server namin sa pagbasa ng subtitle ng video na ito. Makukuha mo pa rin ito: i-paste ang transcript ng video sa kahon sa ibaba, o mag-load ng .SRT/.VTT file.",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -282,43 +335,109 @@ const NOT_FOUND = {
   tl: "Hindi nahanap ang video (maaaring binura, ginawang pribado o naka-block sa rehiyon mo).",
 };
 
-/**
- * json3 first, then srv3 (`<p t d>`), the raw base URL (srv1 `<text start dur>`), then WebVTT;
- * when the signed URL answers nothing (a walled server IP), the unsigned timedtext URL is tried.
- * Fragments are merged into sentences.
- */
-async function trackCues(baseUrl: string, ua: string, videoId: string, lang: string, kind: string) {
-  const get = async (base: string, fmt: string | null) => {
+/** Server could find the subtitle track but YouTube refused to hand over its lines. */
+const CUES_BLOCKED = {
+  vi: "Đã tìm thấy phụ đề nhưng YouTube không cho máy chủ tải nội dung phụ đề lúc này. Bạn thử lại sau ít phút, hoặc dán bản chép lời (transcript) của video vào ô bên dưới, hoặc nạp file .SRT/.VTT/.ASS.",
+  en: "Subtitles were found, but YouTube wouldn't let our server download their lines just now. Try again in a few minutes, paste the video's transcript into the box below, or load an .SRT/.VTT/.ASS file.",
+  ja: "字幕は見つかりましたが、YouTubeがサーバーへの字幕本文の提供を拒否しました。数分後に再試行するか、下の欄に動画の文字起こしを貼り付けるか、.SRT/.VTT/.ASS ファイルを読み込んでください。",
+  ko: "자막은 찾았지만 YouTube가 지금 서버에 자막 내용을 내려주지 않았어요. 몇 분 뒤 다시 시도하거나, 아래 칸에 영상의 스크립트를 붙여 넣거나, .SRT/.VTT/.ASS 파일을 불러오세요.",
+  fr: "Des sous-titres ont été trouvés, mais YouTube a refusé que notre serveur en télécharge les lignes pour l'instant. Réessayez dans quelques minutes, collez la transcription de la vidéo ci-dessous ou chargez un fichier .SRT/.VTT/.ASS.",
+  th: "พบคำบรรยายแล้ว แต่ YouTube ไม่ยอมให้เซิร์ฟเวอร์ดาวน์โหลดเนื้อหาในตอนนี้ ลองใหม่ในอีกไม่กี่นาที วางข้อความถอดเสียงของวิดีโอในช่องด้านล่าง หรือโหลดไฟล์ .SRT/.VTT/.ASS",
+  id: "Subtitel ditemukan, tetapi YouTube belum mengizinkan server kami mengunduh isinya. Coba lagi beberapa menit lagi, tempel transkrip video di kotak di bawah, atau muat berkas .SRT/.VTT/.ASS.",
+  ms: "Sari kata dijumpai, tetapi YouTube tidak membenarkan pelayan kami memuat turun kandungannya buat masa ini. Cuba lagi selepas beberapa minit, tampal transkrip video dalam kotak di bawah, atau muatkan fail .SRT/.VTT/.ASS.",
+  de: "Untertitel wurden gefunden, aber YouTube lässt unseren Server ihre Zeilen gerade nicht herunterladen. Versuch es in ein paar Minuten erneut, füge unten das Transkript des Videos ein oder lade eine .SRT/.VTT/.ASS-Datei.",
+  it: "I sottotitoli sono stati trovati, ma YouTube non permette al nostro server di scaricarne le righe in questo momento. Riprova tra qualche minuto, incolla la trascrizione del video qui sotto o carica un file .SRT/.VTT/.ASS.",
+  ru: "Субтитры найдены, но YouTube сейчас не даёт нашему серверу скачать их текст. Попробуйте через несколько минут, вставьте расшифровку видео в поле ниже или загрузите файл .SRT/.VTT/.ASS.",
+  ar: "عُثر على الترجمة، لكن YouTube لم يسمح لخادمنا بتنزيل نصها الآن. أعد المحاولة بعد دقائق، أو الصق نص الفيديو في المربع أدناه، أو حمّل ملف ‎.SRT/.VTT/.ASS‎.",
+  es: "Se encontraron subtítulos, pero YouTube no deja que nuestro servidor descargue sus líneas ahora mismo. Inténtalo en unos minutos, pega la transcripción del vídeo abajo o carga un archivo .SRT/.VTT/.ASS.",
+  pt: "As legendas foram encontradas, mas o YouTube não deixou nosso servidor baixar o texto agora. Tente de novo em alguns minutos, cole a transcrição do vídeo abaixo ou carregue um arquivo .SRT/.VTT/.ASS.",
+  hi: "सबटाइटल मिल गए, पर YouTube अभी हमारे सर्वर को उनकी पंक्तियाँ डाउनलोड नहीं करने दे रहा। कुछ मिनट बाद फिर कोशिश करें, नीचे वीडियो का ट्रांसक्रिप्ट चिपकाएँ, या .SRT/.VTT/.ASS फ़ाइल लोड करें।",
+  zh: "已找到字幕，但 YouTube 暂时不允许服务器下载字幕内容。请几分钟后重试，或把视频的文字记录粘贴到下面的框里，或加载 .SRT/.VTT/.ASS 文件。",
+  da: "Underteksterne blev fundet, men YouTube lader ikke vores server hente linjerne lige nu. Prøv igen om et par minutter, indsæt videoens transskription nedenfor, eller indlæs en .SRT/.VTT/.ASS-fil.",
+  tl: "Nahanap ang subtitle, pero ayaw pa ng YouTube na i-download ng server namin ang mga linya nito. Subukan ulit pagkalipas ng ilang minuto, i-paste ang transcript ng video sa ibaba, o mag-load ng .SRT/.VTT/.ASS file.",
+};
+
+const TIMEDTEXT_FORMATS: Array<string | null> = [null, "srv3", "json3", "vtt"];
+
+/** Any caption body → cues: srv1 `<text>`, srv3 `<p t d>`, json3, or WebVTT. Empty when it holds no lines. */
+export function parseCaptionBody(body: string): SubtitleCue[] {
+  const s = body.trim();
+  if (!s) return [];
+  if (s[0] === "{") {
     try {
-      const res = await net(`${base.replace(/&fmt=[^&]*/g, "")}${fmt ? `&fmt=${fmt}` : ""}`, { headers: { "User-Agent": ua, "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8", ...cookie() }, signal: timeout() });
-      return res.ok ? await res.text() : "";
+      return parseJson3(JSON.parse(s));
     } catch {
-      return "";
+      return [];
     }
-  };
-  const fromBase = async (base: string) => {
-    const j = await get(base, "json3");
-    if (j.trim()) {
-      try {
-        const cues = parseJson3(JSON.parse(j));
-        if (cues.length) return cues;
-      } catch {
-        /* not JSON: fall through */
-      }
+  }
+  if (/^WEBVTT/.test(s)) return parseSubtitles(s, "track.vtt").cues;
+  const x = parseTimedTextXml(s);
+  if (x.length) return x;
+  return parseSrv3(s);
+}
+
+/**
+ * One track URL → cues, through the format cascade: the raw base URL (srv1 XML, the most reliable
+ * on IOS / ANDROID URLs), then `fmt=srv3`, `fmt=json3` and `fmt=vtt`. A `200 OK` counts only when
+ * the body is non-empty and parses into at least one cue (YouTube answers 0 bytes when it wants a
+ * PO token).
+ */
+async function downloadTrack(baseUrl: string, ua: string, videoId: string): Promise<SubtitleCue[]> {
+  const base = baseUrl.replace(/&fmt=[^&]*/g, "").replace(/&tlang=[^&]*/g, "");
+  for (const fmt of TIMEDTEXT_FORMATS) {
+    try {
+      const res = await net(`${base}${fmt ? `&fmt=${fmt}` : ""}`, {
+        headers: { "User-Agent": ua, Accept: "*/*", "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8", Referer: `https://www.youtube.com/watch?v=${videoId}`, Origin: "https://www.youtube.com", ...cookie() },
+        signal: timeout(),
+      });
+      if (!res.ok) continue;
+      const cues = tidyCues(parseCaptionBody(await res.text()));
+      if (cues.length) return cues;
+    } catch {
+      /* next format */
     }
-    const s3 = parseSrv3(await get(base, "srv3"));
-    if (s3.length) return s3;
-    const raw = await get(base, null);
-    const x = parseTimedTextXml(raw);
-    if (x.length) return x;
-    const p = parseSrv3(raw);
-    if (p.length) return p;
-    const v = await get(base, "vtt");
-    return v.trim() ? parseSubtitles(v, "track.vtt").cues : [];
-  };
-  let cues = await fromBase(baseUrl);
-  if (!cues.length && !/\/api\/timedtext\?v=/.test(baseUrl)) cues = await fromBase(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=${encodeURIComponent(lang)}${kind === "asr" ? "&kind=asr" : ""}`);
-  return tidyCues(cues);
+  }
+  return [];
+}
+
+type Wanted = { lang: string; kind: "manual" | "asr" };
+const pick = <T extends Wanted>(tracks: T[], w: Wanted) => tracks.find((t) => t.lang === w.lang && t.kind === w.kind) ?? tracks.find((t) => t.lang === w.lang);
+
+/**
+ * Cues for one track: every client that listed it is tried in rank order (pot-free URLs first),
+ * then the unsigned timedtext URL, then Supadata when configured.
+ */
+async function loadTrackCues(videoId: string, hits: Hit[], w: Wanted): Promise<{ cues: SubtitleCue[]; track: (Wanted & { name?: string; vssId?: string }) | null }> {
+  const cands = hits
+    .flatMap((h) => {
+      const t = pick(tracksFromPlayer(h.p), w);
+      return t && !t.baseUrl.startsWith("supadata:") ? [{ t, ua: h.ua, rank: h.rank + (needsPot(t.baseUrl) ? 10 : 0) }] : [];
+    })
+    .sort((a, b) => a.rank - b.rank);
+  const seen = new Set<string>();
+  for (const c of cands) {
+    if (seen.has(c.t.baseUrl)) continue;
+    seen.add(c.t.baseUrl);
+    const cues = await downloadTrack(c.t.baseUrl, c.ua, videoId);
+    if (cues.length) return { cues, track: c.t };
+  }
+  const listed = cands[0]?.t ?? null;
+  const unsigned = await downloadTrack(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=${encodeURIComponent(w.lang)}${w.kind === "asr" ? "&kind=asr" : ""}`, WEB_UA, videoId);
+  if (unsigned.length) return { cues: unsigned, track: listed ?? { ...w, name: w.lang } };
+  if (supadataEnabled()) {
+    const sd = await supadataTranscript(videoId, w.lang);
+    if (sd && sameFamily(sd.lang, w.lang)) {
+      const cues = tidyCues(sd.cues);
+      if (cues.length) return { cues, track: listed ?? { ...w, name: w.lang } };
+    }
+  }
+  return { cues: [], track: listed };
+}
+
+/** Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified. Others: cleaned. */
+function prepare(track: Wanted & { name?: string; vssId?: string }, raw: SubtitleCue[]) {
+  const zh = EDITION.target === "zh" && isChineseTrack(track);
+  return zh ? prepareChineseCues(raw, { traditional: chineseScript(track) === "traditional" }) : { cues: cleanCues(raw), converted: false, secondary: null };
 }
 
 export async function GET(req: Request) {
@@ -334,8 +453,8 @@ export async function GET(req: Request) {
   const lang = q.get("lang");
   const kind = q.get("kind") === "asr" ? "asr" : "manual";
 
-  const [found, meta] = await Promise.all([player(videoId), lang ? Promise.resolve(null) : oembed(videoId)]);
-  const p = found?.p ?? null;
+  const [found, meta] = await Promise.all([discover(videoId), lang ? Promise.resolve(null) : oembed(videoId)]);
+  const p = found.primary?.p ?? null;
 
   if (!lang) {
     if (!p && !meta) return Response.json({ error: NOT_FOUND[ws] }, { status: 404 });
@@ -353,31 +472,46 @@ export async function GET(req: Request) {
     }
     if (!info.author && meta?.author_name) info.author = meta.author_name;
     const walled = !p || p.playabilityStatus?.status !== "OK";
+
+    // Atomic: the default Chinese track's cues ride along, so "Create video room" needs no second
+    // fetch and a signed track URL can't expire in between.
+    const first = info.chinese[0];
+    let cues: SubtitleCue[] = [];
+    let extra: { converted: boolean; secondary: SubtitleCue[] | null } = { converted: false, secondary: null };
+    if (first) {
+      const got = await loadTrackCues(videoId, found.hits, first);
+      if (got.cues.length) {
+        const prepared = prepare(got.track ?? first, got.cues);
+        cues = prepared.cues;
+        extra = { converted: prepared.converted, secondary: prepared.secondary };
+      }
+    }
     // YouTube's own bot-wall wording never reaches the learner: no tracks → one helpful notice.
+    const notice = !info.chinese.length ? (walled ? BLOCKED[ws] : NO_CC[ws]) : null;
     return Response.json(
-      { ...info, via, notice: info.chinese.length ? null : walled ? BLOCKED[ws] : NO_CC[ws] },
-      { headers: { "Cache-Control": info.tracks.length ? "public, max-age=300, s-maxage=3600" : "no-store" } },
+      {
+        ...info,
+        via,
+        notice,
+        cues,
+        cuesTrack: first && cues.length ? { lang: first.lang, kind: first.kind } : null,
+        converted: extra.converted,
+        secondary: extra.secondary,
+        cuesError: first && !cues.length ? CUES_BLOCKED[ws] : null,
+      },
+      { headers: { "Cache-Control": info.tracks.length && (cues.length || !first) ? "public, max-age=300, s-maxage=3600" : "no-store" } },
     );
   }
 
-  const tracks = p ? tracksFromPlayer(p) : [];
-  let track: { lang: string; kind: "manual" | "asr"; name?: string; vssId?: string } | undefined = tracks.find((t) => t.lang === lang && t.kind === kind) ?? tracks.find((t) => t.lang === lang);
-  let raw = track && "baseUrl" in track ? await trackCues((track as { baseUrl: string }).baseUrl, found!.ua, videoId, track.lang, track.kind) : [];
-  // The signed URL answered nothing (PO token / walled IP) or the player was walled: Supadata, if configured.
-  if (!raw.length && supadataEnabled()) {
-    const sd = await supadataTranscript(videoId, lang);
-    if (sd && sameFamily(sd.lang, lang)) {
-      raw = tidyCues(sd.cues);
-      track = track ?? { lang, kind: "manual", name: lang };
-    }
-  }
-  if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
-  if (!raw.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
-  // Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified.
-  const zh = EDITION.target === "zh" && isChineseTrack(track);
-  const prepared = zh ? prepareChineseCues(raw, { traditional: chineseScript(track) === "traditional" }) : { cues: cleanCues(raw), converted: false, secondary: null };
+  const listed = found.hits.length ? tracksFromPlayer(found.hits[0].p) : [];
+  const got = await loadTrackCues(videoId, found.hits, { lang, kind });
+  const track = got.track ?? pick(listed, { lang, kind }) ?? null;
+  if (!track && !got.cues.length) return Response.json({ error: NO_CC[ws] }, { status: 404 });
+  if (!got.cues.length) return Response.json({ error: CUES_BLOCKED[ws] }, { status: 422, headers: { "Cache-Control": "no-store" } });
+  const prepared = prepare(track ?? { lang, kind }, got.cues);
+  if (!prepared.cues.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
   return Response.json(
-    { lang: track.lang, kind: track.kind, cues: prepared.cues, converted: prepared.converted, secondary: prepared.secondary },
+    { lang: track?.lang ?? lang, kind: track?.kind ?? kind, cues: prepared.cues, converted: prepared.converted, secondary: prepared.secondary },
     { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
   );
 }
