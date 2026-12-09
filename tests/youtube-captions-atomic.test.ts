@@ -143,3 +143,26 @@ describe("caption helpers", () => {
     expect(prepareChineseCues(cues).cues.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("pasted YouTube transcript (no server, no extension)", () => {
+  it("reads YouTube's Show transcript panel, with or without spoken-length labels", async () => {
+    const { parseTranscriptPaste } = await import("@/lib/video/transcriptPaste");
+    const panel = "Bản chép lời\n0:00\n0 giây\n大家好\n0:03\n3 giây\n今天我们去市场\n1:05\n1 phút, 5 giây\n西瓜多少钱一斤？\n";
+    expect(parseTranscriptPaste(panel)).toEqual([
+      { startMs: 0, endMs: 3000, text: "大家好" },
+      { startMs: 3000, endMs: 13000, text: "今天我们去市场" },
+      { startMs: 65000, endMs: 69000, text: "西瓜多少钱一斤？" },
+    ]);
+    expect(parseTranscriptPaste("0:01 你好\n0:04 再见")).toEqual([
+      { startMs: 1000, endMs: 4000, text: "你好" },
+      { startMs: 4000, endMs: 8000, text: "再见" },
+    ]);
+    expect(parseTranscriptPaste("1:02:03\n很长的视频")[0].startMs).toBe(3723000);
+  });
+  it("reads a pasted .srt / .vtt", async () => {
+    const { parseTranscriptPaste } = await import("@/lib/video/transcriptPaste");
+    expect(parseTranscriptPaste("1\n00:00:01,000 --> 00:00:02,500\n你好\n")[0]).toMatchObject({ startMs: 1000, endMs: 2500, text: "你好" });
+    expect(parseTranscriptPaste("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n世界\n")[0].text).toBe("世界");
+    expect(parseTranscriptPaste("")).toEqual([]);
+  });
+});

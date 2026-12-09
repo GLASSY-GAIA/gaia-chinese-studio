@@ -10,7 +10,7 @@ import { Button, inputClass } from "../ui/primitives";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { L, t } from "@/i18n/messages";
 import { captionsViaExtension, extensionVersion } from "@/lib/video/extension";
-import Link from "next/link";
+import { parseTranscriptPaste } from "@/lib/video/transcriptPaste";
 
 /**
  * "🔗 Paste YouTube / Bilibili link": link → Check subtitles (title, length, cover, tracks) →
@@ -129,12 +129,13 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [ext, setExt] = useState<string | null>(null);
   /** Lines of the selected Chinese track, keyed by track: the room is built from these. */
   const [loaded, setLoaded] = useState<{ key: string; body: TrackBody } | null>(null);
   /** The selected track exists but its lines couldn't be downloaded. */
   const [trackError, setTrackError] = useState<string | null>(null);
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  /** Transcript text pasted from YouTube's "Show transcript" panel (or a pasted .srt/.vtt). */
+  const [paste, setPaste] = useState("");
   /** The newest track request: an older answer that lands later is ignored. */
   const want = useRef("");
   const link = parseVideoLink(url, parseYouTubeUrl);
@@ -150,6 +151,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     setOwnZh(null);
     setLoaded(null);
     setTrackError(null);
+    setPaste("");
     want.current = "";
     try {
       type Body = (CaptionsInfo | BilibiliInfo) & { error?: string; notice?: string | null };
@@ -157,7 +159,6 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
       // The Gaia extension first (the learner's own connection, which YouTube/Bilibili don't wall),
       // then the server (which may use Supadata), then a notice.
       const v = await extensionVersion();
-      setExt(v);
       let li: LinkInfo | null = null;
       let body: Body | null = null;
       if (v) {
@@ -274,6 +275,17 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const noChinese = info && !info.chinese.length;
   const current = info?.chinese.find((x) => x.key === choice);
   const readyCues = loaded && loaded.key === choice ? loaded.body.cues.length : 0;
+  /** YouTube walled the server (no tracks, or lines refused): the learner can paste the transcript instead. */
+  const canPaste = info?.source === "youtube" && !ownZh && !readyCues && (Boolean(noChinese) || Boolean(trackError));
+  const usePaste = () => {
+    const cues = parseTranscriptPaste(paste);
+    if (!cues.length || !looksChinese(cues))
+      return setError(L("Chưa đọc được dòng phụ đề tiếng Trung nào trong đoạn đã dán. Hãy dán cả mốc thời gian (0:03) lẫn câu thoại.", "No Chinese subtitle lines found in the pasted text. Paste the timestamps (0:03) together with the lines."));
+    setError(null);
+    setTrackError(null);
+    const p = prepareChineseCues(cues);
+    setOwnZh({ name: L("Bản chép lời đã dán", "Pasted transcript"), cues: p.cues, converted: p.converted, secondary: p.secondary });
+  };
 
   return (
     <div className="space-y-2.5" data-testid="youtube-import">
@@ -361,14 +373,6 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
             {info.chinese.length > 0 ? null : (
               <div role="status" className="space-y-1 border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]" data-testid="no-zh-notice">
                 <p>{notice ?? L("Video này không có sẵn phụ đề tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}</p>
-                {!ext && (
-                  <p className="font-semibold">
-                    🧩 {L("Cài tiện ích Gaia cho trình duyệt để đọc phụ đề YouTube/Bilibili qua chính trình duyệt của bạn.", "Install the Gaia browser extension to read YouTube/Bilibili subtitles through your own browser.")}{" "}
-                    <Link href="/extension" className="underline" data-testid="ext-install-link">
-                      {L("Cách cài →", "How to install →")}
-                    </Link>
-                  </p>
-                )}
               </div>
             )}
             <label className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
@@ -392,6 +396,33 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                 {notice}
               </p>
             )}
+            {canPaste && info.youtubeVideoId && (
+              <div className="space-y-1.5 border-[1.5px] border-charcoal bg-paper p-2 text-[11px]" data-testid="paste-transcript">
+                <p className="font-semibold">📋 {L("Dán bản chép lời từ YouTube (không cần cài gì)", "Paste the transcript from YouTube (nothing to install)")}</p>
+                <ol className="list-decimal space-y-0.5 pl-4 text-charcoal/80">
+                  <li>
+                    <a href={`https://www.youtube.com/watch?v=${info.youtubeVideoId}`} target="_blank" rel="noreferrer" className="underline" data-testid="open-on-youtube">
+                      {L("Mở video trên YouTube ↗", "Open the video on YouTube ↗")}
+                    </a>{" "}
+                    {L("→ trong phần mô tả, bấm “Hiện bản chép lời” (Show transcript).", "→ in the description, click “Show transcript”.")}
+                  </li>
+                  <li>{L("Chọn ngôn ngữ tiếng Trung ở cuối khung chép lời (nếu có).", "Pick the Chinese language at the bottom of the transcript panel (if offered).")}</li>
+                  <li>{L("Bôi đen toàn bộ khung (kéo từ dòng đầu đến dòng cuối), Ctrl+C rồi dán vào đây.", "Select the whole panel (drag from the first line to the last), press Ctrl+C and paste here.")}</li>
+                </ol>
+                <textarea
+                  value={paste}
+                  onChange={(e) => setPaste(e.target.value)}
+                  rows={4}
+                  placeholder={"0:00\n大家好\n0:03\n今天我们去市场…"}
+                  className={`${inputClass} h-auto w-full py-1.5 font-mono text-[12px]`}
+                  aria-label={L("Bản chép lời đã dán", "Pasted transcript")}
+                  data-testid="paste-transcript-input"
+                />
+                <Button variant="outline" disabled={!paste.trim()} onClick={usePaste}>
+                  {L("Dùng bản chép lời này", "Use this transcript")}
+                </Button>
+              </div>
+            )}
             {(noChinese || ownZh || info.source === "bilibili" || (trackError && !readyCues)) && (
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="font-semibold">{L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}</span>
@@ -401,6 +432,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                   label={L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}
                   onPick={async (f) => {
                     if (!f) return setOwnZh(null);
+                    setPaste("");
                     const { cues } = parseSubtitles(await f.text(), f.name);
                     if (!cues.length || !looksChinese(cues)) {
                       setOwnZh(null);
