@@ -1,6 +1,6 @@
 "use client";
 import { FilePicker } from "../ui/FilePicker";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ingestVideo } from "@/lib/pipeline/ingest-video";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue } from "@/lib/video/subtitles";
 import { type CaptionsInfo, parseYouTubeUrl } from "@/lib/video/youtube";
@@ -45,7 +45,14 @@ export interface LinkInfo {
   bilibili: { bvid: string; cid: number; page: number; cover: string } | null;
   /** Tracks were found through the Gaia browser extension: fetch them the same way. */
   viaExtension?: boolean;
+  /** Cues the check already returned for one track (YouTube sends the default Chinese track's lines with the check). */
+  preloaded?: { key: string; body: TrackBody } | null;
+  /** The check found the default track but couldn't download its lines. */
+  cuesError?: string | null;
 }
+
+/** The YouTube check answer: track list plus, atomically, the default Chinese track's cues. */
+type YouTubeCheck = CaptionsInfo & { cues?: SubtitleCue[]; cuesTrack?: { lang: string; kind: string } | null; converted?: boolean; secondary?: SubtitleCue[] | null; cuesError?: string | null };
 
 /** /api/video/captions answer (YouTube or Bilibili) → one shape for the picker. */
 export function toLinkInfo(body: (CaptionsInfo & { source?: "youtube" }) | BilibiliInfo, ws: string): LinkInfo {
@@ -70,8 +77,9 @@ export function toLinkInfo(body: (CaptionsInfo & { source?: "youtube" }) | Bilib
       bilibili: { bvid: b.bvid, cid: b.cid, page: b.page, cover: b.thumbnail },
     };
   }
-  const y = body as CaptionsInfo;
+  const y = body as YouTubeCheck;
   const tr = (x: CaptionsInfo["tracks"][number]): LinkTrack => ({ key: `yt|${x.lang}|${x.kind}`, label: x.label, available: true, query: { url: y.videoId, lang: x.lang, kind: x.kind } });
+  const preloaded = y.cues?.length && y.cuesTrack ? { key: `yt|${y.cuesTrack.lang}|${y.cuesTrack.kind}`, body: { cues: y.cues, converted: y.converted, secondary: y.secondary ?? null } } : null;
   const own = y.tracks.filter((x) => x.lang.toLowerCase().startsWith(ws)).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
   return {
     source: "youtube",
@@ -84,6 +92,8 @@ export function toLinkInfo(body: (CaptionsInfo & { source?: "youtube" }) | Bilib
     own: own.map(tr),
     youtubeVideoId: y.videoId,
     bilibili: null,
+    preloaded,
+    cuesError: preloaded ? null : (y.cuesError ?? null),
   };
 }
 
@@ -120,6 +130,13 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ext, setExt] = useState<string | null>(null);
+  /** Lines of the selected Chinese track, keyed by track: the room is built from these. */
+  const [loaded, setLoaded] = useState<{ key: string; body: TrackBody } | null>(null);
+  /** The selected track exists but its lines couldn't be downloaded. */
+  const [trackError, setTrackError] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  /** The newest track request: an older answer that lands later is ignored. */
+  const want = useRef("");
   const link = parseVideoLink(url, parseYouTubeUrl);
   const ws = activeWorkspace();
 
@@ -131,6 +148,9 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     setNotice(null);
     setInfo(null);
     setOwnZh(null);
+    setLoaded(null);
+    setTrackError(null);
+    want.current = "";
     try {
       type Body = (CaptionsInfo | BilibiliInfo) & { error?: string; notice?: string | null };
       const query = `url=${encodeURIComponent(url.trim())}&ws=${ws}`;
@@ -161,6 +181,11 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
       const zh = li.chinese.find((x) => x.available) ?? li.chinese[0];
       setChoice(zh?.key ?? "");
       setPair(li.own.find((x) => x.available)?.key ?? AUTO);
+      // The check already carries the default track's lines (YouTube); otherwise fetch them now.
+      if (zh && li.preloaded?.key === zh.key) {
+        want.current = zh.key;
+        setLoaded(li.preloaded);
+      } else if (zh) void loadTrack(li, zh.key);
     } catch (err) {
       setError(err instanceof Error ? err.message : L("Không kiểm tra được video này.", "Couldn't check this video."));
     } finally {
@@ -168,15 +193,43 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
     }
   };
 
+  /** Download one Chinese track's lines into `loaded` (cleared on failure, with the reason shown). */
+  const loadTrack = async (li: LinkInfo, key: string): Promise<TrackBody | null> => {
+    const track = li.chinese.find((x) => x.key === key);
+    want.current = key;
+    if (!track) return null;
+    setLoadingKey(key);
+    setTrackError(null);
+    try {
+      const body = await fetchTrack(track, li.viaExtension);
+      if (want.current !== key) return body;
+      setLoaded({ key, body });
+      setError(null);
+      return body;
+    } catch (err) {
+      if (want.current === key) {
+        setLoaded(null);
+        setTrackError(li.cuesError ?? (err instanceof Error ? err.message : L("Không tải được phụ đề.", "Couldn't load the subtitles.")));
+      }
+      return null;
+    } finally {
+      setLoadingKey((k) => (k === key ? null : k));
+    }
+  };
+
   const create = async () => {
     if (!info) return;
     setError(null);
     try {
-      const track = info.chinese.find((x) => x.key === choice);
-      setBusy(L("Đang tải phụ đề tiếng Trung…", "Loading Chinese subtitles…"));
-      const zhBody = ownZh ? { cues: ownZh.cues, secondary: ownZh.secondary } : track ? await fetchTrack(track, info.viaExtension) : null;
+      setBusy(L("Đang tạo phòng video…", "Creating the video room…"));
+      // Uploaded file first, then the lines already loaded for this track; still hydrating → download inline.
+      const zhBody = ownZh ? { cues: ownZh.cues, secondary: ownZh.secondary } : loaded?.key === choice && loaded.body.cues.length ? loaded.body : choice ? await loadTrack(info, choice) : null;
       const cues = zhBody?.cues;
-      if (!cues?.length) throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
+      if (!cues?.length) {
+        // The track is listed but YouTube refused its lines: say so (not "no subtitles") and keep the upload open.
+        if (choice && !ownZh) return;
+        throw new Error(L("Chưa có phụ đề tiếng Trung để tạo phòng.", "No Chinese subtitles to build the room from."));
+      }
       // The workspace-language track becomes the ready-made translations; "auto" (or a track that
       // fails to load) leaves every line to Gaia's translator, unless the Chinese track stacks a
       // second line in the workspace language.
@@ -219,6 +272,8 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
   };
 
   const noChinese = info && !info.chinese.length;
+  const current = info?.chinese.find((x) => x.key === choice);
+  const readyCues = loaded && loaded.key === choice ? loaded.body.cues.length : 0;
 
   return (
     <div className="space-y-2.5" data-testid="youtube-import">
@@ -269,7 +324,20 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
             {info.chinese.length > 0 ? (
               <label className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
                 {L("Phụ đề tiếng Trung", "Chinese subtitles")}
-                <select value={choice} onChange={(e) => setChoice(e.target.value)} className={selectClass} disabled={Boolean(ownZh)} data-testid="zh-track">
+                <select
+                  value={choice}
+                  onChange={(e) => {
+                    setChoice(e.target.value);
+                    if (info.preloaded?.key === e.target.value) {
+                      want.current = e.target.value;
+                      setTrackError(null);
+                      setLoaded(info.preloaded);
+                    } else void loadTrack(info, e.target.value);
+                  }}
+                  className={selectClass}
+                  disabled={Boolean(ownZh)}
+                  data-testid="zh-track"
+                >
                   {info.chinese.map((x) => (
                     <option key={x.key} value={x.key}>
                       {x.label}
@@ -277,7 +345,20 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                   ))}
                 </select>
               </label>
-            ) : (
+            ) : null}
+            {info.chinese.length > 0 && !ownZh && (readyCues > 0 || loadingKey === choice) ? (
+              <p role="status" className="inline-block border-[1.5px] border-charcoal bg-sage px-2 py-0.5 text-[11px] font-bold" data-testid="zh-cues-ready">
+                {readyCues > 0
+                  ? `✓ ${L(`Đã tải ${readyCues} câu phụ đề`, `Loaded ${readyCues} subtitle lines`)} · ${current?.label ?? ""}`
+                  : L("Đang tải phụ đề…", "Loading subtitles…")}
+              </p>
+            ) : null}
+            {info.chinese.length > 0 && !ownZh && !readyCues && loadingKey !== choice && trackError ? (
+              <p role="alert" className="border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[11px]" data-testid="zh-cues-error">
+                {trackError}
+              </p>
+            ) : null}
+            {info.chinese.length > 0 ? null : (
               <div role="status" className="space-y-1 border-[1.5px] border-charcoal bg-tile-warn px-2 py-1 text-[12px]" data-testid="no-zh-notice">
                 <p>{notice ?? L("Video này không có sẵn phụ đề tiếng Trung công khai. Bạn có thể nạp file phụ đề .SRT/.VTT của video ngay bên dưới, hoặc chuyển sang tab “Tải file từ máy”.", "This video has no public Chinese subtitles. You can load an .SRT/.VTT file for it below, or switch to the “Upload from device” tab.")}</p>
                 {!ext && (
@@ -311,7 +392,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                 {notice}
               </p>
             )}
-            {(noChinese || ownZh || info.source === "bilibili") && (
+            {(noChinese || ownZh || info.source === "bilibili" || (trackError && !readyCues)) && (
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="font-semibold">{L("Phụ đề tiếng Trung riêng", "Your own Chinese subtitles")}</span>
                 <FilePicker
@@ -326,6 +407,7 @@ export function YouTubeImport({ title, onCreated }: { title: string; onCreated: 
                       return setError(L(`${f.name} không có dòng phụ đề tiếng Trung nào.`, `${f.name} has no Chinese subtitle lines.`));
                     }
                     setError(null);
+                    setTrackError(null);
                     const p = prepareChineseCues(cues);
                     setOwnZh({ name: f.name, cues: p.cues, converted: p.converted, secondary: p.secondary });
                   }}

@@ -78,6 +78,12 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
     if (other) secondary.push({ ...c, text: other });
     if (z && HAN.test(z)) zh.push({ ...c, text: z });
   }
+  // Never lose a whole track to over-eager cleaning: no line left → keep every Han line, formatting stripped.
+  if (!zh.length)
+    for (const c of normal) {
+      const text = c.text.replace(/<[^>]+>|\{\\[^}]*\}/g, "").trim();
+      if (HAN.test(text)) zh.push({ ...c, text });
+    }
   const { cues: simple, converted } = simplifyCues(zh, opts.traditional);
   return {
     cues: opts.merge ? mergeFragments(simple) : tidyCues(simple),

@@ -171,10 +171,25 @@ export function cleanSubtitleText(text: string): string {
   return /[\p{L}\p{N}]/u.test(t) ? t.trim() : "";
 }
 
-/** Every cue deep-cleaned; cues left empty are dropped. Timing is untouched. */
+const HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+
+/**
+ * Every cue deep-cleaned; cues left empty are dropped. Timing is untouched.
+ * Guard: the pinyin / glued-romanisation passes must never eat real Chinese dialogue. When the deep
+ * clean leaves a cue with no Han characters but a light clean (tags, sound effects, speaker label)
+ * still has some, the light clean wins.
+ */
 export function cleanSubtitleCues<C extends SubtitleCue>(cues: C[]): C[] {
   return cues.flatMap((c) => {
-    const text = cleanSubtitleText(c.text);
+    let text = cleanSubtitleText(c.text);
+    if (!HAN_RE.test(text)) {
+      const light = stripSoundEffects(stripSpeakerLabel(stripFormatting(c.text)))
+        .split(/\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join("\n");
+      if (HAN_RE.test(light)) text = light;
+    }
     return text ? [{ ...c, text }] : [];
   });
 }
