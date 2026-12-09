@@ -1,7 +1,8 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { create } from "zustand";
-import { MicCapture } from "../audio/mic";
+import { MicCapture, type MicStats } from "../audio/mic";
+import { startRecognition, type RecognitionSession } from "../speech/recognition";
 import type { ContentSentence } from "../types/domain";
 import { useAmbient } from "./ambient";
 import { usePlayer } from "./player";
@@ -62,14 +63,60 @@ export const TRAILING_SILENCE_MS = 3000;
 export const INITIAL_WAIT_MS = 6000;
 let mic: MicCapture | null = null;
 let target: PracticeTarget | null = null;
+/** The take's speech recognizer (this app's language), recreated for every take. */
+let recognizer: RecognitionSession | null = null;
 let levelRaf = 0;
 let pendingLevel = 0;
 
-function micError(err: unknown): string {
-  const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError") return L("Bạn chưa cho phép dùng micro", "Microphone permission wasn't granted");
-  if (name === "NotFoundError") return L("Không tìm thấy micro", "No microphone found");
-  return err instanceof Error ? err.message : L("Không truy cập được micro", "Couldn't access the microphone");
+/** Below this raw peak the selected input delivers digital silence (muted / wrong device). */
+export const SILENT_PEAK = 0.001;
+/** A take shorter than this is a mis-tap, not an attempt. */
+export const MIN_TAKE_MS = 300;
+
+export const recorderMessages = {
+  blocked: () =>
+    L(
+      "Micro đang bị chặn — hãy cho phép dùng micro trong cài đặt trang web của trình duyệt.",
+      "Microphone permission blocked. Allow mic access in your browser's site settings.",
+    ),
+  notFound: () => L("Không tìm thấy micro — hãy cắm micro rồi thử lại.", "No microphone found. Connect a mic and try again."),
+  busy: () =>
+    L(
+      "Micro đang được ứng dụng khác dùng — hãy đóng ứng dụng đó hoặc chọn micro khác trong 🎙 Luyện nói.",
+      "The microphone is in use by another app. Close it or pick another mic in 🎙 Speaking settings.",
+    ),
+  silent: () =>
+    L(
+      "Micro không thu được tín hiệu (0%) — hãy kiểm tra micro đã chọn trong 🎙 Luyện nói.",
+      "Microphone input is silent (0% signal). Check the selected mic in 🎙 Speaking settings.",
+    ),
+  tooShort: () =>
+    L("Bản ghi quá ngắn — hãy đọc trọn câu rồi mới bấm dừng.", "Recording too short. Read the full sentence before you stop."),
+  noVoice: () =>
+    L(
+      "Micro chỉ nghe thấy tiếng ồn nền — hãy nói gần micro hơn hoặc chọn micro khác trong 🎙 Luyện nói.",
+      "The mic only picks up background noise. Speak closer, or pick another mic in 🎙 Speaking settings.",
+    ),
+};
+
+/** A specific, actionable reason instead of a generic "no voice". Null = nothing to report (cancelled). */
+export function micError(err: unknown): string | null {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : "";
+  if (name === "AbortError") return null;
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") return recorderMessages.blocked();
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") return recorderMessages.notFound();
+  if (name === "NotReadableError" || name === "TrackStartError") return recorderMessages.busy();
+  return err instanceof Error && err.message ? err.message : L("Không truy cập được micro", "Couldn't access the microphone");
+}
+
+/**
+ * Nothing crossed the speech threshold within the first seconds. Tell a dead input apart from a
+ * quiet one, and score a take that did hold some voice instead of throwing it away.
+ */
+export function noSpeechOutcome(stats: MicStats): "silent" | "score" | "noVoice" {
+  if (stats.peak < SILENT_PEAK) return "silent";
+  if (stats.voicedMs >= 100) return "score";
+  return "noVoice";
 }
 
 export const useRecorder = create<RecorderState>((set, get) => ({
@@ -85,6 +132,8 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     // Don't record the sentence audio over the learner's own voice.
     if (usePlayer.getState().playing) usePlayer.getState().pause();
     if (useVideo.getState().playing) useVideo.getState().pause();
+    // Release any other text-to-speech (word look-ups, previews) so the mic hears only the learner.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
       useAmbient.getState().setDuckReason("mic", true);
@@ -106,9 +155,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
       silenceMs: TRAILING_SILENCE_MS,
       initialWaitMs: INITIAL_WAIT_MS,
       onNoSpeech: autoStopOnSilence
-        ? () => {
+        ? (stats) => {
+            const outcome = noSpeechOutcome(stats);
+            // The recognizer understood words: that is speech, whatever the level meter thought.
+            if (outcome === "score" || recognizer?.peek()) return void get().stop();
             get().cancel();
-            set({ error: L("Chưa nghe thấy giọng nói — bấm Luyện nói để thử lại.", "No voice heard. Press Speak to try again.") });
+            set({ error: outcome === "silent" ? recorderMessages.silent() : recorderMessages.noVoice() });
           }
         : undefined,
       maxMs: MAX_TAKE_MS,
@@ -119,6 +171,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     set({ recording: true, targetKey: t?.key ?? null, startedAt: Date.now(), error: null });
     try {
       await capture.start();
+      // Listen for THIS app's language (zh-CN / ja-JP / ko-KR) once the mic is open: a fresh
+      // recognizer per take, next to the audio capture that is scored and played back.
+      if (t && mic === capture) {
+        recognizer?.abort();
+        recognizer = startRecognition();
+      }
     } catch (err) {
       capture.cancel();
       if (mic === capture) {
@@ -137,19 +195,28 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     target = null;
     set({ recording: false, targetKey: null, level: 0 });
     useAmbient.getState().setDuckReason("mic", false);
-    const take = await capture.stop();
+    const rec = recognizer;
+    recognizer = null;
+    const [take, recognition] = await Promise.all([capture.stop(), rec ? rec.finish() : Promise.resolve(undefined)]);
+    // A dead input or a mis-tap gets a specific message, never a fake score.
+    if (take.peak < SILENT_PEAK || take.durationMs < MIN_TAKE_MS) {
+      set({ error: take.durationMs < MIN_TAKE_MS ? recorderMessages.tooShort() : recorderMessages.silent() });
+      return;
+    }
     const prev = get().lastTake;
     // Takes attached to a target are owned (and revoked) by the speaking store.
     if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
     const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, snrDb: take.snrDb, noisy: take.noisy, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
-    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy, recognition });
   },
   cancel() {
     const capture = mic;
     if (!capture) return;
     mic = null;
     target = null;
+    recognizer?.abort();
+    recognizer = null;
     capture.cancel();
     useAmbient.getState().setDuckReason("mic", false);
     set({ recording: false, targetKey: null, level: 0 });

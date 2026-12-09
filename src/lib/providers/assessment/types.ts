@@ -57,6 +57,15 @@ export interface AssessmentResult {
   provider: string;
   /** Weights the overall score was computed with (normalised to sum 1). */
   weights?: AssessmentWeights;
+  /** What the app's speech recognizer (zh-CN / ja-JP / ko-KR) heard, set in the browser. */
+  recognition?: {
+    /** speech: checked against the recognizer's transcript. acoustic: scored from the audio alone. */
+    mode: "speech" | "acoustic";
+    lang: string;
+    transcript?: string;
+    /** False when the recognizer heard a language other than the app's. */
+    languageOk?: boolean;
+  };
 }
 
 export interface AssessmentRequest {

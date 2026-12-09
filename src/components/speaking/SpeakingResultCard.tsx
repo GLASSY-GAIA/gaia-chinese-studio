@@ -68,7 +68,47 @@ function ScoreMeta({ practice, r, gained, isBest }: { practice: SentencePractice
           {L("(điểm ước lượng)", "(estimated score)")}
         </span>
       )}
+      <RecognitionBadge r={r} />
     </div>
+  );
+}
+
+const LANG_NAME: Record<string, () => string> = {
+  "zh-CN": () => L("tiếng Trung", "Chinese"),
+  "zh-TW": () => L("tiếng Trung", "Chinese"),
+  "ja-JP": () => L("tiếng Nhật", "Japanese"),
+  "ko-KR": () => L("tiếng Hàn", "Korean"),
+};
+
+/** What the app's speech recognizer heard (zh-CN / ja-JP / ko-KR), or "Acoustic mode" without one. */
+export function RecognitionBadge({ r }: { r: AssessmentResult }) {
+  const rec = r.recognition;
+  if (!rec) return null;
+  const lang = LANG_NAME[rec.lang]?.() ?? rec.lang;
+  if (rec.mode === "acoustic")
+    return (
+      <span data-testid="acoustic-mode">
+        <Tag
+          className="bg-cream font-mono text-[10px]"
+          title={L(
+            `Trình duyệt không nhận dạng được giọng ${lang} (không hỗ trợ hoặc bị chặn) — điểm được chấm từ âm thanh: cao độ, số âm tiết và nhịp.`,
+            `The browser couldn't run ${lang} speech recognition (unsupported or blocked), so this score comes from the audio alone: pitch, syllable count and timing.`,
+          )}
+        >
+          {L("Chế độ âm học", "Acoustic mode")}
+        </Tag>
+      </span>
+    );
+  if (!rec.transcript) return null;
+  return (
+    <span
+      data-testid="recognized-text"
+      className={cx("min-w-0 max-w-full truncate", rec.languageOk === false ? "font-semibold text-rose-deep" : "text-charcoal/70")}
+      title={rec.transcript}
+    >
+      {rec.languageOk === false ? L(`⚠ Không phải ${lang} — nghe được: `, `⚠ Not ${lang}. Heard: `) : L(`🎙 Nghe được (${rec.lang}): `, `🎙 Heard (${rec.lang}): `)}
+      <span lang={rec.lang}>「{rec.transcript}」</span>
+    </span>
   );
 }
 
