@@ -1,10 +1,11 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { useState } from "react";
+import { MicPicker } from "../speaking/MicPicker";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { ReadingSettings } from "../text/ReadingSettings";
 import { PixelIcon } from "../ui/PixelIcon";
-import { cx, RetroPopup } from "../ui/primitives";
+import { cx, Field, RetroPopup } from "../ui/primitives";
 
 /**
  * "⚙ Giọng & Đọc" and "🎙 Luyện nói" in the global top bar: one universal settings store
@@ -35,6 +36,12 @@ export function GlobalSettings() {
         )}
       >
         <ReadingSettings />
+        {/* The microphone used for Speak / M: also offered in 🎙 Speaking settings. */}
+        <div className="px-3 pb-3">
+          <Field label={L("Micro", "Microphone")}>
+            <MicPicker />
+          </Field>
+        </div>
       </RetroPopup>
       <RetroPopup
         open={open === "speak"}

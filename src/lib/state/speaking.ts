@@ -1,7 +1,12 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { create } from "zustand";
+import { EDITION } from "@/config/appEdition";
 import type { AssessmentResult } from "../providers/assessment/types";
+import { finalizeAssessment } from "../speech/assess";
+import type { RecognitionOutcome } from "../speech/recognition";
+import { applyTranscript, isTargetLanguage } from "../speech/transcript-match";
+import type { ContentSentence } from "../types/domain";
 import { requestAssessment } from "../services/assess-client";
 import { outcomeLabelVi, type SrsOutcome } from "../srs/speaking";
 import type { SrsSchedule } from "../types/domain";
@@ -45,7 +50,10 @@ interface SpeakingState {
   combo: number;
   /** Best score per sentence id (personal best is a property of the sentence, not the card). */
   best: Record<string, number>;
-  assessTake(target: PracticeTarget, take: { blob: Blob; url: string; durationMs: number; snrDb?: number; noisy?: boolean }): Promise<void>;
+  assessTake(
+    target: PracticeTarget,
+    take: { blob: Blob; url: string; durationMs: number; snrDb?: number; noisy?: boolean; recognition?: RecognitionOutcome },
+  ): Promise<void>;
   loadBest(sentenceIds: string[]): Promise<void>;
   /** Close the result for a key and end its SRS "visit" (the next take counts as a new review). */
   dismiss(key: string): void;
@@ -56,6 +64,29 @@ interface SpeakingState {
 /** SRS schedule of a saved item before the current visit; retries re-score from it. */
 const visitBase = new Map<string, SrsSchedule | null>();
 
+/**
+ * Adds what the app's speech recognizer (Chinese zh-CN / Japanese ja-JP / Korean ko-KR) heard.
+ * Azure already recognizes the speech itself, so its scores stay as they are; the on-device
+ * estimate is checked against the transcript (words not heard, another language). With no
+ * transcript (no recognizer, blocked network, Brave / Firefox) it stays an "Acoustic mode" score.
+ */
+export function withRecognition(
+  result: AssessmentResult,
+  sentence: Pick<ContentSentence, "tokens">,
+  rec: RecognitionOutcome | undefined,
+  weights?: AssessmentResult["weights"] | Partial<Record<keyof NonNullable<AssessmentResult["weights"]>, number>>,
+): AssessmentResult {
+  const lang = rec?.lang ?? EDITION.locale;
+  const transcript = rec?.transcript?.trim() ?? "";
+  if (!transcript) return { ...result, recognition: { mode: result.provider === "azure" ? "speech" : "acoustic", lang } };
+  const languageOk = isTargetLanguage(transcript, EDITION.target);
+  const recognition = { mode: "speech" as const, lang, transcript, languageOk };
+  if (result.provider === "azure") return { ...result, recognition };
+  const readings = result.words.map((w) => sentence.tokens.find((t) => t.start === w.start)?.pinyin?.join(""));
+  const checked = finalizeAssessment(applyTranscript(result, transcript, EDITION.target, readings), weights ?? result.weights);
+  return { ...checked, recognition };
+}
+
 export const useSpeaking = create<SpeakingState>((set, get) => ({
   byKey: {},
   combo: 0,
@@ -65,7 +96,8 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
     const prevUrl = get().byKey[key]?.takeUrl;
     if (prevUrl && prevUrl !== take.url) URL.revokeObjectURL(prevUrl);
     // Too noisy (SNR < 6 dB) or almost no speech: a gentle tip, never a penalty (no score, XP or SRS change).
-    if (take.noisy) {
+    // A take the recognizer understood is scored even when the audio looked noisy.
+    if (take.noisy && !take.recognition?.transcript) {
       set((s) => ({ byKey: { ...s.byKey, [key]: { status: "noisy", takeUrl: take.url, snrDb: take.snrDb, at: Date.now() } } }));
       return;
     }
@@ -74,7 +106,9 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
     set((s) => ({ byKey: { ...s.byKey, [key]: { status: "assessing", takeUrl: take.url, previousBest, at: Date.now() } } }));
     try {
       const settings = useSettings.getState().settings;
-      const { result, ledger } = await requestAssessment(sentence, take, settings);
+      const assessed = await requestAssessment(sentence, take, settings);
+      const { ledger } = assessed;
+      const result = withRecognition(assessed.result, sentence, take.recognition, settings.assessmentWeights);
       let awards: XpAward[];
       let combo = 0;
       if (ledger) {

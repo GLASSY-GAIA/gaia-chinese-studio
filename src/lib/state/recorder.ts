@@ -2,6 +2,7 @@
 import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { MicCapture, type MicStats } from "../audio/mic";
+import { startRecognition, type RecognitionSession } from "../speech/recognition";
 import type { ContentSentence } from "../types/domain";
 import { useAmbient } from "./ambient";
 import { usePlayer } from "./player";
@@ -62,6 +63,8 @@ export const TRAILING_SILENCE_MS = 3000;
 export const INITIAL_WAIT_MS = 6000;
 let mic: MicCapture | null = null;
 let target: PracticeTarget | null = null;
+/** The take's speech recognizer (this app's language), recreated for every take. */
+let recognizer: RecognitionSession | null = null;
 let levelRaf = 0;
 let pendingLevel = 0;
 
@@ -129,6 +132,8 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     // Don't record the sentence audio over the learner's own voice.
     if (usePlayer.getState().playing) usePlayer.getState().pause();
     if (useVideo.getState().playing) useVideo.getState().pause();
+    // Release any other text-to-speech (word look-ups, previews) so the mic hears only the learner.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
       useAmbient.getState().setDuckReason("mic", true);
@@ -152,7 +157,8 @@ export const useRecorder = create<RecorderState>((set, get) => ({
       onNoSpeech: autoStopOnSilence
         ? (stats) => {
             const outcome = noSpeechOutcome(stats);
-            if (outcome === "score") return void get().stop();
+            // The recognizer understood words: that is speech, whatever the level meter thought.
+            if (outcome === "score" || recognizer?.peek()) return void get().stop();
             get().cancel();
             set({ error: outcome === "silent" ? recorderMessages.silent() : recorderMessages.noVoice() });
           }
@@ -165,6 +171,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     set({ recording: true, targetKey: t?.key ?? null, startedAt: Date.now(), error: null });
     try {
       await capture.start();
+      // Listen for THIS app's language (zh-CN / ja-JP / ko-KR) once the mic is open: a fresh
+      // recognizer per take, next to the audio capture that is scored and played back.
+      if (t && mic === capture) {
+        recognizer?.abort();
+        recognizer = startRecognition();
+      }
     } catch (err) {
       capture.cancel();
       if (mic === capture) {
@@ -183,7 +195,9 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     target = null;
     set({ recording: false, targetKey: null, level: 0 });
     useAmbient.getState().setDuckReason("mic", false);
-    const take = await capture.stop();
+    const rec = recognizer;
+    recognizer = null;
+    const [take, recognition] = await Promise.all([capture.stop(), rec ? rec.finish() : Promise.resolve(undefined)]);
     // A dead input or a mis-tap gets a specific message, never a fake score.
     if (take.peak < SILENT_PEAK || take.durationMs < MIN_TAKE_MS) {
       set({ error: take.durationMs < MIN_TAKE_MS ? recorderMessages.tooShort() : recorderMessages.silent() });
@@ -194,13 +208,15 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
     const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, snrDb: take.snrDb, noisy: take.noisy, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
-    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy, recognition });
   },
   cancel() {
     const capture = mic;
     if (!capture) return;
     mic = null;
     target = null;
+    recognizer?.abort();
+    recognizer = null;
     capture.cancel();
     useAmbient.getState().setDuckReason("mic", false);
     set({ recording: false, targetKey: null, level: 0 });
