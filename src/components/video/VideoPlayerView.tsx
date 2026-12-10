@@ -4,7 +4,7 @@ import { levelLabel } from "@/config/editions";
 import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
 import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -477,7 +477,9 @@ function Transcript() {
   const processing = content?.status === "processing";
   const [query, setQuery] = useState("");
   const index = useMemo(() => sentences.map((s) => indexLine({ zh: s.rawText, pinyin: s.pinyinText ?? "", tr: s.viTranslation })), [sentences]);
-  const q = useMemo(() => parseQuery(query), [query]);
+  // The search box updates on every keystroke; filtering 800+ subtitle lines follows a beat later.
+  const deferredQuery = useDeferredValue(query);
+  const q = useMemo(() => parseQuery(deferredQuery), [deferredQuery]);
   const rows = useMemo(() => sentences.map((s, i) => ({ s, i })).filter(({ i }) => !q || matchLine(index[i], q)), [sentences, index, q]);
 
   // Soft highlight of the matched text in the visible rows (CSS Custom Highlight API; no-op where unsupported).

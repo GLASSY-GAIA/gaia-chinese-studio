@@ -6,11 +6,14 @@ import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { getAudioEngine } from "../audio/engine";
 import { sanitizeForTts } from "../nlp/text";
-import { getSentenceAudio } from "../services/tts-client";
+import { getDecodedSentence, peekDecodedSentence, prefetchSentences, sentenceInFlight, type DecodedSentence } from "../services/tts-client";
+import { prefetchWords } from "../audio/instantWordAudio";
+import { spokenFormOf } from "../services/speak-word";
+import type { TTSRequest } from "../providers/tts/types";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
 import { mergeSentences } from "../video/merge";
-import { devicePitch, deviceRate, deviceVoiceFor } from "../services/device-voice";
+import { bridgeDeviceVoice, deviceDefaultVoiceOk, devicePitch, deviceRate, preparedDeviceVoice } from "../services/device-voice";
 import { useSettings } from "./settings";
 
 /**
@@ -111,6 +114,9 @@ function stopCurrent() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
+/** The device has no clean voice for the language (Vietnamese without HoaiMy / Linh / Google): stay silent. */
+class NoDeviceVoiceError extends Error {}
+
 /** Device voice ("Giọng của thiết bị"), always locked to zh-CN and fed sanitized Mandarin only. */
 function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<void> {
   const { settings } = useSettings.getState();
@@ -118,11 +124,13 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     if (!("speechSynthesis" in window)) return resolve();
     const text = sanitizeForTts(s.rawText);
     if (!text) return resolve();
+    // The voice was chosen at startup (never looked up on the click).
+    const zh = preparedDeviceVoice(settings.voice);
+    if (!zh && !deviceDefaultVoiceOk()) throw new NoDeviceVoiceError();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = EDITION.locale;
     u.rate = deviceRate(settings.voice.speed, settings.voice);
     u.pitch = devicePitch(settings.voice.pitch, settings.voice);
-    const zh = deviceVoiceFor(settings.voice);
     if (zh) u.voice = zh;
     // Boundary offsets refer to the sanitized text: map them back position by position (never by
     // searching for the character, which always found the first 一 of a sentence).
@@ -168,29 +176,50 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
 }
 
 
-/** Play one sentence; resolves when it ends (or rejects if superseded). */
-async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void): Promise<void> {
+const requestOf = (s: ContentSentence): TTSRequest => ({
+  text: s.rawText,
+  syllables: s.tokens.flatMap((t) => (t.isHan ? t.pinyin : [])),
+  voice: useSettings.getState().settings.voice,
+});
+
+/**
+ * Play one sentence; resolves when it ends (or rejects if superseded).
+ *
+ *   decoded already (prefetched)  → starts in this same task through an AudioBufferSourceNode
+ *   not cached, `bridge` allowed  → the pre-chosen neural device voice starts at once while the HD
+ *                                   recording is fetched and decoded for the next ▶ / R
+ *   otherwise                     → waits for the HD recording (a prefetch is usually already running)
+ *
+ * `bridge` is set for the sentence the learner just asked for; later sentences of a continuous read
+ * wait for their prefetch instead, so the voice doesn't switch back and forth mid-article.
+ */
+async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void, bridge = false): Promise<void> {
   const { settings } = useSettings.getState();
   if (settings.ttsEngine === "device" && "speechSynthesis" in window) return speakDevice(s, onChar);
 
-  const syllables = s.tokens.flatMap((t) => (t.isHan ? t.pinyin : []));
-  let audio;
-  let buffer: AudioBuffer;
+  const req = requestOf(s);
   const e = getAudioEngine();
-  try {
-    audio = await getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice });
-    if (myToken !== token) throw new Error("superseded");
-    await e.resume();
-    buffer = await e.ctx.decodeAudioData(await audio.blob.arrayBuffer());
-    if (!buffer.duration) throw new Error("empty audio");
-  } catch (err) {
-    if (myToken !== token) throw err;
-    // Server TTS down / blocked: keep reading with the device's Mandarin voice, say so quietly.
-    usePlayer.setState({ ttsNotice: L("Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị", "The TTS server didn't respond; using your device's zh-CN voice") });
+  if (e.ctx.state !== "running") void e.resume().catch(() => undefined);
+  let hit: DecodedSentence | undefined = peekDecodedSentence(req);
+  if (!hit && (bridge || !sentenceInFlight(req)) && "speechSynthesis" in window && bridgeDeviceVoice(settings.voice)) {
+    void getDecodedSentence(req, e.ctx).catch(() => undefined);
     return speakDevice(s, onChar);
+  }
+  if (!hit) {
+    try {
+      hit = await getDecodedSentence(req, e.ctx);
+      if (myToken !== token) throw new Error("superseded");
+      await e.resume();
+    } catch (err) {
+      if (myToken !== token) throw err;
+      // Server TTS down / blocked: keep reading with the device's voice, say so quietly.
+      usePlayer.setState({ ttsNotice: L("Máy chủ TTS không phản hồi — đang dùng giọng của thiết bị", "The TTS server didn't respond; using your device's voice") });
+      return speakDevice(s, onChar);
+    }
   }
   if (myToken !== token) throw new Error("superseded");
   if (usePlayer.getState().ttsNotice) usePlayer.setState({ ttsNotice: null });
+  const { audio, buffer } = hit;
   // Provider word marks when there are any, else Mandarin-weighted timing; both forward-only.
   const marks = audio.marks;
   const tracker = new SpokenWordTracker(s.tokens);
@@ -199,7 +228,8 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
     const src = e.ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(e.voice);
-    const startAt = e.ctx.currentTime + 0.02;
+    // Start at once: a few ms of scheduling slack only when the context is already running.
+    const startAt = e.ctx.state === "running" ? e.ctx.currentTime + 0.005 : 0;
     let raf = 0;
     const tick = () => {
       const ms = (e.ctx.currentTime - startAt) * 1000;
@@ -243,14 +273,23 @@ export const BREATH_MS = 180;
  */
 export const REPEAT_BREATH_MS = 250;
 
-/** Fetch sentence[from] and sentence[from + 1] concurrently (i + 1 and i + 2 while i plays). */
+/**
+ * Keep the next sentences decoded: sentence[from], [from + 1] and [from + 2] (two downloads at a time),
+ * plus the words of sentence[from], so ▶, R and word clicks all start without a network wait.
+ */
 function prefetch(sentences: ContentSentence[], from: number) {
   const { settings } = useSettings.getState();
-  if (settings.ttsEngine === "device") return;
-  for (const s of sentences.slice(from, from + 2)) {
-    const syllables = s.tokens.flatMap((t) => (t.isHan ? t.pinyin : []));
-    void getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice }).catch(() => undefined);
+  if (settings.ttsEngine === "device" || typeof window === "undefined") return;
+  const lines = sentences.slice(Math.max(0, from), from + 3);
+  if (!lines.length) return;
+  let ctx: BaseAudioContext;
+  try {
+    ctx = getAudioEngine().ctx;
+  } catch {
+    return;
   }
+  prefetchSentences(lines.map(requestOf), ctx);
+  prefetchWords(lines[0].tokens.filter((t) => /\p{L}/u.test(t.text)).map((t) => spokenFormOf(t)));
 }
 
 export const usePlayer = create<PlayerState>((set, get) => ({
@@ -313,11 +352,21 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       get().setActive(i);
       prefetch(sentences, i + 1);
       set({ loading: true });
+      // Only the sentence the learner asked for may start on the device voice (see playOne).
+      const bridge = i === start;
       try {
-        await playOne(s, myToken, (c) => {
-          if (myToken === token && get().speakingChar !== c) set({ speakingChar: c, loading: false });
-        });
-      } catch {
+        await playOne(
+          s,
+          myToken,
+          (c) => {
+            if (myToken === token && get().speakingChar !== c) set({ speakingChar: c, loading: false });
+          },
+          bridge,
+        );
+      } catch (err) {
+        if (err instanceof NoDeviceVoiceError && myToken === token) {
+          set({ playing: false, loading: false, speakingChar: -1, ttsNotice: L("Máy chủ TTS không phản hồi và thiết bị không có giọng đọc rõ cho ngôn ngữ này.", "The TTS server didn't respond and this device has no clear voice for this language.") });
+        }
         return; // superseded
       }
       if (myToken !== token) return;

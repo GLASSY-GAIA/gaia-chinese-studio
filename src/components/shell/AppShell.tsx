@@ -108,7 +108,7 @@ function EdgeToggle({ label, icon, text, onClick, shortcut }: { label: string; i
   );
 }
 
-function LeftSidebar({ pathname }: { pathname: string }) {
+function LeftSidebar({ pathname, onNavigate }: { pathname: string; onNavigate: (href: string) => void }) {
   const collapsed = useLayout((s) => s.leftCollapsed);
   const toggle = useLayout((s) => s.toggleLeft);
   const items = [...NAV, PRACTICE];
@@ -147,6 +147,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
           <Link
             key={n.href}
             href={n.href}
+            onClick={() => onNavigate(n.href)}
             aria-current={active ? "page" : undefined}
             aria-label={n.label}
             title={collapsed ? n.label : undefined}
@@ -397,7 +398,20 @@ export function AppShell({ children, workspace = "vi" }: { children: ReactNode; 
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const routePath = usePathname();
+  // The tab lights up on the click itself (< 1 frame), while the next pane renders in the router's
+  // transition; it hands back to the real path as soon as that commits.
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
+  const pathname = pending && pending.from === routePath ? pending.href : routePath;
+  const onNavigate = (href: string) => {
+    if (!routePath.startsWith(href)) setPending({ href, from: routePath });
+  };
+  // Once the route commits (or the browser goes back / forward), the real path takes over again.
+  const [seenRoute, setSeenRoute] = useState(routePath);
+  if (seenRoute !== routePath) {
+    setSeenRoute(routePath);
+    setPending(null);
+  }
   const hydrate = useSettings((s) => s.hydrate);
   const loadSaved = useSaved((s) => s.load);
   const hydrateProgress = useProgress((s) => s.hydrate);
@@ -414,7 +428,7 @@ function Shell({ children }: { children: ReactNode }) {
     document.documentElement.dir = isRtl(activeWorkspace()) ? "rtl" : "ltr";
     const title = WORKSPACE_TITLE[activeWorkspace()];
     if (title) document.title = title;
-  }, [pathname]);
+  }, [routePath]);
   // Picking a word opens the docked dictionary if it was collapsed.
   useEffect(() => {
     if (pickNonce > 0) useLayout.getState().setRight(false);
@@ -447,7 +461,7 @@ function Shell({ children }: { children: ReactNode }) {
         } as React.CSSProperties
       }
     >
-      <LeftSidebar pathname={pathname} />
+      <LeftSidebar pathname={pathname} onNavigate={onNavigate} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="@container sticky top-0 z-30 flex h-[49px] min-w-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-cream px-3 md:px-4">
@@ -473,7 +487,7 @@ function Shell({ children }: { children: ReactNode }) {
         {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
+            <Link key={n.href} href={n.href} onClick={() => onNavigate(n.href)} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
               <PixelIcon name={n.icon} size={20} />
               {n.label}
             </Link>

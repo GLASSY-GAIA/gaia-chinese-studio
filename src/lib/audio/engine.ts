@@ -4,7 +4,7 @@
  *   music bus ─┐
  *   sfx bus   ─┼─ ambient (duck gain) ─┐
  *              │                       ├─ master ─ destination
- *   voice bus ─ low-shelf warmth ─ soft limiter ─┤      (TTS never ducks)
+ *   voice bus ─────────────────────────┤      (TTS never ducks; no extra processing)
  *   ui bus    ─────────────────────────┘
  *
  * Ambient channels pass through a dedicated duck gain so that whenever Mandarin
@@ -29,7 +29,8 @@ export class AudioEngine {
   constructor() {
     const Ctor: typeof AudioContext =
       window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new Ctor({ latencyHint: "playback" });
+    // "interactive" (the browser default): the shortest output buffer, so ▶ is heard at once.
+    this.ctx = new Ctor({ latencyHint: "interactive" });
     this.master = this.ctx.createGain();
     this.master.connect(this.ctx.destination);
     this.ambient = this.ctx.createGain();
@@ -39,21 +40,10 @@ export class AudioEngine {
     this.music.connect(this.ambient);
     this.sfx.connect(this.ambient);
     this.voice = this.ctx.createGain();
-    // TTS mastering: a gentle low-shelf warmth and a soft limiter, so neural voices sound full and
-    // never clip at any playback speed.
-    const warmth = this.ctx.createBiquadFilter();
-    warmth.type = "lowshelf";
-    warmth.frequency.value = 220;
-    warmth.gain.value = 1.5;
-    const limiter = this.ctx.createDynamicsCompressor();
-    limiter.threshold.value = -4;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.12;
-    this.voice.connect(warmth);
-    warmth.connect(limiter);
-    limiter.connect(this.master);
+    // Neural TTS arrives already mastered: the voice bus goes straight to the master, untouched. (A
+    // low-shelf boost into a fast 12:1 limiter used to sit here; on low male voices it pumped inside
+    // each pitch cycle and made them sound cracked, and its make-up gain could clip.)
+    this.voice.connect(this.master);
     this.ui = this.ctx.createGain();
     this.ui.connect(this.master);
     this.music.gain.value = 0.5;
