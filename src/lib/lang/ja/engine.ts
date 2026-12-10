@@ -3,8 +3,9 @@ import type { AnnotateResult } from "@/lib/nlp/annotate";
 import type { EnrichedEntry, Span } from "@/lib/nlp/refine";
 import { hskLevelOf as levelOf } from "@/lib/nlp/hsk";
 import type { Token } from "@/lib/types/domain";
-import { furiganaOfSurface, furiganaParts } from "./furigana";
-import { JA_WORD_RE, hasKanji, isKanaOnly, toHiragana, toRomaji } from "./kana";
+import { furiganaOfSurface, furiganaParts, type RubyPart } from "./furigana";
+import { JA_WORD_RE, KANJI_RE, hasKanji, isKanaOnly, toHiragana, toRomaji } from "./kana";
+import { normalizeJapaneseKanji } from "./s2j";
 
 /*
  * Japanese reading engine (gaia-japanese-studio).
@@ -15,28 +16,52 @@ import { JA_WORD_RE, hasKanji, isKanaOnly, toHiragana, toRomaji } from "./kana";
  *  2. Readings: the bundled reading table (common JMdict words, public/data/ja-readings.json) answers
  *     synchronously; the full JMdict shards (ja-en-core) answer during ingestion.
  *  3. Furigana: only over kanji — the word's kana are matched against its reading (furigana.ts).
+ *     A word no dictionary knows as a whole (両サイド, 桜の, a compound split oddly) is read piece
+ *     by piece: the longest known word at each kanji, else the kanji's own KANJIDIC2 reading
+ *     (public/data/ja-kanji.json), so no kanji is ever left without ruby.
  *  4. Lemma + JLPT level + gloss from the dictionary form.
+ *
+ * Simplified-Chinese codepoints in auto-captions (绮丽, 樱) are mapped to Japanese (綺麗, 桜) before
+ * any of this (s2j.ts).
  */
 
 let readings: Map<string, string> | null = null;
 let readingsP: Promise<void> | null = null;
+/** kanji → [on readings, kun readings ("む.こう": stem.okurigana)], hiragana. */
+let kanjiTable: Map<string, [string[], string[]]> | null = null;
 
-/** Load the common-word reading table once (≈800 kB, cached by the browser). */
-export function loadJaReadings(url = "/data/ja-readings.json"): Promise<void> {
-  if (readings) return Promise.resolve();
-  readingsP ??= fetch(url)
-    .then((r) => (r.ok ? r.json() : {}))
-    .then((d: Record<string, string>) => {
-      readings = new Map(Object.entries(d));
-    })
-    .catch(() => {
-      readings = new Map();
-    });
+function setKanji(d: Record<string, string>) {
+  kanjiTable = new Map(
+    Object.entries(d).map(([k, v]) => {
+      const [on = "", kun = ""] = v.split("|");
+      return [k, [on.split(",").filter(Boolean), kun.split(",").filter(Boolean)]];
+    }),
+  );
+}
+
+/** Load the common-word reading table and the kanji reading table once (cached by the browser). */
+export function loadJaReadings(url = "/data/ja-readings.json", kanjiUrl = "/data/ja-kanji.json"): Promise<void> {
+  if (readings && kanjiTable) return Promise.resolve();
+  readingsP ??= Promise.all([
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d: Record<string, string>) => {
+        readings = new Map(Object.entries(d));
+      })
+      .catch(() => {
+        readings = new Map();
+      }),
+    fetch(kanjiUrl)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d: Record<string, string>) => setKanji(d))
+      .catch(() => setKanji({})),
+  ]).then(() => undefined);
   return readingsP;
 }
-/** Test hook / server: provide the table directly. */
-export function setJaReadings(d: Record<string, string>) {
+/** Test hook / server: provide the tables directly. */
+export function setJaReadings(d: Record<string, string>, kanji?: Record<string, string>) {
   readings = new Map(Object.entries(d));
+  if (kanji) setKanji(kanji);
 }
 
 const knownSync = (w: string) => Boolean(readings?.has(w) || levelOf(w) || (isKanaOnly(w) && w.length > 1 && levelOf(toHiragana(w))));
@@ -90,10 +115,117 @@ export function mergeConjugations(spans: Span[], known: (w: string) => boolean =
   return out;
 }
 
+/**
+ * Join neighbouring pieces the segmenter split but the reading table knows as one word with kanji
+ * (向こう|側 → 向こう側, so 側 is read がわ, not そば).
+ */
+export function mergeCompounds(spans: Span[], known: (w: string) => boolean = (w) => Boolean(readings?.has(w))): Span[] {
+  const out: Span[] = [];
+  const isJa = (s: Span) => /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆ヶ]+$/u.test(s.text);
+  for (let i = 0; i < spans.length; ) {
+    let best = i;
+    if (isJa(spans[i])) {
+      let acc = spans[i].text;
+      for (let j = i + 1; j < Math.min(spans.length, i + 4); j++) {
+        if (!isJa(spans[j])) break;
+        acc += spans[j].text;
+        if (hasKanji(acc) && known(acc)) best = j;
+      }
+    }
+    out.push(best === i ? spans[i] : { text: spans.slice(i, best + 1).map((s) => s.text).join(""), start: spans[i].start, end: spans[best].end });
+    i = best + 1;
+  }
+  return out;
+}
+
+const PARTICLE_TAIL = /^([\p{Script=Han}々〆ヶ]+)(の|は|が|を|に|で|と|も|へ|や)$/u;
+
+/**
+ * Split a noun the segmenter glued to its particle (桜の → 桜 + の) when the pair is not a word
+ * itself but the noun is, so the dictionary opens 桜, not an unknown 桜の.
+ */
+export function splitParticles(spans: Span[], known: (w: string) => boolean = (w) => Boolean(readings?.has(w))): Span[] {
+  const out: Span[] = [];
+  for (const s of spans) {
+    const m = PARTICLE_TAIL.exec(s.text);
+    if (m && !known(s.text) && known(m[1])) {
+      const cut = s.start + m[1].length;
+      out.push({ text: m[1], start: s.start, end: cut }, { text: m[2], start: cut, end: s.end });
+    } else out.push(s);
+  }
+  return out;
+}
+
 /** Word spans of a sentence, synchronously (uses the reading table when loaded). */
 export function segmentJa(text: string): Span[] {
-  return mergeConjugations(rawSegments(text));
+  return mergeCompounds(splitParticles(mergeConjugations(rawSegments(text))));
 }
+
+/**
+ * One kanji's reading when no word containing it is known (so it is not a word on its own).
+ * Followed by kana that match one of its kun okurigana (向+こう → む), that kun stem; otherwise
+ * its on reading (両 → りょう, 綺 → き), or its kun reading for kanji that have no on (畑 → はた).
+ */
+export function kanjiReading(c: string, after = ""): string {
+  const k = kanjiTable?.get(c);
+  if (!k) return "";
+  const [on, kun] = k;
+  const tail = toHiragana(after);
+  if (tail)
+    for (const r of kun) {
+      const [stem, okuri] = r.split(".");
+      if (okuri && tail.startsWith(okuri)) return stem;
+    }
+  return on[0] ?? kun.find((r) => !r.includes(".")) ?? kun[0]?.split(".")[0] ?? "";
+}
+
+/** Suffix kanji read differently after a word: 向こう側 / 川の両側 (がわ), 子供達 (たち)… */
+const SUFFIX_READING: Record<string, string> = { 側: "がわ", 達: "たち", 様: "さま", 的: "てき", 性: "せい", 製: "せい", 化: "か", 語: "ご" };
+
+type ReadingLookup = (w: string) => string | undefined;
+
+/**
+ * Ruby for a word no dictionary knows whole: at each kanji the longest known word (kanji first,
+ * up to 8 characters, okurigana included) wins, else the kanji's own reading. Kana stay bare.
+ */
+export function fallbackParts(surface: string, lookup: ReadingLookup = (w) => readings?.get(w), prevWord = ""): RubyPart[] {
+  const chars = [...surface];
+  const out: RubyPart[] = [];
+  const afterNoun = (i: number) => /[\p{Script=Han}\p{Script=Katakana}ー]/u.test(chars[i - 1] ?? prevWord.slice(-1));
+  const bare = (t: string) => {
+    const last = out[out.length - 1];
+    if (last && !last.ruby) last.text += t;
+    else out.push({ text: t });
+  };
+  for (let i = 0; i < chars.length; ) {
+    const c = chars[i];
+    if (!KANJI_RE.test(c)) {
+      bare(c);
+      i++;
+      continue;
+    }
+    let matched = false;
+    for (let len = Math.min(8, chars.length - i); len >= 1 && !matched; len--) {
+      const w = chars.slice(i, i + len).join("");
+      // A lone kanji's dictionary reading only counts when it isn't a suffix after a word.
+      if (len === 1 && afterNoun(i) && SUFFIX_READING[w]) break;
+      const r = lookup(w) ?? lookup(normalizeJapaneseKanji(w));
+      if (!r) continue;
+      for (const p of furiganaParts(w, r)) (p.ruby ? out.push(p) : bare(p.text));
+      i += len;
+      matched = true;
+    }
+    if (matched) continue;
+    // Unknown kanji run: one reading per kanji.
+    const suffix = afterNoun(i) && SUFFIX_READING[c];
+    const r = suffix || kanjiReading(normalizeJapaneseKanji(c), chars.slice(i + 1).join(""));
+    out.push(r ? { text: c, ruby: r } : { text: c });
+    i++;
+  }
+  return out;
+}
+
+
 
 /** The reading of a written word and the dictionary form it came from. */
 export function readingOf(surface: string, entries?: Map<string, EnrichedEntry[]>): { reading: string; lemma?: string; lemmaReading?: string } {
@@ -110,13 +242,24 @@ export function readingOf(surface: string, entries?: Map<string, EnrichedEntry[]
     if (!parts.some((p) => p.ruby)) continue;
     return { reading: parts.map((p) => p.ruby ?? toHiragana(p.text)).join(""), lemma: base, lemmaReading: toHiragana(r) };
   }
+  // A Simplified-Chinese spelling of a known word (绮丽 → 綺麗).
+  const ja = normalizeJapaneseKanji(surface);
+  if (ja !== surface) {
+    const r = readingOf(ja, entries);
+    if (r.reading) return r;
+  }
+  // No dictionary knows the whole word (両サイド, 桜の): read it piece by piece.
+  const parts = fallbackParts(surface, (w) => entries?.get(w)?.[0]?.reading ?? readings?.get(w));
+  if (parts.some((p) => p.ruby)) return { reading: parts.map((p) => p.ruby ?? toHiragana(p.text)).join("") };
   return { reading: "" };
 }
 
 /** Furigana pieces of a token: kanji runs with their kana, kana bare. */
-export function rubyOf(token: Pick<Token, "text" | "pinyin">) {
+export function rubyOf(token: Pick<Token, "text" | "pinyin">): RubyPart[] {
+  if (!hasKanji(token.text)) return [{ text: token.text }];
   const reading = token.pinyin[0];
-  if (!reading || !hasKanji(token.text)) return [{ text: token.text }];
+  // Lines annotated before a reading was known (or by an older engine) are read piece by piece.
+  if (!reading) return fallbackParts(token.text);
   return furiganaParts(token.text, reading);
 }
 
@@ -137,11 +280,14 @@ function glossOf(entries: EnrichedEntry[] | undefined, glossLang: string): { glo
 
 /** Tokens for a sentence: reading (hiragana), lemma, gloss and JLPT level. */
 export function annotateJa(sentence: string, spans: Span[], entries: Map<string, EnrichedEntry[]>, glossLang: string, particleGloss?: Record<string, string>): AnnotateResult {
-  const tokens: Token[] = spans.map((s) => {
+  const tokens: Token[] = spans.map((s, si) => {
     const word = JA_WORD_RE.test(s.text);
     const token: Token = { text: s.text, start: s.start, end: s.end, isHan: word, pinyin: [] };
     if (!word) return token;
-    const { reading, lemma } = readingOf(s.text, entries);
+    // After a noun (kanji / katakana), not after a particle: 川の両側 is がわ, 家の側 stays そば.
+    const prev = spans[si - 1];
+    const suffix = prev && /[\p{Script=Han}\p{Script=Katakana}]/u.test(prev.text) ? SUFFIX_READING[s.text] : undefined;
+    const { reading, lemma } = suffix ? { reading: suffix, lemma: undefined } : readingOf(s.text, entries);
     if (reading) {
       token.pinyin = [reading];
       token.readingSource = entries.has(s.text) || (lemma && entries.has(lemma)) ? "dictionary" : "contextual";

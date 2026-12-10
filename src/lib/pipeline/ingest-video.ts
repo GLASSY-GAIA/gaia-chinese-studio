@@ -1,3 +1,5 @@
+import { normalizeJapaneseKanji } from "@/lib/lang/ja/s2j";
+import { EDITION } from "@/config/appEdition";
 import { loadHskData } from "../nlp/hsk";
 import type { SentenceSpan } from "../nlp/text";
 import { getRepository, newId } from "../storage/repository";
@@ -51,7 +53,8 @@ export function cuesToSpans(cues: SubtitleCue[]): { rawText: string; spans: Sent
 export async function ingestVideo(input: VideoIngestInput, cb: import("./run").IngestCallbacks = {}, deps: PipelineDeps = defaultDeps()): Promise<ContentItem> {
   await loadHskData();
   const repo = getRepository();
-  const cues = input.cues;
+  // Japanese auto-captions sometimes come out in Simplified-Chinese codepoints (绮丽 → 綺麗).
+  const cues = EDITION.target === "ja" ? input.cues.map((c) => ({ ...c, text: normalizeJapaneseKanji(c.text) })) : input.cues;
   const { rawText, spans } = cuesToSpans(cues);
   // Link tracks are timed independently of the Chinese one: pair by overlap; uploaded pairs keep the midpoint rule.
   const linked = !input.media && (input.youtubeVideoId || input.bilibili);

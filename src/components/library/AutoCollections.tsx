@@ -1,4 +1,6 @@
 "use client";
+import { levelLabel } from "@/config/editions";
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -48,7 +50,7 @@ export function AutoCollections({ content }: { content: ContentItem[] }) {
               <div className="flex flex-wrap gap-1">
                 {c.byLevel.map((l) => (
                   <span key={String(l.level)} className={cx("stamp text-[10.5px]", l.level ? "bg-lavender" : "bg-cream-deep")}>
-                    {l.level ? (l.level >= 7 ? "HSK 7–9" : `HSK ${l.level}`) : L("Ngoài HSK", "Beyond HSK")} · {l.itemIds.length}
+                    {l.level ? levelLabel(EDITION, l.level) : L("Ngoài HSK", "Beyond HSK")} · {l.itemIds.length}
                   </span>
                 ))}
               </div>

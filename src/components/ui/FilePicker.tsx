@@ -15,6 +15,8 @@ export function FilePicker({
   className,
   small,
   testId,
+  buttonText,
+  hideName,
 }: {
   accept?: string;
   onPick: (file: File | null) => void;
@@ -23,6 +25,10 @@ export function FilePicker({
   className?: string;
   small?: boolean;
   testId?: string;
+  /** Text on the button (default "Chọn tệp" in the workspace language); 📁 is always added. */
+  buttonText?: string;
+  /** No filename next to the button (the caller shows the picked file itself). */
+  hideName?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -56,9 +62,9 @@ export function FilePicker({
           small ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         )}
       >
-        📁 {t("file.choose")}
+        📁 {buttonText ?? t("file.choose")}
       </button>
-      <span className={cx("min-w-0 truncate", small ? "text-[11px]" : "text-xs", name ? "text-charcoal" : "text-charcoal/55")} title={name ?? undefined}>
+      <span hidden={hideName} className={cx("min-w-0 truncate", small ? "text-[11px]" : "text-xs", name ? "text-charcoal" : "text-charcoal/55")} title={name ?? undefined}>
         {name ?? t("file.none")}
       </span>
     </span>

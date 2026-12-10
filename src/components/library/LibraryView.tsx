@@ -431,7 +431,7 @@ function ContentToolbar({ q, setQ, pool }: { q: ContentQuery; setQ: (p: Partial<
             label={L("Cấp HSK", "HSK level")}
             value={q.hsk}
             onChange={(v) => setQ({ hsk: v })}
-            options={[{ value: "any", label: L("Mọi HSK", "Any HSK") }, ...["1", "2", "3", "4", "5", "6"].map((h) => ({ value: h, label: `HSK ${h}` }))]}
+            options={[{ value: "any", label: L("Mọi HSK", "Any HSK") }, ...["1", "2", "3", "4", "5", "6"].slice(0, EDITION.level.count === 7 ? 6 : EDITION.level.count).map((h) => ({ value: h, label: levelLabel(EDITION, Number(h)) }))]}
           />
           <Select<ContentStatusFilter>
             label={L("Tiến độ", "Progress")}

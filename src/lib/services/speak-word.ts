@@ -6,6 +6,7 @@ import { useSettings } from "../state/settings";
 import type { UserSettings } from "../types/domain";
 import { devicePitch, deviceRate, deviceVoiceFor } from "./device-voice";
 import { getSentenceAudio } from "./tts-client";
+import { loadWordAudio, wordAudioHot, wordAudioKey } from "./word-audio";
 
 let current: AudioBufferSourceNode | null = null;
 let generation = 0;
@@ -22,7 +23,7 @@ export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-/** Pronounce a single word/phrase (dictionary 🔊): server zh-CN voice, device zh-CN voice as fallback. */
+/** Pronounce a single word/phrase (dictionary 🔊): server voice (word cache), device voice as fallback. */
 export async function speakWord(text: string, override?: Partial<UserSettings["voice"]>): Promise<void> {
   const clean = sanitizeForTts(text);
   if (!clean) return;
@@ -42,11 +43,9 @@ export async function speakWord(text: string, override?: Partial<UserSettings["v
     window.speechSynthesis.speak(u);
   };
   if (settings.ttsEngine === "device") return device();
-  try {
-    const audio = await getSentenceAudio({ text: clean, voice: { ...settings.voice, speed: Math.min(1, settings.voice.speed) } });
-    const e = getAudioEngine();
-    await e.resume();
-    const buf = await e.ctx.decodeAudioData(await audio.blob.arrayBuffer());
+  const voice = { ...settings.voice, speed: Math.min(1, settings.voice.speed) };
+  const e = getAudioEngine();
+  const play = (buf: AudioBuffer) => {
     if (gen !== generation) return;
     const src = e.ctx.createBufferSource();
     src.buffer = buf;
@@ -56,9 +55,25 @@ export async function speakWord(text: string, override?: Partial<UserSettings["v
     };
     current = src;
     src.start();
+  };
+  // Cached word: start in this same task (no await before start()) so a repeat click is instant.
+  const hot = wordAudioHot(wordAudioKey(clean, voice));
+  if (hot && e.ctx.state === "running") return play(hot);
+  try {
+    await e.resume();
+    play(hot ?? (await loadWordAudio(clean, voice, e.ctx)));
   } catch {
     if (gen === generation) device();
   }
+}
+
+/**
+ * The text to pronounce for a clicked word. Japanese: a lone kanji is read by its contextual
+ * reading (側 in 向こう側 is がわ, not そば), since a voice reading the bare character guesses.
+ */
+export function spokenFormOf(token: { text: string; pinyin: string[] }): string {
+  if (EDITION.target === "ja" && [...token.text].length === 1 && /\p{Script=Han}/u.test(token.text) && token.pinyin[0]) return token.pinyin[0];
+  return token.text;
 }
 
 export const PREVIEW_LINE = "你好！今天我们一起读一个小故事吧。";
