@@ -55,7 +55,7 @@ export function SpeakingSettings() {
             onChange={(v) => update({ autoStopOnSilence: v === "on" })}
             options={[
               { value: "on", label: L("Bật", "On") },
-              { value: "off", label: L("Tắt (bấm M để dừng)", "Off (press M to stop)") },
+              { value: "off", label: L("Tắt (bấm G để dừng)", "Off (press G to stop)") },
             ]}
           />
         </Field>

@@ -566,13 +566,13 @@ function SentenceActions({
         }}
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
-        title={L("Luyện nói câu này (M)", "Practice this sentence (M)")}
+        title={L("Luyện nói câu này (G)", "Practice this sentence (G)")}
         className={cx(actBtn, h, "font-bold text-on-accent shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
       >
         {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
         {recording && <PixelMeter />}
         {recording ? L("⏹ Dừng & chấm", "⏹ Stop & score") : L("Luyện nói", "Speak")}
-        {!compact && <Kbd className="border-cream/80 text-cream">M</Kbd>}
+        {!compact && <Kbd className="border-cream/80 text-cream">G</Kbd>}
       </button>
       {onPlay && (
         <button

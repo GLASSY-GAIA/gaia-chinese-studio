@@ -1,6 +1,7 @@
 "use client";
 import { EDITION } from "@/config/appEdition";
 import { getAudioEngine } from "../audio/engine";
+import { stopWordInstant } from "../audio/instantWordAudio";
 import { sanitizeForTts } from "../nlp/text";
 import { useSettings } from "../state/settings";
 import type { UserSettings } from "../types/domain";
@@ -14,6 +15,7 @@ let generation = 0;
 /** Stop whatever speakWord is playing (or about to play): cards never talk over each other. */
 export function stopSpeaking() {
   generation++;
+  stopWordInstant();
   try {
     current?.stop();
   } catch {

@@ -17,7 +17,8 @@ import { translateFallbackSenses } from "@/lib/dictionary/fallback-translate";
 import type { DictionaryMatch, LookupResult } from "@/lib/dictionary/types";
 import { hskPill } from "@/lib/design/tokens";
 import { sameReading, splitAlternativeReadings } from "@/lib/nlp/pinyin-utils";
-import { speakWord } from "@/lib/services/speak-word";
+import { spokenFormOf } from "@/lib/services/speak-word";
+import { playWordInstant } from "@/lib/audio/instantWordAudio";
 import { type PopoverTarget, usePopover } from "@/lib/state/popover";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence, Token } from "@/lib/types/domain";
@@ -364,7 +365,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
             </span>
             <button
               type="button"
-              onClick={() => void speakWord(t.text)}
+              onClick={() => playWordInstant(spokenFormOf(t))}
               aria-label={L("Nghe phát âm", "Play pronunciation")}
               title={L("Nghe phát âm", "Play pronunciation")}
               className="press flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9.5px] shadow-[1px_1px_0_#37343A]"

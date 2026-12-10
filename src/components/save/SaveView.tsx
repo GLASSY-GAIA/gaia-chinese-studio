@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
+import { playWordInstant } from "@/lib/audio/instantWordAudio";
 import { type HskFilter, hskLabel, itemHskLevels, matchesHsk } from "@/lib/save/hsk";
 import { SEARCH_FIELD_LABEL, searchSaved } from "@/lib/save/search";
 import { hskPill } from "@/lib/design/tokens";
@@ -312,7 +313,7 @@ export function SaveView() {
                     <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
                     <span className="text-rose-deep">{it.pinyin}</span>
                     <span className="min-w-0 flex-1 text-sm text-charcoal/70">{it.viTranslation}</span>
-                    <button type="button" onClick={() => void speakWord(it.headword ?? "")} className={cx(smallBtn, "bg-paper hover:bg-lavender")}>
+                    <button type="button" onClick={() => playWordInstant(it.headword ?? "")} className={cx(smallBtn, "bg-paper hover:bg-lavender")}>
                       ▸ Nghe
                     </button>
                     <SavedToggle id={it.id} />

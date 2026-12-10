@@ -16,6 +16,19 @@ export interface PopoverTarget {
   sourceTitle: string | null;
 }
 
+type PickListener = (t: PopoverTarget) => void;
+let pickListener: PickListener | null = null;
+/**
+ * Called synchronously inside open(), before the store updates and before any dictionary,
+ * stroke-order or Tatoeba work starts, so the word's audio begins in the click itself.
+ */
+export function onWordPick(fn: PickListener): () => void {
+  pickListener = fn;
+  return () => {
+    if (pickListener === fn) pickListener = null;
+  };
+}
+
 interface PopoverState {
   target: PopoverTarget | null;
   /** Bumped on every pick, so the sidebar can re-open itself even for the same word. */
@@ -29,6 +42,11 @@ export const usePopover = create<PopoverState>((set, get) => ({
   target: null,
   nonce: 0,
   open(t) {
+    try {
+      pickListener?.(t);
+    } catch {
+      /* audio must never block the dictionary */
+    }
     set({ target: { ...t, pinned: true }, nonce: get().nonce + 1 });
   },
   pin() {},
