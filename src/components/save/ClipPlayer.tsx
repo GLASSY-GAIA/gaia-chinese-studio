@@ -2,6 +2,7 @@
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { WORD_AUDIO_EVENT } from "@/lib/state/wordAutoplay";
 import type { MediaLike } from "@/lib/video/youtube-player";
 import { YouTubeFrame } from "../video/YouTubeFrame";
 import { BilibiliFrame } from "../video/BilibiliFrame";
@@ -109,6 +110,12 @@ function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, h
       }),
     [],
   );
+  // A word picked for the dictionary is said on its own: the clip pauses for it.
+  useEffect(() => {
+    const onWord = () => media.current?.pause();
+    window.addEventListener(WORD_AUDIO_EVENT, onWord);
+    return () => window.removeEventListener(WORD_AUDIO_EVENT, onWord);
+  }, []);
 
   const onMedia = useCallback(
     (m: (MediaLike & EventTarget) | null) => {
@@ -244,6 +251,11 @@ function FileClip({ contentId, startMs, endMs, thumbnail, title, autoPlay, handl
       }),
     [],
   );
+  useEffect(() => {
+    const onWord = () => ref.current?.pause();
+    window.addEventListener(WORD_AUDIO_EVENT, onWord);
+    return () => window.removeEventListener(WORD_AUDIO_EVENT, onWord);
+  }, []);
   const park = () => {
     const v = ref.current;
     if (v && Math.abs(v.currentTime - start) > 0.05) v.currentTime = start;

@@ -22,6 +22,7 @@ import { usePopover } from "@/lib/state/popover";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
+import { playPickedWord, useWordAutoPlay } from "@/lib/state/wordAutoplay";
 import { XpToasts } from "../speaking/XpToasts";
 import { Celebrations } from "../speaking/Celebrations";
 import { GardenSync } from "../garden/GardenSync";
@@ -178,6 +179,32 @@ function LeftSidebar({ pathname }: { pathname: string }) {
   );
 }
 
+/** 🔊 Auto-play ON/OFF: whether picking a word also says it (the headword's 🔊 always plays). */
+export function WordAutoPlayToggle() {
+  const enabled = useWordAutoPlay((s) => s.enabled);
+  const toggle = useWordAutoPlay((s) => s.toggle);
+  const hydrate = useWordAutoPlay((s) => s.hydrate);
+  useEffect(hydrate, [hydrate]);
+  const label = enabled ? L("Tự phát âm khi bấm từ: BẬT", "Auto-play word audio: ON") : L("Tự phát âm khi bấm từ: TẮT", "Auto-play word audio: OFF");
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={enabled}
+      aria-label={label}
+      title={label}
+      data-testid="word-autoplay-toggle"
+      className={cx(
+        "press flex h-6 shrink-0 items-center gap-1 rounded-full border-[1.5px] border-charcoal px-1.5 font-mono text-[10px] font-bold shadow-[1px_1px_0_#37343A]",
+        enabled ? "bg-cream text-charcoal" : "bg-paper text-charcoal/50",
+      )}
+    >
+      <span aria-hidden>{enabled ? "🔊" : "🔇"}</span>
+      {enabled ? "ON" : "OFF"}
+    </button>
+  );
+}
+
 function RightSidebar() {
   const collapsed = useLayout((s) => s.rightCollapsed);
   const toggle = useLayout((s) => s.toggleRight);
@@ -191,7 +218,8 @@ function RightSidebar() {
     >
       <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
         <EdgeToggle label={collapsed ? L("Mở từ điển", "Open dictionary") : L("Thu gọn từ điển", "Collapse dictionary")} icon={collapsed ? "chevrons-left" : "chevrons-right"} text={collapsed ? undefined : L("Từ điển", "Dictionary")} onClick={toggle} shortcut="]" />
-        {!collapsed && <span className="truncate font-pixel text-[12px] tracking-wide">{t("dict.title")}</span>}
+        {!collapsed && <span className="min-w-0 flex-1 truncate font-pixel text-[12px] tracking-wide">{t("dict.title")}</span>}
+        {!collapsed && <WordAutoPlayToggle />}
       </div>
       {collapsed ? (
         <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label={L("Mở từ điển", "Open dictionary")}>
@@ -214,6 +242,7 @@ function MobileDictionarySheet() {
     <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label={L("Từ điển", "Dictionary")}>
       <div className="titlebar bg-blush">
         <span className="flex-1">{t("dict.title")}</span>
+        <WordAutoPlayToggle />
         <button type="button" onClick={() => close(true)} aria-label={t("common.close")} className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
           ×
         </button>
@@ -391,6 +420,14 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pickNonce > 0) useLayout.getState().setRight(false);
   }, [pickNonce]);
+  // …and says the word (🔊 Auto-play), synchronously in the click so a cached word starts at once.
+  useEffect(
+    () =>
+      usePopover.subscribe((s, p) => {
+        if (s.nonce !== p.nonce && s.target) playPickedWord(s.target.token);
+      }),
+    [],
+  );
 
   useEffect(() => {
     void hydrate();

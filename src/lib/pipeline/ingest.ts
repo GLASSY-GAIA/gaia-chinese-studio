@@ -2,6 +2,7 @@ import { EDITION } from "@/config/appEdition";
 import { getDictionaryLookup } from "../dictionary";
 import { autoSimplify, toSimplified } from "../chinese/t2sConverter";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
+import { normalizeJapaneseKanji } from "../lang/ja/s2j";
 import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
 import { joinSoftWraps, splitSentences } from "../nlp/text";
@@ -45,6 +46,8 @@ export async function ingestText(
   // Japanese kanji / Korean hanja are never "simplified".
   const simplified = EDITION.target === "zh" ? autoSimplify(rawText) : { text: rawText, converted: false };
   rawText = simplified.text;
+  // Japanese: Simplified-Chinese codepoints pasted in by mistake (绮丽) become kanji (綺麗).
+  if (EDITION.target === "ja") rawText = normalizeJapaneseKanji(rawText);
   const spans = splitSentences(rawText);
   const now = new Date().toISOString();
   const item: ContentItem = {

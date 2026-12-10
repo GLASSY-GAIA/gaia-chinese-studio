@@ -121,6 +121,11 @@ export const useSaved = create<SavedState>((set, get) => ({
         .then((thumb) => {
           if (thumb) void get().update(item.id, { thumbnailUrl: thumb });
         });
+    // The scene at the middle of the clip becomes the snippet's card image right away.
+    if (timed)
+      void import("../video/snippetFrame")
+        .then(({ captureFrameOnSave }) => captureFrameOnSave(item, (id, frameImageUrl) => void get().update(id, { frameImageUrl })))
+        .catch(() => undefined);
     return true;
   },
   async toggleVocab(t, s, sourceTitle) {

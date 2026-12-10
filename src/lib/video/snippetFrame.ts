@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { getRepository } from "../storage/repository";
 import type { SavedItem } from "../types/domain";
 import { captureFrameAt } from "./clip";
-import { snippetFrameSec } from "./frames";
+import { isCoverUrl, snippetFrameSec } from "./frames";
+import { extensionVersion } from "./extension";
 
 /**
  * The scene image of a saved video snippet: the frame in the middle of its clip.
@@ -13,8 +14,10 @@ import { snippetFrameSec } from "./frames";
  *   plus the cell, and the cell is cropped here.
  *
  * The result (a small JPEG data URL, ~5–15 KB) is stored on the item as `frameImageUrl`, so it is
- * made once per snippet (older snippets get theirs the first time their card is shown). When a
- * video has no storyboard the card keeps the cover image.
+ * made once per snippet: on save, and for older snippets (or ones that only hold the generic
+ * cover) the first time their card is shown, two at a time. When a video has no storyboard, or
+ * YouTube walls both the server and (without the Gaia extension) the browser, the card keeps the
+ * cover and tries again next visit.
  */
 
 const tried = new Set<string>();
@@ -38,11 +41,9 @@ function slot<T>(job: () => Promise<T>): Promise<T> {
   });
 }
 
-async function cropSheet(res: Response): Promise<string | null> {
-  const rect = (res.headers.get("x-frame-rect") ?? "").split(",").map(Number);
-  if (rect.length !== 4 || rect.some((n) => !Number.isFinite(n))) return null;
-  const [x, y, w, h] = rect;
-  const bmp = await createImageBitmap(await res.blob());
+/** Draw cell (x, y, w, h) of a sprite-sheet image into a small JPEG data URL. */
+async function cropCell(blob: Blob, x: number, y: number, w: number, h: number): Promise<string | null> {
+  const bmp = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   // Small storyboard cells (160×90) are drawn at 2× so they don't look mushy in the card.
   const scale = w < 240 ? 2 : 1;
@@ -56,18 +57,40 @@ async function cropSheet(res: Response): Promise<string | null> {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
+async function cropSheet(res: Response): Promise<string | null> {
+  const rect = (res.headers.get("x-frame-rect") ?? "").split(",").map(Number);
+  if (rect.length !== 4 || rect.some((n) => !Number.isFinite(n))) return null;
+  const [x, y, w, h] = rect;
+  return cropCell(await res.blob(), x, y, w, h);
+}
+
+/**
+ * YouTube often walls data-centre IPs (the server's), so when the server finds no storyboard the
+ * browser looks it up itself through the Gaia extension (the learner's own connection) and only
+ * the sheet image (a CDN file, never walled) comes through the server proxy.
+ */
+async function viaExtension(item: SavedItem, t: number): Promise<string | null> {
+  if (!(await extensionVersion())) return null;
+  const [{ withNet }, { extensionFetch }, { youtubeFrameCell, bilibiliFrameCell, allowedSheet }] = await Promise.all([import("./net"), import("./extension"), import("./frameCell")]);
+  const cell = await withNet(extensionFetch, () =>
+    item.sourceType === "bilibili" && item.bilibiliBvid ? bilibiliFrameCell(item.bilibiliBvid, item.bilibiliCid ? String(item.bilibiliCid) : null, t) : item.youtubeVideoId ? youtubeFrameCell(item.youtubeVideoId, t) : Promise.resolve(null),
+  ).catch(() => null);
+  if (!cell || !allowedSheet(cell.url)) return null;
+  const res = await fetch(`/api/video/frame?${new URLSearchParams({ sheet: cell.url })}`);
+  return res.ok ? cropCell(await res.blob(), cell.x, cell.y, cell.w, cell.h) : null;
+}
+
 export async function captureSnippetFrame(item: SavedItem): Promise<string | null> {
   if (item.clipStartMs == null || item.clipEndMs == null) return null;
   const t = snippetFrameSec(item.clipStartMs, item.clipEndMs);
-  if (item.sourceType === "bilibili" && item.bilibiliBvid) {
-    const q = new URLSearchParams({ platform: "bilibili", id: item.bilibiliBvid, t: t.toFixed(2) });
-    if (item.bilibiliCid) q.set("cid", String(item.bilibiliCid));
-    const res = await fetch(`/api/video/frame?${q}`);
-    return res.ok ? cropSheet(res) : null;
-  }
-  if (item.youtubeVideoId) {
-    const res = await fetch(`/api/video/frame?${new URLSearchParams({ platform: "youtube", id: item.youtubeVideoId, t: t.toFixed(2) })}`);
-    return res.ok ? cropSheet(res) : null;
+  if ((item.sourceType === "bilibili" && item.bilibiliBvid) || item.youtubeVideoId) {
+    const q =
+      item.sourceType === "bilibili" && item.bilibiliBvid
+        ? new URLSearchParams({ platform: "bilibili", id: item.bilibiliBvid, t: t.toFixed(2), ...(item.bilibiliCid ? { cid: String(item.bilibiliCid) } : {}) })
+        : new URLSearchParams({ platform: "youtube", id: item.youtubeVideoId!, t: t.toFixed(2) });
+    const res = await fetch(`/api/video/frame?${q}`).catch(() => null);
+    const fromServer = res?.ok ? await cropSheet(res).catch(() => null) : null;
+    return fromServer ?? viaExtension(item, t).catch(() => null);
   }
   if (!item.contentId) return null;
   const repo = getRepository();
@@ -81,11 +104,23 @@ export async function captureSnippetFrame(item: SavedItem): Promise<string | nul
   }
 }
 
-/** The card image of a snippet: its stored scene frame, captured (and saved) on first view. */
+/** Capture and store a snippet's frame now (right after it is saved). */
+export function captureFrameOnSave(item: SavedItem, save: (id: string, frameImageUrl: string) => void) {
+  if (item.itemType !== "video_snippet" || tried.has(item.id)) return;
+  tried.add(item.id);
+  void slot(() => captureSnippetFrame(item))
+    .then((url) => url && save(item.id, url))
+    .catch(() => undefined);
+}
+
+/**
+ * The card image of a snippet: its stored scene frame, captured (and saved) the first time the
+ * card is shown when it is missing or is only the video's generic cover (hqdefault.jpg).
+ */
 export function useSnippetFrame(item: SavedItem | null | undefined, save: (id: string, frameImageUrl: string) => void): string | null {
-  const stored = item?.frameImageUrl ?? null;
-  const [frame, setFrame] = useState<string | null>(stored);
-  useEffect(() => setFrame(stored), [stored]);
+  const storedRaw = item?.frameImageUrl ?? null;
+  const stored = storedRaw && !isCoverUrl(storedRaw) ? storedRaw : null;
+  const [captured, setCaptured] = useState<{ id: string; url: string } | null>(null);
   const id = item?.id;
   useEffect(() => {
     if (!item || !id || stored || item.itemType !== "video_snippet" || tried.has(id)) return;
@@ -95,12 +130,12 @@ export function useSnippetFrame(item: SavedItem | null | undefined, save: (id: s
       .then((url) => {
         if (!url) return;
         save(id, url);
-        if (alive) setFrame(url);
+        if (alive) setCaptured({ id, url });
       })
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [id, stored]); // eslint-disable-line react-hooks/exhaustive-deps
-  return frame;
+  return stored ?? (captured && captured.id === id ? captured.url : null);
 }

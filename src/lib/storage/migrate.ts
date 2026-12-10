@@ -57,6 +57,8 @@ export const LS = {
   profile: `${NS}_profile`,
   /** Shared: THƯ VIỆN content folders (ContentFolder[]). */
   folders: shared(`${NS}_folders`),
+  /** Shared: speak a word as soon as it is picked for the dictionary (on unless turned off). */
+  wordAutoPlay: shared(`${NS}_word_autoplay`),
 } as const;
 
 /* Pre-workspace names → the vi workspace's own names (from there they merge into the shared keys). */

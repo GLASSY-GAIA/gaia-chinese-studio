@@ -41,7 +41,7 @@ function toAudio(rec: TTSAssetRecord): SentenceAudio {
   };
 }
 
-async function synthesizeRemote(req: TTSRequest): Promise<Omit<TTSAssetRecord, "hash" | "createdAt">> {
+export async function synthesizeRemote(req: TTSRequest): Promise<Omit<TTSAssetRecord, "hash" | "createdAt">> {
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "content-type": "application/json" },
