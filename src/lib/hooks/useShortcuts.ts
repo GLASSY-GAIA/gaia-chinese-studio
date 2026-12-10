@@ -9,14 +9,19 @@ import { useSaved } from "../state/saved";
 import { selectedUnit, useVideo, videoHasFocus } from "../state/video";
 
 /**
- * Global shortcuts: Space play/pause · S save · R repeat · M mic · A/← D/→ prev/next · [ ] sidebars · Esc close.
+ * Global shortcuts: Space play/pause · S save · R repeat current sentence (on/off) · G speak ·
+ * A/← D/→ prev/next · [ ] sidebars · Esc close.
  * On the Luyện nói stage: A/← previous card · S skip · D/→ next card.
- * Ignored while typing in inputs/textareas/contenteditable.
+ * Ignored while typing in inputs/textareas/selects/contenteditable, and with Ctrl / ⌘ / Alt held.
  *
- * `M` is always scoped to exactly one target: the focused practice card (SAVE / Luyện nói), the
+ * `G` is always scoped to exactly one target: the focused practice card (SAVE / Luyện nói), the
  * current subtitle line (VIDEO) or the active sentence (TEXT). On any other pane it does nothing,
  * so a sentence left open in the reader can never be recorded "behind" another screen.
  */
+
+/** Shortcut letters, in one place: badges, hints and the handler below all use these. */
+export const KEY_SPEAK = "G";
+export const KEY_REPEAT = "R";
 /** Single-key shortcuts never fire while the learner is typing. */
 export function isTypingTarget(el: Element | null): boolean {
   if (!el || !(el instanceof HTMLElement)) return false;
@@ -27,7 +32,7 @@ export function isTypingTarget(el: Element | null): boolean {
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const el = e.target as HTMLElement | null;
       if (isTypingTarget(el)) {
         if (e.key === "Escape") el?.blur();
@@ -44,19 +49,21 @@ export function useGlobalShortcuts() {
         useLayout.getState().toggleRight();
         return;
       }
-      // While a take is recording, Space ends it (same as M) — never starts playback over the voice.
+      // While a take is recording, Space ends it (same as G) — never starts playback over the voice.
       if (e.key === " " && useRecorder.getState().recording) {
         e.preventDefault();
         void useRecorder.getState().stop();
         return;
       }
       const path = window.location.pathname;
+      // Letters by their lower-case form (Caps Lock / Shift don't matter): g speak · r repeat · a d s.
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       // SAVE list / Luyện nói stage: keys act on the single focused card only.
       if (path.startsWith("/practice") || path.startsWith("/save")) {
         const f = usePracticeFocus.getState();
-        switch (e.key) {
-          case "m":
-          case "M":
+        switch (key) {
+          case "g":
+            e.preventDefault();
             if (f.target) void useRecorder.getState().toggle(f.target);
             else if (useRecorder.getState().recording) void useRecorder.getState().stop();
             return;
@@ -67,20 +74,17 @@ export function useGlobalShortcuts() {
             return;
           case "ArrowRight":
           case "d":
-          case "D":
             if (!f.onNext) return;
             e.preventDefault();
             f.onNext();
             return;
           case "ArrowLeft":
           case "a":
-          case "A":
             if (!f.onPrev) return;
             e.preventDefault();
             f.onPrev();
             return;
           case "s":
-          case "S":
             if (!f.onSkip) return;
             e.preventDefault();
             f.onSkip();
@@ -96,38 +100,32 @@ export function useGlobalShortcuts() {
         const v = useVideo.getState();
         // A merged range (Gộp câu) is one unit for 🎙 and ♥.
         const line = selectedUnit(v);
-        switch (e.key) {
+        switch (key) {
           case " ":
             e.preventDefault();
             void v.toggle();
             return;
           case "s":
-          case "S":
             if (line) void useSaved.getState().toggleSentence(line, v.content?.title ?? null);
             return;
           case "r":
-          case "R":
-            v.repeatSentence();
+            // Lặp câu hiện tại: loop the current line (or merged lines) on / off.
+            e.preventDefault();
+            v.setLoop(!v.loopSentence);
             return;
-          case "m":
-          case "M":
+          case "g":
+            e.preventDefault();
             void useRecorder.getState().toggle(line ? targetFor(line) : null);
             return;
           case "ArrowLeft":
           case "a":
-          case "A":
             e.preventDefault();
             v.prev();
             return;
           case "ArrowRight":
           case "d":
-          case "D":
             e.preventDefault();
             v.next();
-            return;
-          case "l":
-          case "L":
-            v.setLoop(!v.loopSentence);
             return;
         }
         return;
@@ -136,34 +134,33 @@ export function useGlobalShortcuts() {
       const player = usePlayer.getState();
       // The active sentence, or the whole merged TRÌNH PHÁT chunk.
       const sentence = playerUnit(player);
-      switch (e.key) {
+      switch (key) {
         case " ":
           if (!player.sentences.length) return;
           e.preventDefault();
           void player.toggle();
           break;
         case "s":
-        case "S":
           if (sentence) void useSaved.getState().toggleSentence(sentence, player.content?.title ?? null);
           break;
         case "r":
-        case "R":
-          if (sentence) void player.repeatSentence();
+          // Lặp câu hiện tại: repeat the active sentence (or merged chunk) on / off.
+          if (!player.sentences.length) return;
+          e.preventDefault();
+          player.setLoop(!player.loopSentence);
           break;
-        case "m":
-        case "M":
+        case "g":
+          e.preventDefault();
           void useRecorder.getState().toggle(sentence ? targetFor(sentence) : null);
           break;
         case "ArrowLeft":
         case "a":
-        case "A":
           if (!player.sentences.length) return;
           e.preventDefault();
           player.prev();
           break;
         case "ArrowRight":
         case "d":
-        case "D":
           if (!player.sentences.length) return;
           e.preventDefault();
           player.next();

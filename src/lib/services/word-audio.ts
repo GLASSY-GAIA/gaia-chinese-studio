@@ -20,7 +20,7 @@ import { synthesizeRemote } from "./tts-client";
 const DB_NAME = "gaia_studio_word_tts_cache";
 const STORE = "audio";
 const NS = "word-v1";
-const MEMORY_MAX = 400;
+const MEMORY_MAX = 300;
 const DISK_MAX = 3000;
 
 interface WordAudioRecord {
@@ -42,6 +42,29 @@ function wordDb(): Promise<IDBPDatabase> {
 
 const memory = new Map<string, AudioBuffer>();
 const inflight = new Map<string, Promise<AudioBuffer>>();
+/** Keys stored in IndexedDB (loaded once at startup), so a click knows at once whether disk can serve it. */
+let diskKeys: Set<string> | null = null;
+let diskKeysP: Promise<void> | null = null;
+
+/** Open the word cache and read its key list in the background (idempotent). */
+export function warmWordAudioDisk(): Promise<void> {
+  return (diskKeysP ??= wordDb()
+    .then((db) => db.getAllKeys(STORE))
+    .then((keys) => {
+      const set = new Set(keys.map(String));
+      // Keys written before the index finished loading.
+      for (const k of diskKeys ?? []) set.add(k);
+      diskKeys = set;
+    })
+    .catch(() => {
+      diskKeys ??= new Set();
+    }));
+}
+
+/** true / false once the key index is loaded; undefined while it is still loading. */
+export function wordAudioOnDisk(key: string): boolean | undefined {
+  return diskKeys ? diskKeys.has(key) : undefined;
+}
 
 export const wordAudioKey = (text: string, voice: VoiceConfig) => voiceConfigHash(text, voice, NS);
 
@@ -65,6 +88,7 @@ async function prune(db: IDBPDatabase) {
   let cur = await db.transaction(STORE, "readwrite").store.index("usedAt").openCursor();
   let drop = n - Math.floor(DISK_MAX * 0.9);
   while (cur && drop-- > 0) {
+    diskKeys?.delete(String(cur.primaryKey));
     await cur.delete();
     cur = await cur.continue();
   }
@@ -91,6 +115,10 @@ export function loadWordAudio(text: string, voice: VoiceConfig, ctx: BaseAudioCo
       if (db)
         void db
           .put(STORE, rec)
+          .then((v) => {
+            diskKeys?.add(key);
+            return v;
+          })
           .then(() => (++prunes % 50 === 0 ? prune(db) : undefined))
           .catch(() => undefined);
     } else if (db) void db.put(STORE, { ...rec, usedAt: Date.now() }).catch(() => undefined);
@@ -107,4 +135,6 @@ export function loadWordAudio(text: string, voice: VoiceConfig, ctx: BaseAudioCo
 export function _clearWordAudioMemory() {
   memory.clear();
   inflight.clear();
+  diskKeys = null;
+  diskKeysP = null;
 }

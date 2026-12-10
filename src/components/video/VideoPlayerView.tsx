@@ -258,7 +258,7 @@ function Scrubber() {
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
-/** ONE control row: ⏮ ▶ [🎙 Luyện nói M] ⏭ 🔁 ⏸ [1×] ♡ — the mic stays the hero. R still replays the line. */
+/** ONE control row: ⏮ ▶ [🎙 Luyện nói G] ⏭ 🔁 ⏸ [1×] ♡ — the mic stays the hero. R repeats the current line on / off. */
 function Transport() {
   const v = useVideo();
   const rate = useSettings((s) => s.settings.videoRate);
@@ -292,7 +292,7 @@ function Transport() {
         disabled={!line}
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
-        aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : L("Nhại theo câu này (M)", "Shadow this sentence (M)")}
+        aria-label={recording ? L("Dừng & chấm điểm (G)", "Stop & score (G)") : L("Nhại theo câu này (G)", "Shadow this sentence (G)")}
         className={cx(
           "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A] disabled:opacity-50",
           recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
@@ -309,12 +309,12 @@ function Transport() {
         ) : (
           <span className="hidden @[380px]:inline">{L("Luyện nói", "Speak")}</span>
         )}
-        <Kbd className="border-cream text-cream">M</Kbd>
+        <Kbd className="border-cream text-cream">G</Kbd>
       </button>
       <IconButton label={L("Câu sau (→)", "Next sentence (→)")} onClick={v.next} className={small}>
         <PixelIcon name="skip-forward" size={18} />
       </IconButton>
-      <IconButton label={L("Lặp câu hiện tại (L)", "Loop current sentence (L)")} active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
+      <IconButton label={L("Lặp câu hiện tại (R)", "Repeat current sentence (R)")} active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
         <PixelIcon name="loop" size={18} />
       </IconButton>
       <IconButton label={L("Tự dừng sau mỗi câu", "Auto-pause after each line")} active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })} className={small}>
@@ -344,7 +344,7 @@ function Transport() {
 const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
 
 /**
- * The slot under the transport bar stays empty while watching. After a take (🎙 Luyện nói / M) it
+ * The slot under the transport bar stays empty while watching. After a take (🎙 Luyện nói / G) it
  * shows KẾT QUẢ LUYỆN NÓI for the line or merged chunk that was practised, until [×] closes it.
  */
 function SpeakingSlot() {
@@ -399,7 +399,7 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
 /** Scrollable synchronized transcript. Click a line to seek; the current line keeps itself in view. */
 function ShortcutHint() {
   if (useResultOpen()) return null;
-  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · M speak · R replay line · L loop · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
+  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · G luyện nói · R lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · G speak · R repeat · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
 }
 
 /**

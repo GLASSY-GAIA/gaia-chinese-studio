@@ -77,6 +77,23 @@ export function playerUnit(st?: Pick<PlayerState, "sentences" | "active" | "rang
 }
 let token = 0; // invalidates stale async playback chains
 let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+/** Resolves the pause in progress (between sentences, or the breath before a repeat). */
+let pauseDone: (() => void) | null = null;
+/** True while waiting out the breath before "Lặp câu hiện tại" replays the sentence. */
+let repeatBreath = false;
+
+/** Wait `ms`; stopCurrent() or turning repeat off ends the wait early. */
+function breathe(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    pauseDone = () => {
+      if (pauseTimer) clearTimeout(pauseTimer);
+      pauseTimer = null;
+      pauseDone = null;
+      resolve();
+    };
+    pauseTimer = setTimeout(() => pauseDone?.(), ms);
+  });
+}
 let cursorTimer: ReturnType<typeof setTimeout> | null = null;
 
 function saveCursor(contentId: string, i: number) {
@@ -87,6 +104,8 @@ function saveCursor(contentId: string, i: number) {
 function stopCurrent() {
   if (pauseTimer) clearTimeout(pauseTimer);
   pauseTimer = null;
+  pauseDone = null;
+  repeatBreath = false;
   current?.stop();
   current = null;
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -217,6 +236,12 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
 
 /** Natural breath between two sentences of a continuous read. */
 export const BREATH_MS = 180;
+/**
+ * "Lặp câu hiện tại" (R): breath before the same sentence plays again. Never 0: a sentence whose
+ * audio ends at once (empty text, a voice that errors) would otherwise replay in a tight loop of
+ * store updates and crash React ("Maximum update depth exceeded").
+ */
+export const REPEAT_BREATH_MS = 250;
 
 /** Fetch sentence[from] and sentence[from + 1] concurrently (i + 1 and i + 2 while i plays). */
 function prefetch(sentences: ContentSentence[], from: number) {
@@ -282,7 +307,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 
     let i = start;
     while (myToken === token) {
-      const { sentences, content, loopSentence } = get();
+      const { sentences, content } = get();
       const s = sentences[i];
       if (!s) break;
       get().setActive(i);
@@ -297,35 +322,47 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       }
       if (myToken !== token) return;
       set({ speakingChar: -1, loading: false });
-      if (playMode === "range" && chunk) {
-        if (i < chunk.end) i++;
-        else if (loopSentence) i = chunk.start;
-        else break;
-      } else if (loopSentence) {
-        /* replay same index */
-      } else if (playMode === "sentence") break;
-      else {
+      // Read the repeat flag now (not before the sentence played): R may have been pressed meanwhile.
+      const looping = get().loopSentence;
+      // Where the read goes next without repeat; "wait" = the next sentence is still being translated.
+      const advance = (): number | "wait" | null => {
+        if (playMode === "range" && chunk) return i < chunk.end ? i + 1 : null;
+        if (playMode === "sentence") return null;
         const nextS = sentences[i + 1];
-        if (!nextS) {
-          if (content?.status === "processing") {
-            // Wait for the next chunk to arrive.
-            await new Promise((r) => setTimeout(r, 800));
-            continue;
-          }
-          break;
+        if (!nextS) return content?.status === "processing" ? "wait" : null;
+        if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) return null;
+        return i + 1;
+      };
+      const set0 = useSettings.getState().settings.sentencePauseMs;
+      const replay = looping && (!(playMode === "range" && chunk) || i >= chunk.end);
+      if (replay) {
+        // Clean breath, then the same sentence (or the merged chunk from its start) again.
+        repeatBreath = true;
+        await breathe(Math.max(REPEAT_BREATH_MS, set0));
+        repeatBreath = false;
+        if (myToken !== token) return;
+        if (get().loopSentence) {
+          if (playMode === "range" && chunk) i = chunk.start;
+          continue;
         }
-        if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) break;
-        i++;
+        // Repeat was switched off during the breath: carry on as a normal read.
       }
+      const next = advance();
+      if (next === null) break;
+      if (next === "wait") {
+        // Wait for the next chunk to arrive (without replaying the sentence that just ended).
+        while (myToken === token && !get().sentences[i + 1] && get().content?.status === "processing") await new Promise((r) => setTimeout(r, 800));
+        if (myToken !== token) return;
+        if (!get().sentences[i + 1]) break;
+        i++;
+        continue;
+      }
+      i = next;
+      if (replay) continue; // already paused for the breath
       // The learner's pause setting; at 0 a natural 180 ms breath separates two different sentences
       // (the next one is already prefetched, so there is never a network stutter on top of it).
-      const set0 = useSettings.getState().settings.sentencePauseMs;
-      const pause = set0 > 0 ? set0 : loopSentence ? 0 : BREATH_MS;
-      if (pause > 0) {
-        await new Promise<void>((r) => {
-          pauseTimer = setTimeout(r, pause);
-        });
-      }
+      await breathe(set0 > 0 ? set0 : BREATH_MS);
+      if (myToken !== token) return;
     }
     if (myToken === token) set({ playing: false, loading: false, speakingChar: -1 });
   },
@@ -392,7 +429,12 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ range: null, active: range ? range.start : active });
   },
   setLoop(v) {
+    if (v === get().loopSentence) return;
     set({ loopSentence: v });
+    // Off: a pending replay is cancelled at once (the read carries on, or stops after a single sentence).
+    if (!v && repeatBreath) pauseDone?.();
+    // On while stopped: start the sentence (or merged chunk) so the repeat is heard right away.
+    if (v && !get().playing && get().sentences.length) void (get().range ? get().play() : get().play(get().active, "sentence"));
   },
   close() {
     get().pause();

@@ -49,10 +49,11 @@ interface VideoState {
   toggle(): Promise<void>;
   next(): void;
   prev(): void;
-  /** Replay the current line once (R). */
+  /** Replay the current line once. */
   repeatSentence(): void;
   /** Play only line i, then stop. */
   playLine(i: number): void;
+  /** "Lặp câu hiện tại" (R): loop the current line / merged lines. */
   setLoop(v: boolean): void;
   /** "+ Gộp câu sau": add the next line to the selection. */
   extendRange(): void;
@@ -85,6 +86,29 @@ let autoPausedAt = -1;
 let detach: (() => void) | null = null;
 
 const LEAD_MS = 80; // start a hair early so the first syllable isn't clipped
+/** Minimum gap between two loop seeks (YouTube's buffering events must never drive a seek storm). */
+export const LOOP_SEEK_GAP_MS = 350;
+let lastLoopSeekAt = 0;
+
+/**
+ * "Lặp câu hiện tại" (R): jump back to the start of the looped line. Returns false (and does
+ * nothing) when the cue has no usable start, no player is mounted, or the previous loop seek was
+ * less than LOOP_SEEK_GAP_MS ago. A media clock that still reports the old position right after a
+ * seek (YouTube's getCurrentTime lags) used to trigger seek → seeked → sync → seek in one tight
+ * microtask loop, freezing the whole app.
+ */
+export function loopSeek(media: MediaLike | null, startMs: number | null | undefined, now = Date.now()): boolean {
+  if (startMs == null || !Number.isFinite(startMs) || startMs < 0) return false;
+  if (!media || typeof media.play !== "function") return false;
+  if (now - lastLoopSeekAt < LOOP_SEEK_GAP_MS) return false;
+  lastLoopSeekAt = now;
+  media.currentTime = Math.max(0, startMs - LEAD_MS) / 1000;
+  return true;
+}
+/** Test hook. */
+export function _resetLoopSeek() {
+  lastLoopSeekAt = 0;
+}
 
 function saveCursor(contentId: string, i: number) {
   if (cursorTimer) clearTimeout(cursorTimer);
@@ -211,17 +235,18 @@ export const useVideo = create<VideoState>((set, get) => ({
     const cur = sentences[active];
     const inRange = range !== null && active >= range.start && active <= range.end;
 
-    // Merged lines loop / auto-pause as one unit.
+    if (!Number.isFinite(ms)) return;
+    // Merged lines loop / auto-pause as one unit. Past the end of the looped line we only ever seek
+    // back (throttled) and return: no store update until the clock is back inside the line.
     if (playing && loopSentence && inRange) {
       const a = sentences[range.start];
       const b = sentences[range.end];
-      if (b?.endMs != null && a?.startMs != null && ms >= b.endMs) {
-        el.currentTime = Math.max(0, a.startMs - LEAD_MS) / 1000;
+      if (b?.endMs != null && a?.startMs != null && b.endMs > a.startMs && ms >= b.endMs) {
+        loopSeek(el, a.startMs);
         return;
       }
-    } else 
-    if (playing && loopSentence && cur?.endMs != null && cur.startMs != null && ms >= cur.endMs) {
-      el.currentTime = Math.max(0, cur.startMs - LEAD_MS) / 1000;
+    } else if (playing && loopSentence && cur?.endMs != null && cur.startMs != null && cur.endMs > cur.startMs && ms >= cur.endMs) {
+      loopSeek(el, cur.startMs);
       return;
     }
     if (playing && stopAtMs !== null && ms >= stopAtMs) {
@@ -261,7 +286,7 @@ export const useVideo = create<VideoState>((set, get) => ({
   },
 
   seek(ms) {
-    if (!el) return;
+    if (!el || !Number.isFinite(ms)) return;
     el.currentTime = Math.max(0, ms) / 1000;
     set({ currentMs: ms });
   },
@@ -315,7 +340,18 @@ export const useVideo = create<VideoState>((set, get) => ({
     void get().play();
   },
   setLoop(v) {
+    if (v === get().loopSentence) return;
     set({ loopSentence: v });
+    // Turning "Lặp câu hiện tại" on while paused starts the line (or merged lines) so the loop is heard.
+    if (v && el && el.paused) {
+      const { range, active, sentences } = get();
+      const first = sentences[range?.start ?? Math.max(0, active)];
+      if (first?.startMs == null || !Number.isFinite(first.startMs)) return;
+      autoPausedAt = -1;
+      set({ stopAtMs: null, ...(range ? {} : { active: Math.max(0, active) }) });
+      get().seek(Math.max(0, first.startMs - LEAD_MS));
+      void get().play();
+    }
   },
   extendRange() {
     const { active, range, sentences } = get();

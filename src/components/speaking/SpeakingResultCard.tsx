@@ -122,7 +122,7 @@ function NoisyTip({ practice, onRetry }: { practice: SentencePractice; onRetry: 
         {practice.snrDb !== undefined && practice.snrDb > 0 && <span className="ml-1.5 font-mono text-[10.5px] text-[#6E6875]">SNR {practice.snrDb.toFixed(0)} dB</span>}
       </span>
       <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
-        🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
+        🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
       </button>
     </div>
   );
@@ -256,7 +256,7 @@ export function SpeakingResultCard({
       <div className="mt-2 flex items-center gap-3 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2.5 text-sm text-charcoal" role="alert">
         ⚠ {practice.error ?? L("Không chấm được bản ghi này.", "Couldn't score this recording.")}
         <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
-          🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
+          🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
         </button>
       </div>
     );
@@ -366,7 +366,7 @@ export function SpeakingResultCard({
           <ScoreMeta practice={practice} r={r} gained={gained} isBest={isBest} />
           <div className="ml-auto flex shrink-0 flex-wrap gap-1.5">
             <button type="button" onClick={onRetry} className={retryCls}>
-              🎙 {L("Thử lại", "Try again")} <Kbd className="border-cream text-cream">M</Kbd>
+              🎙 {L("Thử lại", "Try again")} <Kbd className="border-cream text-cream">G</Kbd>
             </button>
             {onNext && (
               <button type="button" onClick={onNext} className={nextCls}>

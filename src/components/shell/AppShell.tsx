@@ -18,11 +18,11 @@ import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useLayout } from "@/lib/state/layout";
-import { usePopover } from "@/lib/state/popover";
+import { onWordPick, usePopover } from "@/lib/state/popover";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
-import { playPickedWord, useWordAutoPlay } from "@/lib/state/wordAutoplay";
+import { playPickedWord, startWordPrefetch, useWordAutoPlay } from "@/lib/state/wordAutoplay";
 import { XpToasts } from "../speaking/XpToasts";
 import { Celebrations } from "../speaking/Celebrations";
 import { GardenSync } from "../garden/GardenSync";
@@ -48,12 +48,11 @@ const SHORTCUTS: Array<[string, string]> = [
   ["A / ←", L("Câu trước (Đọc · Video · Luyện nói)", "Previous sentence (Read · Video · Speaking)")],
   ["D / →", L("Câu tiếp (Đọc · Video · Luyện nói)", "Next sentence (Read · Video · Speaking)")],
   ["Space", L("Nghe câu", "Play sentence")],
-  ["M", L("Bắt đầu / dừng nói", "Start / stop speaking")],
-  ["R", L("Nghe lại câu", "Replay sentence")],
+  ["G", L("Bắt đầu / dừng nói", "Start / stop speaking")],
+  ["R", L("Lặp câu hiện tại", "Repeat current sentence")],
   ["S", L("Lưu câu · Bỏ qua (Luyện nói)", "Save sentence · Skip (Speaking)")],
   ["[", L("Ẩn / hiện thanh trái", "Hide / show left sidebar")],
   ["]", L("Ẩn / hiện từ điển", "Hide / show dictionary")],
-  ["L", L("Lặp câu (Video)", "Loop sentence (Video)")],
   ["Esc", L("Đóng / bỏ chọn từ", "Close / deselect word")],
 ];
 
@@ -316,7 +315,7 @@ function RecordingBadge() {
           <PixelMeter />
           <PixelIcon name="stop" />
           <span>{L("Dừng & Chấm điểm", "Stop & Score")}</span>
-          <Kbd className="border-cream text-cream">M</Kbd>
+          <Kbd className="border-cream text-cream">G</Kbd>
         </>
       ) : (
         <>⚠ {error}</>
@@ -420,14 +419,10 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pickNonce > 0) useLayout.getState().setRight(false);
   }, [pickNonce]);
-  // …and says the word (🔊 Auto-play), synchronously in the click so a cached word starts at once.
-  useEffect(
-    () =>
-      usePopover.subscribe((s, p) => {
-        if (s.nonce !== p.nonce && s.target) playPickedWord(s.target.token);
-      }),
-    [],
-  );
+  // …and says the word (🔊 Auto-play) inside the click itself, before the dictionary lookup starts.
+  useEffect(() => onWordPick((target) => playPickedWord(target.token)), []);
+  // Words in view are fetched and decoded in idle time, so the first click is instant too.
+  useEffect(() => startWordPrefetch(), []);
 
   useEffect(() => {
     void hydrate();

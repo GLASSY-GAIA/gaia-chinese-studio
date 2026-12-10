@@ -465,7 +465,7 @@ export function PracticeView() {
               {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
               {recording && <PixelMeter />}
               {recording ? L("⏹ Dừng & Chấm", "⏹ Stop & Score") : done ? L("Nói lại", "Say it again") : L("Bắt đầu nói", "Start speaking")}
-              <Kbd className="border-cream text-cream">M</Kbd>
+              <Kbd className="border-cream text-cream">G</Kbd>
             </button>
             <button type="button" onClick={skip} title={L("Bỏ qua: đưa thẻ xuống cuối hàng, không tính vào lịch ôn (S)", "Skip: move the card to the end of the queue without changing its schedule (S)")} className={softBtn}>
               {L("Bỏ qua", "Skip")} <Kbd>S</Kbd>
