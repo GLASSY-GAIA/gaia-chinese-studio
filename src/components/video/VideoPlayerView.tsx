@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { sentenceTranslation } from "@/lib/nlp/text";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
-import { savedFor, useSaved } from "@/lib/state/saved";
+import { mergedCoverage, savedFor, useSaved } from "@/lib/state/saved";
 import { useSpeaking } from "@/lib/state/speaking";
 import { useSettings } from "@/lib/state/settings";
 import { selectedUnit, useVideo } from "@/lib/state/video";
@@ -407,7 +407,7 @@ function ShortcutHint() {
  * (old and new active line) instead of the whole transcript; `row-cv` lets the browser skip
  * layout and paint for lines far off screen (800-line transcripts scroll at full frame rate).
  */
-const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, saved, title, processing }: { s: ContentSentence; i: number; isActive: boolean; inRange: boolean; saved: boolean; title: string | null; processing: boolean }) {
+const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, saved, coverId, title, processing }: { s: ContentSentence; i: number; isActive: boolean; inRange: boolean; saved: boolean; coverId?: string; title: string | null; processing: boolean }) {
   const onActivate = useCallback(() => useVideo.getState().seekToLine(i), [i]);
   const onSaveTranslation = useCallback((text: string) => useVideo.getState().editTranslation(s, text), [s]);
   return (
@@ -451,7 +451,13 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
           onSaveTranslation={onSaveTranslation}
         />
       </div>
-      <SaveHeartButton saved={saved} rowActive={isActive} onToggle={() => void useSaved.getState().toggleSentence(s, title)} className="mt-0.5" />
+      <SaveHeartButton
+        saved={saved || Boolean(coverId)}
+        rowActive={isActive}
+        // A line saved only as part of a merged clip unsaves that whole clip (every merged row empties together).
+        onToggle={() => void (coverId && !saved ? useSaved.getState().remove(coverId) : useSaved.getState().toggleSentence(s, title))}
+        className="mt-0.5"
+      />
     </li>
   );
 });
@@ -462,6 +468,9 @@ function Transcript() {
   const active = useVideo((s) => s.active);
   const range = useVideo((s) => s.range);
   const bySentence = useSaved((s) => s.bySentence);
+  const savedItems = useSaved((s) => s.items);
+  // Lines inside a clip saved from merged lines show a filled heart too.
+  const covered = useMemo(() => mergedCoverage(savedItems, content?.id, sentences), [savedItems, content?.id, sentences]);
   const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
 
@@ -540,6 +549,7 @@ function Transcript() {
               isActive={i === active}
               inRange={range !== null && i >= range.start && i <= range.end}
               saved={Boolean(bySentence[s.id])}
+              coverId={covered[s.id]}
               title={content?.title ?? null}
               processing={processing}
             />
