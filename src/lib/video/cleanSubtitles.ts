@@ -8,12 +8,14 @@ import type { SubtitleCue } from "./subtitles";
  *   2. sound effects and CC tags out: [音乐] [笑声] [掌声] （笑） 【音效】 (Music) [SFX] ♪ ♫
  *   3. pinyin out: pinyin-only lines (tone marks or tone numbers), a romanized line paired with a
  *      Chinese line, and inline readings such as 妖怪(yāoguài) / 妖怪（yao1 guai4）
- *   4. leading speaker labels out: 【小猪妖】 [旁白]： （熊教头）
- *   5. cues left with no text dropped
+ *      and inline readings in kana or hanja: 木之本（きのもと）桜（さくら） → 木之本桜, 학교(學校) → 학교
+ *   4. orphan halves of a reading split across lines or cues: ") さくらさーん", "木之本（きの"
+ *   5. leading speaker labels out: 【小猪妖】 [旁白]： （熊教头）
+ *   6. cues left with no text dropped
  */
 
 const SFX_WORDS =
-  /^(音乐|音樂|背景音乐|背景音樂|音效|掌声|掌聲|鼓掌|笑声|笑聲|笑|大笑|欢呼|歡呼|欢呼声|叹气|歎氣|嘆氣|咳嗽|哭声|哭聲|哭|喘气|喘氣|尖叫|枪声|槍聲|爆炸声|爆炸聲|敲门声|敲門聲|铃声|鈴聲|风声|風聲|雨声|雨聲|音樂聲|音乐声|脚步声|腳步聲|开门声|開門聲|关门声|關門聲|电话铃声|電話鈴聲|鸟叫声|鳥叫聲|狗叫声|狗叫聲|雷声|雷聲|水声|水聲|片头曲|片頭曲|片尾曲|主题曲|主題曲|插曲|music|applause|laughter|laughs|laughing|cheering|cheers|sighs?|coughs?|noise|inaudible|silence|crying|screams?|gasps?|sfx|sound|effects?|footsteps|instrumental|musique|rires|applaudissements|音楽|拍手|笑い声|음악|박수|웃음|âm nhạc|nhạc|tiếng cười|vỗ tay)$/i;
+  /^(音乐|音樂|背景音乐|背景音樂|音效|掌声|掌聲|鼓掌|笑声|笑聲|笑|大笑|欢呼|歡呼|欢呼声|叹气|歎氣|嘆氣|咳嗽|哭声|哭聲|哭|喘气|喘氣|尖叫|枪声|槍聲|爆炸声|爆炸聲|敲门声|敲門聲|铃声|鈴聲|风声|風聲|雨声|雨聲|音樂聲|音乐声|脚步声|腳步聲|开门声|開門聲|关门声|關門聲|电话铃声|電話鈴聲|鸟叫声|鳥叫聲|狗叫声|狗叫聲|雷声|雷聲|水声|水聲|片头曲|片頭曲|片尾曲|主题曲|主題曲|插曲|music|applause|laughter|laughs|laughing|cheering|cheers|sighs?|coughs?|noise|inaudible|silence|crying|screams?|gasps?|sfx|sound|effects?|footsteps|instrumental|musique|rires|applaudissements|音楽|拍手|笑い声|笑い|ため息|溜息|溜め息|泣き声|泣く|歓声|悲鳴|足音|物音|咳|咳払い|息|吐息|鳴き声|ざわめき|どよめき|チャイム|着信音|爆発音|銃声|雷鳴|風の音|雨の音|鐘の音|ドアの音|ノック|効果音|BGM|一同|음악|박수|웃음|웃음소리|한숨|기침|비명|발소리|노크|효과음|울음|환호|âm nhạc|nhạc|tiếng cười|vỗ tay)$/i;
 
 /** Formatting tags and SSA override blocks out; entities left to the parsers. */
 export function stripFormatting(s: string): string {
@@ -133,6 +135,35 @@ function stripGluedPinyin(s: string): string {
   return s;
 }
 
+// ---------------------------------------------------------------- kana / hanja readings
+
+const KANA_READING = "[\\p{Script=Hiragana}\\p{Script=Katakana}ー・ 　]{1,24}";
+/** 木之本（きのもと）桜（さくら） → 木之本桜: a kana reading in brackets right after kanji. */
+export function stripInlineReadings(s: string): string {
+  return s
+    .replace(new RegExp(`([\\p{Script=Han}々〆ヶ])\\s*[(（]\\s*${KANA_READING}?\\s*[)）]`, "gu"), (m, han: string) => (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(m.slice(han.length)) ? han : m))
+    .replace(/([\p{Script=Hangul}])\s*[(（]\s*[\p{Script=Han}]{1,12}\s*[)）]/gu, "$1");
+}
+
+/**
+ * Halves of a reading that a line break or a cue boundary cut off: a line that opens with the tail
+ * of a reading ("きのもと) さくら…", or a bare ")") and a line that ends with its head ("木之本（きの").
+ */
+export function stripOrphanParens(s: string): string {
+  return s
+    .split("\n")
+    .map((line) => {
+      let l = line;
+      const lead = l.match(/^\s*([\p{Script=Hiragana}\p{Script=Katakana}ー・\s]{0,24})[)）]\s*/u);
+      if (lead && !/[(（]/.test(lead[0])) l = l.slice(lead[0].length);
+      const tail = l.match(/[(（]\s*[\p{Script=Hiragana}\p{Script=Katakana}ー・\s]{0,24}$/u);
+      if (tail && /[\p{Script=Han}々]$/u.test(l.slice(0, tail.index).trimEnd())) l = l.slice(0, tail.index);
+      return l.trim();
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
 // ---------------------------------------------------------------- speaker labels
 
 /** 【小猪妖】你好 / [旁白]：从前 / （熊教头）站好 / [Narrator]: Once → the spoken text only. */
@@ -161,6 +192,8 @@ export function cleanSubtitleText(text: string): string {
     .filter(Boolean);
   t = dropPinyinLines(lines).join("\n");
   t = stripInlinePinyin(t);
+  t = stripInlineReadings(t);
+  t = stripOrphanParens(t);
   t = stripSpeakerLabel(t);
   t = t
     .split("\n")
