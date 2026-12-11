@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { surfaceAt } from "@/data/story/surfaces";
 import { playSfx } from "@/lib/story/soundscapeEngine";
@@ -7,7 +7,7 @@ import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/s
 import { BROTH, Lantern, PropArt } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
-import { MeiyijiaBackground, MeiyijiaClerk, MeiyijiaLighting, MeiyijiaProduct } from "./art/MeiyijiaArt";
+import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, SceneMotionStyle } from "./art/MeiyijiaArt";
 import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
 import type { MeiyijiaZoneId } from "@/types/story";
 import { WORD_ICON } from "./art/wordIcons";
@@ -113,12 +113,30 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
   const active = hotspots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
+  // Depth: the back layer drifts less than the scene and the foreground more, when the view pans and,
+  // gently, with the pointer (desktop). Values are in SVG units (1600 wide).
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const tiltFrame = useRef(0);
+  const onTilt = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!store || e.pointerType !== "mouse" || tiltFrame.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const y = ((e.clientY - r.top) / r.height) * 2 - 1;
+    tiltFrame.current = requestAnimationFrame(() => {
+      tiltFrame.current = 0;
+      setTilt({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+    });
+  };
+  const unit = size.w ? VW / size.w : 1;
+  const panX = (view?.x ?? 0) * unit;
+  const layer = (k: number, t: number) => ({ transform: `translate(${(panX * k - tilt.x * t).toFixed(1)}px, ${(-tilt.y * t * 0.5).toFixed(1)}px)`, transition: "transform 600ms ease-out" });
   const px = (b: { x: number; y: number; w: number; h: number }) => ({ x: (b.x / 100) * VW, y: (b.y / 100) * VH, w: (b.w / 100) * VW, h: (b.h / 100) * VH });
 
   return (
     <div
       ref={box}
       className={`relative h-full w-full select-none overflow-hidden bg-[#2B1A12] ${className ?? ""}`}
+      onPointerMove={onTilt}
       data-testid="story-stage"
       data-background={backgroundId}
       data-expression={expression}
@@ -126,7 +144,17 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
       data-rush={rush || undefined}
     >
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        {store ? <MeiyijiaBackground id={backgroundId} rush={rush} /> : <SceneBackground id={backgroundId} />}
+        {store ? (
+          <>
+            <SceneMotionStyle />
+            <g style={layer(0.06, 8)}>
+              <MeiyijiaBack id={backgroundId} rush={rush} />
+            </g>
+            <MeiyijiaMid id={backgroundId} />
+          </>
+        ) : (
+          <SceneBackground id={backgroundId} />
+        )}
         {Object.entries(art).map(([slot, icon]) => {
           const b = slots[slot];
           if (!b || DRAWN_BY_SCENE.has(icon) || DRAWN_BY_SCENE.has(slot)) return null;
@@ -141,7 +169,12 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             {store ? <MeiyijiaClerk gender={npcId === "myj_clerk_m" ? "male" : "female"} mood={mood} /> : <NpcCharacter id={npcId} mood={mood} expression={expression} />}
           </g>
         )}
-        {store ? <MeiyijiaLighting /> : <SceneLighting />}
+        {store && (
+          <g style={layer(-0.1, -16)}>
+            <MeiyijiaFore id={backgroundId} />
+          </g>
+        )}
+        {store ? <MeiyijiaLighting rush={rush} /> : <SceneLighting />}
       </svg>
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
       <div

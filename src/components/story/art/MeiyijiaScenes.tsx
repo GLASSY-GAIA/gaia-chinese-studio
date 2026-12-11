@@ -1,0 +1,738 @@
+/*
+ * 美宜佳 store zones, drawn in three depth layers (1600×900, same frame as the restaurant scenes):
+ *
+ *   back   walls, ceiling, street, far stock. Muted and low-contrast (a light haze sits on top), so the
+ *          clerk and the products read first. Drawn 80px past each edge so it can drift for parallax.
+ *   mid    the fixtures the products and the clerk stand in: fridge frames, shelf edges, counters,
+ *          the store sign and door. Crisp, full value.
+ *   fore   a few dark, simple shapes at the bottom corners (basket stack, shelf end, counter lip,
+ *          e-bike) that move faster than the scene for depth. Kept out of the HUD and the middle.
+ *
+ * Motion is slow and small (clouds, steam, fridge mist, swinging price wobblers, a swaying banyan)
+ * and switches off under prefers-reduced-motion. The top ~8% and the edges stay calm for the HUD.
+ * Palette: bright, clean, casual (white, Meiyijia red, cool fluorescent light); rush hour adds a warm,
+ * tense tint and the queue.
+ */
+import type { ReactNode } from "react";
+import type { MeiyijiaZoneId } from "@/types/story";
+
+const VW = 1600;
+const VH = 900;
+const RED = "#E1251B";
+const RED_D = "#B81A12";
+const WHITE = "#FFFFFF";
+const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+const pct = (x: number) => (x / 100) * VW;
+const pcty = (y: number) => (y / 100) * VH;
+/** Back layers are drawn wider than the frame so parallax never shows an edge. */
+const BLEED = 80;
+
+/* ------------------------------------------------------------------ motion (CSS, reduced-motion aware) */
+
+export function SceneMotionStyle() {
+  return (
+    <style>{`
+      @keyframes myj-drift { from { transform: translateX(-120px) } to { transform: translateX(1800px) } }
+      @keyframes myj-sway { 0%,100% { transform: rotate(-1.2deg) } 50% { transform: rotate(1.2deg) } }
+      @keyframes myj-swing { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+      @keyframes myj-rise { 0% { transform: translateY(0); opacity: 0 } 25% { opacity: .55 } 100% { transform: translateY(-70px); opacity: 0 } }
+      @keyframes myj-mist { 0%,100% { opacity: .10 } 50% { opacity: .22 } }
+      @keyframes myj-blink { 0%,92%,100% { opacity: 1 } 95% { opacity: .35 } }
+      .myj-drift { animation: myj-drift 140s linear infinite }
+      .myj-drift.slow { animation-duration: 220s }
+      .myj-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: myj-sway 7s ease-in-out infinite }
+      .myj-swing { transform-box: fill-box; transform-origin: 50% 0%; animation: myj-swing 5s ease-in-out infinite }
+      .myj-rise { animation: myj-rise 3.6s ease-out infinite }
+      .myj-mist { animation: myj-mist 6s ease-in-out infinite }
+      .myj-blink { animation: myj-blink 9s linear infinite }
+      @media (prefers-reduced-motion: reduce) {
+        .myj-drift, .myj-sway, .myj-swing, .myj-rise, .myj-mist, .myj-blink { animation: none }
+      }
+    `}</style>
+  );
+}
+
+/* ------------------------------------------------------------------ shared back pieces (muted) */
+
+function Wall({ fill }: { fill: string }) {
+  return <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill={fill} />;
+}
+
+/** Calm ceiling: soft panels and a few fixtures, low contrast so the HUD reads over it. */
+function Ceiling() {
+  return (
+    <g>
+      <rect x={-BLEED} width={VW + 2 * BLEED} height={64} fill="#E9EDF0" />
+      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 150 - 40} 0 v64`} stroke="#DCE2E6" strokeWidth={2} />)}
+      {[200, 640, 1080, 1520].map((x) => (
+        <rect key={x} x={x - 110} y={22} width={220} height={12} fill="#FAFBFC" />
+      ))}
+      {/* CCTV dome, a vent and the green exit sign */}
+      <circle cx={1330} cy={70} r={14} fill="#C7CED4" />
+      <rect x={1316} y={56} width={28} height={8} fill="#D5DBE0" />
+      <rect x={460} y={6} width={90} height={16} fill="#DCE2E6" />
+      <g className="myj-blink">
+        <rect x={1461} y={98} width={78} height={26} fill="#4E9E6A" opacity={0.75} />
+        <text x={1500} y={117} textAnchor="middle" fontSize={15} fontWeight={700} fill={WHITE} fontFamily={ZH}>
+          安全出口
+        </text>
+      </g>
+      <rect x={-BLEED} y={64} width={VW + 2 * BLEED} height={4} fill="#D9DFE3" />
+    </g>
+  );
+}
+
+/** Perspective floor tiles with a soft light reflection. */
+function Floor({ y }: { y: number }) {
+  return (
+    <g>
+      <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={VH - y} fill="#E3E6E9" />
+      {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${i * 150 - 100} ${y} L${(i * 150 - 100 - 800) * 1.25 + 800} ${VH}`} stroke="#D4D9DD" strokeWidth={2.5} />)}
+      {[0.32, 0.7].map((t) => <path key={t} d={`M${-BLEED} ${y + (VH - y) * t} H${VW + BLEED}`} stroke="#D4D9DD" strokeWidth={2.5} />)}
+      <ellipse cx={VW * 0.4} cy={y + 18} rx={520} ry={14} fill={WHITE} opacity={0.45} />
+    </g>
+  );
+}
+
+/** Far stocked shelves: soft blocks only (no detail), the depth behind the real products. */
+function FarStock({ x0, x1, rows, palette, h = 46 }: { x0: number; x1: number; rows: number[]; palette: string[]; h?: number }) {
+  return (
+    <g opacity={0.45}>
+      {rows.map((y, ri) => (
+        <g key={y}>
+          {Array.from({ length: Math.floor((x1 - x0) / 30) }, (_, i) => {
+            const hh = h - ((i * 17 + ri * 7) % 18);
+            return <rect key={i} x={x0 + i * 30} y={y - hh} width={24} height={hh} fill={palette[(i + ri) % palette.length]} />;
+          })}
+          <rect x={x0 - 6} y={y} width={x1 - x0 + 12} height={8} fill="#C9D0D6" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** The haze that sits on the back layer: lowers its contrast and saturation in one cheap rect. */
+function Haze({ color = "#F3F5F7", opacity = 0.38 }: { color?: string; opacity?: number }) {
+  return <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill={color} opacity={opacity} />;
+}
+
+/* ------------------------------------------------------------------ shared mid pieces (crisp) */
+
+/** A zone header strip: red band with the zone's Chinese name. */
+function ZoneHeader({ text, x = pct(3), w = pct(60) }: { text: string; x?: number; w?: number }) {
+  return (
+    <g>
+      <rect x={x} y={pcty(1.5)} width={w} height={pcty(7.5)} fill={RED} />
+      <rect x={x} y={pcty(1.5) + pcty(7.5) - 6} width={w} height={6} fill={RED_D} />
+      <text x={x + w / 2} y={pcty(1.5) + pcty(5.6)} textAnchor="middle" fontSize={40} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** Shelf bays for the 4×3 product grid: back panel, steel edges, yellow price rails with tags. */
+function ShelfBays({ rows, x0 = pct(1.8), x1 = pct(64), panel = "#F7F8F9" }: { rows: number[]; x0?: number; x1?: number; panel?: string }) {
+  const top = pcty(rows[0]) - 18;
+  const bottom = pcty(rows[rows.length - 1] + 19) + 24;
+  return (
+    <g>
+      <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill={panel} />
+      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x0 + ((x1 - x0) / 4) * i - 4} y={top} width={8} height={bottom - top} fill="#C3CAD0" />)}
+      {rows.map((r) => {
+        const base = pcty(r + 19);
+        return (
+          <g key={r}>
+            <rect x={x0} y={base} width={x1 - x0} height={10} fill="#AEB7BF" />
+            <rect x={x0} y={base + 10} width={x1 - x0} height={14} fill="#FFE04A" />
+            {Array.from({ length: 8 }, (_, i) => (
+              <rect key={i} x={x0 + 30 + i * ((x1 - x0 - 60) / 8)} y={base + 12} width={34} height={10} fill={i % 3 === 0 ? RED : WHITE} />
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Ground shadows under a row of product slots, so products sit on the shelf. */
+function SlotShadows({ rows }: { rows: number[] }) {
+  return (
+    <g opacity={0.16}>
+      {rows.flatMap((r) => [3, 18.5, 34, 49.5].map((c) => <ellipse key={`${r}-${c}`} cx={pct(c + 6.75)} cy={pcty(r + 19) - 2} rx={pct(5)} ry={6} fill="#1C2630" />))}
+    </g>
+  );
+}
+
+/* ------------------------------------------------------------------ zones */
+
+interface ZoneLayers {
+  back: ReactNode;
+  mid: ReactNode;
+  fore?: ReactNode;
+}
+
+function Cloud({ x, y, s = 1, cls = "myj-drift" }: { x: number; y: number; s?: number; cls?: string }) {
+  return (
+    <g className={cls}>
+      <g transform={`translate(${x} ${y}) scale(${s})`} fill={WHITE} opacity={0.85}>
+        <ellipse cx={0} cy={0} rx={70} ry={24} />
+        <ellipse cx={-38} cy={6} rx={40} ry={18} />
+        <ellipse cx={42} cy={8} rx={46} ry={18} />
+      </g>
+    </g>
+  );
+}
+
+function EBike({ x, y, s = 1, color = "#5D6B78" }: { x: number; y: number; s?: number; color?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <circle cx={0} cy={0} r={34} fill="none" stroke={color} strokeWidth={10} />
+      <circle cx={150} cy={0} r={34} fill="none" stroke={color} strokeWidth={10} />
+      <path d="M0 0 L50 -60 L110 -60 L150 0 M50 -60 L40 -100 M20 -104 h44 M110 -60 l10 -30 h40" stroke={color} strokeWidth={12} fill="none" strokeLinecap="round" />
+      <rect x={95} y={-110} width={70} height={22} rx={8} fill={color} />
+    </g>
+  );
+}
+
+const storefront: ZoneLayers = {
+  back: (
+    <g>
+      {/* hazy Guangdong afternoon: pale sky, drifting clouds, distant blocks */}
+      <rect x={-BLEED} width={VW + 2 * BLEED} height={VH} fill="#D7E8EE" />
+      <circle cx={1470} cy={92} r={64} fill="#FFF6D6" opacity={0.75} />
+      <Cloud x={200} y={70} s={0.9} />
+      <Cloud x={900} y={120} s={0.7} cls="myj-drift slow" />
+      <g fill="#C3D3DB">
+        <rect x={1060} y={40} width={150} height={200} />
+        <rect x={1230} y={90} width={120} height={150} />
+        <rect x={1380} y={20} width={180} height={220} />
+        <rect x={1570} y={110} width={110} height={130} />
+      </g>
+      <g fill="#D9E5EA">
+        {Array.from({ length: 18 }, (_, i) => <rect key={i} x={1075 + (i % 6) * 80} y={60 + Math.floor(i / 6) * 50} width={28} height={18} />)}
+      </g>
+      {/* neighbouring shop: 凉茶 · 肠粉 */}
+      <rect x={1100} y={170} width={600} height={540} fill="#E7D9C8" />
+      <rect x={1120} y={182} width={440} height={26} fill="#5C9A6C" />
+      <text x={1340} y={201} textAnchor="middle" fontSize={20} fontWeight={700} fill={WHITE} fontFamily={ZH}>
+        凉茶 · 肠粉
+      </text>
+      <rect x={1120} y={226} width={200} height={130} fill="#A9C6D3" />
+      <rect x={1360} y={226} width={200} height={130} fill="#A9C6D3" />
+      <path d="M1120 226 l200 130 M1360 226 l200 130" stroke={WHITE} strokeWidth={8} opacity={0.35} />
+      {/* banyan */}
+      <rect x={1030} y={250} width={22} height={460} fill="#7A5A42" />
+      <g className="myj-sway">
+        <g fill="#5E8C66">
+          <circle cx={1040} cy={160} r={96} />
+          <circle cx={968} cy={222} r={72} />
+          <circle cx={1112} cy={228} r={72} />
+        </g>
+        <g stroke="#7A5A42" strokeWidth={3} opacity={0.6}>
+          {[990, 1010, 1070, 1095].map((x) => <path key={x} d={`M${x} 250 v${60 + (x % 40)}`} />)}
+        </g>
+      </g>
+      {/* street + kerb + parked e-bikes (muted) */}
+      <rect x={-BLEED} y={pcty(80)} width={VW + 2 * BLEED} height={pcty(20)} fill="#BAC2C8" />
+      <rect x={-BLEED} y={pcty(78)} width={VW + 2 * BLEED} height={pcty(2.5)} fill="#D4D9DD" />
+      {[100, 420, 740, 1060, 1380].map((x) => <rect key={x} x={x} y={pcty(91)} width={140} height={10} fill="#E4E7EA" />)}
+      <EBike x={1180} y={pcty(76)} s={0.7} color="#93A0AB" />
+      <EBike x={1390} y={pcty(77)} s={0.66} color="#A2AEB8" />
+      <Haze color="#EEF3F5" opacity={0.3} />
+    </g>
+  ),
+  mid: (
+    <g>
+      {/* the store facade */}
+      <rect x={0} y={0} width={1000} height={pcty(78)} fill="#F6F6F4" />
+      <rect x={0} y={0} width={1000} height={pcty(2.5)} fill="#E4E4E0" />
+      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(13)} fill={RED} />
+      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(5)} fill={WHITE} opacity={0.14} />
+      <text x={pct(32)} y={pcty(12.6)} textAnchor="middle" fontSize={78} fontWeight={900} fill={WHITE} fontFamily={ZH} letterSpacing={18}>
+        美宜佳
+      </text>
+      {/* striped awning */}
+      <rect x={pct(1)} y={pcty(16)} width={pct(61)} height={pcty(4.5)} fill={WHITE} />
+      {Array.from({ length: 16 }, (_, i) => <rect key={i} x={pct(1) + i * 61} y={pcty(16)} width={30} height={pcty(4.5)} fill={RED} opacity={0.85} />)}
+      <path d={`M${pct(1)} ${pcty(20.5)} ${"q15 14 30 0 q15 14 31 0 ".repeat(16)}`} fill={RED} opacity={0.85} />
+      {/* windows: shelves visible inside */}
+      <rect x={pct(2)} y={pcty(23)} width={pct(16)} height={pcty(45)} fill="#CFE9F6" />
+      {[32, 44, 56].map((y) => (
+        <g key={y}>
+          <rect x={pct(2.5)} y={pcty(y)} width={pct(15)} height={6} fill="#AEB7BF" />
+          {Array.from({ length: 9 }, (_, i) => <rect key={i} x={pct(2.8) + i * 26} y={pcty(y) - 26 - (i % 3) * 6} width={18} height={26 + (i % 3) * 6} fill={["#E1251B", "#F7C531", "#2F6FB5"][i % 3]} opacity={0.5} />)}
+        </g>
+      ))}
+      <path d={`M${pct(3)} ${pcty(24)} l90 ${pcty(43)}`} stroke={WHITE} strokeWidth={14} opacity={0.3} />
+      <rect x={pct(48)} y={pcty(23)} width={pct(14)} height={pcty(25)} fill="#CFE9F6" />
+      {/* posters on the window */}
+      <rect x={pct(3)} y={pcty(24.5)} width={pct(6)} height={pcty(6)} fill="#FFE04A" />
+      <text x={pct(6)} y={pcty(28.6)} textAnchor="middle" fontSize={18} fontWeight={900} fill={RED} fontFamily={ZH}>
+        24h
+      </text>
+      {/* glass sliding door */}
+      <rect x={pct(20)} y={pcty(23)} width={pct(26)} height={pcty(53)} fill="#2E3A44" />
+      <rect x={pct(20.6)} y={pcty(24)} width={pct(12.2)} height={pcty(52)} fill="#BFE3F5" opacity={0.7} />
+      <rect x={pct(33.2)} y={pcty(24)} width={pct(12.2)} height={pcty(52)} fill="#BFE3F5" opacity={0.7} />
+      <path d={`M${pct(22)} ${pcty(26)} l70 ${pcty(46)} M${pct(35)} ${pcty(26)} l70 ${pcty(46)}`} stroke={WHITE} strokeWidth={12} opacity={0.28} />
+      <rect x={pct(32.6)} y={pcty(44)} width={8} height={pcty(10)} fill="#D9DEE2" />
+      <rect x={pct(33.4)} y={pcty(44)} width={8} height={pcty(10)} fill="#D9DEE2" />
+      <rect x={pct(26)} y={pcty(46)} width={pct(14)} height={pcty(5)} fill={RED} opacity={0.9} />
+      <text x={pct(33)} y={pcty(49.6)} textAnchor="middle" fontSize={22} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        欢迎光临
+      </text>
+      {/* door mat + step */}
+      <rect x={pct(21)} y={pcty(76)} width={pct(24)} height={pcty(2)} fill="#B81A12" />
+      <rect x={0} y={pcty(76)} width={1000} height={pcty(2.5)} fill="#AEB7BF" />
+    </g>
+  ),
+  fore: (
+    <g>
+      <EBike x={pct(84)} y={pcty(102)} s={1.25} color="#2C3640" />
+      <rect x={-BLEED} y={pcty(97)} width={VW + 2 * BLEED} height={pcty(5)} fill="#2C3640" opacity={0.85} />
+    </g>
+  ),
+};
+
+function Mist({ x0, x1, y }: { x0: number; x1: number; y: number }) {
+  return <rect className="myj-mist" x={x0} y={y} width={x1 - x0} height={40} fill={WHITE} opacity={0.16} />;
+}
+
+const drinks: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#EEF2F5" />
+      <Ceiling />
+      {/* the fridge interior beyond the product bays: rows of muted bottles */}
+      <rect x={pct(64)} y={pcty(10)} width={pct(40)} height={pcty(72)} fill="#9DB3C2" />
+      <FarStock x0={pct(65)} x1={pct(102)} rows={[pcty(32), pcty(55), pcty(78)]} palette={["#C8102E", "#3E8E3A", "#FFB03A", "#CFEAFB", "#5B3A29"]} h={58} />
+      <Floor y={pcty(84)} />
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      {/* glass-door fridge: dark frame (value contrast for the bright drinks), cool interior */}
+      <rect x={pct(1.2)} y={pcty(9)} width={pct(97.6)} height={pcty(1.6)} fill="#26313A" />
+      <rect x={pct(1.2)} y={pcty(81.5)} width={pct(97.6)} height={pcty(2.5)} fill="#26313A" />
+      <rect x={pct(1.2)} y={pcty(9)} width={pct(0.9)} height={pcty(75)} fill="#26313A" />
+      <rect x={pct(97.9)} y={pcty(9)} width={pct(0.9)} height={pcty(75)} fill="#26313A" />
+      <rect x={pct(64)} y={pcty(10.5)} width={pct(34)} height={pcty(71)} fill="#26313A" opacity={0.28} />
+      <rect x={pct(1.2)} y={pcty(6.6)} width={pct(97.6)} height={pcty(2.6)} fill="#1F63AE" />
+      <rect x={pct(2)} y={pcty(10.5)} width={pct(62)} height={pcty(71)} fill="#DDEFF8" />
+      {[13, 36, 59].map((r) => (
+        <g key={r}>
+          <rect x={pct(2)} y={pcty(r + 19)} width={pct(62)} height={9} fill="#B7C4CE" />
+          <rect x={pct(2)} y={pcty(r + 19) + 9} width={pct(62)} height={12} fill="#FFE04A" />
+          {Array.from({ length: 8 }, (_, i) => <rect key={i} x={pct(3) + i * 122} y={pcty(r + 19) + 11} width={30} height={8} fill={i % 3 ? WHITE : RED} />)}
+        </g>
+      ))}
+      <SlotShadows rows={[13, 36, 59]} />
+      {/* door frames + handles + glass glare */}
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const x = pct(2) + i * pct(16);
+        return (
+          <g key={i}>
+            <rect x={x - 4} y={pcty(10.5)} width={8} height={pcty(71)} fill="#3A4652" />
+            <rect x={x + pct(16) - 26} y={pcty(36)} width={9} height={pcty(18)} fill="#D9DEE2" />
+            <path d={`M${x + 24} ${pcty(12)} l70 ${pcty(66)}`} stroke={WHITE} strokeWidth={14} opacity={0.14} />
+          </g>
+        );
+      })}
+      <Mist x0={pct(2)} x1={pct(98)} y={pcty(77)} />
+      <ZoneHeader text="饮料冷柜" />
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* stacked water cases at the bottom-left corner */}
+      <g transform={`translate(${pct(-1)} ${pcty(86)})`}>
+        <rect width={200} height={70} fill="#2C5D8F" />
+        <rect y={-60} x={20} width={170} height={62} fill="#336BA3" />
+        <text x={105} y={-20} textAnchor="middle" fontSize={22} fontWeight={800} fill={WHITE} opacity={0.75} fontFamily={ZH}>
+          矿泉水 ×24
+        </text>
+      </g>
+    </g>
+  ),
+};
+
+const snacks: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#F3EFEA" />
+      <Ceiling />
+      {/* the aisle continues on the right: muted shelving in perspective */}
+      <path d={`M${pct(66)} ${pcty(12)} L${pct(104)} ${pcty(4)} L${pct(104)} ${pcty(90)} L${pct(66)} ${pcty(82)}z`} fill="#E8E2DA" />
+      <FarStock x0={pct(67)} x1={pct(103)} rows={[pcty(30), pcty(52), pcty(74)]} palette={["#F7C531", "#D7282F", "#2F6FB5", "#E45AA0", "#A8743F"]} />
+      {/* hanging category sign */}
+      <path d={`M${pct(70)} 68 v26 M${pct(82)} 68 v26`} stroke="#B9C1C8" strokeWidth={2} />
+      <rect x={pct(68)} y={94} width={pct(16)} height={38} fill="#E9C46A" />
+      <text x={pct(76)} y={121} textAnchor="middle" fontSize={22} fontWeight={800} fill="#7A5A00" fontFamily={ZH}>
+        休闲零食
+      </text>
+      <Floor y={pcty(84)} />
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      <ShelfBays rows={[13, 36, 59]} />
+      <SlotShadows rows={[13, 36, 59]} />
+      {/* shelf talkers */}
+      <g className="myj-swing">
+        <rect x={pct(30.5)} y={pcty(55.6)} width={64} height={34} fill={RED} />
+        <text x={pct(30.5) + 32} y={pcty(55.6) + 24} textAnchor="middle" fontSize={18} fontWeight={900} fill={WHITE} fontFamily={ZH}>
+          新品
+        </text>
+      </g>
+      <ZoneHeader text="零食货架" />
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* a stack of red shopping baskets */}
+      <g transform={`translate(${pct(-1)} ${pcty(84)})`}>
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(0 ${-i * 14})`}>
+            <path d="M0 0 h210 l-18 80 h-174z" fill={i === 2 ? "#C8201A" : "#A51A15"} />
+            {Array.from({ length: 6 }, (_, k) => <rect key={k} x={24 + k * 28} y={18} width={12} height={46} fill="#7E1410" opacity={0.6} />)}
+          </g>
+        ))}
+        <path d="M30 -28 q75 -60 150 0" stroke="#7E1410" strokeWidth={10} fill="none" />
+      </g>
+    </g>
+  ),
+};
+
+function Steam({ x, y }: { x: number; y: number }) {
+  return (
+    <g fill="none" stroke={WHITE} strokeWidth={6} strokeLinecap="round">
+      {[0, 1.2, 2.4].map((d, i) => (
+        <path key={i} className="myj-rise" style={{ animationDelay: `${d}s` }} d={`M${x + i * 14 - 14} ${y} q-10 -18 0 -36 q10 -18 0 -36`} />
+      ))}
+    </g>
+  );
+}
+
+const instant: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#F3EFEA" />
+      <Ceiling />
+      {/* eat-in window bar on the right: stools, the street through the glass */}
+      <rect x={pct(66)} y={pcty(14)} width={pct(40)} height={pcty(40)} fill="#CFE3EA" />
+      <path d={`M${pct(66)} ${pcty(40)} H${pct(106)}`} stroke="#BFD3DB" strokeWidth={10} />
+      <path d={`M${pct(70)} ${pcty(16)} l90 ${pcty(36)}`} stroke={WHITE} strokeWidth={14} opacity={0.35} />
+      <rect x={pct(66)} y={pcty(54)} width={pct(40)} height={pcty(4)} fill="#D8CBBB" />
+      {[72, 84, 96].map((x) => (
+        <g key={x} fill="#C9BBA9">
+          <rect x={pct(x)} y={pcty(62)} width={60} height={12} />
+          <rect x={pct(x) + 26} y={pcty(62) + 12} width={8} height={pcty(18)} />
+        </g>
+      ))}
+      <Floor y={pcty(84)} />
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      <ShelfBays rows={[13, 36]} />
+      <SlotShadows rows={[13, 36]} />
+      {/* counter with microwave, hot water and the fresh-food chiller */}
+      <rect x={pct(1.2)} y={pcty(78)} width={pct(63)} height={pcty(5)} fill="#D9DEE2" />
+      <rect x={pct(1.2)} y={pcty(83)} width={pct(63)} height={pcty(17)} fill="#AEB7BF" />
+      <rect x={pct(1.2)} y={pcty(83)} width={pct(63)} height={8} fill="#97A1AA" />
+      <rect x={pct(37)} y={pcty(56)} width={pct(27)} height={pcty(22)} fill="#26313A" />
+      <rect x={pct(37.8)} y={pcty(58)} width={pct(25.4)} height={pcty(19)} fill="#DDEFF8" />
+      <text x={pct(50.5)} y={pcty(60.5) + 12} textAnchor="middle" fontSize={20} fontWeight={800} fill={RED} fontFamily={ZH}>
+        鲜食 · 便当
+      </text>
+      <Steam x={pct(30)} y={pcty(55)} />
+      <ZoneHeader text="方便食品与热水区" />
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* napkin and chopstick caddy on the counter edge, bottom-left */}
+      <g transform={`translate(${pct(1)} ${pcty(88)})`}>
+        <rect width={120} height={70} fill="#2C3640" />
+        <rect x={12} y={-40} width={10} height={44} fill="#C9A26B" />
+        <rect x={28} y={-46} width={10} height={50} fill="#C9A26B" />
+        <rect x={60} y={-24} width={48} height={28} fill="#F0F2F4" />
+      </g>
+    </g>
+  ),
+};
+
+const daily: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#EEF2F5" />
+      <Ceiling />
+      {/* peg wall on the right: hooks with small goods (muted) */}
+      <rect x={pct(66)} y={pcty(12)} width={pct(40)} height={pcty(44)} fill="#E1E6EA" />
+      {Array.from({ length: 30 }, (_, i) => (
+        <g key={i}>
+          <circle cx={pct(68) + (i % 10) * 66} cy={pcty(16) + Math.floor(i / 10) * 120} r={3} fill="#B9C1C8" />
+          <rect x={pct(68) + (i % 10) * 66 - 18} y={pcty(18) + Math.floor(i / 10) * 120} width={36} height={60} fill={["#7B4FB5", "#2FB3A3", "#E0567A", "#F7C531"][i % 4]} opacity={0.45} />
+        </g>
+      ))}
+      <Floor y={pcty(88)} />
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      <ShelfBays rows={[13, 36]} />
+      <SlotShadows rows={[13, 36]} />
+      {/* chest freezer for row 3: white body, blue band, frosted glass lids */}
+      <rect x={pct(1.5)} y={pcty(56)} width={pct(97)} height={pcty(32)} fill="#FFFFFF" stroke="#B9C1C8" strokeWidth={5} />
+      <rect x={pct(1.5)} y={pcty(56)} width={pct(97)} height={pcty(4.5)} fill="#2B7BD0" />
+      <text x={pct(81)} y={pcty(59.6)} textAnchor="middle" fontSize={24} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        冷冻区 −18°C
+      </text>
+      <rect x={pct(2.5)} y={pcty(61)} width={pct(62)} height={pcty(19)} fill="#E4F3FB" />
+      {/* the rest of the freezer: frosted, softly stocked (not interactive) */}
+      <rect x={pct(65.5)} y={pcty(61)} width={pct(32)} height={pcty(19)} fill="#D6EAF5" />
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect key={i} x={pct(66.5) + i * 50} y={pcty(66) + (i % 2) * 14} width={40} height={pcty(10)} fill={["#F2B5C8", "#BFD9F2", "#F6E3A1", "#C9E7D3"][i % 4]} opacity={0.6} />
+      ))}
+      <rect x={pct(65.5)} y={pcty(61)} width={pct(32)} height={pcty(19)} fill={WHITE} opacity={0.35} />
+      <Mist x0={pct(2.5)} x1={pct(64.5)} y={pcty(61)} />
+      {[2.5, 18, 33.5, 49].map((x) => <path key={x} d={`M${pct(x + 2)} ${pcty(62)} l60 ${pcty(17)}`} stroke={WHITE} strokeWidth={10} opacity={0.5} />)}
+      <rect x={pct(1.5)} y={pcty(80)} width={pct(97)} height={pcty(8)} fill="#DCE2E6" />
+      <ZoneHeader text="日用品与冷冻区" />
+    </g>
+  ),
+  fore: (
+    <g>
+      <rect x={pct(-1)} y={pcty(90)} width={pct(14)} height={pcty(12)} fill="#2C3640" />
+      <rect x={pct(1)} y={pcty(86)} width={pct(10)} height={pcty(4)} fill="#3B4753" />
+    </g>
+  ),
+};
+
+const promo: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#FBF1E6" />
+      <Ceiling />
+      {/* bunting across the store */}
+      <path d={`M${-BLEED} 96 Q${VW / 2} 150 ${VW + BLEED} 96`} stroke="#D9C6B3" strokeWidth={2} fill="none" />
+      {Array.from({ length: 16 }, (_, i) => {
+        const x = -40 + i * 110;
+        const y = 96 + 54 * (1 - Math.pow((x - VW / 2) / (VW / 2 + BLEED), 2));
+        return <path key={i} d={`M${x} ${y} l20 34 l20 -34z`} fill={i % 2 ? "#F4B9B5" : "#F6E3A1"} />;
+      })}
+      <FarStock x0={pct(67)} x1={pct(103)} rows={[pcty(48), pcty(72)]} palette={["#F7C531", "#E1251B", "#2F6FB5"]} />
+      <Floor y={pcty(84)} />
+      <Haze color="#FBF5EE" />
+    </g>
+  ),
+  mid: (
+    <g>
+      {/* end-cap display: big red frame, offer board, low gondola */}
+      <rect x={pct(1.5)} y={pcty(7.5)} width={pct(63)} height={pcty(41)} fill="#FFFFFF" stroke={RED} strokeWidth={8} />
+      <rect x={pct(1.5)} y={pcty(52)} width={pct(63)} height={pcty(28)} fill="#F6F7F8" stroke="#C3CAD0" strokeWidth={4} />
+      <rect x={pct(1.5)} y={pcty(77)} width={pct(63)} height={14} fill="#FFE04A" />
+      <SlotShadows rows={[58]} />
+      {/* swinging price wobblers to the right (clear of the clerk's face) */}
+      {[70, 95].map((x, i) => (
+        <g key={x} className="myj-swing" style={{ animationDelay: `${i * 1.3}s` }}>
+          <path d={`M${pct(x)} 68 v54`} stroke="#8C939A" strokeWidth={2} />
+          <circle cx={pct(x)} cy={150} r={30} fill={i % 2 ? "#FFE04A" : RED} />
+          <text x={pct(x)} y={158} textAnchor="middle" fontSize={20} fontWeight={900} fill={i % 2 ? RED : WHITE} fontFamily={ZH}>
+            {["特价", "满减"][i]}
+          </text>
+        </g>
+      ))}
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* a promo pallet of drink cases, bottom-left */}
+      <g transform={`translate(${pct(-1)} ${pcty(85)})`}>
+        <rect y={60} width={230} height={14} fill="#6B4E36" />
+        <rect width={110} height={60} fill="#B21E18" />
+        <rect x={114} width={110} height={60} fill="#C8201A" />
+        <rect x={50} y={-52} width={120} height={52} fill="#A51A15" />
+        <text x={110} y={-18} textAnchor="middle" fontSize={20} fontWeight={900} fill="#FFE04A" fontFamily={ZH}>
+          第二件半价
+        </text>
+      </g>
+    </g>
+  ),
+};
+
+const cashier: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#EEF2F5" />
+      <Ceiling />
+      {/* back cabinet behind the counter (muted) */}
+      <rect x={pct(54)} y={pcty(12)} width={pct(52)} height={pcty(46)} fill="#F4F6F7" />
+      {[18, 30, 42].map((y) => (
+        <g key={y}>
+          {Array.from({ length: 18 }, (_, i) => <rect key={i} x={pct(55) + i * 46} y={pcty(y)} width={38} height={pcty(9)} fill={["#E1251B", "#2F6FB5", "#F7C531", "#FFFFFF", "#3E8E3A"][(i + y) % 5]} opacity={0.4} />)}
+          <rect x={pct(54)} y={pcty(y + 9)} width={pct(52)} height={6} fill="#C9D0D6" />
+        </g>
+      ))}
+      {/* wall clock + a calm left wall with a notice */}
+      <circle cx={pct(46)} cy={pcty(22)} r={30} fill={WHITE} stroke="#C9D0D6" strokeWidth={5} />
+      <path d={`M${pct(46)} ${pcty(22)} v-20 M${pct(46)} ${pcty(22)} h14`} stroke="#8C939A" strokeWidth={4} />
+      <rect x={pct(3)} y={pcty(14)} width={pct(14)} height={pcty(16)} fill="#E6EBEE" />
+      <rect x={pct(3)} y={pcty(14)} width={pct(14)} height={pcty(3.5)} fill="#D7A3A0" />
+      <text x={pct(10)} y={pcty(16.6)} textAnchor="middle" fontSize={18} fontWeight={700} fill={WHITE} fontFamily={ZH}>
+        请排队结账
+      </text>
+      {[21, 24.5].map((y) => <rect key={y} x={pct(4)} y={pcty(y)} width={pct(12)} height={7} fill="#CDD4D9" />)}
+      {/* queue line on the floor behind the counter edge */}
+      <rect x={pct(2)} y={pcty(55)} width={pct(30)} height={6} fill="#E8C76A" opacity={0.7} />
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      <ZoneHeader text="收银台" x={pct(18)} w={pct(34)} />
+      {/* counter top + front */}
+      <rect x={0} y={pcty(58)} width={VW} height={pcty(3)} fill="#FFFFFF" />
+      <rect x={0} y={pcty(61)} width={VW} height={pcty(39)} fill={RED} />
+      <rect x={0} y={pcty(61)} width={VW} height={12} fill={RED_D} />
+      <text x={pct(48)} y={pcty(92)} textAnchor="middle" fontSize={64} fontWeight={900} fill={WHITE} opacity={0.9} fontFamily={ZH} letterSpacing={14}>
+        美宜佳
+      </text>
+      {/* impulse rack on the counter (gum, candy) at the far left */}
+      <rect x={pct(0.5)} y={pcty(48)} width={pct(1.8)} height={pcty(10)} fill="#C3CAD0" />
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* counter lip in the foreground, darker for depth */}
+      <rect x={-BLEED} y={pcty(96)} width={VW + 2 * BLEED} height={pcty(6)} fill="#8E1410" />
+    </g>
+  ),
+};
+
+const parcel: ZoneLayers = {
+  back: (
+    <g>
+      <Wall fill="#EEF2F5" />
+      <Ceiling />
+      {/* storeroom racks of parcels behind the service counter (muted) */}
+      <rect x={pct(65)} y={pcty(22)} width={pct(41)} height={pcty(56)} fill="#E3E7EA" />
+      {[34, 50, 66].map((y) => (
+        <g key={y}>
+          {Array.from({ length: 9 }, (_, i) => <rect key={i} x={pct(66) + i * 72} y={pcty(y) - 40 - (i % 3) * 10} width={58} height={40 + (i % 3) * 10} fill={i % 2 ? "#D6B98E" : "#C8A877"} opacity={0.55} />)}
+          <rect x={pct(65)} y={pcty(y)} width={pct(41)} height={8} fill="#C9D0D6" />
+        </g>
+      ))}
+      <Haze />
+    </g>
+  ),
+  mid: (
+    <g>
+      <rect x={pct(1.5)} y={pcty(7.5)} width={pct(63)} height={pcty(45)} fill="#E8ECEF" />
+      <rect x={pct(42.5)} y={pcty(8.5)} width={pct(21.5)} height={pcty(42)} fill="#FFFFFF" stroke="#C3CAD0" strokeWidth={4} />
+      <rect x={pct(66)} y={pcty(10)} width={pct(32)} height={pcty(9)} fill="#F28A1A" />
+      <text x={pct(82)} y={pcty(16.6)} textAnchor="middle" fontSize={34} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        快递 · 便民服务
+      </text>
+      {/* service counter */}
+      <rect x={0} y={pcty(76)} width={VW} height={pcty(3)} fill="#FFFFFF" />
+      <rect x={0} y={pcty(79)} width={VW} height={pcty(21)} fill="#F28A1A" />
+      <rect x={0} y={pcty(79)} width={VW} height={10} fill="#C96E10" />
+      <SlotShadows rows={[58]} />
+    </g>
+  ),
+  fore: (
+    <g>
+      {/* a parcel cart in the bottom-left corner */}
+      <g transform={`translate(${pct(-1)} ${pcty(86)})`}>
+        <rect width={220} height={16} fill="#2C3640" />
+        <rect x={10} y={-70} width={90} height={70} fill="#9C7A4E" />
+        <rect x={104} y={-48} width={100} height={48} fill="#B18B59" />
+        <path d="M40 -70 v70 M150 -48 v48" stroke="#E8D9B8" strokeWidth={6} />
+      </g>
+    </g>
+  ),
+};
+
+const ZONES: Record<MeiyijiaZoneId, ZoneLayers> = {
+  myj_storefront: storefront,
+  myj_drinks: drinks,
+  myj_snacks: snacks,
+  myj_instant: instant,
+  myj_daily: daily,
+  myj_promo: promo,
+  myj_cashier: cashier,
+  myj_parcel: parcel,
+};
+
+/* ------------------------------------------------------------------ public layers */
+
+/** Non-speaking rush-hour customers, as soft silhouettes in the back layer. */
+export function Queue() {
+  return (
+    <g opacity={0.3} data-testid="rush-queue">
+      {[
+        [pct(6), 1],
+        [pct(15), 0.92],
+        [pct(23), 0.86],
+        [pct(31), 0.8],
+      ].map(([x, s], i) => (
+        <g key={i} transform={`translate(${x} ${pcty(22)}) scale(${s})`}>
+          <circle cx={0} cy={0} r={36} fill="#5A6470" />
+          <path d="M-60 200 q0 -150 60 -150 q60 0 60 150z" fill="#5A6470" />
+          {i % 2 === 0 && <rect x={30} y={70} width={26} height={40} rx={4} fill="#5A6470" />}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+export function MeiyijiaBack({ id, rush }: { id: MeiyijiaZoneId; rush?: boolean }) {
+  return (
+    <g data-layer="back">
+      {ZONES[id].back}
+      {rush && id === "myj_cashier" && <Queue />}
+    </g>
+  );
+}
+
+export function MeiyijiaMid({ id }: { id: MeiyijiaZoneId }) {
+  return <g data-layer="mid">{ZONES[id].mid}</g>;
+}
+
+export function MeiyijiaFore({ id }: { id: MeiyijiaZoneId }) {
+  return <g data-layer="fore">{ZONES[id].fore}</g>;
+}
+
+/**
+ * Light and mood: cool fluorescent wash + soft vignette (calm). Rush hour warms and tightens the
+ * vignette (tension) without hiding anything.
+ */
+export function MeiyijiaLighting({ rush }: { rush?: boolean }) {
+  return (
+    <g pointerEvents="none">
+      <defs>
+        <radialGradient id="myjLight" cx="40%" cy="12%" r="80%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.24} />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="myjVignette" cx="50%" cy="50%" r="75%">
+          <stop offset="62%" stopColor="#1C2630" stopOpacity={0} />
+          <stop offset="100%" stopColor="#1C2630" stopOpacity={0.26} />
+        </radialGradient>
+        <radialGradient id="myjRush" cx="50%" cy="45%" r="70%">
+          <stop offset="55%" stopColor="#B4381F" stopOpacity={0} />
+          <stop offset="100%" stopColor="#B4381F" stopOpacity={0.36} />
+        </radialGradient>
+      </defs>
+      <rect width={VW} height={VH} fill="url(#myjLight)" />
+      <rect width={VW} height={VH} fill="url(#myjVignette)" />
+      {rush && <rect width={VW} height={VH} fill="url(#myjRush)" data-testid="rush-light" />}
+    </g>
+  );
+}
