@@ -134,7 +134,8 @@ const vw = page.viewportSize();
 await page.mouse.click(Math.round(vw.width * 0.06), 120);
 await page.waitForSelector('[data-testid="hotspot-tooltip"]');
 const wallWord = (await page.locator('[data-testid="hotspot-tooltip"]').innerText()).replace(/\n/g, " ");
-check(/墙|门头|窗户|天花板|瓷砖|架子/.test(wallWord), "click on the wall → " + wallWord);
+// The corner lantern sways over this spot, so it can be the word under the click too.
+check(/墙|门头|窗户|天花板|瓷砖|架子|灯笼/.test(wallWord), "click on the wall → " + wallWord);
 await page.waitForSelector('[data-testid="story-dictionary"]');
 await shot("04b-surface-word");
 await page.locator('[data-testid="toggle-dictionary"]').click();

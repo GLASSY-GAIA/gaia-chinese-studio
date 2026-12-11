@@ -382,6 +382,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   const choosing = state.phase === "PLAYER_CHOOSES_RESPONSE" || state.phase === "PLAYER_SPEAKS" || state.phase === "EVENT_RETRY";
   const showChoices = state.phase !== "INTRO_NPC_SPEAKS" && state.phase !== "PROP_INTERACTION";
+  // The learner can fold the replies away to see more of the scene; the status bar keeps a toggle.
+  const [repliesOpen, setRepliesOpen] = useState(true);
   const done = state.completed;
   const inProp = state.phase === "PROP_INTERACTION" && event.interactiveProp;
   const npcSpeaking = useNpcVoice((s) => s.speaking);
@@ -758,8 +760,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             />
           ) : (
           <>
-          {showChoices && (
-            <div className={cx("grid w-full grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
+          {showChoices && repliesOpen && (
+            <div className={cx("grid w-full grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} id="story-choice-dock" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
                 <ChoiceCard
                   key={o.id}
@@ -814,6 +816,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
           <div className={cx(softCard, "flex h-11 w-full items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
             {feedback}
+            {showChoices && (
+              <button
+                type="button"
+                className={cx(pill, "h-8 shrink-0 px-2.5 text-[12px]")}
+                aria-expanded={repliesOpen}
+                aria-controls="story-choice-dock"
+                onClick={() => setRepliesOpen((v) => !v)}
+                data-testid="choices-toggle"
+              >
+                {repliesOpen ? `▾ ${L("Ẩn câu trả lời", "Hide replies")}` : `▴ ${L("Hiện câu trả lời", "Show replies")}`}
+              </button>
+            )}
           </div>
           </>
           )}
