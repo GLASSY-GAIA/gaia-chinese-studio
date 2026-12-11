@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { L } from "@/i18n/messages";
 import { findStoryEvent } from "@/data/stories";
 import { menuById } from "@/data/story/menu";
@@ -167,6 +167,34 @@ function ChoiceCard({
   );
 }
 
+/** What the chapter-complete card shows: whether this scene ends its chapter, and the titles. */
+function arcCardInfo(eventId: string, nextId: string | undefined) {
+  const here = findStoryEvent(eventId)!.arc;
+  const there = nextId ? findStoryEvent(nextId)?.arc : undefined;
+  return {
+    ends: !there || there.id !== here.id,
+    zh: here.titleByLang.zh,
+    label: storyLabel(here.titleByLang),
+    scenes: here.events.length,
+    nextZh: there && there.id !== here.id ? there.titleByLang.zh : undefined,
+    nextLabel: there && there.id !== here.id ? storyLabel(there.titleByLang) : undefined,
+  };
+}
+
+/** True while the viewport is at least `px` wide (false on the server). */
+function useMinWidth(px: number) {
+  const q = `(min-width: ${px}px)`;
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(q);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(q).matches,
+    () => false,
+  );
+}
+
 export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLevel[]; event: StoryEvent; onExit(): void; onPlay(e: StoryEvent): void }) {
   const found = findStoryEvent(event.id)!;
   const story = found.story;
@@ -330,10 +358,19 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   const next = eventAfter(levels, event.id);
   const nextOpen = next ? isLevelUnlocked(levels, findStoryEvent(next.id)!.level.level, useStoryProgress.getState().progress) : false;
-  const goNext = useCallback(() => {
+  // The last scene of a chapter never rolls straight into the next one: the learner sees a
+  // chapter-complete card and chooses to continue or leave.
+  const arcCard = useMemo(() => arcCardInfo(event.id, next?.id), [event.id, next?.id]);
+  const arcEnds = arcCard.ends;
+  const [arcDone, setArcDone] = useState(false);
+  const playNext = useCallback(() => {
     if (next && nextOpen) onPlay(next);
     else onExit();
   }, [next, nextOpen, onPlay, onExit]);
+  const goNext = useCallback(() => {
+    if (arcEnds) setArcDone(true);
+    else playNext();
+  }, [arcEnds, playNext]);
 
   const speak = useCallback(() => {
     if (!target) return;
@@ -342,6 +379,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   }, [target]);
 
   const choose = (o: StoryChoice) => {
+    if (state.phase === "INTRO_NPC_SPEAKS") {
+      stopNpc();
+      dispatch({ type: "NPC_DONE" });
+    }
     if (o.isCorrect) {
       playSfx("clink");
       dispatch({ type: "CHOOSE", optionId: o.id });
@@ -394,11 +435,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { w, h, left, top, view: { x: -left, y: -top, w: box.w, h: box.h } };
   }, [box.w, box.h, box.dock]);
 
-  const choosing = state.phase === "PLAYER_CHOOSES_RESPONSE" || state.phase === "PLAYER_SPEAKS" || state.phase === "EVENT_RETRY";
-  const showChoices = state.phase !== "INTRO_NPC_SPEAKS" && state.phase !== "PROP_INTERACTION";
+  // No waiting on the NPC: the replies show (and can be picked) while the intro line is still playing.
+  const introPick = state.phase === "INTRO_NPC_SPEAKS" && !state.hasProp;
+  const choosing = introPick || state.phase === "PLAYER_CHOOSES_RESPONSE" || state.phase === "PLAYER_SPEAKS" || state.phase === "EVENT_RETRY";
+  const showChoices = introPick || (state.phase !== "INTRO_NPC_SPEAKS" && state.phase !== "PROP_INTERACTION");
   // The learner can fold the replies away to see more of the scene; the status bar keeps a toggle.
   const [repliesOpen, setRepliesOpen] = useState(true);
+  const wide = useMinWidth(640);
   const done = state.completed;
+  const speakInColumn = wide && showChoices && repliesOpen && !done;
   const inProp = state.phase === "PROP_INTERACTION" && event.interactiveProp;
   const npcSpeaking = useNpcVoice((s) => s.speaking);
 
@@ -517,6 +562,32 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const weightCheck = scaleProp ? weightAccuracy(state.propSelection?.liang, scaleProp.targetLiang) : null;
 
   /* ------------------------------------------------------------ feedback bar */
+  // Speak sits above Listen in a column to the right of the replies (sm+ with replies open), so the
+  // status bar under them can stay slim; on phones or with the replies hidden they stay in the bar.
+  const speakButtons = (stacked: boolean) => (
+    <>
+      <button type="button" onClick={speak} disabled={!option} className={cx(primaryPill, stacked ? "min-h-10 w-full flex-1 flex-wrap px-2 text-center" : "h-10")} data-rec-stop={recording || undefined} data-testid="story-speak">
+
+          {recording ? (
+            <>
+              <span className="animate-blink">●</span>
+              <RecElapsed />
+              <PixelMeter />
+              {L("Dừng & Chấm", "Stop & Score")}
+            </>
+          ) : (
+            <>
+              <PixelIcon name="mic" /> {state.phase === "EVENT_RETRY" ? L("Nói lại", "Say it again") : L("Nói", "Speak")}
+            </>
+          )}
+          <Kbd className="max-sm:hidden">G</Kbd>
+      </button>
+      <button type="button" onClick={() => void speakWord(spokenZh)} disabled={!option} className={cx(pill, stacked ? "h-10 w-full" : "h-10")} title={L("Nghe mẫu (Space)", "Hear it (Space)")} data-testid="hear-it">
+        ▸ <span className={stacked ? undefined : "max-sm:hidden"}>{L("Nghe mẫu", "Hear it")}</span>
+      </button>
+    </>
+  );
+
   let feedback: React.ReactNode;
   if (state.phase === "INTRO_NPC_SPEAKS")
     feedback = (
@@ -543,7 +614,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           </button>
         )}
         <button type="button" onClick={goNext} className={cx(primaryPill, "h-10")} data-testid="next-event">
-          {next && nextOpen ? L("Tiếp tục →", "Continue →") : L("Về bản đồ", "Back to map")}
+          {arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
           <Kbd className="max-sm:hidden">D</Kbd>
         </button>
       </>
@@ -551,24 +622,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   else if (option)
     feedback = (
       <>
-        <button type="button" onClick={speak} className={cx(primaryPill, "h-10")} data-rec-stop={recording || undefined} data-testid="story-speak">
-          {recording ? (
-            <>
-              <span className="animate-blink">●</span>
-              <RecElapsed />
-              <PixelMeter />
-              {L("Dừng & Chấm", "Stop & Score")}
-            </>
-          ) : (
-            <>
-              <PixelIcon name="mic" /> {state.phase === "EVENT_RETRY" ? L("Nói lại", "Say it again") : L("Nói", "Speak")}
-            </>
-          )}
-          <Kbd className="max-sm:hidden">G</Kbd>
-        </button>
-        <button type="button" onClick={() => void speakWord(spokenZh)} className={cx(pill, "h-10")} title={L("Nghe mẫu (Space)", "Hear it (Space)")} data-testid="hear-it">
-          ▸ <span className="max-sm:hidden">{L("Nghe mẫu", "Hear it")}</span>
-        </button>
+        {!speakInColumn && speakButtons(false)}
         <span className="min-w-0 flex-1 text-right font-mono text-[12px] leading-tight text-charcoal/60" data-testid="fails">
           {state.phase === "EVENT_RETRY" && state.lastScore != null ? `${state.lastScore}/100 · ` : ""}
           {state.consecutiveFails > 0 ? L(`Thử lại ${state.consecutiveFails}/${MAX_FAILS}`, `Retry ${state.consecutiveFails}/${MAX_FAILS}`) : L(`Cần ${PASS_SCORE}+ điểm`, `Need ${PASS_SCORE}+ to pass`)}
@@ -850,7 +904,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
           {showChoices && repliesOpen && (
-            <div className={cx("grid w-full grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} id="story-choice-dock" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
+            <div className="flex w-full items-stretch gap-2">
+            <div className={cx("grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} id="story-choice-dock" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
                 <ChoiceCard
                   key={o.id}
@@ -868,6 +923,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   onChoose={() => choose(o)}
                 />
               ))}
+            </div>
+            {speakInColumn && (
+              <div className="flex w-[150px] shrink-0 flex-col gap-2" data-testid="speak-column">
+                {speakButtons(true)}
+              </div>
+            )}
             </div>
           )}
 
@@ -927,7 +988,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
-          <div className={cx(softCard, "flex h-11 w-full items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
+          <div className={cx(softCard, cx("flex w-full items-center gap-2 px-2 sm:px-3", speakInColumn ? "h-9" : "h-11"))} data-testid="feedback-bar">
             {feedback}
             {showChoices && (
               <button
@@ -959,6 +1020,38 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             <DictionaryPanel />
           </div>
         </aside>
+      )}
+
+      {arcDone && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/45 p-3" role="presentation">
+          <div className="w-full max-w-md" role="dialog" aria-modal="true" aria-label={L("Hoàn thành chương", "Chapter complete")} data-testid="arc-complete">
+            <WindowCard title={L("Hoàn thành chương", "Chapter complete")} raised bodyClassName="flex flex-col gap-3 p-4">
+              <div className="text-center">
+                <div className="text-[30px] leading-none" aria-hidden>🎉</div>
+                <p lang="zh-Hans" className="mt-2 font-zh text-[20px] font-bold">{arcCard.zh}</p>
+                <p className="text-[13.5px] text-charcoal/70">{arcCard.label}</p>
+              </div>
+              <p className="text-center text-[13.5px] leading-relaxed">
+                {L(`Bạn đã xong cả ${arcCard.scenes} cảnh của chương này.`, `You've finished all ${arcCard.scenes} scenes in this chapter.`)}
+              </p>
+              {next && nextOpen && arcCard.nextZh && (
+                <p className="border-[1.5px] border-charcoal/30 bg-cream px-3 py-2 text-[13px]" data-testid="arc-next">
+                  {L("Chương tiếp theo", "Next chapter")}: <span lang="zh-Hans" className="font-zh font-bold">{arcCard.nextZh}</span> · {arcCard.nextLabel}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row-reverse">
+                {next && nextOpen && (
+                  <button type="button" autoFocus onClick={() => { setArcDone(false); playNext(); }} className={cx(primaryPill, "h-11 flex-1")} data-testid="arc-continue">
+                    {L("Sang chương tiếp →", "Next chapter →")}
+                  </button>
+                )}
+                <button type="button" autoFocus={!(next && nextOpen)} onClick={() => { setArcDone(false); onExit(); }} className={cx(pill, "h-11 flex-1")} data-testid="arc-exit">
+                  {L("Về bản đồ", "Back to map")}
+                </button>
+              </div>
+            </WindowCard>
+          </div>
+        </div>
       )}
 
       {details && practice && (

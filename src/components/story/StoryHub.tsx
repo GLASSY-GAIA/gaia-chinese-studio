@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { prefetchSoundscape } from "@/lib/story/soundscapeEngine";
 import { L } from "@/i18n/messages";
 import { STORIES, type StoryMeta } from "@/data/stories";
 import { isArcDone, isArcUnlocked, isEventDone, isLevelUnlocked, levelStats, nextEventIn, scaffoldingFor } from "@/lib/story/storyEngine";
@@ -45,6 +46,7 @@ function Lock() {
 
 export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect, onPlay }: { story: StoryMeta; stories?: StoryMeta[]; onStory(id: string): void; selected: HskStage; onSelect(l: HskStage): void; onPlay(e: StoryEvent): void }) {
   useStoryTrVersion();
+  useEffect(() => prefetchSoundscape(story.soundscape), [story.soundscape]);
   const progress = useStoryProgress((s) => s.progress);
   const levels = story.levels();
   const level = levels.find((l) => l.level === selected) ?? levels[0];
