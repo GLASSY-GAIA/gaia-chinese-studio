@@ -87,6 +87,68 @@ function Fish({ body, belly, spots = false, s = 1, y = 70 }: { body: string; bel
   );
 }
 
+/** A whole fish in flat cartoon style, facing left: two-tone body, fins, gill, a bright eye. */
+function SeaFish({ back, side, belly, fin, line, spots, deep = false, round = false, scales = false }: { back: string; side: string; belly: string; fin: string; line: string; spots?: string; deep?: boolean; round?: boolean; scales?: boolean }) {
+  return (
+    <g>
+      {shadow(38)}
+      <g transform={`translate(0 ${deep ? -6 : 0}) translate(50 68) scale(1 ${deep ? 1.25 : 1}) translate(-50 -68)`} strokeLinejoin="round">
+        {/* tail */}
+        {round ? (
+          <path d="M76 64 q16 -12 18 4 q-2 16 -18 4z" fill={fin} stroke={line} strokeWidth={1.5} />
+        ) : (
+          <path d="M76 66 L94 52 q-4 14 0 30 L76 70z" fill={fin} stroke={line} strokeWidth={1.5} />
+        )}
+        {/* dorsal and belly fins */}
+        <path d="M32 55 L36 42 L42 47 L47 40 L52 46 L57 41 L62 49 L68 57z" fill={fin} stroke={line} strokeWidth={1.5} />
+        <path d="M52 80 L58 89 L64 79z M66 76 L72 84 L74 74z" fill={fin} stroke={line} strokeWidth={1.2} />
+        {/* body: back, side and belly bands */}
+        <path d="M8 67 C14 53 38 48 58 52 C68 54 74 58 78 64 L78 70 C72 76 62 80 50 81 C30 82 14 78 8 67z" fill={side} stroke={line} strokeWidth={1.8} />
+        <path d="M11 61 C22 51 46 48 62 53 C70 56 75 60 78 64 C62 58 40 56 11 61z" fill={back} />
+        <path d="M10 70 C24 80 52 83 76 70 C58 75 30 76 10 70z" fill={belly} />
+        <path d="M22 68 C40 70 58 69 76 66" stroke={line} strokeWidth={1} fill="none" opacity={0.45} />
+        {scales &&
+          [30, 40, 50, 60].map((x) => [62, 70].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y} q4 3 0 6`} stroke={line} strokeWidth={0.9} fill="none" opacity={0.4} />))}
+        {spots && [[36, 60], [46, 58], [56, 60], [64, 63], [42, 66], [52, 67], [60, 70], [34, 70]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.8} fill={spots} opacity={0.75} />)}
+        {/* gill, pectoral fin, mouth, eye */}
+        <path d="M25 57 q-6 10 0 21" stroke={line} strokeWidth={1.6} fill="none" />
+        <path d="M31 69 q9 -3 13 5 q-8 3 -13 -5z" fill={fin} stroke={line} strokeWidth={1.1} />
+        <path d="M8 67 l5 1" stroke={line} strokeWidth={1.4} />
+        <circle cx={17} cy={62} r={4.4} fill={WHITE} stroke={line} strokeWidth={1} />
+        <circle cx={17.4} cy={62.4} r={2.6} fill="#1E1A18" />
+        <circle cx={16.4} cy={61.2} r={0.9} fill={WHITE} />
+      </g>
+    </g>
+  );
+}
+
+/** One live shrimp, curled, head to the right (about 44×30). */
+function Shrimp() {
+  return (
+    <g strokeLinejoin="round">
+      <path d="M35 8 q8 -4 12 -12 M35 9 q9 0 14 -6" stroke="#7F98A3" strokeWidth={1} fill="none" />
+      <path d="M30 6 C18 0 4 8 4 20 C4 28 10 32 16 32 L18 26 C13 26 10 23 11 19 C12 13 20 11 28 15z" fill="#B7CAD2" stroke="#6F8C98" strokeWidth={1.4} />
+      {[[10, 12, 16, 16], [7, 19, 13, 20], [8, 26, 13, 24], [17, 8, 20, 13]].map(([a, b, c, d], i) => <path key={i} d={`M${a} ${b} L${c} ${d}`} stroke="#7F98A3" strokeWidth={1.1} />)}
+      <ellipse cx={30} cy={11} rx={7.5} ry={5.6} fill="#C5D6DC" stroke="#6F8C98" strokeWidth={1.4} />
+      <path d="M16 32 l-7 4 l3 -9z" fill="#D98C7A" stroke="#B86A58" strokeWidth={1} />
+      <circle cx={34} cy={9} r={1.7} fill="#1E1A18" />
+    </g>
+  );
+}
+
+/** A 花甲 clam: a fan-shaped shell with zigzag markings; `open` shows the orange meat. */
+function Clam({ x, y, k = 1, color, open = false }: { x: number; y: number; k?: number; color: string; open?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      {open && <path d="M-10 -2 q10 -12 20 0z" fill="#F2A65A" stroke="#C97A3A" strokeWidth={1} />}
+      <path d="M-11 0 q0 -14 11 -14 q11 0 11 14 q-11 5 -22 0z" fill={color} stroke="#7E6A48" strokeWidth={1.3} />
+      <path d="M-7 -4 l3 -3 l3 3 l3 -3 l3 3 l3 -3" stroke="#6B4E32" strokeWidth={1.2} fill="none" opacity={0.75} />
+      <path d="M-8 -9 l3 -2 l3 2 l3 -2 l3 2" stroke="#6B4E32" strokeWidth={1} fill="none" opacity={0.6} />
+      <path d="M-5 0 q0 -6 5 -10 M5 0 q0 -6 -5 -10" stroke="#FFFFFF" strokeWidth={1} fill="none" opacity={0.35} />
+    </g>
+  );
+}
+
 function Bottle({ body, cap, label, text }: { body: string; cap: string; label: string; text: string }) {
   return (
     <g>
@@ -127,19 +189,6 @@ function Board({ title, lines, color = RED, fg = WHITE }: { title: string; lines
           {l}
         </text>
       ))}
-    </g>
-  );
-}
-
-function ServiceSign({ text, icon }: { text: string; icon: ReactNode }) {
-  return (
-    <g>
-      <rect x={20} y={8} width={60} height={60} rx={6} fill="#2F6FB5" />
-      <g transform="translate(50 38)">{icon}</g>
-      <rect x={14} y={72} width={72} height={20} rx={3} fill={WHITE} stroke="#2F6FB5" strokeWidth={2} />
-      <text x={50} y={87} textAnchor="middle" fontSize={13} fontWeight={800} fill="#2F6FB5" fontFamily={ZH}>
-        {text}
-      </text>
     </g>
   );
 }
@@ -468,50 +517,77 @@ const PRODUCT: Record<string, () => ReactNode> = {
     </g>
   ),
   // seafood
-  bass: () => <Fish body="#8E9AA3" belly="#E7ECEF" />,
-  crucian: () => <Fish body="#9C8A5A" belly="#E6DDBF" s={0.85} />,
-  grouper: () => <Fish body="#B0583E" belly="#F0C9A8" spots s={1.05} />,
+  bass: () => <SeaFish back="#5F7480" side="#9DB0B8" belly="#EEF2F3" fin="#6E838E" line="#3E4F58" spots="#2F3B42" />,
+  crucian: () => <SeaFish back="#7D6A34" side="#B8A060" belly="#EFE4BE" fin="#8F7A3E" line="#5A4A22" deep scales />,
+  grouper: () => <SeaFish back="#9E3F2A" side="#C9644A" belly="#F4CDAE" fin="#A84B33" line="#6E2A1C" spots="#6E2A1C" round />,
   shrimp: () => (
     <g>
-      {shadow(34)}
-      {[0, 1, 2, 3].map((i) => (
-        <g key={i} transform={`translate(${14 + i * 18} ${64 + (i % 2) * 10})`}>
-          <path d="M0 10 q8 -20 24 -8 q-6 4 -4 10 q-10 10 -20 -2z" fill="#9FB8C2" />
-          <path d="M22 2 l10 -8 M22 4 l12 -4" stroke="#7F98A3" strokeWidth={1.5} />
-        </g>
-      ))}
+      {shadow(38)}
+      <g transform="translate(2 46) scale(1.05)"><Shrimp /></g>
+      <g transform="translate(98 50) scale(-1.05 1.05)"><Shrimp /></g>
+      <g transform="translate(28 64) scale(0.95)"><Shrimp /></g>
     </g>
   ),
   crab: () => (
-    <g>
-      {shadow(30)}
-      <ellipse cx={50} cy={72} rx={26} ry={16} fill="#5B6B4A" />
+    <g strokeLinejoin="round" strokeLinecap="round">
+      {shadow(38)}
       {[-1, 1].map((d) => (
         <g key={d}>
-          <path d={`M${50 + d * 24} 66 l${d * 14} -12 l${d * 4} 8`} stroke="#5B6B4A" strokeWidth={6} fill="none" strokeLinecap="round" />
-          {[0, 1, 2].map((k) => <path key={k} d={`M${50 + d * 20} ${74 + k * 5} l${d * 16} ${6 + k * 3}`} stroke="#5B6B4A" strokeWidth={3.5} />)}
+          {/* three walking legs a side, bent at the knee */}
+          {[0, 1, 2].map((k) => (
+            <path key={k} d={`M${50 + d * 22} ${70 + k * 5} l${d * 12} ${-3 + k * 2} l${d * 6} ${7 + k * 2}`} fill="none" stroke="#3F5A3A" strokeWidth={4} />
+          ))}
+          {/* arm, then a pincer: palm and two fingers */}
+          <path d={`M${50 + d * 18} 62 q${d * 8} -8 ${d * 14} -10`} fill="none" stroke="#3F5A3A" strokeWidth={5} />
+          <ellipse cx={50 + d * 34} cy={48} rx={8} ry={6.5} transform={`rotate(${d * -30} ${50 + d * 34} 48)`} fill="#5E7D55" stroke="#2F4A2C" strokeWidth={1.6} />
+          <path d={`M${50 + d * 36} 43 q${d * 4} -9 ${d * -2} -12 q${d * -1} 6 ${d * -5} 9z`} fill="#5E7D55" stroke="#2F4A2C" strokeWidth={1.4} />
+          <path d={`M${50 + d * 30} 44 q${d * -2} -8 ${d * -7} -8 q${d * 2} 5 ${d * 2} 9z`} fill="#2F3B2A" />
         </g>
       ))}
-      <path d="M30 64 h40" stroke="#E8D9B8" strokeWidth={3} />
+      <path d="M24 70 q3 -18 26 -20 q23 2 26 20 q-4 11 -26 12 q-22 -1 -26 -12z" fill="#4F6B4A" stroke="#2F4A2C" strokeWidth={2} />
+      <path d="M32 63 q18 -10 36 0" stroke="#7E9C6E" strokeWidth={4} fill="none" opacity={0.8} />
+      <path d="M28 74 q22 9 44 0" stroke="#E8D9B8" strokeWidth={3} fill="none" opacity={0.7} />
+      {[-1, 1].map((d) => (
+        <g key={d}>
+          <path d={`M${50 + d * 6} 52 v-6`} stroke="#2F4A2C" strokeWidth={2} />
+          <circle cx={50 + d * 6} cy={45} r={3} fill={WHITE} stroke="#2F4A2C" strokeWidth={1} />
+          <circle cx={50 + d * 6} cy={45} r={1.6} fill={INK} />
+        </g>
+      ))}
     </g>
   ),
   squid: () => (
     <g>
-      {shadow(30)}
-      <path d="M30 40 q20 -20 40 0 l-4 30 h-32z" fill="#F0E2E8" stroke="#D9BFCB" strokeWidth={2} />
-      {[34, 42, 50, 58, 66].map((x) => <path key={x} d={`M${x} 70 q${(x % 3) - 1} 12 ${x % 2 ? 4 : -4} 22`} stroke="#E8CFD8" strokeWidth={4} fill="none" strokeLinecap="round" />)}
-      <circle cx={42} cy={62} r={2.5} fill={INK} />
-      <circle cx={58} cy={62} r={2.5} fill={INK} />
+      {shadow(26)}
+      {/* tentacles first, flowing down */}
+      {[38, 43, 48, 52, 57, 62].map((x, i) => (
+        <path key={x} d={`M${x} 70 q${i % 2 ? 6 : -6} 10 ${i % 2 ? -2 : 2} 22`} stroke="#EDA08E" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+      ))}
+      <path d="M44 72 q-10 14 -16 22 M56 72 q10 14 16 22" stroke="#E58E7B" strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      {/* mantle with its fins */}
+      <path d="M50 8 l16 14 l-6 4 q2 20 -2 40 h-16 q-4 -20 -2 -40 l-6 -4z" fill="#F4B3A2" stroke="#D9826E" strokeWidth={2} strokeLinejoin="round" />
+      <path d="M46 26 q4 18 0 36" stroke="#FAD2C6" strokeWidth={4} fill="none" strokeLinecap="round" />
+      {[[54, 30], [52, 42], [56, 52], [47, 48]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.6} fill="#D9705C" opacity={0.7} />)}
+      {/* head and eyes */}
+      <path d="M41 64 h18 q2 6 -2 9 h-14 q-4 -3 -2 -9z" fill="#F0A794" stroke="#D9826E" strokeWidth={1.5} />
+      {[44, 56].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy={68} r={3.2} fill={WHITE} />
+          <circle cx={x} cy={68.5} r={2} fill={INK} />
+          <circle cx={x - 0.8} cy={67.4} r={0.7} fill={WHITE} />
+        </g>
+      ))}
     </g>
   ),
   clams: () => (
     <g>
-      {shadow(36)}
-      {Array.from({ length: 10 }, (_, i) => {
-        const x = 18 + (i % 5) * 16;
-        const y = i < 5 ? 84 : 72;
-        return <path key={i} d={`M${x - 8} ${y} q8 -14 16 0z`} fill={i % 2 ? "#D8C9A8" : "#B8A98A"} stroke="#8F7F5E" strokeWidth={1.2} />;
-      })}
+      {shadow(38)}
+      {[
+        [26, 74, 0.9, "#D9C49A"], [46, 70, 1, "#C9A97A"], [66, 74, 0.9, "#E2D2AE"],
+        [16, 86, 1, "#C9A97A"], [36, 86, 1.05, "#E2D2AE"], [56, 86, 1, "#D9C49A"], [78, 86, 0.95, "#C9A97A"],
+      ].map(([x, y, k, c], i) => (
+        <Clam key={i} x={x as number} y={y as number} k={k as number} color={c as string} open={i === 4} />
+      ))}
     </g>
   ),
   tank: () => (
@@ -540,9 +616,42 @@ const PRODUCT: Record<string, () => ReactNode> = {
       </text>
     </g>
   ),
-  descale: () => <ServiceSign text="去鳞" icon={<g>{[-10, 0, 10].map((x) => <path key={x} d={`M${x - 5} 6 a6 6 0 0 1 10 0`} stroke={WHITE} strokeWidth={3} fill="none" />)}</g>} />,
-  gut: () => <ServiceSign text="去内脏" icon={<path d="M-18 0 q18 -14 34 -2 l8 -6 v16 l-8 -6 q-16 12 -34 -2z" fill={WHITE} />} />,
-  rinse: () => <ServiceSign text="清洗" icon={<g fill={WHITE}>{[-10, 0, 10].map((x) => <path key={x} d={`M${x} -12 q-6 10 0 14 q6 -4 0 -14z`} />)}</g>} />,
+  // The prep bench: a fish on the board under a scaler, a fish opened up next to the knife, the sink.
+  descale: () => (
+    <g>
+      {shadow(42)}
+      <rect x={4} y={76} width={92} height={16} rx={3} fill="#E2CFA6" stroke="#A8875A" strokeWidth={2} />
+      <g transform="translate(2 12) scale(0.86)">
+        <SeaFish back="#5F7480" side="#9DB0B8" belly="#EEF2F3" fin="#6E838E" line="#3E4F58" />
+      </g>
+      {[[22, 66], [30, 62], [40, 68], [52, 60], [60, 66]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.6} fill="#E8EEF2" stroke="#9AA6AE" strokeWidth={0.8} />)}
+      <path d="M62 56 l22 -26" stroke="#3A2A22" strokeWidth={7} strokeLinecap="round" />
+      <rect x={52} y={54} width={18} height={9} rx={2} transform="rotate(-50 61 58)" fill="#C7CED4" stroke="#7E8A93" strokeWidth={1.5} />
+    </g>
+  ),
+  gut: () => (
+    <g>
+      {shadow(42)}
+      <rect x={4} y={76} width={92} height={16} rx={3} fill="#E2CFA6" stroke="#A8875A" strokeWidth={2} />
+      <g transform="translate(0 12) scale(0.86)">
+        <SeaFish back="#7D6A34" side="#B8A060" belly="#EFE4BE" fin="#8F7A3E" line="#5A4A22" />
+      </g>
+      <path d="M26 74 q16 -6 32 0" stroke="#C0504A" strokeWidth={3} fill="none" />
+      <path d="M60 50 h30 l-4 8 h-26z" fill="#C7CED4" stroke="#7E8A93" strokeWidth={1.5} />
+      <rect x={44} y={50} width={17} height={8} rx={2} fill="#3A2A22" />
+    </g>
+  ),
+  rinse: () => (
+    <g>
+      {shadow(44)}
+      <rect x={6} y={58} width={88} height={36} fill="#C7CED4" stroke="#7E8A93" strokeWidth={2} />
+      <rect x={14} y={58} width={72} height={10} fill="#8FA3AE" />
+      <path d="M74 58 V22 q0 -8 -8 -8 H46 v8" stroke="#8C939A" strokeWidth={6} fill="none" strokeLinejoin="round" />
+      <rect x={70} y={32} width={14} height={6} rx={2} fill="#2F6FB5" />
+      <path d="M46 26 q-2 16 0 32" stroke="#9FD3EA" strokeWidth={5} fill="none" />
+      {[36, 46, 56].map((x) => <circle key={x} cx={x} cy={63} r={2} fill={WHITE} opacity={0.8} />)}
+    </g>
+  ),
   // tofu
   tofu: () => (
     <g>
@@ -835,12 +944,12 @@ export const marketPriceLabel = (p: Pick<MarketProduct, "price" | "unit">) => `�
  * A market good on its slot: the drawing (through the watercolor ink filter), a red price card on a
  * stick for things that are sold, and a little 当季 flag when it is in season this month.
  */
-export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: string; x: number; y: number; w: number; h: number; priced?: boolean }) {
+export function MarketProduct({ icon, x, y, w, h, priced = true, gift = false }: { icon: string; x: number; y: number; w: number; h: number; priced?: boolean; gift?: boolean }) {
   const draw = PRODUCT[icon];
   if (!draw) return null;
   const s = Math.min(w, h) / 100;
   const p = productByIcon(icon);
-  const sold = priced && p && p.price > 0;
+  const sold = priced && !gift && p && p.price > 0;
   const inSeason = p && p.season !== "all" && p.season === seasonOf(new Date().getMonth() + 1);
   const label = sold ? marketPriceLabel(p) : "";
   const cw = Math.max(66, label.length * 13);
@@ -857,7 +966,15 @@ export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: strin
           </text>
         </g>
       )}
-      {inSeason && (
+      {gift && (
+        <g transform={`translate(${x + w - 40} ${y + h - 30})`}>
+          <rect width={36} height={26} rx={3} fill="#3F7F5F" />
+          <text x={18} y={19} textAnchor="middle" fontSize={17} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+            送
+          </text>
+        </g>
+      )}
+      {priced && !gift && inSeason && (
         <g transform={`translate(${x + 4} ${y + 2})`}>
           <rect width={46} height={24} rx={3} fill="#3F7F5F" />
           <text x={23} y={17} textAnchor="middle" fontSize={14} fontWeight={800} fill={WHITE} fontFamily={ZH}>
@@ -865,6 +982,20 @@ export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: strin
           </text>
         </g>
       )}
+    </g>
+  );
+}
+
+/** The shopper's own woven basket (菜篮) in front of the stall: the back first, the front over the goods. */
+export function ShopperBasket({ x, y, w, h, part }: { x: number; y: number; w: number; h: number; part: "back" | "front" }) {
+  const top = y + h * 0.68;
+  if (part === "back")
+    return <path d={`M${x + w * 0.12} ${top} q${w * 0.38} ${-h * 0.75} ${w * 0.76} 0`} stroke="#8F6B3E" strokeWidth={7} fill="none" />;
+  return (
+    <g filter="url(#myjInk)">
+      <path d={`M${x} ${top} h${w} l${-w * 0.07} ${h * 0.32} h${-w * 0.86}z`} fill="#C8442E" stroke="#8F2E1E" strokeWidth={3} />
+      {[0.1, 0.22].map((f) => <path key={f} d={`M${x + w * 0.02} ${top + h * f} h${w * 0.96}`} stroke="#F4EBDD" strokeWidth={4} />)}
+      {[1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${x + (w * i) / 6} ${top} v${h * 0.32}`} stroke="#8F2E1E" strokeWidth={1.5} opacity={0.5} />)}
     </g>
   );
 }
