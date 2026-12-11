@@ -6,6 +6,7 @@ import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
+import { Backdrop } from "./art/Backdrop";
 import { DepthLayer, MuteWash, Spotlight } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs as MeiyijiaWatercolorDefs } from "./art/MeiyijiaArt";
@@ -153,6 +154,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             <MeiyijiaWatercolorDefs />
             <g style={layer(0.06)}>
               <MarketBack id={backgroundId} />
+              <Backdrop id={backgroundId} />
             </g>
             <MarketMid id={backgroundId} />
             {Object.entries(art).map(([slot, icon]) => {
@@ -179,6 +181,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             <MeiyijiaWatercolorDefs />
             <g style={layer(0.06)}>
               <MeiyijiaBack id={backgroundId} rush={rush} />
+              <Backdrop id={backgroundId} />
             </g>
             <MeiyijiaMid id={backgroundId} />
           </>
@@ -190,6 +193,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           <g transform={`translate(${VW / 2} ${VH / 2}) scale(1.025) translate(${-VW / 2} ${-VH / 2})`}>
             <SceneBackground id={backgroundId} />
             <SceneDetails id={backgroundId} />
+            <Backdrop id={backgroundId} />
             <MuteWash w={VW} h={VH} />
           </g>
         </DepthLayer>
