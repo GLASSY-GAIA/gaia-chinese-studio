@@ -166,7 +166,7 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
         {props.map(({ p, hit, spot, word }) => (
           <g key={p.slot} data-prop-id={p.slot === "snow_king" ? "mixue_snow_king" : `mixue_${p.slot}`} data-slot={p.slot} data-hanzi={spot.word}>
             <g data-art pointerEvents="none">
-              <MixuePropArt art={p.art} r={p.rect} word={word} />
+              <MixuePropArt art={p.art} r={p.rect} word={word} face={p.slot === "snow_king" ? (pinned === spot.id ? "love" : hover === spot.id ? "wink" : "smile") : undefined} />
             </g>
             {ringFor(spot.id) && <rect x={hit.x} y={hit.y} width={hit.w} height={hit.h} fill="none" stroke={MXC.lemonDeep} strokeWidth={3} strokeDasharray="8 5" pointerEvents="none" data-ring />}
             <rect

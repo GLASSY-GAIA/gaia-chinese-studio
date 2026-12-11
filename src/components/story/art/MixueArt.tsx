@@ -62,36 +62,74 @@ function QrBlocks({ x, y, s }: { x: number; y: number; s: number }) {
 
 /* ------------------------------------------------------------------ cups & cones */
 
-const CUP_LIQUID: Record<string, { body: string; top?: string; bits?: string }> = {
-  lemon: { body: "#F6E27A", bits: "#F2C230" },
-  tea: { body: "#C9722E" },
-  passion: { body: "#F4B13E", bits: "#3B2A20" },
-  milktea: { body: "#D8B48C", bits: "#3A2418" },
-  peach: { body: "#F8B6A2", top: "#FBD4C6" },
+const CUP_INK = "#5A3A28";
+const CUP_LIQUID: Record<string, { top: string; bottom: string; fill: "slices" | "pearls" | "seeds" | "bubbles" }> = {
+  lemon: { top: "#FFF3A6", bottom: "#F6D743", fill: "slices" },
+  tea: { top: "#F7B866", bottom: "#D9772E", fill: "slices" },
+  passion: { top: "#FFD25C", bottom: "#F2A12E", fill: "seeds" },
+  milktea: { top: "#F2DCC0", bottom: "#C99568", fill: "pearls" },
+  peach: { top: "#FFD1C2", bottom: "#F38C78", fill: "bubbles" },
 };
 
-/** A clear sealed cup with a printed stripe and the film lid, filling its rectangle. */
+/** The shop's little crowned-snowman sticker (head only): used on cups, the poster and the bag. */
+export function SnowSticker({ cx, cy, r, face = "smile" }: { cx: number; cy: number; r: number; face?: SnowFace }) {
+  const k = r / 30;
+  return (
+    <g transform={`translate(${cx - 54 * k} ${cy - 70 * k}) scale(${k})`}>
+      <SnowHead face={face} />
+    </g>
+  );
+}
+
+/**
+ * A sealed bucket cup in the shop's style: a domed sealing film over a wide rim, a two-tone drink
+ * (fruit slices, pearls, seeds or bubbles) and a crowned-snowman sticker, all in warm brown outlines.
+ */
 export function MxCup({ r, word }: { r: Rect; word: string }) {
   const look = productByName(word)?.look ?? (word.includes("奶茶") ? "milktea" : word.includes("柠檬") ? "lemon" : word.includes("桃") ? "peach" : "passion");
   const liq = CUP_LIQUID[look] ?? CUP_LIQUID.lemon;
+  const id = `mxcup-${look}-${Math.round(r.x)}-${Math.round(r.y)}`;
   const { x, y, w, h } = r;
-  const top = y + h * 0.1;
-  const inset = w * 0.13;
-  const body = `M${x + w * 0.08} ${top} L${x + w * 0.92} ${top} L${x + w * 0.92 - inset} ${y + h} L${x + w * 0.08 + inset} ${y + h}z`;
-  const lvl = top + h * 0.1;
+  const rimY = y + h * 0.13;
+  const top = y + h * 0.2;
+  const bottom = y + h * 0.95;
+  const body = `M${x + w * 0.07} ${top} L${x + w * 0.93} ${top} Q${x + w * 0.9} ${bottom - h * 0.06} ${x + w * 0.8} ${bottom} L${x + w * 0.2} ${bottom} Q${x + w * 0.1} ${bottom - h * 0.06} ${x + w * 0.07} ${top}z`;
+  const stroke = { stroke: CUP_INK, strokeWidth: 2.6, strokeLinejoin: "round" as const };
+  const fills =
+    liq.fill === "slices"
+      ? [0.28, 0.72, 0.5].map((fx, i) => (
+          <g key={i}>
+            <circle cx={x + w * fx} cy={y + h * (0.36 + i * 0.12)} r={w * 0.14} fill="#FFFBE0" opacity={0.75} />
+            <path d={`M${x + w * fx} ${y + h * (0.36 + i * 0.12) - w * 0.11} V${y + h * (0.36 + i * 0.12) + w * 0.11} M${x + w * fx - w * 0.11} ${y + h * (0.36 + i * 0.12)} H${x + w * fx + w * 0.11}`} stroke="#F2C230" strokeWidth={1.5} opacity={0.8} />
+          </g>
+        ))
+      : liq.fill === "pearls"
+        ? Array.from({ length: 9 }, (_, i) => <circle key={i} cx={x + w * (0.2 + (i % 5) * 0.15)} cy={bottom - h * (0.06 + Math.floor(i / 5) * 0.07)} r={w * 0.055} fill="#3A2418" />)
+        : liq.fill === "seeds"
+          ? Array.from({ length: 8 }, (_, i) => <ellipse key={i} cx={x + w * (0.18 + (i % 4) * 0.2)} cy={y + h * (0.4 + Math.floor(i / 4) * 0.36)} rx={w * 0.03} ry={w * 0.045} fill="#3B2A20" opacity={0.8} />)
+          : Array.from({ length: 7 }, (_, i) => <circle key={i} cx={x + w * (0.2 + (i % 4) * 0.2)} cy={y + h * (0.34 + Math.floor(i / 4) * 0.4)} r={w * 0.06} fill="#FFFFFF" opacity={0.4} />);
   return (
     <g>
-      <ellipse cx={x + w / 2} cy={y + h - 2} rx={w * 0.36} ry={4} fill={MXC.ink} opacity={0.12} />
-      <path d={`M${x + w * 0.1} ${lvl} L${x + w * 0.9} ${lvl} L${x + w * 0.92 - inset} ${y + h} L${x + w * 0.08 + inset} ${y + h}z`} fill={liq.body} />
-      {liq.top && <rect x={x + w * 0.12} y={lvl} width={w * 0.76} height={h * 0.08} fill={liq.top} />}
-      {liq.bits &&
-        [0.3, 0.5, 0.7, 0.4, 0.6].map((fx, i) => <circle key={i} cx={x + w * fx} cy={y + h * (0.82 - (i % 2) * 0.08)} r={Math.max(3, w * 0.05)} fill={liq.bits} opacity={0.85} />)}
-      <rect x={x + w * 0.11} y={top + h * 0.36} width={w * 0.78} height={h * 0.16} fill={MXC.red} opacity={0.92} />
-      <path d={`M${x + w * 0.36} ${top + h * 0.44} h${w * 0.28}`} stroke={MXC.white} strokeWidth={3} strokeLinecap="round" />
-      <path d={body} fill={MXC.white} fillOpacity={0.18} {...LINE} />
-      <path d={`M${x + w * 0.2} ${top + 6} L${x + w * 0.26} ${y + h - 8}`} stroke={MXC.white} strokeWidth={4} opacity={0.6} strokeLinecap="round" />
-      <rect x={x + w * 0.04} y={top - 6} width={w * 0.92} height={8} fill={MXC.cream} {...LINE} />
-      <path d={`M${x + w * 0.66} ${y} L${x + w * 0.58} ${top - 4}`} stroke={MXC.red} strokeWidth={6} strokeLinecap="round" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={liq.top} />
+          <stop offset="1" stopColor={liq.bottom} />
+        </linearGradient>
+        <clipPath id={`${id}c`}>
+          <path d={body} />
+        </clipPath>
+      </defs>
+      <ellipse cx={x + w / 2} cy={bottom + 2} rx={w * 0.34} ry={3.5} fill={CUP_INK} opacity={0.18} />
+      <path d={body} fill={`url(#${id})`} />
+      <g clipPath={`url(#${id}c)`}>{fills}</g>
+      <rect x={x + w * 0.22} y={bottom - h * 0.03} width={w * 0.56} height={h * 0.03} fill={liq.bottom} opacity={0.9} />
+      <path d={body} fill="none" {...stroke} />
+      <path d={`M${x + w * 0.17} ${top + h * 0.05} Q${x + w * 0.15} ${y + h * 0.6} ${x + w * 0.22} ${bottom - h * 0.1}`} stroke="#FFFFFF" strokeWidth={3} opacity={0.55} fill="none" strokeLinecap="round" />
+      <SnowSticker cx={x + w * 0.52} cy={y + h * 0.6} r={w * 0.2} />
+      {/* sealing film: domed white top over a wavy rim */}
+      <path d={`M${x + w * 0.02} ${rimY + h * 0.06} Q${x + w * 0.5} ${rimY + h * 0.11} ${x + w * 0.98} ${rimY + h * 0.06} L${x + w * 0.96} ${top + 2} Q${x + w * 0.5} ${top + h * 0.06} ${x + w * 0.04} ${top + 2}z`} fill="#FFFFFF" {...stroke} />
+      <ellipse cx={x + w / 2} cy={rimY + h * 0.03} rx={w * 0.47} ry={h * 0.06} fill="#FFFFFF" {...stroke} />
+      <ellipse cx={x + w / 2} cy={rimY + h * 0.03} rx={w * 0.38} ry={h * 0.035} fill="none" stroke={CUP_INK} strokeWidth={1.4} opacity={0.5} />
     </g>
   );
 }
@@ -117,53 +155,98 @@ export function MxCone({ r }: { r: Rect }) {
 
 /* ------------------------------------------------------------------ the Snow King standee */
 
-/**
- * An original crowned snowman standee: round snow body and head, a gold crown, a red cape and an
- * ice-cream sceptre, on a cardboard foot. Drawn to sit inside its rectangle (it never reaches the sign,
- * the door or the rider beside it).
- */
-export function SnowKingStandee({ r }: { r: Rect }) {
-  const { x, y, w, h } = r;
-  const cx = x + w * 0.48;
-  const headR = w * 0.27;
-  const headY = y + h * 0.27;
-  const bodyR = w * 0.38;
-  const bodyY = y + h * 0.66;
+export type SnowFace = "smile" | "wink" | "love";
+
+const K_INK = "#231F2A";
+const K_LINE = { stroke: K_INK, strokeWidth: 2.8, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+const heart = (x: number, y: number, s: number) => `M${x} ${y + s * 0.9} C${x - s * 1.4} ${y - s * 0.1} ${x - s * 0.7} ${y - s * 1.1} ${x} ${y - s * 0.35} C${x + s * 0.7} ${y - s * 1.1} ${x + s * 1.4} ${y - s * 0.1} ${x} ${y + s * 0.9}z`;
+
+/** The crowned head (local units: centre 54,70, radius 30), with its sticker faces. */
+function SnowHead({ face }: { face: SnowFace }) {
   return (
-    <g data-testid="snow-king-art">
+    <g>
+      <circle cx={54} cy={70} r={30} fill="#FFFFFF" {...K_LINE} />
+      {/* small gold crown: three rounded points, a band and a red gem */}
+      <path d="M41 47 L39 33 L47 40 L54 29 L61 40 L69 33 L67 47z" fill={MXC.gold} {...K_LINE} strokeWidth={2.2} />
+      <circle cx={39} cy={32} r={2.6} fill={MXC.gold} stroke={K_INK} strokeWidth={1.6} />
+      <circle cx={54} cy={28} r={2.6} fill={MXC.gold} stroke={K_INK} strokeWidth={1.6} />
+      <circle cx={69} cy={32} r={2.6} fill={MXC.gold} stroke={K_INK} strokeWidth={1.6} />
+      <circle cx={54} cy={43} r={2.2} fill={MXC.red} />
+      {/* eyes */}
+      {face === "love" ? (
+        <>
+          <path d={heart(44, 64, 4.2)} fill={MXC.red} />
+          <path d={heart(64, 64, 4.2)} fill={MXC.red} />
+        </>
+      ) : (
+        <>
+          <ellipse cx={44} cy={64} rx={3.4} ry={4.8} fill="#22306B" />
+          <circle cx={45.2} cy={62.2} r={1.3} fill="#FFFFFF" />
+          {face === "wink" ? (
+            <path d="M60 61 L66 64 L60 67" fill="none" stroke="#22306B" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <>
+              <ellipse cx={64} cy={64} rx={3.4} ry={4.8} fill="#22306B" />
+              <circle cx={65.2} cy={62.2} r={1.3} fill="#FFFFFF" />
+            </>
+          )}
+        </>
+      )}
+      {/* carrot nose, cheeks, mouth */}
+      <path d="M53 70 Q56 67 70 72 Q57 77 53 75z" fill="#F29A2E" stroke={K_INK} strokeWidth={1.6} strokeLinejoin="round" />
+      <ellipse cx={37} cy={76} rx={4.5} ry={2.8} fill="#F6A0A6" opacity={0.85} />
+      <ellipse cx={71} cy={78} rx={4.5} ry={2.8} fill="#F6A0A6" opacity={0.85} />
+      {face === "smile" ? (
+        <path d="M43 82 Q54 91 65 82" fill="none" stroke={K_INK} strokeWidth={2.4} strokeLinecap="round" />
+      ) : (
+        <>
+          <path d="M44 81 Q54 94 64 81z" fill="#8C2430" stroke={K_INK} strokeWidth={2} strokeLinejoin="round" />
+          <path d="M48 86 Q54 91 60 86" fill="#F27C86" />
+        </>
+      )}
+    </g>
+  );
+}
+
+/**
+ * An original crowned snowman standee in the spirit of the shop's mascot: a round white body, a
+ * small gold crown, a red cape over the shoulders and a soft-serve cone sceptre, with bold outlines.
+ * `face` swaps sticker expressions: smile (idle), wink (hover / focus), love (clicked).
+ * Drawn in a 100×200 local box and fitted inside its rectangle; it never moves.
+ */
+export function SnowKingStandee({ r, face = "smile" }: { r: Rect; face?: SnowFace }) {
+  const s = Math.min(r.w / 100, r.h / 200);
+  const ox = r.x + (r.w - 100 * s) / 2;
+  const oy = r.y + r.h - 200 * s;
+  return (
+    <g data-testid="snow-king-art" data-face={face} transform={`translate(${ox} ${oy}) scale(${s})`}>
       {/* cardboard foot + shadow */}
-      <ellipse cx={cx} cy={y + h - 6} rx={w * 0.42} ry={6} fill={MXC.ink} opacity={0.16} />
-      <path d={`M${cx - w * 0.34} ${y + h - 6} L${cx - w * 0.26} ${y + h - 22} L${cx + w * 0.26} ${y + h - 22} L${cx + w * 0.34} ${y + h - 6}z`} fill={MXC.wood} {...LINE} />
+      <ellipse cx={52} cy={196} rx={40} ry={3.5} fill={K_INK} opacity={0.16} />
+      <path d="M22 196 L28 188 L76 188 L82 196z" fill={MXC.wood} {...K_LINE} strokeWidth={2} />
       {/* red cape behind the body */}
-      <path d={`M${cx - headR * 0.9} ${headY + headR * 0.7} Q${cx - bodyR * 1.25} ${bodyY} ${cx - bodyR * 1.0} ${bodyY + bodyR * 0.9} L${cx + bodyR * 1.0} ${bodyY + bodyR * 0.9} Q${cx + bodyR * 1.25} ${bodyY} ${cx + headR * 0.9} ${headY + headR * 0.7}z`} fill={MXC.red} {...LINE} />
-      <path d={`M${cx - bodyR * 1.0} ${bodyY + bodyR * 0.9} q${bodyR * 0.25} -${bodyR * 0.1} ${bodyR * 0.5} 0 q${bodyR * 0.25} -${bodyR * 0.1} ${bodyR * 0.5} 0 q${bodyR * 0.25} -${bodyR * 0.1} ${bodyR * 0.5} 0 q${bodyR * 0.25} -${bodyR * 0.1} ${bodyR * 0.5} 0`} fill="none" stroke={MXC.white} strokeWidth={3} />
-      {/* snow body */}
-      <circle cx={cx} cy={bodyY} r={bodyR} fill={MXC.white} {...LINE} />
-      <path d={`M${cx - bodyR * 0.75} ${bodyY + bodyR * 0.35} q${bodyR * 0.75} ${bodyR * 0.5} ${bodyR * 1.5} 0`} stroke="#D9E6F0" strokeWidth={6} fill="none" strokeLinecap="round" />
-      {/* cape clasp */}
-      <circle cx={cx} cy={headY + headR * 1.02} r={5} fill={MXC.gold} {...LINE} />
-      {/* head */}
-      <circle cx={cx} cy={headY} r={headR} fill={MXC.white} {...LINE} />
-      <ellipse cx={cx - headR * 0.4} cy={headY + headR * 0.08} rx={4.5} ry={6} fill={MXC.ink} />
-      <ellipse cx={cx + headR * 0.4} cy={headY + headR * 0.08} rx={4.5} ry={6} fill={MXC.ink} />
-      <circle cx={cx - headR * 0.4 + 1.5} cy={headY + headR * 0.08 - 2} r={1.6} fill={MXC.white} />
-      <circle cx={cx + headR * 0.4 + 1.5} cy={headY + headR * 0.08 - 2} r={1.6} fill={MXC.white} />
-      <ellipse cx={cx - headR * 0.62} cy={headY + headR * 0.42} rx={5} ry={3} fill="#F4A3A0" opacity={0.8} />
-      <ellipse cx={cx + headR * 0.62} cy={headY + headR * 0.42} rx={5} ry={3} fill="#F4A3A0" opacity={0.8} />
-      <path d={`M${cx - 8} ${headY + headR * 0.38} q8 9 16 0`} stroke={MXC.redDeep} strokeWidth={3} fill="none" strokeLinecap="round" />
-      {/* gold crown (three points) */}
-      <path
-        d={`M${cx - headR * 0.62} ${headY - headR * 0.72} L${cx - headR * 0.7} ${headY - headR * 1.32} L${cx - headR * 0.32} ${headY - headR * 1.0} L${cx} ${headY - headR * 1.48} L${cx + headR * 0.32} ${headY - headR * 1.0} L${cx + headR * 0.7} ${headY - headR * 1.32} L${cx + headR * 0.62} ${headY - headR * 0.72}z`}
-        fill={MXC.gold}
-        {...LINE}
-      />
-      <circle cx={cx} cy={headY - headR * 0.9} r={3.5} fill={MXC.red} />
-      <path d={`M${cx - headR * 0.6} ${headY - headR * 0.8} h${headR * 1.2}`} stroke={MXC.goldDeep} strokeWidth={2.5} />
-      {/* arm + ice-cream sceptre (stays inside the right edge of the rectangle) */}
-      <path d={`M${cx + bodyR * 0.72} ${bodyY - bodyR * 0.3} q${w * 0.1} -${h * 0.02} ${w * 0.16} -${h * 0.08}`} stroke={MXC.ink} strokeWidth={3} fill="none" strokeLinecap="round" />
-      <path d={`M${x + w * 0.86} ${bodyY + bodyR * 0.55} L${x + w * 0.86} ${y + h * 0.36}`} stroke={MXC.goldDeep} strokeWidth={5} strokeLinecap="round" />
-      <path d={`M${x + w * 0.78} ${y + h * 0.37} L${x + w * 0.86} ${y + h * 0.47} L${x + w * 0.94} ${y + h * 0.37}z`} fill="#E9B872" {...LINE} />
-      <path d={`M${x + w * 0.77} ${y + h * 0.37} q-2 -${h * 0.05} ${w * 0.05} -${h * 0.06} q${w * 0.03} -${h * 0.04} ${w * 0.07} 0 q${w * 0.07} ${h * 0.02} ${w * 0.05} ${h * 0.06}z`} fill={MXC.redSoft} {...LINE} />
+      <path d="M30 96 Q10 140 10 184 Q52 192 94 184 Q94 140 78 96z" fill={MXC.red} {...K_LINE} />
+      {/* round snow body */}
+      <ellipse cx={53} cy={146} rx={37} ry={41} fill="#FFFFFF" {...K_LINE} />
+      <path d="M30 160 Q52 176 76 160" fill="none" stroke="#DCE8F2" strokeWidth={5} strokeLinecap="round" />
+      {/* right mitten resting on the body */}
+      <ellipse cx={86} cy={136} rx={8} ry={10} fill="#FFFFFF" {...K_LINE} strokeWidth={2.4} />
+      {/* cape collar over the shoulders */}
+      <path d="M26 104 Q40 94 54 100 Q68 94 84 104 L80 112 Q54 104 30 112z" fill={MXC.red} {...K_LINE} strokeWidth={2.4} />
+      <circle cx={54} cy={104} r={3} fill={MXC.gold} stroke={K_INK} strokeWidth={1.5} />
+      {/* soft-serve cone sceptre in the left mitten */}
+      <path d="M15 190 L15 62" stroke={MXC.goldDeep} strokeWidth={7} strokeLinecap="round" />
+      <path d="M15 190 L15 62" stroke={MXC.gold} strokeWidth={4} strokeLinecap="round" />
+      <path d="M6 44 L24 44 L15 66z" fill="#E9B872" {...K_LINE} strokeWidth={2.2} />
+      <path d="M9 48 L19 58 M21 48 L12 58" stroke="#B9803E" strokeWidth={1.6} />
+      <path d="M5 44 Q2 36 10 34 Q8 25 16 24 Q15 15 20 12 Q22 20 24 26 Q30 30 25 36 Q28 42 25 44z" fill="#FFFFFF" {...K_LINE} strokeWidth={2.2} />
+      <ellipse cx={18} cy={126} rx={8.5} ry={9.5} fill="#FFFFFF" {...K_LINE} strokeWidth={2.4} />
+      <SnowHead face={face} />
+      {face === "love" && (
+        <g data-testid="snow-king-hearts">
+          <path d={heart(90, 46, 5)} fill={MXC.red} stroke={K_INK} strokeWidth={1.4} />
+          <path d={heart(84, 26, 3.6)} fill="#F6A0A6" stroke={K_INK} strokeWidth={1.2} />
+        </g>
+      )}
     </g>
   );
 }
@@ -196,7 +279,7 @@ function Rider({ r }: { r: Rect }) {
   );
 }
 
-function PropDrawing({ art, r, word }: { art: MixueArtKind; r: Rect; word: string }) {
+function PropDrawing({ art, r, word, face }: { art: MixueArtKind; r: Rect; word: string; face?: SnowFace }) {
   const { x, y, w, h } = r;
   switch (art) {
     case "sign":
@@ -250,7 +333,7 @@ function PropDrawing({ art, r, word }: { art: MixueArtKind; r: Rect; word: strin
         </g>
       );
     case "snow_king":
-      return <SnowKingStandee r={r} />;
+      return <SnowKingStandee r={r} face={face} />;
     case "poster":
       return (
         <g>
@@ -258,7 +341,8 @@ function PropDrawing({ art, r, word }: { art: MixueArtKind; r: Rect; word: strin
           <Txt x={x + w / 2} y={y + 34} size={22} fill={MXC.red} weight={900}>
             第二支半价
           </Txt>
-          <MxCone r={{ x: x + w / 2 - 22, y: y + 44, w: 44, h: 72 }} />
+          <MxCone r={{ x: x + w / 2 - 44, y: y + 46, w: 38, h: 66 }} />
+          <SnowSticker cx={x + w / 2 + 22} cy={y + 82} r={26} face="wink" />
           <Txt x={x + w / 2} y={y + h - 10} size={11} fill={MXC.ink} weight={500}>
             活动期间 · 限量
           </Txt>
@@ -506,8 +590,9 @@ function PropDrawing({ art, r, word }: { art: MixueArtKind; r: Rect; word: strin
         <g>
           <path d={`M${x + w * 0.3} ${y + h * 0.2} Q${x + w / 2} ${y - 6} ${x + w * 0.7} ${y + h * 0.2}`} stroke={MXC.ink} strokeWidth={4} fill="none" />
           <path d={`M${x + 8} ${y + h * 0.2} H${x + w - 8} L${x + w - 2} ${y + h} H${x + 2}z`} fill={MXC.cream} {...LINE} />
-          <rect x={x + 10} y={y + h * 0.5} width={w - 20} height={26} fill={MXC.red} />
-          <Txt x={x + w / 2} y={y + h * 0.5 + 19} size={14} fill={MXC.white}>
+          <SnowSticker cx={x + w / 2} cy={y + h * 0.38} r={w * 0.17} />
+          <rect x={x + 10} y={y + h * 0.58} width={w - 20} height={26} fill={MXC.red} />
+          <Txt x={x + w / 2} y={y + h * 0.58 + 19} size={14} fill={MXC.white}>
             外带
           </Txt>
         </g>
@@ -528,8 +613,8 @@ function PropDrawing({ art, r, word }: { art: MixueArtKind; r: Rect; word: strin
 }
 
 /** One prop's drawing (no hit testing: the stage adds the hit target around it). */
-export function MixuePropArt({ art, r, word }: { art: MixueArtKind; r: Rect; word: string }) {
-  return <PropDrawing art={art} r={r} word={word} />;
+export function MixuePropArt({ art, r, word, face }: { art: MixueArtKind; r: Rect; word: string; face?: SnowFace }) {
+  return <PropDrawing art={art} r={r} word={word} face={face} />;
 }
 
 /* ------------------------------------------------------------------ backgrounds */
