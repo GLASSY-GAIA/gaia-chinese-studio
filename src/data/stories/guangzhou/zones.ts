@@ -143,8 +143,8 @@ export const MARKET_SLOTS: Record<MarketZoneId, Record<string, Bounds>> = {
   // 7 kinds of seafood + one empty aerated tank; below them the stainless prep bench (sink, scaling,
   // gutting) and a small free bundle of ginger and spring onion; the wet-floor sign stands on the floor.
   gzm_seafood: {
-    ...without(grid(4, [13, 36]), "g8"),
-    tank: grid(4, [13, 36]).g8,
+    ...without(grid(4, [13, 36], 5), "g8"),
+    tank: grid(4, [13, 36], 5).g8,
     sink: { x: 3, y: 59, w: 15, h: 19 },
     descale: { x: 19.5, y: 61, w: 12, h: 17 },
     gut: { x: 33, y: 61, w: 12, h: 17 },
