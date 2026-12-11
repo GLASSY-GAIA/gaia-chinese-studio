@@ -79,9 +79,9 @@ describe(`Domain 4 · Cloudflare Worker budgets & latency [${ED}]`, () => {
     expect(w).toMatch(/nodejs_compat/);
   });
 
-  it("TC-PF-10 every server page opts out of instant-navigation validation (client-rendered workspaces)", () => {
-    const pages = [...walk(path.join(SRC, "app"), [".tsx"])].filter((f) => f.endsWith("page.tsx") && !/"use client"/.test(fs.readFileSync(f, "utf8")));
-    const missing = pages.filter((f) => !/export const instant = false;/.test(fs.readFileSync(f, "utf8")));
-    expect(missing.map(rel)).toEqual([]);
+  it("TC-PF-10 no route exports the `instant` segment config (the Cloudflare build runs without Cache Components, which rejects it)", () => {
+    const pages = [...walk(path.join(SRC, "app"), [".tsx", ".ts"])].filter((f) => /(page|layout|route)\.tsx?$/.test(f));
+    const bad = pages.filter((f) => /export const instant\b/.test(fs.readFileSync(f, "utf8")));
+    expect(bad.map(rel)).toEqual([]);
   });
 });

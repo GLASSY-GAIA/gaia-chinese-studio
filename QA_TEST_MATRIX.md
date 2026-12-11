@@ -158,7 +158,7 @@ Workspaces exercised in E2E for every app: English (#1), the native monolingual 
 | TC-PF-07 | Sentence translation runs in parallel batches (concurrency 4) | all | V |
 | TC-PF-08 | Dictionary shard lookup p95 under 20 ms once cached | all | V |
 | TC-PF-09 | OpenNext is the Worker entry and Node compat is on | all | V |
-| TC-PF-10 | Every server page opts out of instant-navigation validation | all | V |
+| TC-PF-10 | No route exports the `instant` segment config, which the Cloudflare build (no Cache Components) rejects | all | V |
 | TC-PF-11 | Tab switch p95 under 100 ms (click → new pane painted, n = 20) | all | E |
 | TC-PF-12 | `next build` succeeds with the QA files in place | all | E (pre-step) |
 | TC-PF-13 | `tsc --noEmit` is clean | all | V (pre-step) |
