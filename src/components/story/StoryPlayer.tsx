@@ -138,7 +138,7 @@ function ChoiceCard({
       data-selected={selected || undefined}
       data-wrong={wrong || undefined}
       className={cx(
-        "flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-left transition-colors",
+        "flex min-w-0 cursor-pointer items-start gap-2 rounded-md border-[1.5px] border-charcoal px-2.5 py-1.5 text-left transition-colors",
         selected
           ? "bg-blush shadow-[2px_2px_0_#37343A]"
           : wrong
@@ -801,7 +801,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         </div>
 
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
-        <div className={cx("flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+        <div className={cx("@container flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
           {exploring && market ? (
             <MarketExploreOverlay
               mode={exploreMode}
@@ -848,7 +848,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
           {showChoices && (
-            <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
+            <div className={cx("grid w-full grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
                 <ChoiceCard
                   key={o.id}
@@ -870,7 +870,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           )}
 
           {scorecard && (
-            <div className={cx(softCard, "mx-auto grid w-full max-w-3xl grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
+            <div className={cx(softCard, "grid w-full grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
               {weightCheck && (
                 <span className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]" data-testid="weight-check" data-accuracy={weightCheck}>
                   <span lang="zh-Hans" className="shrink-0 font-zh font-bold">斤两</span>
@@ -905,7 +905,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           )}
 
           {done && !store && (!market || (earned && (earned.coins > 0 || earned.achievements.length > 0))) && (
-            <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-1.5" data-testid="event-feedback">
+            <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="event-feedback">
               {!market && eventFeedback(state, option).map((d) => (
                 <span key={d.dim} className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 text-[11.5px]" data-testid="feedback-dim" data-dim={d.dim} data-stars={d.stars} title={storyLabel({ en: d.en, vi: d.vi })}>
                   <span lang="zh-Hans" className="font-zh font-bold">{d.zh}</span>
@@ -925,7 +925,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
-          <div className={cx(softCard, "mx-auto flex h-12 w-full max-w-3xl items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
+          <div className={cx(softCard, "flex h-11 w-full items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
             {feedback}
           </div>
           </>
