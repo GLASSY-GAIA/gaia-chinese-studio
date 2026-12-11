@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { type AutoCollectionId, buildAutoCollections, isAutoCollectionId } from "@/lib/analytics/collections";
 import { speakWord } from "@/lib/services/speak-word";
 import { buildQueue, isPracticeable, practiceSentenceFor, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
@@ -64,6 +65,8 @@ function EmptyState() {
 
 interface Session {
   filter: QueueFilter;
+  /** LIBRARY auto collection this session was started from (overrides the filter's queue). */
+  collection: AutoCollectionId | null;
   source: string;
   queue: string[];
   index: number;
@@ -79,6 +82,11 @@ export function PracticeView() {
   const [source, setSource] = useState<string>(() =>
     typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("source") ?? ""),
   );
+  const [collection, setCollection] = useState<AutoCollectionId | null>(() => {
+    if (typeof window === "undefined") return null;
+    const c = new URLSearchParams(window.location.search).get("collection");
+    return isAutoCollectionId(c) ? c : null;
+  });
   const [picked, setSession] = useState<Session | null>(null);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showVi, setShowVi] = useState(true);
@@ -105,24 +113,32 @@ export function PracticeView() {
     [sentences],
   );
   const makeSession = useCallback(
-    (f: QueueFilter, src: string): Session | null => {
+    (f: QueueFilter, src: string, col: AutoCollectionId | null = null): Session | null => {
       if (!sentences) return null;
-      const queue = buildQueue(useSaved.getState().items, f, { contentId: src || null })
-        .filter((i) => sentenceFor(i))
-        .map((i) => i.id);
-      return { filter: f, source: src, queue, index: 0, scores: [] };
+      const all = useSaved.getState().items;
+      let pool: SavedItem[];
+      if (col) {
+        const byId = new Map(all.map((i) => [i.id, i]));
+        const ids = buildAutoCollections(all, []).find((c) => c.id === col)?.itemIds ?? [];
+        pool = ids.map((id) => byId.get(id)).filter((i): i is SavedItem => Boolean(i && isPracticeable(i) && (!src || i.contentId === src)));
+      } else pool = buildQueue(all, f, { contentId: src || null });
+      const queue = pool.filter((i) => sentenceFor(i)).map((i) => i.id);
+      return { filter: f, collection: col, source: src, queue, index: 0, scores: [] };
     },
     [sentences, sentenceFor],
   );
   // The queue is a snapshot (taken once the sentences are in, and again when the filter changes),
   // so cards don't jump around while their schedules update.
-  const initial = useMemo(() => makeSession("due", source), [makeSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => makeSession("due", source, collection), [makeSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const session = picked ?? initial;
   const start = useCallback(
-    (f: QueueFilter, src = source) => {
+    (f: QueueFilter, src = source, col: AutoCollectionId | null = null) => {
       setFilter(f);
       setSource(src);
-      setSession(makeSession(f, src));
+      setCollection(col);
+      if (!col && typeof window !== "undefined" && window.location.search.includes("collection="))
+        window.history.replaceState(null, "", "/practice");
+      setSession(makeSession(f, src, col));
       setListened(false);
     },
     [makeSession, source],
@@ -187,6 +203,7 @@ export function PracticeView() {
   if (pool.length === 0) return <EmptyState />;
 
   const total = session?.queue.length ?? 0;
+  const collectionTitle = collection ? buildAutoCollections([], []).find((c) => c.id === collection)?.title : null;
   const position = session ? Math.min(session.index + 1, total) : 0;
   const finished = session && session.index >= total;
   const done = practice?.status === "done";
@@ -202,9 +219,17 @@ export function PracticeView() {
       {/* Queue header */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-pixel text-xl tracking-wide">🎙 LUYỆN NÓI</h1>
+        {collection && (
+          <span className="flex items-center gap-1.5 border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-xs font-semibold">
+            Bộ sưu tập: {collectionTitle}
+            <button type="button" aria-label="Bỏ bộ sưu tập" onClick={() => start("due", source, null)} className="press rounded-md px-1 hover:bg-paper">
+              ×
+            </button>
+          </span>
+        )}
         <Segmented<QueueFilter>
           label="Hàng ôn tập"
-          value={filter}
+          value={collection ? ("" as QueueFilter) : filter}
           onChange={(f) => start(f)}
           options={[
             { value: "due", label: "Đến hạn ôn" },
@@ -227,17 +252,17 @@ export function PracticeView() {
       {total > 0 && !finished && (
         <div className="flex items-center gap-3">
           <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-charcoal">
-            Câu {position} / {total} · {QUEUE_FILTER_LABEL[filter]}
+            Câu {position} / {total} · {collection ? collectionTitle : QUEUE_FILTER_LABEL[filter]}
           </span>
           <Meter value={((position - 1) / total) * 100} segments={Math.min(total, 20)} className="h-3 flex-1" color="bg-rose" />
         </div>
       )}
 
       {total === 0 && (
-        <WindowCard title={filter === "due" ? "Không có câu đến hạn" : "Hàng ôn trống"} tone="sage">
+        <WindowCard title={collection ? "Bộ sưu tập trống" : filter === "due" ? "Không có câu đến hạn" : "Hàng ôn trống"} tone="sage">
           <div className="space-y-3 p-6 text-sm text-charcoal/75">
             <p>
-              Bạn đã ôn hết các câu đến hạn. {nextDue && <>Lượt ôn tiếp theo: <b>{formatDue(nextDue)}</b>.</>}
+              {collection ? "Không còn câu nào trong bộ sưu tập này." : <>Bạn đã ôn hết các câu đến hạn. {nextDue && <>Lượt ôn tiếp theo: <b>{formatDue(nextDue)}</b>.</>}</>}
             </p>
             <button type="button" onClick={() => start("all", "")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
               Luyện tất cả câu đã lưu

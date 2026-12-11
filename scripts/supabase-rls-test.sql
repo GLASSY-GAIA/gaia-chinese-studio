@@ -82,3 +82,25 @@ do $$ declare d timestamptz; begin
   if d is distinct from '2026-12-20T00:00:00Z'::timestamptz then raise exception 'srs mirror FAILED: %', d; end if;
   raise notice 'OK: srs_schedule mirrors saved_items.srs_schedule';
 end $$;
+
+-- Phase 5: garden XP can't exceed what the ledger earned; projects are private.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.garden_projects (id,user_id,catalog_id,entity_type,current_xp,is_active)
+  values ('cccccccc-0000-0000-0000-000000000001','11111111-1111-1111-1111-111111111111','sakura','animal',9999,true);
+insert into public.garden_projects (id,user_id,catalog_id,entity_type,current_xp,is_active)
+  values ('cccccccc-0000-0000-0000-000000000002','11111111-1111-1111-1111-111111111111','mochi_cat','tree',500,false);
+do $$ declare a public.garden_projects; b public.garden_projects; begin
+  select * into a from public.garden_projects where id = 'cccccccc-0000-0000-0000-000000000001';
+  select * into b from public.garden_projects where id = 'cccccccc-0000-0000-0000-000000000002';
+  if a.current_xp <> 13 or a.entity_type <> 'tree' or a.current_stage <> 0 then raise exception 'garden guard FAILED (A): %', a; end if;
+  if b.current_xp <> 0 or b.entity_type <> 'animal' then raise exception 'garden guard FAILED (B): %', b; end if;
+  raise notice 'OK: garden XP clamped to the ledger (13), entity type from catalog';
+end $$;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ declare n int; begin
+  select count(*) into n from public.garden_projects;
+  if n <> 0 then raise exception 'RLS FAILED: B sees A''s garden'; end if;
+  raise notice 'OK: B cannot see A''s garden';
+end $$;
+reset role;

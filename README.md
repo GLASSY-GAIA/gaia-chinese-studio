@@ -6,8 +6,8 @@ A Mandarin immersion, reading, listening and speaking workspace for Vietnamese n
 Bring your own Chinese text and GLASSY-GAIA turns it into an interactive book-podcast studio with a
 Yomitan-powered dictionary, pinyin / Hán-Việt / Vietnamese layers, sentence TTS and a cozy ambient studio.
 
-**Status: Phases 1–3 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio). Phases 4–5
-(SRS, Gaia World) build on the contracts defined here.
+**Status: Phases 1–5 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio, Save Center & Speaking SRS,
+Library / Analytics / Gaia World).
 
 ## Quick start
 
@@ -142,6 +142,23 @@ Long texts are ingested in chunks (first chunk = 4 sentences) so reading/listeni
 - Sample: `public/samples/video/` (original scene; rebuild with `npx -y tsx scripts/build-sample-video.ts`). Its soundtrack is the
   offline "hummed prosody" mock voice, not real speech.
 
+## Library, Analytics & Gaia World (Phase 5)
+
+- **LIBRARY → Nội dung:** progress + resume link per item, folders, archive (hidden from TEXT/VIDEO recents), delete, JSON export /
+  local wipe. **Auto Collections** (`src/lib/analytics/collections.ts`, derived, never copied): low-score sentences (avg < 70),
+  unpracticed for 14+ days, saved vocab by HSK level, most clipped videos. Each opens Luyện nói as `/practice?collection=<id>`.
+- **LIBRARY → Thống kê** (`src/lib/analytics/stats.ts`): lifetime vs today XP; *activity* (minutes, streaks, sessions = takes
+  < 30 min apart, active days) kept apart from *performance* (average, 7-day trend, best, mastered, score-by-day chart with
+  hover + table view). **Tone Weakness Analyzer** (`tones.ts`) aggregates every graded syllable: accuracy per spoken tone,
+  confusion pairs (2→4…), sandhi hit rate, recurring tone/initial/final issues using the same Vietnamese tips as the per-take
+  coach. **Vocabulary Intelligence** (`vocab.ts`): words met most in your own content × weakest speaking/recall score, plus
+  frequent words never spoken, with one-click save.
+- **LIBRARY → Gaia World** (`src/lib/garden/`): one active tree or companion; garden XP is *derived* from lifetime speaking XP
+  (active = lifetime − XP frozen in other projects, capped at 1000), so the UI never writes XP. Milestones 100/300/600/1000.
+  All sprites are original, generated from code (procedural trees, hand-drawn companion grids, auto ink outline). Stage-ups
+  play a pixel-confetti burst + Web Audio chime (muteable per category: garden / XP chimes / UI) and show a small card anywhere
+  in the app. Supabase: `garden_projects_guard` clamps XP to the server ledger and derives stage/type from the catalog.
+
 ## Typography
 
 - **Be Vietnam Pro** (latin, latin-ext, vietnamese) for all UI, Vietnamese, pinyin and Hán-Việt text. It was
@@ -208,5 +225,5 @@ plus `L` loop line and `A` set A / set B / clear.
 
 - ~~**Phase 2**~~ — done: mic capture → `ISpeechAssessmentProvider`, word-level colour visualizers, tone feedback, XP ledger.
 - ~~**Phase 3**~~ — done: video + SRT/VTT/ASS, synchronized transcript, A–B repeat, auto-pause, timestamp clipping (FFmpeg on demand).
-- **Phase 4** — multi-field search (`saved_item_search`), Collection mode, speaking SRS scheduler, Anki export.
-- **Phase 5** — Auto Collections, Tone Weakness Analyzer, vocabulary intelligence, Gaia World.
+- ~~**Phase 4**~~ — done: multi-field search, Collection mode, speaking SRS scheduler, Anki export.
+- ~~**Phase 5**~~ — done: Auto Collections, folders/archive, STAT, Tone Weakness Analyzer, vocabulary intelligence, Gaia World.

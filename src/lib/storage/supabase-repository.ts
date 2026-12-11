@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ContentItem, ContentSentence, SavedItem } from "../types/domain";
+import type { GardenProject } from "../garden/engine";
+import { type GardenStage, stageFor } from "../garden/catalog";
+import { type ContentItem, type ContentSentence, DEFAULT_STATS, type SavedItem, type SpeakingAttempt, type UserStats, type XpEventRecord } from "../types/domain";
+import { dayKey } from "../xp/rules";
 import { type DataRepository, localMedia } from "./repository";
 
 /**
@@ -25,6 +28,8 @@ const toContentRow = (c: ContentItem, userId: string): Row => ({
   subtitle_format: c.subtitleFormat ?? null,
   vi_track: c.viTrack ?? null,
   media_mime: c.mediaMime ?? null,
+  folder: c.folder ?? null,
+  archived_at: c.archivedAt ?? null,
 });
 
 const fromContentRow = (r: Row): ContentItem => ({
@@ -43,6 +48,8 @@ const fromContentRow = (r: Row): ContentItem => ({
   subtitleFormat: (r.subtitle_format as ContentItem["subtitleFormat"]) ?? null,
   viTrack: (r.vi_track as ContentItem["viTrack"]) ?? null,
   mediaMime: (r.media_mime as string) ?? null,
+  folder: (r.folder as string) ?? null,
+  archivedAt: (r.archived_at as string) ?? null,
   createdAt: r.created_at as string,
   updatedAt: r.updated_at as string,
 });
@@ -179,8 +186,10 @@ export class SupabaseRepository implements DataRepository {
     private readonly userId: string,
   ) {}
 
-  async listContent() {
-    const rows = check(await this.sb.from("content_items").select("*").is("archived_at", null).order("updated_at", { ascending: false }));
+  async listContent(opts?: { includeArchived?: boolean }) {
+    let q = this.sb.from("content_items").select("*");
+    if (!opts?.includeArchived) q = q.is("archived_at", null);
+    const rows = check(await q.order("updated_at", { ascending: false }));
     return (rows as Row[]).map(fromContentRow);
   }
   async getContent(id: string) {
@@ -243,5 +252,97 @@ export class SupabaseRepository implements DataRepository {
     if (!item.mediaUrl) return null;
     const { data } = await this.sb.storage.from("media").download(item.mediaUrl);
     return data ?? null;
+  }
+  async listAttempts(sinceIso?: string) {
+    let q = this.sb
+      .from("speaking_attempts")
+      .select("id, sentence_id, saved_item_id, overall_score, pronunciation_score, tone_score, fluency_score, completeness_score, word_results_json, duration_ms, provider, created_at");
+    if (sinceIso) q = q.gte("created_at", sinceIso);
+    const rows = check(await q.order("created_at").limit(5000)) as Row[];
+    return rows.map(
+      (r): SpeakingAttempt => ({
+        id: r.id as string,
+        sentenceKey: (r.sentence_id as string) ?? (r.saved_item_id as string) ?? (r.id as string),
+        contentId: null,
+        dayKey: dayKey(new Date(r.created_at as string)),
+        overallScore: r.overall_score as number,
+        pronunciationScore: r.pronunciation_score as number,
+        toneScore: r.tone_score as number,
+        fluencyScore: r.fluency_score as number,
+        completenessScore: r.completeness_score as number,
+        words: (r.word_results_json as unknown[]) ?? [],
+        durationMs: (r.duration_ms as number) ?? 0,
+        provider: (r.provider as string) ?? "",
+        createdAt: r.created_at as string,
+      }),
+    );
+  }
+  async listXpEvents(sinceIso?: string) {
+    let q = this.sb.from("user_xp_events").select("id, source_type, reference_id, xp_amount, created_at");
+    if (sinceIso) q = q.gte("created_at", sinceIso);
+    const rows = check(await q.order("created_at").limit(10000)) as Row[];
+    return rows.map(
+      (r): XpEventRecord => ({
+        id: r.id as string,
+        source: r.source_type as string,
+        xp: r.xp_amount as number,
+        referenceId: (r.reference_id as string) ?? null,
+        dayKey: dayKey(new Date(r.created_at as string)),
+        createdAt: r.created_at as string,
+      }),
+    );
+  }
+  async remoteStats() {
+    const r = check(await this.sb.from("user_stats").select("*").eq("user_id", this.userId).maybeSingle()) as Row | null;
+    if (!r) return null;
+    const stats: UserStats = {
+      ...DEFAULT_STATS,
+      lifetimeXp: Number(r.lifetime_xp ?? 0),
+      dailyXp: Number(r.daily_xp ?? 0),
+      dailySpeakingSeconds: Number(r.daily_speaking_seconds ?? 0),
+      currentStreak: Number(r.current_streak ?? 0),
+      longestStreak: Number(r.longest_streak ?? 0),
+      lastActiveDate: (r.last_active_date as string) ?? null,
+      currentHsk: Number(r.current_hsk ?? 3) as UserStats["currentHsk"],
+    };
+    return { stats, totalSpeakingSeconds: Number(r.total_speaking_seconds ?? 0) };
+  }
+  async listGarden() {
+    const rows = check(await this.sb.from("garden_projects").select("*").order("started_at")) as Row[];
+    return rows.map(
+      (r): GardenProject => ({
+        id: r.id as string,
+        catalogId: r.catalog_id as GardenProject["catalogId"],
+        type: r.entity_type as GardenProject["type"],
+        nickname: (r.nickname as string) ?? null,
+        xp: (r.current_xp as number) ?? 0,
+        isActive: Boolean(r.is_active),
+        startedAt: r.started_at as string,
+        completedAt: (r.completed_at as string) ?? null,
+        seenStage: ((r.seen_stage as number) ?? 0) as GardenStage,
+      }),
+    );
+  }
+  /** Deactivate first, then upsert, so the one-active-project unique index never trips mid-switch. */
+  async saveGarden(projects: GardenProject[]) {
+    const active = projects.find((p) => p.isActive);
+    check(await this.sb.from("garden_projects").update({ is_active: false }).eq("user_id", this.userId).neq("id", active?.id ?? "00000000-0000-0000-0000-000000000000"));
+    const rows = projects.map((p) => ({
+      id: p.id,
+      user_id: this.userId,
+      catalog_id: p.catalogId,
+      entity_type: p.type,
+      nickname: p.nickname,
+      current_xp: Math.max(0, Math.round(p.xp)),
+      current_stage: stageFor(p.xp),
+      seen_stage: p.seenStage,
+      is_active: p.isActive,
+      started_at: p.startedAt,
+      completed_at: p.completedAt,
+    }));
+    const inactive = rows.filter((r) => !r.is_active);
+    if (inactive.length) check(await this.sb.from("garden_projects").upsert(inactive));
+    const act = rows.filter((r) => r.is_active);
+    if (act.length) check(await this.sb.from("garden_projects").upsert(act));
   }
 }
