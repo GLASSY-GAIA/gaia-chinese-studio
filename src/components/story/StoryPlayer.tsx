@@ -584,7 +584,13 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { w, h, left, top, maxPan, view: { x: -left, y: -top, w: box.w, h: box.h } };
   }, [box.w, box.h, box.dock, panX]);
   const pan = (dir: 1 | -1) => setPanX((x) => Math.max(0, Math.min(exploreCover?.maxPan ?? 0, x + dir * Math.round(box.w * 0.6))));
-  const stageBox = exploring ? exploreCover : cover;
+  // 蜜雪冰城 🗺️ shop walk: no NPC, so the frame centres on the props (the left two-thirds) instead.
+  const mxWalkCover = useMemo(() => {
+    if (!cover || !mixue || !mxZone) return null;
+    const left = Math.round(Math.min(0, Math.max(box.w - cover.w, box.w / 2 - 0.34 * cover.w)));
+    return { ...cover, left, view: { ...cover.view, x: -left } };
+  }, [cover, mixue, mxZone, box.w]);
+  const stageBox = exploring ? exploreCover : (mxWalkCover ?? cover);
   const finishExplore = useCallback(() => {
     setSelected(null);
     if (discover) {

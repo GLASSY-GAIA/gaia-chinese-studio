@@ -158,7 +158,7 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
   const ringFor = (id: string) => hover === id || pinned === id;
 
   return (
-    <div ref={box} className="relative h-full w-full select-none overflow-hidden" style={{ background: MXC.cream }} data-testid="story-stage" data-background={zone} data-stage="mixue" data-expression={expression} data-mood={mood}>
+    <div ref={box} className="relative isolate h-full w-full select-none overflow-hidden" style={{ background: MXC.cream }} data-testid="story-stage" data-background={zone} data-stage="mixue" data-expression={expression} data-mood={mood}>
       <svg ref={svg} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" data-scene-units="1200x675" data-mixue-scene={zone}>
         {/* Everything that isn't a prop (wall, floor, sky, counter…) still teaches a word. */}
         <rect x={0} y={0} width={SCENE_W} height={SCENE_H} fill="transparent" pointerEvents="all" className="cursor-pointer" data-testid="scene-surface" onClick={surfaceClick} />
@@ -218,8 +218,15 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
 /** The 雪王 dictionary card: headword, character breakdown, cultural note, related words and an example. */
 export function SnowKingCard({ onSpeak, onClose }: { onSpeak(text: string): void; onClose?(): void }) {
   const e = SNOW_KING_ENTRY;
+  // Below lg the dictionary is a short strip under the scene: the note and the example take turns there.
+  const [tab, setTab] = useState<"example" | "note">("example");
+  const tabBtn = (t: typeof tab, label: string) => (
+    <button type="button" onClick={() => setTab(t)} aria-pressed={tab === t} className={`press h-7 border-[1.5px] px-2 text-[12px] ${tab === t ? "border-charcoal bg-charcoal text-paper" : "border-charcoal/40"}`} data-testid={`snow-king-tab-${t}`}>
+      {label}
+    </button>
+  );
   return (
-    <article className="flex flex-col gap-3 p-3 text-charcoal" data-testid="snow-king-card">
+    <article className="flex flex-col gap-2.5 p-3 text-charcoal lg:gap-3" data-testid="snow-king-card">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2">
@@ -246,8 +253,12 @@ export function SnowKingCard({ onSpeak, onClose }: { onSpeak(text: string): void
           </div>
         ))}
       </section>
-      <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/80" data-testid="snow-king-note">{storyLabel(e.note)}</p>
-      <section>
+      <div className="flex gap-1.5 lg:hidden">
+        {tabBtn("example", storyLabel({ en: "Example", vi: "Ví dụ" }))}
+        {tabBtn("note", storyLabel({ en: "Culture note", vi: "Ghi chú văn hoá" }))}
+      </div>
+      <p className={`whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/80 lg:block ${tab === "note" ? "block" : "hidden"}`} data-testid="snow-king-note">{storyLabel(e.note)}</p>
+      <section className={`lg:block ${tab === "note" ? "block" : "hidden"}`}>
         <p className="text-[12px] font-bold uppercase tracking-wide text-charcoal/55">{storyLabel({ en: "Related", vi: "Từ liên quan" })}</p>
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {e.related.map((r) => (
@@ -259,7 +270,7 @@ export function SnowKingCard({ onSpeak, onClose }: { onSpeak(text: string): void
           ))}
         </ul>
       </section>
-      <section className="border-l-2 border-accent pl-2" data-testid="snow-king-example">
+      <section className={`border-l-2 border-accent pl-2 lg:block ${tab === "example" ? "block" : "hidden"}`} data-testid="snow-king-example">
         <button type="button" onClick={() => onSpeak(e.example.zh)} className="press text-left" aria-label={`▶ ${e.example.zh}`}>
           <span lang="zh-Hans" className="font-zh text-[16px] leading-relaxed">▶ {e.example.zh}</span>
         </button>
