@@ -4,9 +4,10 @@
  * the bottom edge) whose mouths follow the live voice. Everything is drawn in code; text is plain SVG.
  * The zone layers (stalls, canopy, aisle, foreground) live in ./GuangzhouMarketScenes.tsx.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { productByIcon, seasonOf, type MarketProduct } from "@/data/stories/guangzhou/zones";
-import { mouthLevel, useNpcVoice } from "@/lib/story/ttsEngine";
+import { useNpcVoice } from "@/lib/story/ttsEngine";
+import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
 import type { NpcId } from "@/types/story";
 import type { NpcMood } from "./NpcCharacter";
 
@@ -901,99 +902,86 @@ interface Look {
   lines?: boolean;
   wide?: number;
   apronText?: string;
+  /** Rolled shirt sleeves showing the forearm. */
+  rolled?: boolean;
+  /** Waterproof (glossy) apron. */
+  glossy?: boolean;
+  prop: FigureProp;
 }
 
 const LOOKS: Partial<Record<NpcId, Look>> = {
-  gzm_veg: { skin: "#EFC39F", shade: "#DCA882", hair: "#2A1E1C", style: "curly", shirt: "#F2E6D0", apron: "#4E8A5B", apronTrim: "#3A6B45", sleeves: "#5B86B8", waistBag: true },
-  gzm_fruit: { skin: "#F6D2B8", shade: "#E9B898", hair: "#3A2620", style: "ponytail", shirt: "#FFFFFF", apron: "#F08A3A", apronTrim: "#C8661E", visor: "#E8557A", apronText: "鲜果" },
-  gzm_meat: { skin: "#E2AE84", shade: "#C8925F", hair: "#1F1A1A", style: "buzz", shirt: "#F4F1EA", apron: "#7E2A22", apronTrim: "#5A1A14", towel: true, wide: 1.12 },
-  gzm_seafood: { skin: "#D9A47A", shade: "#BF8A5F", hair: "#3A3A3A", style: "cap", shirt: "#7FA3BF", apron: "#2F5F8F", apronTrim: "#1F4570", gloves: "#F2C531", lines: true },
-  gzm_tofu: { skin: "#F2CDB0", shade: "#E0B494", hair: "#8C8A86", style: "bun", shirt: "#D9A8B8", apron: "#FFFFFF", apronTrim: "#D7DCE0", lines: true },
-  gzm_dry: { skin: "#E8BE98", shade: "#D0A07A", hair: "#E8E6E0", style: "bald", shirt: "#F2EEE4", apron: "#8A6A44", apronTrim: "#6A4E30", glasses: true, lines: true },
-  gzm_deli: { skin: "#F0C7A4", shade: "#DCAA84", hair: "#1F1A1A", style: "chef", shirt: "#FFFFFF", apron: "#FFFFFF", apronTrim: "#C8442E", apronText: "烧味" },
+  gzm_veg: { skin: "#EFC39F", shade: "#D6A07A", hair: "#2A1E1C", style: "curly", shirt: "#F2E6D0", apron: "#4E8A5B", apronTrim: "#3A6B45", sleeves: "#5B86B8", waistBag: true, prop: "receipt" },
+  gzm_fruit: { skin: "#F6D2B8", shade: "#E4AE8E", hair: "#3A2620", style: "ponytail", shirt: "#FFFFFF", apron: "#F08A3A", apronTrim: "#C8661E", visor: "#E8557A", apronText: "鲜果", rolled: true, prop: "basket" },
+  gzm_meat: { skin: "#E2AE84", shade: "#C48A58", hair: "#1F1A1A", style: "buzz", shirt: "#F4F1EA", apron: "#7E2A22", apronTrim: "#5A1A14", towel: true, wide: 1.12, rolled: true, glossy: true, prop: "cleaver" },
+  gzm_seafood: { skin: "#D9A47A", shade: "#B8825A", hair: "#3A3A3A", style: "cap", shirt: "#7FA3BF", apron: "#22364F", apronTrim: "#15243A", gloves: "#F2C531", lines: true, rolled: true, glossy: true, towel: true, prop: "net" },
+  gzm_tofu: { skin: "#F2CDB0", shade: "#DCAE8E", hair: "#8C8A86", style: "bun", shirt: "#D9A8B8", apron: "#FFFFFF", apronTrim: "#D7DCE0", lines: true, sleeves: "#9FB7C9", prop: "ladle" },
+  gzm_dry: { skin: "#E8BE98", shade: "#CC9C76", hair: "#E8E6E0", style: "bald", shirt: "#F2EEE4", apron: "#8A6A44", apronTrim: "#6A4E30", glasses: true, lines: true, prop: "scoop" },
+  gzm_deli: { skin: "#F0C7A4", shade: "#D8A680", hair: "#1F1A1A", style: "chef", shirt: "#FFFFFF", apron: "#FFFFFF", apronTrim: "#C8442E", apronText: "烧味", rolled: true, prop: "tongs" },
 };
 
 export const isMarketVendor = (id: NpcId) => Boolean(LOOKS[id]);
 
-function Head({ look, mood, speaking, mouthRef }: { look: Look; mood: NpcMood; speaking: boolean; mouthRef: React.RefObject<SVGEllipseElement | null> }) {
-  const open = speaking ? 6 : mood === "pleased" ? 12 : 0;
+/** Hair behind the head (ponytail, bun). */
+function BackHair({ look }: { look: Look }) {
+  if (look.style === "ponytail") return <path d="M270 150 q60 10 50 110 q-10 30 -30 20 q20 -60 -20 -110z" fill={look.hair} />;
+  if (look.style === "bun") return <circle cx={200} cy={86} r={34} fill={look.hair} />;
+  return null;
+}
+
+/** Hair, visor, cap or chef's hat in front of the head. */
+function FrontHair({ look }: { look: Look }) {
   const hair = look.hair;
   return (
     <g>
-      {look.style === "ponytail" && <path d="M270 150 q60 10 50 110 q-10 30 -30 20 q20 -60 -20 -110z" fill={hair} />}
-      {look.style === "bun" && <circle cx={200} cy={86} r={34} fill={hair} />}
-      <path d="M172 270 h56 v56 q-28 14 -56 0z" fill={look.shade} />
-      <ellipse cx={116} cy={206} rx={14} ry={22} fill={look.shade} />
-      <ellipse cx={284} cy={206} rx={14} ry={22} fill={look.shade} />
-      <path d="M120 180 Q118 104 200 102 Q282 104 280 180 Q280 280 200 290 Q120 280 120 180z" fill={look.skin} />
-      <ellipse cx={146} cy={236} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.55 : 0.28} />
-      <ellipse cx={254} cy={236} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.55 : 0.28} />
-      {look.lines && (
-        <g stroke={look.shade} strokeWidth={3} fill="none" strokeLinecap="round">
-          <path d="M136 214 q8 6 16 4 M248 218 q8 2 16 -4" />
-          <path d="M170 140 q30 -6 60 0" opacity={0.7} />
-        </g>
-      )}
-      <g stroke={look.style === "bald" ? "#B8B4AC" : hair} strokeWidth={6} strokeLinecap="round" fill="none">
-        <path d={mood === "thoughtful" ? "M148 166 q18 -6 34 4" : "M148 168 q18 -10 34 0"} />
-        <path d={mood === "thoughtful" ? "M218 164 q18 -12 34 0" : "M218 168 q18 -10 34 0"} />
-      </g>
-      {mood === "pleased" ? (
-        <g stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round">
-          <path d="M150 196 q16 -16 32 0" />
-          <path d="M218 196 q16 -16 32 0" />
-        </g>
-      ) : (
-        <g className="npc-blink">
-          {[166, 234].map((x) => (
+      {look.style === "curly" && (
+        <g fill={hair}>
+          <path d="M116 176 Q108 92 200 86 Q292 92 284 176 Q276 128 240 120 Q200 138 160 126 Q126 134 116 176z" />
+          {[130, 160, 190, 220, 250, 274].map((x, i) => (
             <g key={x}>
-              <ellipse cx={x} cy={194} rx={13} ry={14} fill={WHITE} />
-              <circle cx={x + (mood === "thoughtful" ? -5 : 0)} cy={195} r={9.5} fill="#3A2A22" />
-              <circle cx={x + 3} cy={191} r={3} fill={WHITE} />
+              <circle cx={x} cy={110 + (i % 2) * 10} r={20} />
+              <path d={`M${x - 10} ${104 + (i % 2) * 10} q8 -8 16 -2`} stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={3} fill="none" strokeLinecap="round" />
             </g>
           ))}
         </g>
       )}
-      {look.glasses && (
-        <g stroke="#5A4A3A" strokeWidth={4} fill={WHITE} fillOpacity={0.15}>
-          <circle cx={166} cy={195} r={22} />
-          <circle cx={234} cy={195} r={22} />
-          <path d="M188 195 h24" fill="none" />
+      {look.style === "ponytail" && (
+        <g>
+          <path d="M118 172 Q112 92 200 88 Q288 92 282 172 Q262 120 200 124 Q150 122 118 172z" fill={hair} />
+          <HairShine />
         </g>
       )}
-      <path d="M200 206 q-6 22 2 30" stroke={look.shade} strokeWidth={4} fill="none" strokeLinecap="round" />
-      {open > 0 ? (
-        <ellipse ref={speaking ? mouthRef : undefined} data-testid={speaking ? "npc-mouth-speaking" : undefined} cx={200} cy={254} rx={18} ry={open / 2 + 2} fill="#9C3B3B" />
-      ) : (
-        <path d={mood === "thoughtful" ? "M184 256 q16 -4 32 2" : "M182 250 q18 14 36 0"} stroke="#9C3B3B" strokeWidth={5} fill="none" strokeLinecap="round" />
-      )}
-      {/* hair / hats (front) */}
-      {look.style === "curly" && (
-        <g fill={hair}>
-          <path d="M116 176 Q108 92 200 86 Q292 92 284 176 Q276 128 240 120 Q200 138 160 126 Q126 134 116 176z" />
-          {[130, 160, 190, 220, 250, 274].map((x, i) => <circle key={x} cx={x} cy={110 + (i % 2) * 10} r={20} />)}
-        </g>
-      )}
-      {look.style === "ponytail" && <path d="M118 172 Q112 92 200 88 Q288 92 282 172 Q262 120 200 124 Q150 122 118 172z" fill={hair} />}
       {look.visor && (
         <g>
           <path d="M116 132 Q200 96 284 132 v14 Q200 116 116 146z" fill={look.visor} />
           <path d="M120 140 Q200 150 300 132 q8 12 -8 18 Q200 168 116 152z" fill={look.visor} opacity={0.9} />
+          <path d="M130 150 Q200 160 290 142" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={3} fill="none" />
         </g>
       )}
-      {look.style === "buzz" && <path d="M120 168 Q116 96 200 94 Q284 96 280 168 Q270 122 200 118 Q130 122 120 168z" fill={hair} opacity={0.9} />}
+      {look.style === "buzz" && (
+        <g>
+          <path d="M120 168 Q116 96 200 94 Q284 96 280 168 Q270 122 200 118 Q130 122 120 168z" fill={hair} opacity={0.9} />
+          <HairShine opacity={0.12} />
+        </g>
+      )}
       {look.style === "cap" && (
         <g>
           <path d="M118 146 Q120 80 200 78 Q280 80 282 146z" fill="#2F5F8F" />
+          <path d="M150 96 q50 -16 100 0" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={5} fill="none" strokeLinecap="round" />
           <path d="M118 146 h176 q6 10 -8 16 h-168z" fill="#1F4570" />
           <path d="M130 160 q-10 10 -8 24 M270 160 q10 10 8 24" stroke={hair} strokeWidth={10} fill="none" />
         </g>
       )}
-      {look.style === "bun" && <path d="M118 172 Q110 98 200 96 Q290 98 282 172 Q270 132 200 128 Q130 132 118 172z" fill={hair} />}
+      {look.style === "bun" && (
+        <g>
+          <path d="M118 172 Q110 98 200 96 Q290 98 282 172 Q270 132 200 128 Q130 132 118 172z" fill={hair} />
+          <path d="M160 108 q-30 20 -36 56 M240 108 q30 20 36 56" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={3} fill="none" />
+        </g>
+      )}
       {look.style === "bald" && (
         <g fill={hair}>
           <path d="M118 190 q-6 -40 12 -60 q4 30 6 60z" />
           <path d="M282 190 q6 -40 -12 -60 q-4 30 -6 60z" />
+          <ellipse cx={176} cy={122} rx={30} ry={10} fill="#FFFFFF" opacity={0.25} />
         </g>
       )}
       {look.style === "chef" && (
@@ -1001,6 +989,7 @@ function Head({ look, mood, speaking, mouthRef }: { look: Look; mood: NpcMood; s
           <path d="M126 150 Q124 104 200 102 Q276 104 274 150z" fill={hair} />
           <rect x={132} y={86} width={136} height={58} rx={8} fill={WHITE} stroke="#D7DCE0" strokeWidth={3} />
           {[156, 200, 244].map((x) => <circle key={x} cx={x} cy={70} r={30} fill={WHITE} stroke="#D7DCE0" strokeWidth={3} />)}
+          <path d="M140 120 h120" stroke="#D7DCE0" strokeWidth={2} />
         </g>
       )}
     </g>
@@ -1011,98 +1000,73 @@ function Head({ look, mood, speaking, mouthRef }: { look: Look; mood: NpcMood; s
 export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
   const look = LOOKS[id] ?? LOOKS.gzm_veg!;
   const speaking = useNpcVoice((s) => s.speaking);
-  const mouthRef = useRef<SVGEllipseElement>(null);
-  useEffect(() => {
-    if (!speaking) return;
-    let raf = 0;
-    const tick = () => {
-      mouthRef.current?.setAttribute("ry", String(3 + mouthLevel() * 12));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [speaking]);
   const k = look.wide ?? 1;
-  const tilt = mood === "thoughtful" ? "rotate(-6 200 200)" : mood === "attentive" ? "translate(0 6)" : undefined;
-  const sleeve = look.sleeves ?? look.shirt;
-  const hand = look.gloves ?? look.skin;
-  const arm = (d: string) => (
-    <g>
-      <path d={d} stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
-      <path d={d} stroke={sleeve} strokeWidth={50} fill="none" strokeLinecap="round" />
-    </g>
-  );
+  const torso = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
+  const apron = "M120 640 L126 400 Q160 380 200 380 Q240 380 274 400 L280 640z";
   return (
-    <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood}>
-      {speaking && <ellipse cx={200} cy={330} rx={230} ry={320} fill="#FFFFFF" opacity={0.16} className="npc-glow" />}
+    <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
+      <RimGlow on={speaking} />
       <g className="npc-breathe">
+        <BackHair look={look} />
         <g transform={`translate(200 0) scale(${k} 1) translate(-200 0)`}>
-          {/* body: shirt, then a long apron */}
-          <path d="M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z" fill={look.shirt} />
-          <path d="M120 640 L126 400 Q160 380 200 380 Q240 380 274 400 L280 640z" fill={look.apron} />
+          {/* shirt, then a long apron with straps, pocket and stitching */}
+          <path d={torso} fill={look.shirt} />
+          <path d="M168 314 l32 26 l32 -26 l10 20 l-42 14 l-42 -14z" fill={look.shirt} stroke="#000" strokeOpacity={0.12} strokeWidth={2} />
+          <BodyShade d={torso} folds={false} />
+          <path d={apron} fill={look.apron} />
           <path d="M126 400 Q160 380 200 380 Q240 380 274 400" stroke={look.apronTrim} strokeWidth={8} fill="none" />
           <path d="M150 380 L176 326 M250 380 L224 326" stroke={look.apronTrim} strokeWidth={8} />
+          <Stitch d="M132 410 Q200 390 268 410" color={look.apron === WHITE ? "#B8B4AC" : "#FFFFFF"} opacity={0.4} />
           <rect x={150} y={470} width={100} height={60} rx={6} fill={look.apronTrim} opacity={0.45} />
+          <Stitch d="M156 476 h88 v48 h-88z" color={look.apron === WHITE ? "#B8B4AC" : "#FFFFFF"} opacity={0.4} />
           {look.apronText && (
             <text x={200} y={448} textAnchor="middle" fontSize={30} fontWeight={800} fill={look.apron === WHITE ? RED : WHITE} fontFamily={ZH}>
               {look.apronText}
             </text>
           )}
+          {look.glossy && <path d="M146 410 q-10 100 6 220 M168 400 q-4 60 2 110" stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={8} fill="none" strokeLinecap="round" />}
+          <BodyShade d={apron} />
           {look.waistBag && (
             <g>
               <path d="M96 560 Q200 590 304 560" stroke="#3A2A22" strokeWidth={8} fill="none" />
               <rect x={226} y={560} width={70} height={48} rx={8} fill="#5A4A3A" />
               <path d="M232 574 h58" stroke="#8A7A6A" strokeWidth={4} />
+              <Stitch d="M230 566 h62 v38 h-62z" color="#C9B8A6" opacity={0.5} />
             </g>
           )}
-          {look.towel && <path d="M100 360 Q130 330 170 330 L160 420 Q120 430 104 410z" fill="#FFFFFF" stroke="#D7DCE0" strokeWidth={3} />}
+          {look.towel && (
+            <g>
+              <path d="M100 360 Q130 330 170 330 L160 420 Q120 430 104 410z" fill="#FFFFFF" stroke="#D7DCE0" strokeWidth={3} />
+              <path d="M112 380 h46 M108 398 h46" stroke="#7FA3BF" strokeWidth={3} opacity={0.6} />
+            </g>
+          )}
         </g>
-        <g transform={tilt}>
-          <Head look={look} mood={mood} speaking={speaking} mouthRef={mouthRef} />
+        <g className={headClass(mood, speaking)}>
+          <Face
+            seed={id}
+            skin={look.skin}
+            shade={look.shade}
+            brow={look.style === "bald" ? "#B8B4AC" : look.style === "bun" ? "#6E6C68" : look.hair}
+            lips="#B0545A"
+            mood={mood}
+            speaking={speaking}
+            lines={look.lines}
+            stubble={look.style === "buzz" || look.style === "cap"}
+            hair={<FrontHair look={look} />}
+          >
+            {look.glasses && (
+              <g stroke="#5A4A3A" strokeWidth={4} fill={WHITE} fillOpacity={0.15}>
+                <circle cx={166} cy={195} r={22} />
+                <circle cx={234} cy={195} r={22} />
+                <path d="M188 195 h24" fill="none" />
+                <path d="M152 182 l10 -4" stroke={WHITE} strokeOpacity={0.6} strokeWidth={3} />
+              </g>
+            )}
+          </Face>
         </g>
-        {mood === "welcoming" ? (
-          <g>
-            {arm("M96 392 Q74 500 118 610")}
-            {arm("M304 392 Q350 330 330 240")}
-            <ellipse cx={330} cy={226} rx={24} ry={28} fill={hand} className="npc-wave" />
-          </g>
-        ) : mood === "thoughtful" ? (
-          <g>
-            {arm("M96 392 Q74 500 118 610")}
-            {arm("M304 392 Q330 330 250 300")}
-            <ellipse cx={246} cy={292} rx={22} ry={24} fill={hand} />
-          </g>
-        ) : mood === "attentive" ? (
-          <g>
-            {arm("M96 392 Q74 500 118 610")}
-            {arm("M304 392 Q360 420 380 360")}
-            <ellipse cx={384} cy={350} rx={20} ry={22} fill={hand} />
-          </g>
-        ) : (
-          <g>
-            {arm("M96 392 Q74 500 118 610")}
-            {arm("M304 392 Q326 500 282 610")}
-          </g>
-        )}
+        <Pose mood={mood} sleeve={look.sleeves ?? look.shirt} skin={look.skin} shade={look.shade} outline="#5B3B2A" rolled={look.rolled} cuff={look.shirt} hand={look.gloves} prop={look.prop} />
       </g>
-      {mood === "pleased" && (
-        <g className="npc-sparkle" fill="#FFD25A">
-          {[
-            [70, 120, 16],
-            [336, 96, 12],
-          ].map(([x, y, r], i) => (
-            <path key={i} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3}z`} />
-          ))}
-        </g>
-      )}
-      {mood === "thoughtful" && (
-        <g data-testid="npc-confused-bubble">
-          <ellipse cx={366} cy={36} rx={34} ry={28} fill={WHITE} />
-          <text x={366} y={50} textAnchor="middle" fontSize={40} fontWeight={700} fill={RED} fontFamily="system-ui, sans-serif">
-            ?
-          </text>
-        </g>
-      )}
+      <MoodAccent mood={mood} />
     </g>
   );
 }

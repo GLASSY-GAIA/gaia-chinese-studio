@@ -4,8 +4,9 @@
  * (店员) in a red-and-white vest, and non-speaking customer silhouettes for rush hour.
  * Everything is drawn in code (no images); text on signs is plain SVG text.
  */
-import { useEffect, useRef, type ReactNode } from "react";
-import { mouthLevel, useNpcVoice } from "@/lib/story/ttsEngine";
+import type { ReactNode } from "react";
+import { useNpcVoice } from "@/lib/story/ttsEngine";
+import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch } from "./Figure";
 import { MeiyijiaBack, MeiyijiaMid } from "./MeiyijiaScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 
@@ -425,132 +426,77 @@ export function MeiyijiaBackground({ id, rush }: { id: MeiyijiaZoneId; rush?: bo
 export type ClerkMood = "idle" | "welcoming" | "pleased" | "thoughtful" | "attentive";
 
 /**
- * 店员 in a red-and-white Meiyijia vest, 400×640 local box (waist at the bottom edge).
- * `gender` follows the learner's voice choice; `mouth` (0…1) follows the live voice.
+ * 店员 in the red-and-white Meiyijia vest over a white polo, with a lanyard badge and a handheld
+ * barcode scanner, on the shared editorial rig. `gender` follows the learner's voice choice.
  */
 export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; mood: ClerkMood }) {
   const speaking = useNpcVoice((s) => s.speaking);
-  const mouthRef = useRef<SVGEllipseElement>(null);
-  useEffect(() => {
-    if (!speaking) return;
-    let raf = 0;
-    const tick = () => {
-      mouthRef.current?.setAttribute("ry", String(3 + mouthLevel() * 12));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [speaking]);
-  const skin = gender === "female" ? "#F6D2B8" : "#EFC39F";
-  const shade = gender === "female" ? "#E9B898" : "#DCA882";
-  const hair = gender === "female" ? "#2A1E1C" : "#1F1A1A";
-  const tilt = mood === "thoughtful" ? "rotate(-6 200 200)" : mood === "attentive" ? "translate(0 6)" : undefined;
-  const open = speaking ? 6 : mood === "pleased" ? 12 : 0;
+  const female = gender === "female";
+  const skin = female ? "#F6D2B8" : "#EFC39F";
+  const shade = female ? "#E4AE8E" : "#D8A27C";
+  const hair = female ? "#2A1E1C" : "#1F1A1A";
+  const id = female ? "myj_clerk_f" : "myj_clerk_m";
+  const torso = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
+  const vest = "M96 640 L106 392 Q112 350 156 336 L178 640z M304 640 L294 392 Q288 350 244 336 L222 640z";
   return (
-    <g data-testid="npc-character" data-npc={gender === "female" ? "myj_clerk_f" : "myj_clerk_m"} data-state={speaking ? "speaking" : mood} data-mood={mood}>
-      {speaking && <ellipse cx={200} cy={330} rx={230} ry={320} fill="#FFFFFF" opacity={0.18} className="npc-glow" />}
+    <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
+      <RimGlow on={speaking} />
       <g className="npc-breathe">
-        {gender === "female" && <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L300 300 Q280 316 256 300 L144 300 Q120 316 100 300z" fill={hair} />}
-        {/* body: white polo + red vest with white trim */}
-        <path d="M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z" fill={WHITE} />
-        <path d="M96 640 L106 392 Q112 350 156 336 L176 640z M304 640 L294 392 Q288 350 244 336 L224 640z" fill={RED} />
-        <path d="M156 336 L176 640 M244 336 L224 640" stroke={WHITE} strokeWidth={6} />
-        <path d="M168 312 l32 30 l32 -30 l12 24 l-44 30 l-44 -30z" fill={WHITE} stroke="#E2E2DE" strokeWidth={2} />
+        {female && <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L300 300 Q280 316 256 300 L144 300 Q120 316 100 300z" fill={hair} />}
+        {/* white polo, placket and collar */}
+        <path d={torso} fill={WHITE} />
+        <path d="M200 336 V420" stroke="#E2E2DE" strokeWidth={3} />
+        {[360, 392].map((y) => <circle key={y} cx={200} cy={y} r={3.5} fill="#D9D5CE" />)}
+        <path d="M166 312 l34 28 l34 -28 l12 24 l-46 16 l-46 -16z" fill={WHITE} stroke="#E2E2DE" strokeWidth={2} />
+        <BodyShade d={torso} folds={false} />
+        {/* red vest with white piping and the store mark */}
+        <path d={vest} fill={RED} />
+        <path d="M156 336 L178 640 M244 336 L222 640" stroke={WHITE} strokeWidth={6} />
+        <Stitch d="M112 400 Q116 360 152 344 M288 400 Q284 360 248 344" color="#FFFFFF" opacity={0.5} />
+        <path d="M112 560 h54 M234 560 h54" stroke={RED_D} strokeWidth={4} />
         <rect x={238} y={420} width={52} height={24} rx={3} fill={WHITE} />
         <text x={264} y={437} textAnchor="middle" fontSize={14} fontWeight={800} fill={RED} fontFamily={ZH}>
           美宜佳
         </text>
-        <rect x={112} y={424} width={40} height={16} rx={2} fill="#FFFFFF" opacity={0.9} />
-        <g transform={tilt}>
-          <path d="M172 270 h56 v56 q-28 14 -56 0z" fill={shade} />
-          <ellipse cx={116} cy={206} rx={14} ry={22} fill={shade} />
-          <ellipse cx={284} cy={206} rx={14} ry={22} fill={shade} />
-          <path d="M120 180 Q118 104 200 102 Q282 104 280 180 Q280 280 200 290 Q120 280 120 180z" fill={skin} />
-          <ellipse cx={146} cy={234} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.6 : 0.3} />
-          <ellipse cx={254} cy={234} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.6 : 0.3} />
-          {/* brows */}
-          <g stroke={hair} strokeWidth={6} strokeLinecap="round">
-            <path d={mood === "thoughtful" ? "M148 166 q18 -6 34 4" : "M148 168 q18 -10 34 0"} fill="none" />
-            <path d={mood === "thoughtful" ? "M218 164 q18 -12 34 0" : "M218 168 q18 -10 34 0"} fill="none" />
-          </g>
-          {/* eyes */}
-          {mood === "pleased" ? (
-            <g stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round">
-              <path d="M150 196 q16 -16 32 0" />
-              <path d="M218 196 q16 -16 32 0" />
-            </g>
-          ) : (
-            <g className="npc-blink">
-              {[166, 234].map((x) => (
-                <g key={x}>
-                  <ellipse cx={x} cy={194} rx={14} ry={15} fill={WHITE} />
-                  <circle cx={x + (mood === "thoughtful" ? -5 : 0)} cy={195} r={10} fill="#3A2A22" />
-                  <circle cx={x + 3} cy={191} r={3} fill={WHITE} />
+        <BodyShade d={vest} />
+        {/* lanyard + staff card */}
+        <path d="M176 330 L192 470 M224 330 L208 470" stroke="#2F5F8F" strokeWidth={5} fill="none" />
+        <rect x={180} y={468} width={40} height={54} rx={4} fill={WHITE} stroke="#C9CED4" strokeWidth={2} />
+        <rect x={186} y={476} width={16} height={18} fill="#F2C2A0" />
+        <rect x={186} y={500} width={28} height={4} fill={RED} />
+        <rect x={186} y={508} width={20} height={3} fill="#9AA0A6" />
+        <g className={headClass(mood, speaking)}>
+          <Face
+            seed={id}
+            skin={skin}
+            shade={shade}
+            brow={hair}
+            lips={female ? "#D45C66" : "#B86A5E"}
+            mood={mood}
+            speaking={speaking}
+            hair={
+              female ? (
+                <g>
+                  <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />
+                  <HairShine />
                 </g>
-              ))}
-            </g>
-          )}
-          <path d="M200 206 q-6 22 2 30" stroke={shade} strokeWidth={4} fill="none" strokeLinecap="round" />
-          {/* mouth */}
-          {open > 0 ? <ellipse ref={speaking ? mouthRef : undefined} data-testid={speaking ? "npc-mouth-speaking" : undefined} cx={200} cy={252} rx={18} ry={open / 2 + 2} fill="#9C3B3B" /> : <path d={mood === "thoughtful" ? "M184 254 q16 -4 32 2" : "M182 248 q18 14 36 0"} stroke="#9C3B3B" strokeWidth={5} fill="none" strokeLinecap="round" />}
-          {/* hair (front) + red cap for the male clerk */}
-          {gender === "female" ? (
-            <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />
-          ) : (
-            <g>
-              <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
-              <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={RED} />
-              <path d="M200 138 h96 q4 10 -6 14 h-90z" fill={RED_D} />
-              <text x={200} y={124} textAnchor="middle" fontSize={20} fontWeight={800} fill={WHITE} fontFamily={ZH}>
-                美宜佳
-              </text>
-            </g>
-          )}
+              ) : (
+                <g>
+                  <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
+                  <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={RED} />
+                  <path d="M200 138 h96 q4 10 -6 14 h-90z" fill={RED_D} />
+                  <path d="M140 96 q60 -22 120 0" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={5} fill="none" strokeLinecap="round" />
+                  <text x={200} y={124} textAnchor="middle" fontSize={20} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+                    美宜佳
+                  </text>
+                </g>
+              )
+            }
+          />
         </g>
-        {/* arms */}
-        {mood === "welcoming" ? (
-          <g>
-            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
-            <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q350 330 330 240" stroke="#5B3B2A" strokeWidth={52} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q350 330 330 240" stroke={WHITE} strokeWidth={46} fill="none" strokeLinecap="round" />
-            <ellipse cx={330} cy={226} rx={24} ry={28} fill={skin} className="npc-wave" />
-          </g>
-        ) : mood === "thoughtful" ? (
-          <g>
-            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
-            <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q330 330 250 300" stroke="#5B3B2A" strokeWidth={52} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q330 330 250 300" stroke={WHITE} strokeWidth={46} fill="none" strokeLinecap="round" />
-            <ellipse cx={246} cy={292} rx={22} ry={24} fill={skin} />
-          </g>
-        ) : (
-          <g>
-            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
-            <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q326 500 282 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
-            <path d="M304 392 Q326 500 282 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
-          </g>
-        )}
+        <Pose mood={mood} sleeve={WHITE} skin={skin} shade={shade} outline="#B8B4AC" prop="scanner" />
       </g>
-      {mood === "pleased" && (
-        <g className="npc-sparkle" fill="#FFD25A">
-          {[
-            [70, 120, 16],
-            [336, 96, 12],
-          ].map(([x, y, r], i) => (
-            <path key={i} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3}z`} />
-          ))}
-        </g>
-      )}
-      {mood === "thoughtful" && (
-        <g data-testid="npc-confused-bubble">
-          <ellipse cx={366} cy={36} rx={34} ry={28} fill={WHITE} />
-          <text x={366} y={50} textAnchor="middle" fontSize={40} fontWeight={700} fill={RED} fontFamily="system-ui, sans-serif">
-            ?
-          </text>
-        </g>
-      )}
+      <MoodAccent mood={mood} />
     </g>
   );
 }

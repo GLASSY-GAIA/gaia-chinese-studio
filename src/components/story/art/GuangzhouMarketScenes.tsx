@@ -59,7 +59,9 @@ function Canopy() {
   return (
     <g>
       <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={64} fill="#C9C6B8" />
-      {Array.from({ length: 30 }, (_, i) => <path key={i} d={`M${i * 60 - BLEED} 0 v64`} stroke="#B5B2A4" strokeWidth={6} />)}
+      {/* corrugated roof: low-contrast ribs instead of hard stripes */}
+      {Array.from({ length: 30 }, (_, i) => <path key={i} d={`M${i * 60 - BLEED} 0 v64`} stroke="#B5B2A4" strokeOpacity={0.4} strokeWidth={10} />)}
+      <rect x={-BLEED} y={40} width={VW + 2 * BLEED} height={24} fill="#A9A597" opacity={0.25} />
       {[260, 900, 1400].map((x) => <rect key={x} x={x - 90} y={6} width={180} height={30} fill="#F4F2E8" opacity={0.8} />)}
       <rect x={-BLEED} y={60} width={VW + 2 * BLEED} height={8} fill="#8F8C80" />
     </g>
@@ -112,14 +114,18 @@ function Aisle({ wall }: { wall: string }) {
   );
 }
 
+/** Warm terracotta market tiles, a little wet: perspective grout lines and soft puddle sheen. */
 function Floor({ y = 780 }: { y?: number }) {
+  const rows = [0.22, 0.5, 0.82];
   return (
     <g>
-      <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={VH - y} fill="#BDB9AC" />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 150 - 100} ${y} L${(i * 150 - 100 - 800) * 1.3 + 800} ${VH}`} stroke="#AEA99B" strokeWidth={2} />)}
-      {/* wet sheen: puddles reflect the light */}
-      <ellipse cx={pct(78)} cy={y + 50} rx={180} ry={14} fill={WHITE} opacity={0.35} />
-      <ellipse cx={pct(30)} cy={y + 80} rx={120} ry={8} fill={WHITE} opacity={0.25} />
+      <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={VH - y} fill="#C99478" />
+      <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={18} fill="#A8765C" opacity={0.35} />
+      {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 130 - 100} ${y} L${(i * 130 - 100 - 800) * 1.35 + 800} ${VH}`} stroke="#A06A50" strokeOpacity={0.35} strokeWidth={2} />)}
+      {rows.map((k) => <path key={k} d={`M${-BLEED} ${y + (VH - y) * k} H${VW + BLEED}`} stroke="#A06A50" strokeOpacity={0.3} strokeWidth={2} />)}
+      {/* wet sheen: puddles catch the morning light */}
+      <ellipse cx={pct(78)} cy={y + 50} rx={180} ry={14} fill="#FFF3DC" opacity={0.35} />
+      <ellipse cx={pct(30)} cy={y + 80} rx={120} ry={8} fill="#FFF3DC" opacity={0.25} />
     </g>
   );
 }

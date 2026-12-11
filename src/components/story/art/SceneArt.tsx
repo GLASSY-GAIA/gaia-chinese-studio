@@ -35,14 +35,53 @@ export function Steam({ x, y, w = 220 }: { x: number; y: number; w?: number }) {
   );
 }
 
+/**
+ * Timber wall: recessed panels with a soft multi-stop grain gradient and a faint highlight on each
+ * stile, in place of high-contrast stripes. `gap` sets the stile rhythm (panels are 4 stiles wide).
+ */
 function Slats({ x, y, w, h, gap = 34, colors = WOOD }: { x: number; y: number; w: number; h: number; gap?: number; colors?: string[] }) {
-  const n = Math.ceil(w / gap);
+  const g = useSvgId("wood");
+  const pw = gap * 4;
+  const n = Math.ceil(w / pw);
+  const [a, b, c, d] = colors;
   return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} fill={colors[3]} />
-      {Array.from({ length: n }, (_, i) => (
-        <rect key={i} x={x + i * gap + 3} y={y} width={gap - 8} height={h} fill={colors[i % 3]} />
-      ))}
+    <g pointerEvents="none">
+      <defs>
+        <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={c} />
+          <stop offset="45%" stopColor={b} />
+          <stop offset="100%" stopColor={a} />
+        </linearGradient>
+        <linearGradient id={`${g}p`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={d} stopOpacity={0.22} />
+          <stop offset="18%" stopColor={d} stopOpacity={0.04} />
+          <stop offset="82%" stopColor="#FFFFFF" stopOpacity={0.03} />
+          <stop offset="100%" stopColor={d} stopOpacity={0.16} />
+        </linearGradient>
+      </defs>
+      <rect x={x} y={y} width={w} height={h} fill={`url(#${g})`} />
+      {Array.from({ length: n }, (_, i) => {
+        const px = x + i * pw;
+        const iw = Math.min(pw, x + w - px);
+        if (iw < 24) return null;
+        return (
+          <g key={i}>
+            {/* recessed panel + soft bevel */}
+            <rect x={px + 12} y={y + 14} width={iw - 24} height={h - 28} fill={`url(#${g}p)`} />
+            <path d={`M${px + 12} ${y + h - 14} V${y + 14} H${px + iw - 12}`} stroke={d} strokeOpacity={0.22} strokeWidth={3} fill="none" />
+            <path d={`M${px + iw - 12} ${y + 14} V${y + h - 14} H${px + 12}`} stroke="#FFFFFF" strokeOpacity={0.12} strokeWidth={3} fill="none" />
+            {/* a few long grain lines */}
+            {[0.3, 0.55, 0.78].map((k) => (
+              <path key={k} d={`M${px + 12 + (iw - 24) * k} ${y + 20} q ${8 - k * 10} ${h * 0.3} 0 ${h * 0.55} t 0 ${h * 0.4 - 40}`} stroke={d} strokeOpacity={0.07} strokeWidth={2} fill="none" />
+            ))}
+            {/* stile */}
+            <rect x={px - 3} y={y} width={6} height={h} fill={d} opacity={0.28} />
+          </g>
+        );
+      })}
+      {/* top cornice shadow + skirting */}
+      <rect x={x} y={y} width={w} height={10} fill={d} opacity={0.25} />
+      <rect x={x} y={y + h - 12} width={w} height={12} fill={d} opacity={0.35} />
     </g>
   );
 }

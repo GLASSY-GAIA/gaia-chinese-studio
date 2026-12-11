@@ -7,6 +7,7 @@ import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/s
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
 import { Backdrop } from "./art/Backdrop";
+import { Atmosphere } from "./art/Atmosphere";
 import { DepthLayer, MuteWash, Spotlight } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs as MeiyijiaWatercolorDefs } from "./art/MeiyijiaArt";
@@ -171,6 +172,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             <g style={layer(-0.1)}>
               <MarketFore id={backgroundId} />
             </g>
+            <Atmosphere world="market" />
             <MarketLighting id={backgroundId} />
           </>
         ) : (
@@ -223,6 +225,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             <MeiyijiaFore id={backgroundId} />
           </g>
         )}
+        <Atmosphere world={store ? "store" : "hotpot"} />
         {store ? <MeiyijiaLighting rush={rush} /> : <SceneLighting />}
           </>
         ) : (
@@ -235,6 +238,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         <DepthLayer depth="near">
           <SceneForeground id={backgroundId} />
         </DepthLayer>
+        <Atmosphere world="hotpot" />
         <SceneLighting />
           </>
         )}

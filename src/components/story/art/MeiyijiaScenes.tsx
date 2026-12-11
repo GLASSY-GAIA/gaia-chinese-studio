@@ -41,8 +41,10 @@ export function SceneMotionStyle() {
       .myj-mist { animation: myj-mist 6s ease-in-out infinite }
       .myj-blink { animation: myj-blink 9s linear infinite }
       /* hand-drawn brown ink on the shop assistant (CSS, so her animations stay cheap) */
-      [data-testid="npc-character"] path[fill]:not([fill="none"]):not([stroke]),
-      [data-testid="npc-character"] ellipse[fill]:not(.npc-glow):not([stroke]) { stroke: #5B3B2A; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round }
+      /* (shading layers, gradients and anything translucent stay unlined, so only real shapes get ink) */
+      [data-testid="npc-character"] path[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill^="url"]),
+      [data-testid="npc-character"] ellipse[fill]:not(.npc-glow):not([stroke]):not([opacity]):not([fill^="url"]),
+      [data-testid="npc-character"] [data-ink] { stroke: #5B3B2A; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round }
       @media (prefers-reduced-motion: reduce) {
         .myj-drift, .myj-sway, .myj-swing, .myj-rise, .myj-mist, .myj-blink { animation: none }
       }

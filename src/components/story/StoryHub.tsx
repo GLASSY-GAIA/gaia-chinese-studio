@@ -80,61 +80,71 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
         </div>
       </div>
 
-      <WindowCard title={<span lang="zh-Hans" className="font-zh normal-case">《{story.titleByLang.zh}》</span>} tone="rose" raised bodyClassName="px-4 py-3">
-        <p className="whitespace-normal break-words text-[14px] leading-relaxed text-charcoal/80">
-          {storyLabel(story.titleByLang)} · {storyLabel(story.taglineByLang)}
-        </p>
-        {rewards && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="story-rewards">
-            <span className="inline-flex h-7 items-center gap-1 border-[1.5px] border-charcoal bg-paper px-2 font-mono text-[12px]" data-testid="story-coins" title={L("Xu: mỗi chặng hoàn thành", "Coins: one batch per finished arc")}>
-              🪙 {rewards.coins}
-            </span>
-            {[...rewards.badges, rewards.trophy].map((b) => (
-              <span
-                key={b.id}
-                data-testid="story-badge"
-                data-badge={b.id}
-                data-earned={b.earned || undefined}
-                title={`${b.zh} · ${storyLabel({ en: b.en, vi: b.vi })}${b.earned ? "" : ` · ${L("chưa đạt", "not yet earned")}`}`}
-                className={cx("inline-flex h-7 items-center gap-1 border-[1.5px] px-2 text-[12px]", b.earned ? "border-charcoal bg-blush" : "border-dashed border-charcoal/40 bg-paper/60 text-charcoal/45")}
-              >
-                <span aria-hidden className={b.earned ? "" : "grayscale"}>{b.emoji}</span>
-                <span lang="zh-Hans" className="font-zh">{b.zh}</span>
-              </span>
-            ))}
-          </div>
-        )}
-        {(story.achievements || story.cards) && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]" data-testid={rewards ? "story-cards" : "story-rewards"}>
-            {!rewards && (
-              <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="coins" title={L("Xu: nhận khi xong mỗi chương", "Coins: earned for each finished chapter")}>
-                🪙 {progress.coins ?? 0}
-              </span>
-            )}
-            {story.cards && (
-              <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="cards" title={L("Thẻ nguyên liệu", "Ingredient cards")}>
-                🃏 {(progress.rewardedArcs ?? []).filter((id) => story.cards?.[id]).length}/{Object.keys(story.cards).length}
-              </span>
-            )}
-            {story.achievements?.map((a) => {
-              const got = progress.achievements?.includes(a.id);
-              return (
-                <span key={a.id} className={cx("inline-flex items-center gap-1 border-[1.5px] px-1.5 py-0.5", got ? "border-charcoal bg-blush font-bold" : "border-charcoal/25 bg-paper text-charcoal/45")} data-testid="achievement" data-got={got || undefined} title={`${storyLabel({ en: a.name.en, vi: a.name.vi })}: ${storyLabel(a.rule)}`}>
-                  <span aria-hidden className={cx(!got && "grayscale")}>{a.icon}</span>
-                  <span lang="zh-Hans" className="font-zh">{a.name.zh}</span>
+      {/* Story header: title, one-line tagline, rewards folded into one summary line */}
+      <section className="flex flex-col gap-1.5 border-[1.5px] border-charcoal bg-paper px-4 py-3" data-testid="story-header">
+        <h2 lang="zh-Hans" className="font-zh text-[20px] font-bold leading-snug text-charcoal">
+          {story.titleByLang.zh}
+        </h2>
+        <p className="line-clamp-2 whitespace-normal break-words text-[14px] leading-relaxed text-charcoal/70">{storyLabel(story.taglineByLang)}</p>
+        {(rewards || story.achievements || story.cards) && (
+          <details className="group mt-1">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-3 text-[13px] text-charcoal/75 [&::-webkit-details-marker]:hidden" data-testid="rewards-summary">
+              <span className="font-mono" data-testid={rewards ? "story-coins" : "coins"}>🪙 {rewards ? rewards.coins : (progress.coins ?? 0)}</span>
+              {rewards && (
+                <span className="font-mono">
+                  🏅 {[...rewards.badges, rewards.trophy].filter((b) => b.earned).length}/{rewards.badges.length + 1}
                 </span>
-              );
-            })}
-          </div>
+              )}
+              {story.achievements && (
+                <span className="font-mono">
+                  🏅 {story.achievements.filter((a) => progress.achievements?.includes(a.id)).length}/{story.achievements.length}
+                </span>
+              )}
+              {story.cards && (
+                <span className="font-mono" data-testid="cards">
+                  🃏 {(progress.rewardedArcs ?? []).filter((id) => story.cards?.[id]).length}/{Object.keys(story.cards).length}
+                </span>
+              )}
+              <span className="underline decoration-dotted underline-offset-2">
+                <span className="group-open:hidden">{L("Xem phần thưởng", "See rewards")}</span>
+                <span className="hidden group-open:inline">{L("Ẩn", "Hide")}</span>
+              </span>
+            </summary>
+            <div className="mt-2 flex flex-wrap gap-1.5" data-testid="story-rewards">
+              {rewards &&
+                [...rewards.badges, rewards.trophy].map((b) => (
+                  <span
+                    key={b.id}
+                    data-testid="story-badge"
+                    data-badge={b.id}
+                    data-earned={b.earned || undefined}
+                    title={`${b.zh} · ${storyLabel({ en: b.en, vi: b.vi })}${b.earned ? "" : ` · ${L("chưa đạt", "not yet earned")}`}`}
+                    className={cx("inline-flex h-7 items-center gap-1 border-[1.5px] px-2 text-[12px]", b.earned ? "border-charcoal bg-blush" : "border-dashed border-charcoal/35 text-charcoal/45")}
+                  >
+                    <span aria-hidden className={b.earned ? "" : "grayscale"}>{b.emoji}</span>
+                    <span lang="zh-Hans" className="font-zh">{b.zh}</span>
+                  </span>
+                ))}
+              {story.achievements?.map((a) => {
+                const got = progress.achievements?.includes(a.id);
+                return (
+                  <span key={a.id} className={cx("inline-flex h-7 items-center gap-1 border-[1.5px] px-2 text-[12px]", got ? "border-charcoal bg-blush" : "border-dashed border-charcoal/35 text-charcoal/45")} data-testid="achievement" data-got={got || undefined} title={`${storyLabel({ en: a.name.en, vi: a.name.vi })}: ${storyLabel(a.rule)}`}>
+                    <span aria-hidden className={cx(!got && "grayscale")}>{a.icon}</span>
+                    <span lang="zh-Hans" className="font-zh">{a.name.zh}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </details>
         )}
-      </WindowCard>
+      </section>
 
-      {/* HSK strip */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5" role="tablist" aria-label={L("Cấp độ", "Levels")} data-testid="hsk-strip">
+      {/* HSK picker: compact chips that wrap (never a sideways scroller) */}
+      <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={L("Cấp độ", "Levels")} data-testid="hsk-strip">
+        <span className="mr-1 hidden font-mono text-[12px] text-charcoal/60 sm:inline">HSK</span>
         {levels.map((lv) => {
           const open = isLevelUnlocked(levels, lv.level, progress);
           const s = levelStats(lv, progress);
-          const p = s.events ? Math.round((s.eventsDone / s.events) * 100) : 0;
           const on = lv.level === level.level;
           const lockTip = L(`Hoàn thành HSK ${lv.level - 1} để mở khoá`, `Complete HSK ${lv.level - 1} to unlock`);
           return (
@@ -149,10 +159,10 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
               aria-label={open ? `HSK ${lv.level}` : `HSK ${lv.level} · ${lockTip}`}
               data-testid={`level-${lv.level}`}
               data-locked={!open || undefined}
-              className={cx(pillBase, "h-8 shrink-0 px-2.5 font-mono text-[12px]", on ? pillOn : pillIdle)}
+              className={cx(pillBase, "h-8 w-[34px] shrink-0 justify-center px-0 font-mono text-[13px]", on ? pillOn : pillIdle, !open && "border-dashed opacity-45")}
             >
-              HSK {lv.level}
-              {!open ? <Lock /> : s.complete ? <span aria-label={L("Hoàn thành", "Complete")}>✓</span> : p > 0 ? <span className={cx("text-[11px]", on ? "opacity-80" : "text-charcoal/55")}>{p}%</span> : null}
+              {lv.level}
+              {open && s.complete ? <span className="text-[11px]" aria-label={L("Hoàn thành", "Complete")}>✓</span> : null}
             </button>
           );
         })}
@@ -185,7 +195,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
               const open = unlocked && isArcUnlocked(level, ai, progress);
               const done = isArcDone(progress, arc);
               return (
-                <li key={arc.id} className={cx("flex flex-col gap-2 border-t border-dashed border-charcoal/25 px-4 py-3 md:flex-row md:items-center md:gap-4", !open && "opacity-50")} data-testid="arc-row">
+                <li key={arc.id} className={cx("flex flex-col gap-2 border-t border-dashed border-charcoal/25 px-4 py-3", !open && "opacity-50")} data-testid="arc-row">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <span className="font-mono text-[11.5px] text-charcoal/55">{L("Chặng", "Arc")} {arc.order}</span>
@@ -194,9 +204,9 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
                       {done && <span className="text-[13px] text-accent" aria-label={L("Hoàn thành", "Complete")}>✓</span>}
                       {!open && <Lock />}
                     </div>
-                    <p className="mt-0.5 whitespace-normal break-words text-[13px] leading-relaxed text-charcoal/65">{storyLabel(arc.summaryByLang)}</p>
+                    <p className="mt-0.5 line-clamp-2 whitespace-normal break-words text-[13px] leading-relaxed text-charcoal/65">{storyLabel(arc.summaryByLang)}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {arc.events.map((ev) => {
                       const evDone = isEventDone(progress, ev.id);
                       const needs = progress.needsPractice[ev.id];
