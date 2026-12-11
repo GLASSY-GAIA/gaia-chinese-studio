@@ -89,6 +89,11 @@ export const GZM_HSK6: ArcSrc[] = [
           ["虾要活的，八个人大概要几斤？", "Live shrimp, please. About how many jin for eight?", "Tôm phải sống, tám người khoảng mấy cân?"],
           ["鲈鱼和石斑鱼，哪个更适合请客？", "Sea bass or grouper: which is better for guests?", "Cá vược với cá mú, con nào hợp đãi khách hơn?"],
         ],
+        replies: {
+          0: ["有，鲈鱼刺少，老人小孩吃都放心。", "Yes, sea bass has few bones; safe for elders and kids.", "Có, cá vược ít xương, người già trẻ nhỏ ăn đều yên tâm."],
+          1: ["八个人的话，活虾两斤差不多，白灼一大碟。", "For eight, about two jin of live prawns, one big plate blanched.", "Tám người thì khoảng hai cân tôm sống, luộc một đĩa lớn."],
+          2: ["石斑好看但贵，家常请客，鲈鱼就够体面了。", "Grouper looks great but costs more; for a home dinner, sea bass is respectable enough.", "Cá mú đẹp nhưng đắt, mời khách tại nhà thì cá vược là đủ sang."],
+        },
         wrong: [
           ["有没有刺多一点的鱼？越多越好。", "Any fish with more bones? The more the better.", "Có cá nào nhiều xương hơn không? Càng nhiều càng tốt."],
           ["鱼可以不放水吗？", "Can the fish do without water?", "Cá không cần nước được không?"],
@@ -137,6 +142,9 @@ export const GZM_HSK6: ArcSrc[] = [
           ["春笋卖完了？那换成莲藕可以吗？", "Bamboo shoots sold out? Could I use lotus root instead?", "Măng xuân hết rồi à? Đổi sang củ sen được không?"],
           ["别的摊位还有吗？", "Do other stalls still have it?", "Sạp khác còn không?"],
         ],
+        replies: {
+          2: ["你去对面阿婆那儿看看，可能还有。", "Try the auntie's stall opposite; she might have some.", "Bạn qua sạp bà cụ đối diện xem, có thể còn."],
+        },
         wrong: [
           ["没有了就等明年吧，我不吃了。", "If it's gone, I'll wait until next year and not eat.", "Hết rồi thì đợi sang năm, tôi không ăn nữa."],
           ["替代品就是假货。", "Substitutes are fakes.", "Đồ thay thế là hàng giả."],

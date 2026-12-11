@@ -92,6 +92,9 @@ export const GZM_HSK8: ArcSrc[] = [
           ["那换一条小一点的石斑，或者干脆换鲈鱼？", "Then a smaller grouper, or just switch to sea bass?", "Vậy đổi con cá mú nhỏ hơn, hoặc đổi luôn sang cá vược?"],
           ["石斑先不要了，鲈鱼清蒸一样有面子。", "Skip the grouper for now; steamed sea bass looks just as good on the table.", "Thôi không lấy cá mú, cá vược hấp cũng có thể diện."],
         ],
+        replies: {
+          1: ["小的石斑八十，也够五六个人吃；鲈鱼四十几。", "A small grouper is eighty and feeds five or six; sea bass is forty-odd.", "Cá mú nhỏ tám mươi, đủ năm sáu người ăn; cá vược hơn bốn mươi."],
+        },
         wrong: [
           ["超预算也没事，我借钱买。", "Over budget is fine, I'll borrow money.", "Vượt ngân sách cũng không sao, tôi vay tiền mua."],
           ["你的鱼太贵了，你是骗子。", "Your fish is too expensive, you're a cheat.", "Cá của bạn đắt quá, bạn là đồ lừa đảo."],
@@ -305,6 +308,11 @@ export const GZM_HSK8: ArcSrc[] = [
           ["要不重新挑一条大小差不多的，我再看着你称？", "Or pick another of about the same size and I'll watch you weigh it?", "Hay chọn lại một con cỡ tương tự, tôi đứng xem bạn cân?"],
           ["差价不用退，送我一点葱姜就算了。", "No need to refund; throw in some scallion and ginger and we're square.", "Không cần trả chênh lệch, tặng tôi ít hành gừng là được."],
         ],
+        replies: {
+          0: ["公道！一斤二算钱，少收你九块。", "Fair! I'll charge for 1.2 jin, nine kuai less.", "Công bằng! Tính theo một cân hai, bớt cho bạn chín tệ."],
+          1: ["行，你自己挑，我当面称。", "Fine, pick it yourself and I'll weigh it in front of you.", "Được, bạn tự chọn, tôi cân trước mặt."],
+          2: ["你这个人好讲道理，葱姜送你，再加两只虾。", "You're very reasonable. Scallions and ginger on me, plus two prawns.", "Bạn biết điều thật, hành gừng tặng bạn, thêm hai con tôm."],
+        },
         wrong: [
           ["你把整个摊位送给我吧。", "Give me your whole stall.", "Bạn tặng tôi cả sạp đi."],
           ["我要你给我写道歉信。", "I want a written apology letter.", "Tôi muốn bạn viết thư xin lỗi."],
@@ -325,7 +333,7 @@ export const GZM_HSK8: ArcSrc[] = [
         hot: ["wechat:微信支付", "alipay:支付宝", "speaker:收款音箱", "bag:袋子", "goods:鲈鱼", "change:零钱"],
         remember: { buy: ["bass"] },
         opts: [
-          ["好，那就按刚才说的，一共三十三块，我扫码付。", "Good, as agreed, thirty-three in total. I'll scan to pay.", "Được, theo như vừa nói, tổng ba mươi ba tệ, tôi quét mã trả.", true, ["Restate the agreed result (按刚才说的 + amount) before paying: no room for a new misunderstanding.", "Nhắc lại kết quả đã thoả thuận (按刚才说的 + số tiền) trước khi trả: tránh hiểu lầm mới."]],
+          ["好，那就按刚才说的办，我扫码付。", "Good, as we agreed. I'll scan to pay.", "Được, cứ theo như vừa nói, tôi quét mã trả.", true, ["Restate the agreed result (按刚才说的 + amount) before paying: no room for a new misunderstanding.", "Nhắc lại kết quả đã thoả thuận (按刚才说的 + số tiền) trước khi trả: tránh hiểu lầm mới."]],
           ["谢谢你这么爽快，下次我还来你这儿买。", "Thanks for being so straightforward. I'll come back to you next time.", "Cảm ơn bạn sảng khoái thế, lần sau tôi lại mua ở đây."],
           ["唔该晒！鱼和虾麻烦分开装。", "Thanks a lot! Please bag the fish and shrimp separately.", "Cảm ơn nhiều! Phiền để cá và tôm túi riêng."],
         ],
@@ -335,7 +343,7 @@ export const GZM_HSK8: ArcSrc[] = [
           ["刚才说的都不算。", "Nothing we said counts.", "Những gì vừa nói không tính."],
         ],
         v: [
-          { npc: ["这样处理你满意吗？", "Are you happy with how we've sorted it?", "Xử lý vậy bạn hài lòng chưa?"], ok: ["收到三十三元。慢走，下次再来！", "Received thirty-three yuan. Take care, come again!", "Đã nhận ba mươi ba tệ. Đi cẩn thận, lần sau lại đến!"] },
+          { npc: ["这样处理你满意吗？", "Are you happy with how we've sorted it?", "Xử lý vậy bạn hài lòng chưa?"], ok: ["收到了。慢走，下次再来！", "Got it. Take care, come again!", "Nhận rồi. Đi cẩn thận, lần sau lại đến!"] },
           { npc: ["不好意思，刚才是我搞错了。", "Sorry, that was my mistake earlier.", "Xin lỗi, lúc nãy là tôi nhầm."], ok: ["好啊，你这样的客人我最欢迎。", "Great, customers like you are my favourite.", "Hay quá, khách như bạn tôi quý nhất."] },
           { npc: ["东西都齐了，袋子帮你装好。", "Everything's here; I'll bag it for you.", "Đủ đồ rồi, tôi đóng túi cho."], ok: ["分开装好了，海鲜袋子绑紧，不会漏水。", "All bagged separately; the seafood bag's tied tight so it won't leak.", "Đã để túi riêng, túi hải sản buộc chặt, không rỉ nước."] },
         ],
