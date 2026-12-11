@@ -1,0 +1,1108 @@
+/*
+ * 广州菜市场 art (vector, 1600×900, same frame as the other scenes): market goods in a 100×100 box,
+ * with a red 元/斤 price card and a 当季 flag, and the seven stallholders (400×640 local box, waist at
+ * the bottom edge) whose mouths follow the live voice. Everything is drawn in code; text is plain SVG.
+ * The zone layers (stalls, canopy, aisle, foreground) live in ./GuangzhouMarketScenes.tsx.
+ */
+import { useEffect, useRef, type ReactNode } from "react";
+import { productByIcon, seasonOf, type MarketProduct } from "@/data/stories/guangzhou/zones";
+import { mouthLevel, useNpcVoice } from "@/lib/story/ttsEngine";
+import type { NpcId } from "@/types/story";
+import type { NpcMood } from "./NpcCharacter";
+
+const INK = "#4A3428";
+const WHITE = "#FFFFFF";
+const RED = "#C8442E";
+const GOLD = "#F6D57A";
+const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+
+/* ------------------------------------------------------------------ helpers (100×100 box) */
+
+const shadow = (rx = 34) => <ellipse cx={50} cy={96} rx={rx} ry={3.5} fill="rgba(0,0,0,0.16)" />;
+
+/** A heap of round things (fruit, dates, garlic…), back to front. */
+function Pile({ color, shade, r = 9, n = 9, hi = true, spread = 30 }: { color: string; shade: string; r?: number; n?: number; hi?: boolean; spread?: number }) {
+  const pts: Array<[number, number]> = [];
+  const rows = Math.max(2, Math.round(Math.sqrt(n)));
+  let k = 0;
+  for (let row = 0; row < rows && k < n; row++) {
+    const count = Math.max(1, Math.round((n / rows) * (1 + (rows - 1 - row) * 0.25)));
+    for (let i = 0; i < count && k < n; i++, k++) {
+      const w = spread * (1 - row * 0.22);
+      const x = 50 - w + (count === 1 ? w : (2 * w * i) / (count - 1));
+      pts.push([x, 92 - r - row * r * 1.5 - ((i * 7) % 3)]);
+    }
+  }
+  return (
+    <g>
+      {shadow(spread + r)}
+      {pts.map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r={r} fill={color} />
+          <path d={`M${x - r * 0.7} ${y + r * 0.3} a${r} ${r} 0 0 0 ${r * 1.4} 0`} fill={shade} opacity={0.55} />
+          {hi && <circle cx={x - r * 0.35} cy={y - r * 0.4} r={r * 0.25} fill={WHITE} opacity={0.45} />}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A bunch of leafy greens laid in a crate. */
+function Greens({ leaf, stem, n = 5, round = false }: { leaf: string; stem: string; n?: number; round?: boolean }) {
+  return (
+    <g>
+      {shadow(40)}
+      {Array.from({ length: n }, (_, i) => {
+        const x = 18 + (i * 64) / Math.max(1, n - 1);
+        return round ? (
+          <g key={i}>
+            <ellipse cx={x} cy={74} rx={16} ry={18} fill={leaf} />
+            <path d={`M${x - 10} 70 q10 -14 20 0`} stroke={stem} strokeWidth={3} fill="none" />
+            <ellipse cx={x} cy={80} rx={10} ry={9} fill={stem} opacity={0.6} />
+          </g>
+        ) : (
+          <g key={i}>
+            <path d={`M${x - 2} 94 L${x - 4} 58`} stroke={stem} strokeWidth={5} strokeLinecap="round" />
+            <path d={`M${x - 4} 60 q-16 -18 -4 -38 q14 12 6 38z`} fill={leaf} />
+            <path d={`M${x - 2} 66 q14 -14 10 -34 q-12 12 -10 34z`} fill={leaf} opacity={0.85} />
+            {i % 2 === 0 && <circle cx={x - 6} cy={28} r={3} fill="#F2CE3C" />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function Fish({ body, belly, spots = false, s = 1, y = 70 }: { body: string; belly: string; spots?: boolean; s?: number; y?: number }) {
+  return (
+    <g transform={`translate(50 ${y}) scale(${s}) translate(-50 -70)`}>
+      <path d="M12 70 q30 -26 62 -4 l16 -12 v32 l-16 -12 q-32 22 -62 -4z" fill={body} />
+      <path d="M14 72 q30 16 60 -4 q-30 8 -60 4z" fill={belly} />
+      <circle cx={24} cy={66} r={3.4} fill={WHITE} />
+      <circle cx={24} cy={66} r={1.8} fill={INK} />
+      <path d="M38 58 q6 12 0 24" stroke={belly} strokeWidth={2} fill="none" opacity={0.7} />
+      {spots && [44, 54, 62, 50, 58].map((x, i) => <circle key={i} cx={x} cy={62 + (i % 3) * 5} r={2.2} fill="#6B3B2A" opacity={0.7} />)}
+    </g>
+  );
+}
+
+function Bottle({ body, cap, label, text }: { body: string; cap: string; label: string; text: string }) {
+  return (
+    <g>
+      {shadow(18)}
+      <rect x={44} y={14} width={12} height={10} rx={2} fill={cap} />
+      <path d="M44 24 q-12 8 -12 22 V92 q0 4 4 4 h28 q4 0 4 -4 V46 q0 -14 -12 -22z" fill={body} />
+      <rect x={32} y={54} width={36} height={24} fill={label} />
+      <text x={50} y={71} textAnchor="middle" fontSize={11} fontWeight={800} fill={INK} fontFamily={ZH}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function Pack({ color, text, sub = WHITE }: { color: string; text: string; sub?: string }) {
+  return (
+    <g>
+      {shadow(26)}
+      <path d="M24 30 h52 l4 64 h-60z" fill={color} />
+      <path d="M24 30 h52 l-2 -8 h-48z" fill={sub} opacity={0.7} />
+      <text x={50} y={68} textAnchor="middle" fontSize={15} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function Board({ title, lines, color = RED, fg = WHITE }: { title: string; lines: string[]; color?: string; fg?: string }) {
+  return (
+    <g>
+      <rect x={6} y={6} width={88} height={86} rx={3} fill="#FFF9EC" stroke="#B9A991" strokeWidth={2} />
+      <rect x={6} y={6} width={88} height={22} rx={3} fill={color} />
+      <text x={50} y={22} textAnchor="middle" fontSize={13} fontWeight={800} fill={fg} fontFamily={ZH}>
+        {title}
+      </text>
+      {lines.map((l, i) => (
+        <text key={i} x={50} y={44 + i * 15} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={INK} fontFamily={ZH}>
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+function ServiceSign({ text, icon }: { text: string; icon: ReactNode }) {
+  return (
+    <g>
+      <rect x={20} y={8} width={60} height={60} rx={6} fill="#2F6FB5" />
+      <g transform="translate(50 38)">{icon}</g>
+      <rect x={14} y={72} width={72} height={20} rx={3} fill={WHITE} stroke="#2F6FB5" strokeWidth={2} />
+      <text x={50} y={87} textAnchor="middle" fontSize={13} fontWeight={800} fill="#2F6FB5" fontFamily={ZH}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function Slab({ meat, fat, bone = false, stripes = 0 }: { meat: string; fat: string; bone?: boolean; stripes?: number }) {
+  return (
+    <g>
+      {shadow(36)}
+      <path d="M14 92 q-4 -30 18 -40 q24 -10 50 2 q12 10 6 38z" fill={meat} />
+      <path d="M14 92 q-2 -16 8 -26 q30 10 66 4 q4 10 0 22z" fill={fat} opacity={0.9} />
+      {Array.from({ length: stripes }, (_, i) => <path key={i} d={`M18 ${62 + i * 9} q34 6 66 -2`} stroke={fat} strokeWidth={3} fill="none" />)}
+      {bone && [30, 48, 66].map((x) => <rect key={x} x={x} y={50} width={7} height={40} rx={3} fill="#F4EBDD" />)}
+    </g>
+  );
+}
+
+function Hanging({ body, glaze, n = 1, kind = "duck" }: { body: string; glaze: string; n?: number; kind?: "duck" | "strip" | "chicken" }) {
+  const xs = n === 1 ? [50] : n === 2 ? [32, 68] : [22, 50, 78];
+  return (
+    <g>
+      <rect x={4} y={4} width={92} height={4} fill="#8C939A" />
+      {xs.map((x, i) => (
+        <g key={i}>
+          <path d={`M${x} 8 v10`} stroke="#8C939A" strokeWidth={2} />
+          {kind === "duck" ? (
+            <g>
+              <path d={`M${x - 3} 18 q-3 8 0 14`} stroke={body} strokeWidth={4} fill="none" />
+              <path d={`M${x} 30 q-16 6 -14 30 q2 26 14 34 q12 -8 14 -34 q2 -24 -14 -30z`} fill={body} />
+              <path d={`M${x - 6} 44 q4 30 6 46`} stroke={glaze} strokeWidth={3} fill="none" opacity={0.7} />
+            </g>
+          ) : kind === "chicken" ? (
+            <path d={`M${x} 22 q-14 8 -12 30 q2 24 12 34 q10 -10 12 -34 q2 -22 -12 -30z`} fill={body} />
+          ) : (
+            <g>
+              <rect x={x - 6} y={18} width={12} height={62} rx={5} fill={body} />
+              <path d={`M${x - 6} 26 h12 M${x - 6} 44 h12 M${x - 6} 62 h12`} stroke={glaze} strokeWidth={3} />
+            </g>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Plate({ children, color = WHITE }: { children: ReactNode; color?: string }) {
+  return (
+    <g>
+      {shadow(40)}
+      <ellipse cx={50} cy={84} rx={42} ry={10} fill={color} stroke="#D7DCE0" strokeWidth={2} />
+      {children}
+    </g>
+  );
+}
+
+/* ------------------------------------------------------------------ the catalogue's drawings */
+
+const PRODUCT: Record<string, () => ReactNode> = {
+  // entrance
+  sign: () => null,
+  hours: () => <Board title="营业时间" lines={["06:00–19:00", "每日营业", "(示例)"]} />,
+  map: () => (
+    <g>
+      <Board title="导览图" lines={[]} color="#3F7F5F" />
+      {[
+        [14, 34, "#9BC47A", "菜"],
+        [38, 34, "#F2A341", "果"],
+        [62, 34, "#D9776A", "肉"],
+        [14, 58, "#7FB4D6", "鱼"],
+        [38, 58, "#F1E6C8", "豆"],
+        [62, 58, "#C29B6A", "干"],
+        [38, 76, "#E3B04B", "熟"],
+      ].map(([x, y, c, t], i) => (
+        <g key={i}>
+          <rect x={x as number} y={y as number} width={22} height={16} fill={c as string} stroke={INK} strokeWidth={1} />
+          <text x={(x as number) + 11} y={(y as number) + 12} textAnchor="middle" fontSize={10} fontWeight={800} fill={INK} fontFamily={ZH}>
+            {t}
+          </text>
+        </g>
+      ))}
+      <circle cx={24} cy={84} r={4} fill={RED} />
+    </g>
+  ),
+  cheung_fun: () => (
+    <Plate>
+      {[30, 50, 70].map((x) => <rect key={x} x={x - 9} y={66} width={18} height={16} rx={7} fill="#F7F1E4" stroke="#E2D6C3" strokeWidth={1.5} />)}
+      <path d="M22 80 q28 6 56 0" stroke="#8A5A2B" strokeWidth={3} fill="none" opacity={0.7} />
+    </Plate>
+  ),
+  youtiao: () => (
+    <Plate>
+      {[0, 1].map((i) => <rect key={i} x={20 + i * 6} y={62 + i * 8} width={56} height={11} rx={5.5} fill="#E0A04A" stroke="#B9782E" strokeWidth={1.5} />)}
+    </Plate>
+  ),
+  congee: () => (
+    <g>
+      {shadow(28)}
+      <path d="M22 62 h56 q-2 30 -28 30 q-26 0 -28 -30z" fill="#F4EEE4" stroke="#C7B9A4" strokeWidth={2} />
+      <ellipse cx={50} cy={62} rx={28} ry={6} fill="#FBF8F1" />
+      <path d="M40 50 q-6 -8 0 -16 M52 48 q-6 -8 0 -16" stroke={WHITE} strokeWidth={3} fill="none" opacity={0.7} />
+    </g>
+  ),
+  trolley: () => (
+    <g>
+      {shadow(26)}
+      <rect x={30} y={30} width={40} height={52} rx={6} fill="#C8442E" />
+      <path d="M30 44 h40 M30 58 h40" stroke="#A53624" strokeWidth={2} />
+      <path d="M70 30 l8 -18" stroke="#5A6470" strokeWidth={4} strokeLinecap="round" />
+      <circle cx={38} cy={88} r={7} fill="#3A3A3A" />
+      <circle cx={64} cy={88} r={7} fill="#3A3A3A" />
+    </g>
+  ),
+  // vegetables
+  choy_sum: () => <Greens leaf="#4E9A45" stem="#9CCB6A" n={6} />,
+  lettuce: () => <Greens leaf="#9ACD5C" stem="#D3EBA5" n={3} round />,
+  napa: () => (
+    <g>
+      {shadow(36)}
+      {[30, 54, 74].map((x, i) => (
+        <g key={i} transform={`rotate(${-12 + i * 10} ${x} 80)`}>
+          <ellipse cx={x} cy={66} rx={13} ry={28} fill="#F2F4DC" />
+          <path d={`M${x - 12} 52 q12 -30 24 0 q-6 10 -12 6 q-6 4 -12 -6z`} fill="#A8D26B" />
+        </g>
+      ))}
+    </g>
+  ),
+  water_spinach: () => <Greens leaf="#3F8C3A" stem="#B8D98C" n={7} />,
+  winter_melon: () => (
+    <g>
+      {shadow(40)}
+      <ellipse cx={50} cy={70} rx={40} ry={22} fill="#2F6B43" />
+      <ellipse cx={50} cy={66} rx={34} ry={13} fill="#5D9A6B" opacity={0.5} />
+      <path d="M86 74 a40 22 0 0 1 -20 16 v-30 a 14 22 0 0 1 20 14z" fill="#F4F1DD" />
+      <circle cx={78} cy={74} r={2} fill="#E4DCC0" />
+    </g>
+  ),
+  bitter_melon: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1].map((i) => (
+        <g key={i} transform={`rotate(${-8 + i * 14} 50 ${70 + i * 8})`}>
+          <ellipse cx={50} cy={64 + i * 14} rx={36} ry={10} fill="#7DBB4F" />
+          {Array.from({ length: 8 }, (_, k) => <circle key={k} cx={20 + k * 8} cy={62 + i * 14 + (k % 2) * 3} r={2.4} fill="#A6D774" />)}
+        </g>
+      ))}
+    </g>
+  ),
+  lotus_root: () => (
+    <g>
+      {shadow(38)}
+      {[0, 1, 2].map((i) => <ellipse key={i} cx={22 + i * 26} cy={74 - (i % 2) * 6} rx={14} ry={16} fill="#D8B98C" stroke="#B9976A" strokeWidth={2} />)}
+      <circle cx={74} cy={74} r={12} fill="#F1E3C6" />
+      {[0, 1, 2, 3, 4, 5].map((k) => <circle key={k} cx={74 + 6 * Math.cos(k)} cy={74 + 6 * Math.sin(k)} r={2.2} fill="#B9976A" />)}
+    </g>
+  ),
+  corn: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`rotate(${-20 + i * 18} 50 90)`}>
+          <ellipse cx={50} cy={54} rx={10} ry={30} fill="#F3CF45" />
+          <path d="M40 80 q-8 -30 4 -52 M60 80 q8 -30 -4 -52" stroke="#8DBE5A" strokeWidth={6} fill="none" />
+        </g>
+      ))}
+    </g>
+  ),
+  bamboo: () => (
+    <g>
+      {shadow(30)}
+      {[34, 58].map((x, i) => (
+        <g key={i}>
+          <path d={`M${x - 12} 94 q-2 -40 ${12} -70 q14 30 12 70z`} fill="#C8A26A" />
+          <path d={`M${x - 10} 78 q12 -6 22 0 M${x - 8} 60 q10 -6 18 0 M${x - 4} 42 q6 -4 10 0`} stroke="#8F6B3E" strokeWidth={3} fill="none" />
+        </g>
+      ))}
+    </g>
+  ),
+  radish: () => (
+    <g>
+      {shadow(32)}
+      {[0, 1].map((i) => (
+        <g key={i} transform={`rotate(${-70 + i * 12} 50 ${78 - i * 10})`}>
+          <path d={`M50 ${78 - i * 10} q-40 -10 -40 0 q0 10 40 0z`} fill="#F7F5EE" />
+          <path d={`M50 ${78 - i * 10} l14 -8 l-4 10 l10 2z`} fill="#6FA84A" />
+        </g>
+      ))}
+    </g>
+  ),
+  tomato: () => <Pile color="#E0453A" shade="#A82E26" r={10} n={8} />,
+  potato: () => <Pile color="#C9A46B" shade="#8F6B3E" r={10} n={7} hi={false} />,
+  // fruit
+  banana: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1, 2, 3].map((i) => <path key={i} d={`M20 ${60 + i * 5} q30 ${30 - i * 2} 62 -${10 + i * 4} q-4 -4 -8 -2 q-26 18 -50 2z`} fill={i % 2 ? "#F3D04A" : "#F7DC62"} stroke="#C9A12E" strokeWidth={1.5} />)}
+      <rect x={80} y={44} width={8} height={12} rx={2} fill="#6B5A2E" />
+    </g>
+  ),
+  apple: () => <Pile color="#D63A32" shade="#962620" r={10} n={8} />,
+  orange: () => <Pile color="#F39A2D" shade="#C8701A" r={10} n={8} />,
+  lychee: () => (
+    <g>
+      <Pile color="#D2453F" shade="#8E2A26" r={7} n={14} spread={28} hi={false} />
+      <path d="M50 30 l4 -10 l6 4" stroke="#5E7A3A" strokeWidth={3} fill="none" />
+    </g>
+  ),
+  mango: () => (
+    <g>
+      {shadow(34)}
+      {[24, 50, 76, 37, 63].map((x, i) => (
+        <ellipse key={i} cx={x} cy={i < 3 ? 80 : 64} rx={14} ry={10} fill={i % 2 ? "#F2B23C" : "#F7C94C"} transform={`rotate(-18 ${x} ${i < 3 ? 80 : 64})`} />
+      ))}
+    </g>
+  ),
+  pomelo: () => (
+    <g>
+      {shadow(36)}
+      {[32, 68].map((x) => (
+        <g key={x}>
+          <path d={`M${x} 46 q-24 2 -22 26 q2 22 22 22 q20 0 22 -22 q2 -24 -22 -26z`} fill="#DCD35A" />
+          <path d={`M${x} 46 l-2 -8 l8 2`} fill="#5E7A3A" />
+        </g>
+      ))}
+      <path d="M8 86 h84" stroke="#C8442E" strokeWidth={4} opacity={0.5} />
+    </g>
+  ),
+  strawberry: () => (
+    <g>
+      {shadow(30)}
+      <rect x={18} y={62} width={64} height={30} fill="#FFFFFF" opacity={0.85} stroke="#D7DCE0" strokeWidth={2} />
+      {[26, 40, 54, 68, 33, 47, 61].map((x, i) => (
+        <g key={i}>
+          <path d={`M${x} ${i < 4 ? 66 : 56} q-8 0 -6 8 q2 8 6 12 q4 -4 6 -12 q2 -8 -6 -8z`} fill="#E0303A" />
+          <path d={`M${x - 4} ${i < 4 ? 66 : 56} l4 -4 l4 4`} stroke="#5E9A3A" strokeWidth={2.5} fill="none" />
+        </g>
+      ))}
+    </g>
+  ),
+  persimmon: () => <Pile color="#EE7D2A" shade="#B8571A" r={11} n={6} />,
+  longan: () => <Pile color="#C9A56A" shade="#8F6B3E" r={6.5} n={16} hi={false} spread={28} />,
+  grape: () => (
+    <g>
+      {shadow(26)}
+      {Array.from({ length: 15 }, (_, i) => {
+        const row = Math.floor(Math.sqrt(i * 2));
+        return <circle key={i} cx={50 + ((i % 5) - 2) * 8 * (1 - row * 0.12)} cy={40 + row * 10} r={6} fill={i % 3 ? "#6B3A86" : "#82509D"} />;
+      })}
+      <path d="M50 34 v-12" stroke="#5E7A3A" strokeWidth={3} />
+    </g>
+  ),
+  watermelon: () => (
+    <g>
+      {shadow(38)}
+      <ellipse cx={36} cy={70} rx={30} ry={22} fill="#2F7A3E" />
+      <path d="M14 64 q22 -10 44 0 M12 74 q24 -8 48 2" stroke="#1F5A2C" strokeWidth={4} fill="none" />
+      <path d="M58 92 L90 92 L74 58z" fill="#E8453E" stroke="#2F7A3E" strokeWidth={4} />
+      <circle cx={72} cy={80} r={1.8} fill={INK} />
+      <circle cx={78} cy={86} r={1.8} fill={INK} />
+    </g>
+  ),
+  sample: () => (
+    <Plate>
+      {[30, 44, 58, 72].map((x, i) => (
+        <g key={x}>
+          <rect x={x - 5} y={70 - (i % 2) * 3} width={10} height={9} rx={2} fill={i % 2 ? "#F7C94C" : "#E0453A"} />
+          <path d={`M${x} ${70 - (i % 2) * 3} v-14`} stroke="#D7B98A" strokeWidth={2} />
+        </g>
+      ))}
+      <text x={50} y={40} textAnchor="middle" fontSize={14} fontWeight={800} fill={RED} fontFamily={ZH}>
+        试吃
+      </text>
+    </Plate>
+  ),
+  // meat
+  pork: () => <Slab meat="#E58D8B" fat="#F8E1D6" />,
+  lean_pork: () => <Slab meat="#C9544F" fat="#EBB4A6" />,
+  pork_belly: () => <Slab meat="#E9A39A" fat="#FBEDE3" stripes={3} />,
+  ribs: () => <Slab meat="#D9706A" fat="#F2C7B8" bone />,
+  beef: () => <Slab meat="#A8322E" fat="#D98C80" />,
+  chicken: () => (
+    <g>
+      {shadow(32)}
+      <path d="M22 80 q-4 -30 26 -34 q30 2 32 30 q-2 14 -28 16 q-24 0 -30 -12z" fill="#F4D6A8" />
+      <path d="M74 66 q14 -4 16 8 q-8 4 -14 0z M26 70 q-14 -2 -16 10 q8 4 14 0z" fill="#EDC48C" />
+    </g>
+  ),
+  wings: () => (
+    <g>
+      {shadow(32)}
+      {[0, 1, 2].map((i) => <path key={i} d={`M${18 + i * 22} 90 q-2 -26 10 -34 q12 4 10 18 q-4 14 -20 16z`} fill="#F1CC98" stroke="#D9A866" strokeWidth={1.5} />)}
+    </g>
+  ),
+  pork_bones: () => (
+    <g>
+      {shadow(32)}
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`rotate(${-20 + i * 20} 50 80)`}>
+          <rect x={26} y={74} width={48} height={10} rx={5} fill="#F2E8D8" />
+          <circle cx={26} cy={74} r={7} fill="#F2E8D8" />
+          <circle cx={74} cy={84} r={7} fill="#F2E8D8" />
+          <path d="M34 78 h28" stroke="#D9706A" strokeWidth={3} />
+        </g>
+      ))}
+    </g>
+  ),
+  block: () => (
+    <g>
+      {shadow(40)}
+      <ellipse cx={50} cy={72} rx={42} ry={14} fill="#B98A55" />
+      <rect x={8} y={72} width={84} height={18} fill="#9C7040" />
+      <ellipse cx={50} cy={72} rx={30} ry={9} fill="none" stroke="#9C7040" strokeWidth={2} />
+      <path d="M58 40 h30 v18 h-30z" fill="#C7CED4" />
+      <rect x={52} y={44} width={8} height={10} fill="#3A2A22" />
+    </g>
+  ),
+  prep_meat: () => <Board title="加工服务" lines={["切片 · 切块", "剁成小块", "去皮 · 去骨"]} color="#8F3B2A" />,
+  mince: () => (
+    <Plate>
+      <path d="M24 80 q4 -22 26 -24 q22 2 26 24z" fill="#D9706A" />
+      {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={30 + (i * 37) % 40} cy={66 + (i * 13) % 12} r={2} fill="#F2C7B8" />)}
+    </Plate>
+  ),
+  trotters: () => (
+    <g>
+      {shadow(32)}
+      {[0, 1].map((i) => <path key={i} d={`M${20 + i * 30} 92 q-4 -40 10 -54 q16 6 16 30 q0 18 -10 24 l2 -8 l-6 8z`} fill="#F2C9B0" stroke="#D9A08A" strokeWidth={1.5} />)}
+    </g>
+  ),
+  // seafood
+  bass: () => <Fish body="#8E9AA3" belly="#E7ECEF" />,
+  crucian: () => <Fish body="#9C8A5A" belly="#E6DDBF" s={0.85} />,
+  grouper: () => <Fish body="#B0583E" belly="#F0C9A8" spots s={1.05} />,
+  shrimp: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} transform={`translate(${14 + i * 18} ${64 + (i % 2) * 10})`}>
+          <path d="M0 10 q8 -20 24 -8 q-6 4 -4 10 q-10 10 -20 -2z" fill="#9FB8C2" />
+          <path d="M22 2 l10 -8 M22 4 l12 -4" stroke="#7F98A3" strokeWidth={1.5} />
+        </g>
+      ))}
+    </g>
+  ),
+  crab: () => (
+    <g>
+      {shadow(30)}
+      <ellipse cx={50} cy={72} rx={26} ry={16} fill="#5B6B4A" />
+      {[-1, 1].map((d) => (
+        <g key={d}>
+          <path d={`M${50 + d * 24} 66 l${d * 14} -12 l${d * 4} 8`} stroke="#5B6B4A" strokeWidth={6} fill="none" strokeLinecap="round" />
+          {[0, 1, 2].map((k) => <path key={k} d={`M${50 + d * 20} ${74 + k * 5} l${d * 16} ${6 + k * 3}`} stroke="#5B6B4A" strokeWidth={3.5} />)}
+        </g>
+      ))}
+      <path d="M30 64 h40" stroke="#E8D9B8" strokeWidth={3} />
+    </g>
+  ),
+  squid: () => (
+    <g>
+      {shadow(30)}
+      <path d="M30 40 q20 -20 40 0 l-4 30 h-32z" fill="#F0E2E8" stroke="#D9BFCB" strokeWidth={2} />
+      {[34, 42, 50, 58, 66].map((x) => <path key={x} d={`M${x} 70 q${(x % 3) - 1} 12 ${x % 2 ? 4 : -4} 22`} stroke="#E8CFD8" strokeWidth={4} fill="none" strokeLinecap="round" />)}
+      <circle cx={42} cy={62} r={2.5} fill={INK} />
+      <circle cx={58} cy={62} r={2.5} fill={INK} />
+    </g>
+  ),
+  clams: () => (
+    <g>
+      {shadow(36)}
+      {Array.from({ length: 10 }, (_, i) => {
+        const x = 18 + (i % 5) * 16;
+        const y = i < 5 ? 84 : 72;
+        return <path key={i} d={`M${x - 8} ${y} q8 -14 16 0z`} fill={i % 2 ? "#D8C9A8" : "#B8A98A"} stroke="#8F7F5E" strokeWidth={1.2} />;
+      })}
+    </g>
+  ),
+  tank: () => (
+    <g>
+      <rect x={4} y={14} width={92} height={80} rx={3} fill="#9FCFE0" opacity={0.85} stroke="#5A6470" strokeWidth={3} />
+      <rect x={4} y={14} width={92} height={12} fill="#7FB4D6" />
+      <g transform="translate(-6 -6) scale(0.8)" opacity={0.9}>
+        <Fish body="#7E8A93" belly="#DCE3E8" y={78} />
+      </g>
+      {[20, 30, 74, 80].map((x, i) => <circle key={x} cx={x} cy={40 + i * 9} r={2.5} fill={WHITE} opacity={0.8} />)}
+    </g>
+  ),
+  wet_floor: () => (
+    <g>
+      {shadow(22)}
+      <path d="M30 94 L40 10 h20 L70 94z" fill="#F7C531" stroke="#B88F12" strokeWidth={2} />
+      <path d="M50 26 l12 22 h-24z" fill="none" stroke={INK} strokeWidth={3} />
+      <text x={50} y={46} textAnchor="middle" fontSize={11} fontWeight={900} fill={INK} fontFamily={ZH}>
+        !
+      </text>
+      <text x={50} y={66} textAnchor="middle" fontSize={10} fontWeight={800} fill={INK} fontFamily={ZH}>
+        小心
+      </text>
+      <text x={50} y={80} textAnchor="middle" fontSize={10} fontWeight={800} fill={INK} fontFamily={ZH}>
+        地滑
+      </text>
+    </g>
+  ),
+  descale: () => <ServiceSign text="去鳞" icon={<g>{[-10, 0, 10].map((x) => <path key={x} d={`M${x - 5} 6 a6 6 0 0 1 10 0`} stroke={WHITE} strokeWidth={3} fill="none" />)}</g>} />,
+  gut: () => <ServiceSign text="去内脏" icon={<path d="M-18 0 q18 -14 34 -2 l8 -6 v16 l-8 -6 q-16 12 -34 -2z" fill={WHITE} />} />,
+  rinse: () => <ServiceSign text="清洗" icon={<g fill={WHITE}>{[-10, 0, 10].map((x) => <path key={x} d={`M${x} -12 q-6 10 0 14 q6 -4 0 -14z`} />)}</g>} />,
+  // tofu
+  tofu: () => (
+    <g>
+      {shadow(36)}
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <path d={`M${14 + i * 24} 62 h22 l6 -8 h-22z`} fill="#FFFDF4" />
+          <rect x={14 + i * 24} y={62} width={22} height={28} fill="#F6F0DE" stroke="#E2D6B9" strokeWidth={1.5} />
+        </g>
+      ))}
+    </g>
+  ),
+  silken: () => (
+    <g>
+      {shadow(26)}
+      <rect x={24} y={44} width={52} height={48} rx={4} fill="#FFFFFF" opacity={0.85} stroke="#D7DCE0" strokeWidth={2} />
+      <rect x={28} y={56} width={44} height={32} fill="#FBF6E6" />
+      <text x={50} y={53} textAnchor="middle" fontSize={10} fontWeight={800} fill="#3F7F5F" fontFamily={ZH}>
+        嫩豆腐
+      </text>
+    </g>
+  ),
+  tofu_skin: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1, 2, 3].map((i) => <path key={i} d={`M14 ${86 - i * 6} q36 -8 72 0 l-4 6 q-32 -6 -64 0z`} fill={i % 2 ? "#EBD39A" : "#E3C885"} />)}
+    </g>
+  ),
+  yuba: () => (
+    <g>
+      {shadow(34)}
+      {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${16 + i * 4} ${90 - i * 3} q30 -24 ${60} -40`} stroke={i % 2 ? "#E8C878" : "#D9B562"} strokeWidth={6} fill="none" strokeLinecap="round" />)}
+    </g>
+  ),
+  tofu_puff: () => <Pile color="#E9B14C" shade="#B9822E" r={8} n={10} hi={false} />,
+  soy_milk: () => <Bottle body="#F6F0DE" cap="#3F7F5F" label="#FFFFFF" text="豆浆" />,
+  tray: () => (
+    <g>
+      {shadow(44)}
+      <path d="M6 70 h88 l-6 22 h-76z" fill="#B98A55" />
+      <path d="M6 70 h88" stroke="#8F6B3E" strokeWidth={4} />
+      <rect x={14} y={58} width={72} height={12} fill="#F6F0DE" opacity={0.9} />
+    </g>
+  ),
+  fried_tofu: () => (
+    <g>
+      {shadow(34)}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={16 + (i % 2) * 34} y={58 + Math.floor(i / 2) * 16} width={30} height={14} rx={3} fill="#D9963E" stroke="#A86E22" strokeWidth={1.5} />)}
+    </g>
+  ),
+  // dry goods, mushrooms, seasonings
+  chenpi: () => (
+    <g>
+      {shadow(30)}
+      {[0, 1, 2, 3].map((i) => <path key={i} d={`M${20 + i * 16} ${84 - (i % 2) * 8} q8 -16 18 -4 q-4 10 -18 4z`} fill="#B8541E" stroke="#7E3412" strokeWidth={1.5} />)}
+      <rect x={18} y={88} width={64} height={6} fill="#C9A46B" />
+    </g>
+  ),
+  scallop: () => <Pile color="#D9A64A" shade="#A8762A" r={6} n={14} hi={false} spread={26} />,
+  dates: () => <Pile color="#9E2A22" shade="#6A1A14" r={6} n={16} spread={28} />,
+  goji: () => <Pile color="#D8402E" shade="#9E2A1E" r={3.6} n={34} hi={false} spread={30} />,
+  dried_shiitake: () => (
+    <g>
+      {shadow(32)}
+      {[22, 42, 62, 80, 32, 52, 70].map((x, i) => (
+        <g key={i}>
+          <path d={`M${x - 10} ${i < 4 ? 86 : 74} q10 -16 20 0z`} fill="#6A4A32" />
+          <path d={`M${x - 5} ${i < 4 ? 80 : 68} l4 3 l5 -3`} stroke="#C9A46B" strokeWidth={1.5} fill="none" />
+        </g>
+      ))}
+    </g>
+  ),
+  rice: () => (
+    <g>
+      {shadow(32)}
+      <path d="M22 36 q28 -10 56 0 l6 56 h-68z" fill="#EFE6CF" stroke="#C9B48A" strokeWidth={2} />
+      <path d="M26 36 q24 8 48 0" stroke="#C9B48A" strokeWidth={2} fill="none" />
+      <ellipse cx={50} cy={34} rx={20} ry={5} fill="#FFFDF4" />
+      <text x={50} y={72} textAnchor="middle" fontSize={16} fontWeight={800} fill="#8F3B2A" fontFamily={ZH}>
+        米
+      </text>
+    </g>
+  ),
+  shiitake: () => (
+    <g>
+      {shadow(32)}
+      {[24, 44, 64, 34, 56].map((x, i) => (
+        <g key={i}>
+          <rect x={x - 3} y={i < 3 ? 78 : 66} width={6} height={12} fill="#EFE3CC" />
+          <path d={`M${x - 12} ${i < 3 ? 80 : 68} q12 -18 24 0z`} fill="#8A5A36" />
+        </g>
+      ))}
+    </g>
+  ),
+  enoki: () => (
+    <g>
+      {shadow(26)}
+      {Array.from({ length: 9 }, (_, i) => (
+        <g key={i}>
+          <path d={`M${38 + i * 3} 92 q${(i - 4) * 2} -30 ${(i - 4) * 3} -54`} stroke="#F7F1E4" strokeWidth={3} fill="none" />
+          <circle cx={38 + i * 3 + (i - 4) * 3} cy={38} r={3.2} fill="#F2E8D2" />
+        </g>
+      ))}
+      <rect x={34} y={74} width={32} height={18} fill="#3F7F5F" opacity={0.85} />
+    </g>
+  ),
+  oyster_mush: () => (
+    <g>
+      {shadow(32)}
+      {[0, 1, 2].map((i) => <path key={i} d={`M${20 + i * 22} 90 q-6 -30 16 -36 q16 4 10 24 q-10 12 -26 12z`} fill="#A7A39A" stroke="#7F7B72" strokeWidth={1.5} />)}
+    </g>
+  ),
+  sand_ginger: () => <Pile color="#D9C29A" shade="#A8905F" r={6} n={12} hi={false} />,
+  ginger: () => (
+    <g>
+      {shadow(30)}
+      <path d="M20 84 q2 -14 14 -12 q2 -14 14 -10 q6 -12 16 -4 q10 0 10 12 q8 6 0 14 q-28 8 -54 0z" fill="#D9B27A" stroke="#A8824A" strokeWidth={2} />
+    </g>
+  ),
+  scallion: () => (
+    <g>
+      {shadow(30)}
+      {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${30 + i * 6} 92 L${20 + i * 10} 20`} stroke={i % 2 ? "#5FA84A" : "#7DBF5C"} strokeWidth={5} strokeLinecap="round" />)}
+      <rect x={28} y={78} width={38} height={14} fill="#F4F1E4" />
+      <rect x={36} y={66} width={22} height={6} fill="#C8442E" />
+    </g>
+  ),
+  soy: () => <Bottle body="#3A2218" cap="#C8442E" label="#F6D57A" text="酱油" />,
+  oyster_sauce: () => <Bottle body="#5A3A22" cap="#3F7F5F" label="#F6D57A" text="蚝油" />,
+  salt: () => <Pack color="#2F6FB5" text="盐" />,
+  sugar: () => <Pack color="#E58D8B" text="糖" />,
+  pepper: () => <Bottle body="#E9E0CC" cap="#3A3A3A" label="#FFFFFF" text="胡椒" />,
+  garlic: () => (
+    <g>
+      {shadow(30)}
+      {[30, 50, 70].map((x, i) => (
+        <g key={x}>
+          <path d={`M${x} ${58 + (i % 2) * 6} q-16 6 -14 20 q4 12 14 12 q10 0 14 -12 q2 -14 -14 -20z`} fill="#F7F1E4" stroke="#D9CBB0" strokeWidth={1.5} />
+          <path d={`M${x} ${58 + (i % 2) * 6} v-8`} stroke="#C9B48A" strokeWidth={2.5} />
+        </g>
+      ))}
+    </g>
+  ),
+  // roast & prepared food
+  roast_duck: () => <Hanging body="#A8461E" glaze="#E08A3A" n={2} />,
+  char_siu: () => <Hanging body="#B8322A" glaze="#6A1A14" n={3} kind="strip" />,
+  white_chicken: () => <Hanging body="#F4E2B8" glaze="#E8CC8A" n={2} kind="chicken" />,
+  soy_chicken: () => <Hanging body="#8A4A22" glaze="#5A2A12" n={2} kind="chicken" />,
+  lou_mei: () => (
+    <Plate color="#F4EEE4">
+      {[26, 42, 58, 74].map((x, i) => <ellipse key={x} cx={x} cy={74 - (i % 2) * 4} rx={9} ry={7} fill={i % 2 ? "#6A3A1E" : "#8A5A2E"} />)}
+      <path d="M30 66 q10 -6 18 0" stroke="#3A2218" strokeWidth={2} fill="none" />
+    </Plate>
+  ),
+  roast_pork: () => (
+    <g>
+      {shadow(36)}
+      <rect x={14} y={58} width={72} height={30} fill="#F4D6B0" />
+      <rect x={14} y={50} width={72} height={10} fill="#C8742E" />
+      {[24, 36, 48, 60, 72].map((x) => <path key={x} d={`M${x} 50 v38`} stroke="#B86224" strokeWidth={2} />)}
+      <path d="M14 72 h72" stroke="#E8B48A" strokeWidth={3} />
+    </g>
+  ),
+  display: () => (
+    <g>
+      <rect x={4} y={18} width={92} height={74} fill="#DDEFF5" opacity={0.6} stroke="#8C939A" strokeWidth={3} />
+      <path d="M14 26 l20 58 M40 26 l20 58" stroke={WHITE} strokeWidth={6} opacity={0.6} />
+      <rect x={4} y={86} width={92} height={8} fill="#8C939A" />
+    </g>
+  ),
+  chop: () => (
+    <g>
+      {shadow(36)}
+      <ellipse cx={50} cy={80} rx={40} ry={12} fill="#B98A55" />
+      <path d="M30 30 h40 v28 h-40z" fill="#C7CED4" />
+      <path d="M30 30 h40" stroke="#E8ECEF" strokeWidth={3} />
+      <rect x={66} y={34} width={22} height={9} rx={3} fill="#3A2A22" />
+      <path d="M26 72 h14 M46 72 h14 M66 72 h12" stroke="#A8461E" strokeWidth={5} />
+    </g>
+  ),
+  // scale station
+  scale: () => (
+    <g>
+      {shadow(44)}
+      <rect x={6} y={56} width={88} height={34} rx={4} fill="#E6E9EC" stroke="#8C939A" strokeWidth={2} />
+      <rect x={14} y={42} width={72} height={14} rx={2} fill="#C7CED4" />
+      <rect x={12} y={64} width={44} height={18} rx={2} fill="#22303A" />
+      <text x={34} y={78} textAnchor="middle" fontSize={11} fontWeight={800} fill="#7CF27C" fontFamily="ui-monospace, monospace">
+        0.00
+      </text>
+      {[62, 70, 78, 86].map((x) => <circle key={x} cx={x} cy={73} r={3} fill="#5A6470" />)}
+    </g>
+  ),
+  scale_display: () => (
+    <g>
+      <rect x={4} y={20} width={92} height={60} rx={4} fill="#22303A" stroke="#5A6470" strokeWidth={3} />
+      <text x={50} y={46} textAnchor="middle" fontSize={20} fontWeight={800} fill="#7CF27C" fontFamily="ui-monospace, monospace">
+        0.50
+      </text>
+      <text x={50} y={68} textAnchor="middle" fontSize={11} fontWeight={700} fill="#B8F2B8" fontFamily={ZH}>
+        重量 · 公斤
+      </text>
+    </g>
+  ),
+  price_card: () => (
+    <g>
+      <rect x={10} y={20} width={80} height={56} rx={4} fill="#F7C531" stroke="#B88F12" strokeWidth={2} />
+      <text x={50} y={48} textAnchor="middle" fontSize={20} fontWeight={900} fill={RED} fontFamily={ZH}>
+        ¥6
+      </text>
+      <text x={50} y={66} textAnchor="middle" fontSize={11} fontWeight={800} fill={INK} fontFamily={ZH}>
+        单价 元/斤
+      </text>
+    </g>
+  ),
+  jin_chart: () => <Board title="斤两对照" lines={["1斤 = 500克 = 10两", "半斤 = 250克", "1两 = 50克", "1公斤 = 2斤"]} color="#3F7F5F" />,
+  bag: () => (
+    <g>
+      {shadow(26)}
+      <path d="M24 40 h52 l-4 54 h-44z" fill="#E8F0F4" opacity={0.85} stroke="#B8C6CE" strokeWidth={2} />
+      <path d="M34 40 q0 -22 8 -22 M66 40 q0 -22 -8 -22" stroke="#B8C6CE" strokeWidth={4} fill="none" />
+    </g>
+  ),
+  wechat_qr: () => <QrStandee color="#1AAD19" label="微信支付" />,
+  alipay_qr: () => <QrStandee color="#1677FF" label="支付宝" />,
+  speaker: () => (
+    <g>
+      {shadow(20)}
+      <rect x={30} y={30} width={40} height={60} rx={10} fill="#3A3A3A" />
+      {[44, 54, 64, 74].map((y) => <path key={y} d={`M38 ${y} h24`} stroke="#5A5A5A" strokeWidth={3} />)}
+      <circle cx={50} cy={36} r={3} fill="#7CF27C" />
+    </g>
+  ),
+  cash: () => (
+    <g>
+      {shadow(32)}
+      <rect x={16} y={60} width={68} height={30} rx={3} fill="#D9776A" stroke="#A8463A" strokeWidth={2} />
+      <rect x={22} y={52} width={68} height={30} rx={3} fill="#E58D8B" stroke="#A8463A" strokeWidth={2} />
+      <text x={56} y={72} textAnchor="middle" fontSize={13} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        100
+      </text>
+    </g>
+  ),
+  ecobag: () => (
+    <g>
+      {shadow(26)}
+      <path d="M22 42 h56 l-2 52 h-52z" fill="#9BC47A" stroke="#5F8A45" strokeWidth={2} />
+      <path d="M36 42 q0 -24 14 -24 q14 0 14 24" stroke="#5F8A45" strokeWidth={4} fill="none" />
+      <path d="M44 66 q6 -10 12 0 q-6 10 -12 0z" fill="#3F7F5F" />
+    </g>
+  ),
+  change: () => (
+    <g>
+      {shadow(30)}
+      {[30, 46, 62, 38, 54].map((x, i) => <ellipse key={i} cx={x} cy={i < 3 ? 86 : 78} rx={10} ry={4} fill="#E0C25A" stroke="#A88A2A" strokeWidth={1.5} />)}
+      <rect x={58} y={56} width={30} height={16} rx={2} fill="#7FB49A" stroke="#4F846A" strokeWidth={1.5} />
+    </g>
+  ),
+  separate: () => (
+    <g>
+      {shadow(40)}
+      <path d="M8 44 h38 l-3 50 h-32z" fill="#E8F0F4" opacity={0.9} stroke="#B8C6CE" strokeWidth={2} />
+      <path d="M54 44 h38 l-3 50 h-32z" fill="#F4E4E4" opacity={0.9} stroke="#D9A8A8" strokeWidth={2} />
+      <path d="M18 58 q8 -10 18 0 v24 h-18z" fill="#6FA84A" opacity={0.7} />
+      <path d="M64 62 q12 -8 20 4 v18 h-20z" fill="#D9706A" opacity={0.7} />
+    </g>
+  ),
+};
+
+function QrStandee({ color, label }: { color: string; label: string }) {
+  return (
+    <g>
+      <path d="M30 96 l8 -10 h24 l8 10z" fill="#8C939A" />
+      <rect x={20} y={6} width={60} height={82} rx={5} fill={color} />
+      <rect x={28} y={20} width={44} height={44} fill={WHITE} />
+      {[0, 1, 2, 3, 4].map((i) =>
+        [0, 1, 2, 3, 4].map((j) => ((i * 5 + j * 3) % 4 === 0 || i === 0 || j === 0 || (i === 4 && j === 4) ? <rect key={`${i}${j}`} x={30 + i * 8} y={22 + j * 8} width={7} height={7} fill={INK} /> : null)),
+      )}
+      <text x={50} y={80} textAnchor="middle" fontSize={10.5} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** "¥6/斤" (prices are illustrative; the card says 示例 on the product card, not on the stall). */
+export const marketPriceLabel = (p: Pick<MarketProduct, "price" | "unit">) => `¥${Number.isInteger(p.price) ? p.price : p.price.toFixed(1)}/${p.unit}`;
+
+/**
+ * A market good on its slot: the drawing (through the watercolor ink filter), a red price card on a
+ * stick for things that are sold, and a little 当季 flag when it is in season this month.
+ */
+export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: string; x: number; y: number; w: number; h: number; priced?: boolean }) {
+  const draw = PRODUCT[icon];
+  if (!draw) return null;
+  const s = Math.min(w, h) / 100;
+  const p = productByIcon(icon);
+  const sold = priced && p && p.price > 0;
+  const inSeason = p && p.season !== "all" && p.season === seasonOf(new Date().getMonth() + 1);
+  const label = sold ? marketPriceLabel(p) : "";
+  const cw = Math.max(66, label.length * 13);
+  return (
+    <g data-product={icon}>
+      <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>
+        <g filter="url(#myjInk)">{draw()}</g>
+      </g>
+      {sold && (
+        <g transform={`translate(${x + w - cw + 4} ${y + h - 30})`}>
+          <rect width={cw} height={26} rx={3} fill={p.availability === "out_of_stock" ? "#8C939A" : RED} stroke="#7E2A1A" strokeWidth={1.5} />
+          <text x={cw / 2} y={18.5} textAnchor="middle" fontSize={16} fontWeight={800} fill={p.availability === "out_of_stock" ? WHITE : GOLD} fontFamily={ZH}>
+            {p.availability === "out_of_stock" ? "卖完了" : label}
+          </text>
+        </g>
+      )}
+      {inSeason && (
+        <g transform={`translate(${x + 4} ${y + 2})`}>
+          <rect width={46} height={24} rx={3} fill="#3F7F5F" />
+          <text x={23} y={17} textAnchor="middle" fontSize={14} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+            当季
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function MarketProductIcon({ icon, size = 40 }: { icon: string; size?: number }) {
+  const draw = PRODUCT[icon];
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+      {draw ? draw() : null}
+    </svg>
+  );
+}
+
+export const hasMarketDrawing = (icon: string) => Boolean(PRODUCT[icon]);
+
+/* ------------------------------------------------------------------ the seven stallholders */
+
+interface Look {
+  skin: string;
+  shade: string;
+  hair: string;
+  /** Hair style. */
+  style: "curly" | "ponytail" | "buzz" | "cap" | "bun" | "bald" | "chef";
+  shirt: string;
+  apron: string;
+  apronTrim: string;
+  /** Sleeve covers (袖套), rubber gloves, glasses, towel on the shoulder… */
+  sleeves?: string;
+  gloves?: string;
+  glasses?: boolean;
+  towel?: boolean;
+  waistBag?: boolean;
+  visor?: string;
+  /** Age lines for the elders. */
+  lines?: boolean;
+  wide?: number;
+  apronText?: string;
+}
+
+const LOOKS: Partial<Record<NpcId, Look>> = {
+  gzm_veg: { skin: "#EFC39F", shade: "#DCA882", hair: "#2A1E1C", style: "curly", shirt: "#F2E6D0", apron: "#4E8A5B", apronTrim: "#3A6B45", sleeves: "#5B86B8", waistBag: true },
+  gzm_fruit: { skin: "#F6D2B8", shade: "#E9B898", hair: "#3A2620", style: "ponytail", shirt: "#FFFFFF", apron: "#F08A3A", apronTrim: "#C8661E", visor: "#E8557A", apronText: "鲜果" },
+  gzm_meat: { skin: "#E2AE84", shade: "#C8925F", hair: "#1F1A1A", style: "buzz", shirt: "#F4F1EA", apron: "#7E2A22", apronTrim: "#5A1A14", towel: true, wide: 1.12 },
+  gzm_seafood: { skin: "#D9A47A", shade: "#BF8A5F", hair: "#3A3A3A", style: "cap", shirt: "#7FA3BF", apron: "#2F5F8F", apronTrim: "#1F4570", gloves: "#F2C531", lines: true },
+  gzm_tofu: { skin: "#F2CDB0", shade: "#E0B494", hair: "#8C8A86", style: "bun", shirt: "#D9A8B8", apron: "#FFFFFF", apronTrim: "#D7DCE0", lines: true },
+  gzm_dry: { skin: "#E8BE98", shade: "#D0A07A", hair: "#E8E6E0", style: "bald", shirt: "#F2EEE4", apron: "#8A6A44", apronTrim: "#6A4E30", glasses: true, lines: true },
+  gzm_deli: { skin: "#F0C7A4", shade: "#DCAA84", hair: "#1F1A1A", style: "chef", shirt: "#FFFFFF", apron: "#FFFFFF", apronTrim: "#C8442E", apronText: "烧味" },
+};
+
+export const isMarketVendor = (id: NpcId) => Boolean(LOOKS[id]);
+
+function Head({ look, mood, speaking, mouthRef }: { look: Look; mood: NpcMood; speaking: boolean; mouthRef: React.RefObject<SVGEllipseElement | null> }) {
+  const open = speaking ? 6 : mood === "pleased" ? 12 : 0;
+  const hair = look.hair;
+  return (
+    <g>
+      {look.style === "ponytail" && <path d="M270 150 q60 10 50 110 q-10 30 -30 20 q20 -60 -20 -110z" fill={hair} />}
+      {look.style === "bun" && <circle cx={200} cy={86} r={34} fill={hair} />}
+      <path d="M172 270 h56 v56 q-28 14 -56 0z" fill={look.shade} />
+      <ellipse cx={116} cy={206} rx={14} ry={22} fill={look.shade} />
+      <ellipse cx={284} cy={206} rx={14} ry={22} fill={look.shade} />
+      <path d="M120 180 Q118 104 200 102 Q282 104 280 180 Q280 280 200 290 Q120 280 120 180z" fill={look.skin} />
+      <ellipse cx={146} cy={236} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.55 : 0.28} />
+      <ellipse cx={254} cy={236} rx={18} ry={10} fill="#F29C9C" opacity={mood === "pleased" ? 0.55 : 0.28} />
+      {look.lines && (
+        <g stroke={look.shade} strokeWidth={3} fill="none" strokeLinecap="round">
+          <path d="M136 214 q8 6 16 4 M248 218 q8 2 16 -4" />
+          <path d="M170 140 q30 -6 60 0" opacity={0.7} />
+        </g>
+      )}
+      <g stroke={look.style === "bald" ? "#B8B4AC" : hair} strokeWidth={6} strokeLinecap="round" fill="none">
+        <path d={mood === "thoughtful" ? "M148 166 q18 -6 34 4" : "M148 168 q18 -10 34 0"} />
+        <path d={mood === "thoughtful" ? "M218 164 q18 -12 34 0" : "M218 168 q18 -10 34 0"} />
+      </g>
+      {mood === "pleased" ? (
+        <g stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round">
+          <path d="M150 196 q16 -16 32 0" />
+          <path d="M218 196 q16 -16 32 0" />
+        </g>
+      ) : (
+        <g className="npc-blink">
+          {[166, 234].map((x) => (
+            <g key={x}>
+              <ellipse cx={x} cy={194} rx={13} ry={14} fill={WHITE} />
+              <circle cx={x + (mood === "thoughtful" ? -5 : 0)} cy={195} r={9.5} fill="#3A2A22" />
+              <circle cx={x + 3} cy={191} r={3} fill={WHITE} />
+            </g>
+          ))}
+        </g>
+      )}
+      {look.glasses && (
+        <g stroke="#5A4A3A" strokeWidth={4} fill={WHITE} fillOpacity={0.15}>
+          <circle cx={166} cy={195} r={22} />
+          <circle cx={234} cy={195} r={22} />
+          <path d="M188 195 h24" fill="none" />
+        </g>
+      )}
+      <path d="M200 206 q-6 22 2 30" stroke={look.shade} strokeWidth={4} fill="none" strokeLinecap="round" />
+      {open > 0 ? (
+        <ellipse ref={speaking ? mouthRef : undefined} data-testid={speaking ? "npc-mouth-speaking" : undefined} cx={200} cy={254} rx={18} ry={open / 2 + 2} fill="#9C3B3B" />
+      ) : (
+        <path d={mood === "thoughtful" ? "M184 256 q16 -4 32 2" : "M182 250 q18 14 36 0"} stroke="#9C3B3B" strokeWidth={5} fill="none" strokeLinecap="round" />
+      )}
+      {/* hair / hats (front) */}
+      {look.style === "curly" && (
+        <g fill={hair}>
+          <path d="M116 176 Q108 92 200 86 Q292 92 284 176 Q276 128 240 120 Q200 138 160 126 Q126 134 116 176z" />
+          {[130, 160, 190, 220, 250, 274].map((x, i) => <circle key={x} cx={x} cy={110 + (i % 2) * 10} r={20} />)}
+        </g>
+      )}
+      {look.style === "ponytail" && <path d="M118 172 Q112 92 200 88 Q288 92 282 172 Q262 120 200 124 Q150 122 118 172z" fill={hair} />}
+      {look.visor && (
+        <g>
+          <path d="M116 132 Q200 96 284 132 v14 Q200 116 116 146z" fill={look.visor} />
+          <path d="M120 140 Q200 150 300 132 q8 12 -8 18 Q200 168 116 152z" fill={look.visor} opacity={0.9} />
+        </g>
+      )}
+      {look.style === "buzz" && <path d="M120 168 Q116 96 200 94 Q284 96 280 168 Q270 122 200 118 Q130 122 120 168z" fill={hair} opacity={0.9} />}
+      {look.style === "cap" && (
+        <g>
+          <path d="M118 146 Q120 80 200 78 Q280 80 282 146z" fill="#2F5F8F" />
+          <path d="M118 146 h176 q6 10 -8 16 h-168z" fill="#1F4570" />
+          <path d="M130 160 q-10 10 -8 24 M270 160 q10 10 8 24" stroke={hair} strokeWidth={10} fill="none" />
+        </g>
+      )}
+      {look.style === "bun" && <path d="M118 172 Q110 98 200 96 Q290 98 282 172 Q270 132 200 128 Q130 132 118 172z" fill={hair} />}
+      {look.style === "bald" && (
+        <g fill={hair}>
+          <path d="M118 190 q-6 -40 12 -60 q4 30 6 60z" />
+          <path d="M282 190 q6 -40 -12 -60 q-4 30 -6 60z" />
+        </g>
+      )}
+      {look.style === "chef" && (
+        <g>
+          <path d="M126 150 Q124 104 200 102 Q276 104 274 150z" fill={hair} />
+          <rect x={132} y={86} width={136} height={58} rx={8} fill={WHITE} stroke="#D7DCE0" strokeWidth={3} />
+          {[156, 200, 244].map((x) => <circle key={x} cx={x} cy={70} r={30} fill={WHITE} stroke="#D7DCE0" strokeWidth={3} />)}
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** One of the seven 广州街市 stallholders, 400×640 (waist at the bottom edge). */
+export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
+  const look = LOOKS[id] ?? LOOKS.gzm_veg!;
+  const speaking = useNpcVoice((s) => s.speaking);
+  const mouthRef = useRef<SVGEllipseElement>(null);
+  useEffect(() => {
+    if (!speaking) return;
+    let raf = 0;
+    const tick = () => {
+      mouthRef.current?.setAttribute("ry", String(3 + mouthLevel() * 12));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [speaking]);
+  const k = look.wide ?? 1;
+  const tilt = mood === "thoughtful" ? "rotate(-6 200 200)" : mood === "attentive" ? "translate(0 6)" : undefined;
+  const sleeve = look.sleeves ?? look.shirt;
+  const hand = look.gloves ?? look.skin;
+  const arm = (d: string) => (
+    <g>
+      <path d={d} stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
+      <path d={d} stroke={sleeve} strokeWidth={50} fill="none" strokeLinecap="round" />
+    </g>
+  );
+  return (
+    <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood}>
+      {speaking && <ellipse cx={200} cy={330} rx={230} ry={320} fill="#FFFFFF" opacity={0.16} className="npc-glow" />}
+      <g className="npc-breathe">
+        <g transform={`translate(200 0) scale(${k} 1) translate(-200 0)`}>
+          {/* body: shirt, then a long apron */}
+          <path d="M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z" fill={look.shirt} />
+          <path d="M120 640 L126 400 Q160 380 200 380 Q240 380 274 400 L280 640z" fill={look.apron} />
+          <path d="M126 400 Q160 380 200 380 Q240 380 274 400" stroke={look.apronTrim} strokeWidth={8} fill="none" />
+          <path d="M150 380 L176 326 M250 380 L224 326" stroke={look.apronTrim} strokeWidth={8} />
+          <rect x={150} y={470} width={100} height={60} rx={6} fill={look.apronTrim} opacity={0.45} />
+          {look.apronText && (
+            <text x={200} y={448} textAnchor="middle" fontSize={30} fontWeight={800} fill={look.apron === WHITE ? RED : WHITE} fontFamily={ZH}>
+              {look.apronText}
+            </text>
+          )}
+          {look.waistBag && (
+            <g>
+              <path d="M96 560 Q200 590 304 560" stroke="#3A2A22" strokeWidth={8} fill="none" />
+              <rect x={226} y={560} width={70} height={48} rx={8} fill="#5A4A3A" />
+              <path d="M232 574 h58" stroke="#8A7A6A" strokeWidth={4} />
+            </g>
+          )}
+          {look.towel && <path d="M100 360 Q130 330 170 330 L160 420 Q120 430 104 410z" fill="#FFFFFF" stroke="#D7DCE0" strokeWidth={3} />}
+        </g>
+        <g transform={tilt}>
+          <Head look={look} mood={mood} speaking={speaking} mouthRef={mouthRef} />
+        </g>
+        {mood === "welcoming" ? (
+          <g>
+            {arm("M96 392 Q74 500 118 610")}
+            {arm("M304 392 Q350 330 330 240")}
+            <ellipse cx={330} cy={226} rx={24} ry={28} fill={hand} className="npc-wave" />
+          </g>
+        ) : mood === "thoughtful" ? (
+          <g>
+            {arm("M96 392 Q74 500 118 610")}
+            {arm("M304 392 Q330 330 250 300")}
+            <ellipse cx={246} cy={292} rx={22} ry={24} fill={hand} />
+          </g>
+        ) : mood === "attentive" ? (
+          <g>
+            {arm("M96 392 Q74 500 118 610")}
+            {arm("M304 392 Q360 420 380 360")}
+            <ellipse cx={384} cy={350} rx={20} ry={22} fill={hand} />
+          </g>
+        ) : (
+          <g>
+            {arm("M96 392 Q74 500 118 610")}
+            {arm("M304 392 Q326 500 282 610")}
+          </g>
+        )}
+      </g>
+      {mood === "pleased" && (
+        <g className="npc-sparkle" fill="#FFD25A">
+          {[
+            [70, 120, 16],
+            [336, 96, 12],
+          ].map(([x, y, r], i) => (
+            <path key={i} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3}z`} />
+          ))}
+        </g>
+      )}
+      {mood === "thoughtful" && (
+        <g data-testid="npc-confused-bubble">
+          <ellipse cx={366} cy={36} rx={34} ry={28} fill={WHITE} />
+          <text x={366} y={50} textAnchor="middle" fontSize={40} fontWeight={700} fill={RED} fontFamily="system-ui, sans-serif">
+            ?
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}

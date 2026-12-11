@@ -40,7 +40,10 @@ import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import { prefetchNpcLines, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
 import { DIMENSION_LABEL, feedbackFor } from "@/lib/story/feedbackEngine";
 import { itemById } from "@/data/stories/meiyijiaStory";
-import type { MeiyijiaZoneId, PlayerChoiceOption, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
+import { productById, seasonOf, type MarketProduct, type Season } from "@/data/stories/guangzhou/zones";
+import { jinGloss, jinLabel, priceFor, weightAccuracy } from "@/lib/story/jin";
+import { speakCantonese } from "@/lib/story/cantonese";
+import type { MarketZoneId, MeiyijiaZoneId, PlayerChoiceOption, WalkZoneId, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
@@ -51,6 +54,9 @@ import { ServiceBadge, ZoneExplorer } from "./ZoneExplorer";
 import { ScenarioStage } from "./ScenarioStage";
 import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
+import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
+import { JinScaleVisualizer } from "./JinScaleVisualizer";
+import { MarketExploreOverlay } from "./MarketExploreOverlay";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
 
 /*
@@ -165,6 +171,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const found = findStoryEvent(event.id)!;
   const story = found.story;
   const store = story.stage === "meiyijia";
+  /** 广州菜市场: the market walk, the 斤/两 scale and the Cantonese notes. */
+  const market = story.stage === "market";
+  /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
+  const walk = store || market;
   const level = found.level.level;
   const sc = scaffoldingFor(level);
   const npcRate = story.npcRate?.(level) ?? sc.npcRate;
@@ -244,6 +254,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   useEffect(() => {
     startSoundscape(story.soundscape);
     if (store && (event.backgroundId === "myj_storefront" || event.order === 1)) setTimeout(() => playSfx("door_chime"), 250);
+    if (market && event.backgroundId === "gzm_meat") setTimeout(() => playSfx("chop"), 700);
     return () => {
       stopNpc();
       stopSoundscape();
@@ -288,11 +299,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   useEffect(() => {
     if (!state.completed || recorded.current) return;
     recorded.current = true;
-    setTimeout(() => playSfx(store && event.backgroundId === "myj_cashier" ? "pay_chime" : "chime"), 450);
+    setTimeout(() => playSfx((store && event.backgroundId === "myj_cashier") || (market && event.backgroundId === "gzm_pay") ? "pay_chime" : "chime"), 450);
     complete(event.id, state.lastScore, state.needsPractice);
     const st = useStoryProgress.getState();
     const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
     st.remember(event.memoryByOption?.[idx]);
+    st.remember(event.memoryOnDone);
+    // 广州菜市场: what went on the scale is remembered as bought.
+    if (event.interactiveProp?.type === "jin_scale" && event.interactiveProp.scaleItem && state.propSelection) st.remember({ buy: [event.interactiveProp.scaleItem] });
     const picked = state.propSelection?.ids?.map((id) => id.replace(/:half$/, "")) ?? [];
     if (event.interactiveProp?.type === "ordering_tablet" && picked.length) {
       const names = picked.map((id) => menuById(id)?.zh).filter((x): x is string => Boolean(x));
@@ -391,16 +405,21 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const storeProp = event.interactiveProp?.type === "store_explore" ? event.interactiveProp : null;
   const discover = Boolean(inProp && storeProp);
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const exploring = store && (discover || overlayOpen);
+  const exploring = walk && (discover || overlayOpen);
   const exploreMode = discover ? "discover" : "overlay";
-  const homeZone = (store ? event.backgroundId : "myj_storefront") as MeiyijiaZoneId;
-  const [exploreZone, setExploreZone] = useState<MeiyijiaZoneId>(() => (storeProp?.startZone as MeiyijiaZoneId | undefined) ?? homeZone);
+  const homeZone = (walk ? event.backgroundId : "myj_storefront") as WalkZoneId;
+  const [exploreZone, setExploreZone] = useState<WalkZoneId>(() => storeProp?.startZone ?? homeZone);
+  const [season, setSeason] = useState<Season>(() => seasonOf(new Date().getMonth() + 1));
+  const scaleProp = market && event.interactiveProp?.type === "jin_scale" ? event.interactiveProp : null;
+  const [scaleItem, setScaleItem] = useState<MarketProduct | null>(() => productById(scaleProp?.scaleItem ?? "choy_sum") ?? null);
+  const [cantoOpen, setCantoOpen] = useState(false);
+  const [cantoPlayed, setCantoPlayed] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<SceneHotspot | null>(null);
   const [foundIds, setFoundIds] = useState<string[]>([]);
   const [wordsSeen, setWordsSeen] = useState<string[]>([]);
   const sawWord = (w: string) => setWordsSeen((ws) => (ws.includes(w) ? ws : [...ws, w]));
   const [panX, setPanX] = useState(0);
-  const switchZone = (z: MeiyijiaZoneId) => {
+  const switchZone = (z: WalkZoneId) => {
     playSfx("clink");
     setExploreZone(z);
     setSelected(null);
@@ -411,7 +430,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     setSelected(h);
     stopNpc();
     void speakProduct(h.word, npcId);
-    const item = itemForHotspot(h);
+    const item = market ? productForHotspot(h) : itemForHotspot(h);
+    if (market && item && "unit" in item && item.price > 0 && (item.unit === "斤" || item.unit === "两")) setScaleItem(item);
     if (item && storeProp?.targets?.includes(item.id)) setFoundIds((f) => (f.includes(item.id) ? f : [...f, item.id]));
   };
   // The store walk frames the shelves (the left two-thirds of the zone; the assistant is hidden) below the
@@ -433,14 +453,34 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const finishExplore = useCallback(() => {
     setSelected(null);
     if (discover) {
-      const names = foundIds.map((id) => itemById(id)).filter(Boolean);
+      const names = foundIds.map((id) => (market ? productById(id) : itemById(id))).filter(Boolean) as Array<{ productName: string; en: string; vi: string }>;
       playSfx("clink");
       dispatch({
         type: "PROP_CONFIRM",
-        selection: { zh: names.map((i) => i!.productName).join("、"), byLang: { en: names.map((i) => i!.en).join(", "), vi: names.map((i) => i!.vi).join(", ") }, ids: foundIds },
+        selection: { zh: names.map((i) => i.productName).join("、"), byLang: { en: names.map((i) => i.en).join(", "), vi: names.map((i) => i.vi).join(", ") }, ids: foundIds },
       });
     } else setOverlayOpen(false);
-  }, [discover, foundIds]);
+  }, [discover, foundIds, market]);
+
+  // 广州菜市场 weight scenes: the scale in the dock; its weight fills {qty} and remembers the purchase.
+  const confirmScale = (liang: number) => {
+    const item = productById(scaleProp?.scaleItem ?? "") ?? null;
+    playSfx("scale_beep");
+    dispatch({
+      type: "PROP_CONFIRM",
+      selection: {
+        zh: jinLabel(liang),
+        byLang: { en: jinGloss(liang, "en"), vi: jinGloss(liang, "vi") },
+        ids: item ? [item.id] : [],
+        liang,
+        ...(item && item.price > 0 ? { total: priceFor(liang, item.price, item.unit) } : {}),
+      },
+    });
+  };
+  const playCantonese = () => {
+    if (!event.cantonese) return;
+    void speakCantonese(event.cantonese.yue).then((ok) => setCantoPlayed(ok));
+  };
 
   // Keyboard: G speak, R replay the NPC, Space hear the chosen line, D next scene.
   useEffect(() => {
@@ -466,12 +506,13 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   const scorecard = useMemo(
     () =>
-      store && done
+      walk && done
         ? feedbackFor({ level, wrongPicks: state.wrongPicks.length, replays, score: state.lastScore, needsPractice: state.needsPractice, chosen: option, optimal: optimal ?? null, wordsSeen, event })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, done],
+    [walk, done],
   );
+  const weightCheck = scaleProp ? weightAccuracy(state.propSelection?.liang, scaleProp.targetLiang) : null;
 
   /* ------------------------------------------------------------ feedback bar */
   let feedback: React.ReactNode;
@@ -571,7 +612,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           {stageBox && (
             <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
               {exploring ? (
-                <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={zoneHotspots(exploreZone)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+                <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : market ? (
+                <GuangzhouMarketStage
+                  event={event}
+                  backgroundId={event.backgroundId}
+                  npcId={event.npcId}
+                  expression={state.expression}
+                  intro={state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={event.hotspots}
+                  onPick={pick}
+                  view={stageBox.view}
+                />
               ) : store ? (
                 <MeiyijiaStage
                   event={event}
@@ -616,7 +668,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
               )}
               <span className="flex-1" />
               <span className="pointer-events-auto flex items-center gap-2">
-                {!store && story.zones && (
+                {!walk && story.zones && (
                   <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={zonesOpen} onClick={() => (zonesOpen ? closeExplorer() : setZonesOpen(true))} testId="explore-toggle">
                     <span aria-hidden>🗺️</span>
                   </IconPill>
@@ -640,20 +692,20 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary">
                   <span aria-hidden>📖</span>
                 </IconPill>
-                {store && !discover && (
+                {walk && !discover && (
                   <button
                     type="button"
                     aria-pressed={overlayOpen}
-                    title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Dạo cửa hàng", "Walk the store")}
+                    title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : market ? L("Dạo chợ", "Walk the market") : L("Dạo cửa hàng", "Walk the store")}
                     onClick={() => (overlayOpen ? finishExplore() : (setExploreZone(homeZone), setPanX(0), setOverlayOpen(true)))}
                     data-testid="explore-toggle"
                     className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", overlayOpen ? pillWarm : pillIdle)}
                   >
                     <span aria-hidden>🗺️</span>
-                    <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">逛便利店</span>
+                    <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">{market ? "逛菜市场" : "逛便利店"}</span>
                   </button>
                 )}
-                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : undefined} />
+                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : market ? L("Nhạc nền & âm thanh chợ", "Music & market sound") : undefined} />
               </span>
             </div>
 
@@ -674,7 +726,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   <ServiceBadges zone={event.backgroundId as MeiyijiaZoneId} event={event} />
                 </div>
               )}
-              {inProp && !storeProp && (
+              {inProp && !storeProp && !scaleProp && (
                 <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
                   <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
                 </div>
@@ -704,6 +756,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                         {L("Hiện bản dịch", "Show translation")}
                       </button>
                     ))}
+                    {cantoOpen && event.cantonese && (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-l-2 border-accent pl-2 text-[13px] leading-relaxed" data-testid="cantonese-note">
+                        <button type="button" onClick={playCantonese} className="press rounded-sm" title={L("Nghe tiếng Quảng", "Hear it in Cantonese")} data-testid="cantonese-play">
+                          ▶ <b lang="yue" className="font-zh text-[15px]">{event.cantonese.yue}</b>
+                        </button>
+                        <span className="font-mono text-[12px] text-ruby" data-testid="cantonese-jyutping">{event.cantonese.jyutping}</span>
+                        <span className="text-charcoal/70">
+                          = <span lang="zh-Hans" className="font-zh">{event.cantonese.mandarin}</span> · {storyLabel(event.cantonese.meaningByLang)}
+                        </span>
+                        {cantoPlayed === false && <span className="text-[11.5px] text-charcoal/55">{L("(thiết bị chưa có giọng tiếng Quảng)", "(no Cantonese voice on this device)")}</span>}
+                      </p>
+                    )}
                     {done && option && !option.isOptimal && optimal && !state.needsPractice && (
                       <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/75" data-testid="optimal-tip">
                         {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
@@ -717,6 +781,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button type="button" onClick={() => replayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
                       🐢
                     </button>
+                    {market && level >= 7 && event.cantonese && (
+                      <button type="button" onClick={() => setCantoOpen((v) => !v)} aria-pressed={cantoOpen} className={cx(pill, "h-8 w-8 px-0", cantoOpen && "bg-blush")} title={L("Nghe thêm tiếng Quảng (tuỳ chọn)", "Optional Cantonese listening")} aria-label={L("Tiếng Quảng (tuỳ chọn)", "Optional Cantonese")} data-testid="npc-cantonese">
+                        <span lang="zh-Hant" className="font-zh text-[14px] font-bold">粤</span>
+                      </button>
+                    )}
                     {level >= 7 && event.sichuan && (
                       <button type="button" onClick={() => void speakNpcLine(event.sichuan!.chinese, event.npcId, 1.05)} className={cx(pill, "h-8 w-8 px-0")} title={L("Thử thách nghe: giọng Tứ Xuyên", "Listening challenge: Sichuan-style")} aria-label={L("Nghe giọng Tứ Xuyên", "Sichuan-style listening")} data-testid="npc-sichuan">
                         🎧
@@ -733,10 +802,25 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("@container flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
-          {exploring ? (
+          {exploring && market ? (
+            <MarketExploreOverlay
+              mode={exploreMode}
+              zone={exploreZone as MarketZoneId}
+              onZone={switchZone}
+              season={season}
+              onSeason={setSeason}
+              selected={selected}
+              scaleItem={scaleItem}
+              targets={discover ? storeProp?.targets : undefined}
+              found={foundIds}
+              prompt={discover ? storyLabel(storeProp!.promptLabelByLang) : undefined}
+              onHear={(h) => void speakProduct(h.word, npcId)}
+              onDone={finishExplore}
+            />
+          ) : exploring ? (
             <StoreExploreOverlay
               mode={exploreMode}
-              zone={exploreZone}
+              zone={exploreZone as MeiyijiaZoneId}
               onZone={switchZone}
               selected={selected}
               targets={discover ? storeProp?.targets : undefined}
@@ -758,6 +842,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             />
           ) : (
           <>
+          {inProp && scaleProp && (
+            <div className={cx(softCard, "mx-auto w-full max-w-3xl px-3 py-2")} data-testid="scale-prop">
+              <JinScaleVisualizer product={productById(scaleProp.scaleItem ?? "") ?? null} initial={scaleProp.startLiang ?? 10} target={scaleProp.targetLiang} onConfirm={confirmScale} />
+            </div>
+          )}
           {showChoices && (
             <div className={cx("grid w-full grid-cols-1 gap-2 sm:grid-cols-2", choices.length >= 4 ? "@5xl:grid-cols-4" : choices.length === 3 && "@3xl:grid-cols-3")} aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
@@ -782,6 +871,30 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
           {scorecard && (
             <div className={cx(softCard, "grid w-full grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
+              {weightCheck && (
+                <span className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]" data-testid="weight-check" data-accuracy={weightCheck}>
+                  <span lang="zh-Hans" className="shrink-0 font-zh font-bold">斤两</span>
+                  <span className="whitespace-normal break-words">
+                    {weightCheck === "exact" ? "✓ " : weightCheck === "close" ? "≈ " : "△ "}
+                    <span lang="zh-Hans" className="font-zh">{jinLabel(state.propSelection?.liang ?? 0)}</span>
+                    {weightCheck !== "exact" && scaleProp?.targetLiang != null && (
+                      <>
+                        {" · "}
+                        {L("cần", "asked for")} <span lang="zh-Hans" className="font-zh">{jinLabel(scaleProp.targetLiang)}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              )}
+              {market && level >= 7 && event.cantonese && (
+                <span className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]" data-testid="cantonese-check" data-played={cantoPlayed ?? undefined}>
+                  <span lang="zh-Hant" className="shrink-0 font-zh font-bold">粤语</span>
+                  <span className="whitespace-normal break-words text-charcoal/70">
+                    {cantoPlayed ? "✓ " : "○ "}
+                    <span lang="yue" className="font-zh">{event.cantonese.yue}</span> {event.cantonese.jyutping} · {L("tuỳ chọn", "optional")}
+                  </span>
+                </span>
+              )}
               {scorecard.dims.map((d) => (
                 <span key={d.dim} className="flex min-w-0 items-center gap-1.5 text-[12.5px]" title={storyLabel(d.tip)} data-testid="score-dim" data-dim={d.dim} data-stars={d.stars}>
                   <span lang="zh-Hans" className="shrink-0 font-zh font-bold">{DIMENSION_LABEL[d.dim].zh}</span>
@@ -791,9 +904,9 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
-          {done && !store && (
+          {done && !store && (!market || (earned && (earned.coins > 0 || earned.achievements.length > 0))) && (
             <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="event-feedback">
-              {eventFeedback(state, option).map((d) => (
+              {!market && eventFeedback(state, option).map((d) => (
                 <span key={d.dim} className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 text-[11.5px]" data-testid="feedback-dim" data-dim={d.dim} data-stars={d.stars} title={storyLabel({ en: d.en, vi: d.vi })}>
                   <span lang="zh-Hans" className="font-zh font-bold">{d.zh}</span>
                   <span className="text-[#E2A33A]" aria-label={`${d.stars}/3`}>{"★".repeat(d.stars)}<span className="text-charcoal/20">{"★".repeat(3 - d.stars)}</span></span>

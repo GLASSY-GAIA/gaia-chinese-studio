@@ -103,10 +103,12 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
           </div>
         )}
         {(story.achievements || story.cards) && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]" data-testid="story-rewards">
-            <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="coins" title={L("Xu: nhận khi xong mỗi chương", "Coins: earned for each finished chapter")}>
-              🪙 {progress.coins ?? 0}
-            </span>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]" data-testid={rewards ? "story-cards" : "story-rewards"}>
+            {!rewards && (
+              <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="coins" title={L("Xu: nhận khi xong mỗi chương", "Coins: earned for each finished chapter")}>
+                🪙 {progress.coins ?? 0}
+              </span>
+            )}
             {story.cards && (
               <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="cards" title={L("Thẻ nguyên liệu", "Ingredient cards")}>
                 🃏 {(progress.rewardedArcs ?? []).filter((id) => story.cards?.[id]).length}/{Object.keys(story.cards).length}
