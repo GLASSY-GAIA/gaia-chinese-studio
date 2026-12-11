@@ -67,14 +67,20 @@ export interface NpcInfo {
   hsk: HskStage;
   /** Base voice persona for the NPC's lines. */
   voice: "xiaoxiao" | "xiaoyi" | "yunxi" | "yunjian" | "yunyang" | "xiaomeng";
+  /** Vocal signature: gender routes the voice; offsets give each character its own colour. */
+  gender: "female" | "male";
+  /** Pitch offset in percent (neural voices) / ±0.01 steps (device voices). */
+  pitchOffset: number;
+  /** Speed multiplier offset, e.g. -0.04 = a touch slower. */
+  rateOffset: number;
 }
 
 export const NPC_WORD: Record<NpcId, NpcInfo> = {
-  greeter_xiaolin: { name: "小林", word: "迎宾员", en: "greeter / host", vi: "nhân viên đón khách", hsk: 5, voice: "xiaoxiao" },
-  server_xiaochen: { name: "小陈", word: "服务员", en: "server, waiter", vi: "nhân viên phục vụ", hsk: 2, voice: "yunxi" },
-  noodle_master_wang: { name: "王师傅", word: "捞面师傅", en: "Kung Fu noodle master", vi: "thầy múa mì", hsk: 6, voice: "yunjian" },
-  manager_zhou: { name: "周店长", word: "店长", en: "store manager", vi: "quản lý cửa hàng", hsk: 4, voice: "xiaoyi" },
-  local_friend_anu: { name: "阿努", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng" },
+  greeter_xiaolin: { name: "小林", word: "迎宾员", en: "greeter / host", vi: "nhân viên đón khách", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: 4, rateOffset: 0.02 },
+  server_xiaochen: { name: "小陈", word: "服务员", en: "server, waiter", vi: "nhân viên phục vụ", hsk: 2, voice: "yunxi", gender: "male", pitchOffset: 0, rateOffset: 0.03 },
+  noodle_master_wang: { name: "王师傅", word: "捞面师傅", en: "Kung Fu noodle master", vi: "thầy múa mì", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.04 },
+  manager_zhou: { name: "周店长", word: "店长", en: "store manager", vi: "quản lý cửa hàng", hsk: 4, voice: "xiaoyi", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
+  local_friend_anu: { name: "阿努", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 2, rateOffset: 0.04 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {

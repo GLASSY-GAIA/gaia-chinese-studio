@@ -33,6 +33,7 @@ import { saveFrame } from "./saveFrame";
 import { useSnippetFrame } from "@/lib/video/snippetFrame";
 import { ItemMeta, MasteryBadge } from "./ItemMeta";
 import { SectionIcon } from "@/components/icons/SectionPixelIcons";
+import { STORY_CONTENT_ID } from "@/lib/story/progressStore";
 
 /** Saved video snippet, left column: embedded cut-scene player, then the clip range and the .mp4 export. */
 function SnippetMedia({ item }: { item: SavedItem }) {
@@ -346,12 +347,34 @@ export function SaveView() {
                       )}
                     </div>
                   </div>
+                ) : s && !isVocab && it.frameImageUrl ? (
+                  // Story snippets carry a screenshot of the scene they were saved from.
+                  <div className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+                    <Link href={it.contentId === STORY_CONTENT_ID ? "/story" : `/text?c=${it.contentId}`} className="block min-w-0" title={it.sourceTitle ?? undefined}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={it.frameImageUrl} alt={it.sourceTitle ?? ""} className="aspect-video w-full border-[1.5px] border-charcoal object-cover" data-testid="snippet-scene" />
+                    </Link>
+                    <div className="min-w-0">
+                      <InteractiveChineseSentence
+                        sentence={s}
+                        variant="card"
+                        sourceTitle={it.sourceTitle}
+                        sourceHref={it.contentId === STORY_CONTENT_ID ? "/story" : `/text?c=${it.contentId}`}
+                        showActions
+                        showHsk={false}
+                        showPractice
+                        practiceTarget={targetFor(s, it.id)}
+                        onPracticeFocus={() => choose(it.id)}
+                        onPlay={() => void speakWord(s.rawText)}
+                      />
+                    </div>
+                  </div>
                 ) : s ? (
                   <InteractiveChineseSentence
                     sentence={s}
                     variant="card"
                     sourceTitle={it.sourceTitle}
-                    sourceHref={it.itemType === "video_snippet" ? `/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}` : `/text?c=${it.contentId}`}
+                    sourceHref={it.itemType === "video_snippet" ? `/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}` : it.contentId === STORY_CONTENT_ID ? "/story" : `/text?c=${it.contentId}`}
                     translationMode={isVocab ? "hidden" : undefined}
                     // Vocab cards show their sentence as context only; the word row above has the actions.
                     showActions={!isVocab}

@@ -38,6 +38,7 @@ export function initialEventState(eventId = "", variantIndex = 0, hasProp = fals
     expression: expression ?? (hasProp ? "explaining" : "welcoming"),
     npcSays: "line",
     selectedOptionId: null,
+    wrongPicks: [],
     propSelection: null,
     consecutiveFails: 0,
     lastScore: null,
@@ -72,6 +73,17 @@ export function storyReducer(state: StoryEventState, action: StoryAction): Story
         consecutiveFails: same ? state.consecutiveFails : 0,
         expression: state.phase === "EVENT_RETRY" ? "confused" : "welcoming",
       });
+    }
+    case "WRONG_CHOICE": {
+      if (state.phase !== "PLAYER_CHOOSES_RESPONSE" && state.phase !== "PLAYER_SPEAKS" && state.phase !== "EVENT_RETRY") return state;
+      return {
+        ...state,
+        phase: "PLAYER_CHOOSES_RESPONSE",
+        selectedOptionId: null,
+        expression: "confused",
+        npcSays: "wrong",
+        wrongPicks: state.wrongPicks.includes(action.optionId) ? state.wrongPicks : [...state.wrongPicks, action.optionId],
+      };
     }
     case "BACK_TO_CHOICES": {
       if (state.phase !== "PLAYER_SPEAKS" && state.phase !== "EVENT_RETRY") return state;
@@ -114,6 +126,15 @@ export const AUTO_ADVANCE_LINE = {
   en: "No problem, I think I get what you mean. Let's carry on!",
   vi: "Không sao đâu, tôi đại khái hiểu ý anh/chị rồi, mình tiếp tục nhé!",
 };
+
+/** What the NPC says, thinking it over, when a reply does not fit the turn. */
+export const WRONG_CHOICE_LINES = [
+  { chinese: "嗯……这个好像不太对，您再想想？", en: "Hmm… that doesn't quite fit. Want to think again?", vi: "Ừm… câu này có vẻ chưa hợp lắm, anh/chị nghĩ lại nhé?" },
+  { chinese: "啊？您是说这个吗？好像不是这个意思吧。", en: "Huh? Is that what you mean? I don't think that's it.", vi: "Hả? Ý anh/chị là vậy à? Hình như không phải ý đó." },
+  { chinese: "不好意思，我没太明白，您换个说法？", en: "Sorry, I don't quite follow. Could you put it another way?", vi: "Xin lỗi, tôi chưa hiểu lắm, anh/chị nói cách khác nhé?" },
+];
+
+export const wrongLineFor = (s: Pick<StoryEventState, "wrongPicks">) => WRONG_CHOICE_LINES[(Math.max(1, s.wrongPicks.length) - 1) % WRONG_CHOICE_LINES.length];
 
 /* ------------------------------------------------------------------ campaign rules */
 
@@ -187,10 +208,16 @@ export interface Scaffolding {
   npcRate: number;
 }
 
+/** Learner-friendly NPC pace: a clear 0.92× for HSK 1–3, natural 1.0× from HSK 4. */
+export const npcRateFor = (level: HskStage) => (level <= 3 ? 0.92 : 1);
+/** The one-tap 🐢 Slow replay. */
+export const SLOW_RATE = 0.75;
+
 export function scaffoldingFor(level: HskStage): Scaffolding {
-  if (level <= 2) return { mode: "supported", pinyin: true, optionTranslations: true, vocabChips: true, notesBeforeTurn: true, npcRate: 0.9 };
-  if (level <= 5) return { mode: "guided", pinyin: true, optionTranslations: false, vocabChips: false, notesBeforeTurn: level <= 4, npcRate: 1 };
-  return { mode: "immersion", pinyin: false, optionTranslations: false, vocabChips: false, notesBeforeTurn: false, npcRate: 1.05 };
+  const npcRate = npcRateFor(level);
+  if (level <= 2) return { mode: "supported", pinyin: true, optionTranslations: true, vocabChips: true, notesBeforeTurn: true, npcRate };
+  if (level <= 5) return { mode: "guided", pinyin: true, optionTranslations: false, vocabChips: false, notesBeforeTurn: level <= 4, npcRate };
+  return { mode: "immersion", pinyin: false, optionTranslations: false, vocabChips: false, notesBeforeTurn: false, npcRate };
 }
 
 /* ------------------------------------------------------------------ dynamic slots */

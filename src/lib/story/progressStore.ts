@@ -98,18 +98,23 @@ export function savedStoryItem(sentenceId: string): string | undefined {
  * "Story · Haidilao" source go into SAVED, which also feeds SPEAKING SRS review. Toggling again
  * removes it. needsPractice marks lines that went to review after three unclear takes.
  */
-export async function toggleStorySnippet(s: ContentSentence, level: HskStage, opts: { needsPractice?: boolean; forceOn?: boolean } = {}): Promise<boolean> {
+export async function toggleStorySnippet(s: ContentSentence, level: HskStage, opts: { needsPractice?: boolean; forceOn?: boolean; frame?: string | null } = {}): Promise<boolean> {
   const saved = useSaved.getState();
   if (!saved.loaded) await saved.load();
   const existing = savedStoryItem(s.id);
   if (existing && opts.forceOn) {
-    if (opts.needsPractice) await useSaved.getState().update(existing, { masteryStatus: "needs_practice", tags: withTags(useSaved.getState().items.find((i) => i.id === existing)?.tags ?? [], level, true) });
+    if (opts.needsPractice) await useSaved.getState().update(existing, { masteryStatus: "needs_practice", tags: withTags(useSaved.getState().items.find((i) => i.id === existing)?.tags ?? [], level, true), ...(opts.frame ? { frameImageUrl: opts.frame } : {}) });
     return true;
   }
   const on = await useSaved.getState().toggleSentence(s, STORY_SOURCE);
   if (!on) return false;
   const id = savedStoryItem(s.id);
-  if (id) await useSaved.getState().update(id, { tags: withTags([], level, Boolean(opts.needsPractice)), ...(opts.needsPractice ? { masteryStatus: "needs_practice" as const } : {}) });
+  if (id)
+    await useSaved.getState().update(id, {
+      tags: withTags([], level, Boolean(opts.needsPractice)),
+      ...(opts.needsPractice ? { masteryStatus: "needs_practice" as const } : {}),
+      ...(opts.frame ? { frameImageUrl: opts.frame } : {}),
+    });
   return true;
 }
 

@@ -1,0 +1,178 @@
+"use client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { L } from "@/i18n/messages";
+import { useStoryAudio } from "@/lib/story/audioSettings";
+import { STORY_SOURCE, toggleStorySnippet } from "@/lib/story/progressStore";
+import { captureStoryScene } from "@/lib/story/sceneShot";
+import { usePopover } from "@/lib/state/popover";
+import { useSaved } from "@/lib/state/saved";
+import type { ContentSentence } from "@/lib/types/domain";
+import type { HskStage } from "@/types/story";
+import { PixelIcon } from "../ui/PixelIcon";
+import { cx } from "../ui/primitives";
+
+/* Soft hospitality palette for the story pane: light borders, ambient elevation, no heavy outlines. */
+export const softCard = "border border-[rgba(43,36,56,0.09)] bg-[#FFFDF9]/94 backdrop-blur-md shadow-[0_8px_24px_-6px_rgba(43,36,56,0.08)]";
+/** Pill shape without colours: pair with `pillIdle` or an active colour set (cx() doesn't merge conflicting classes). */
+export const pillBase = "press inline-flex items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+export const pillIdle = "border-[rgba(43,36,56,0.12)] bg-[#FFFDF9] text-[#2B2438] hover:bg-[#FFF1E6]";
+export const pillWarm = "border-[#F3B08A] bg-[#FFE4D2] text-[#2B2438]";
+export const pill = `${pillBase} ${pillIdle}`;
+export const primaryPill =
+  "press inline-flex items-center justify-center gap-2 rounded-full bg-[#D7282F] px-5 text-[14px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(215,40,47,0.6)] hover:bg-[#BF1F26] disabled:opacity-50";
+
+/** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
+/** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */
+export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true }: { sentence: ContentSentence; pinyin: boolean; size?: "sm" | "md" | "lg"; testId?: string; lookup?: boolean }) {
+  const open = usePopover((s) => s.open);
+  return (
+    <span
+      lang="zh-Hans"
+      className={cx(
+        "font-zh whitespace-normal break-words text-[#1E1A18]",
+        pinyin ? "leading-[2.05]" : "leading-relaxed",
+        size === "lg" ? "text-[18px] sm:text-[20px]" : size === "sm" ? "text-[15px]" : "text-[16px] sm:text-[17px]",
+      )}
+      data-testid={testId}
+    >
+      {sentence.tokens.map((t, i) =>
+        t.isHan && !lookup ? (
+          <span key={i} className="px-[1px]">
+            {pinyin ? (
+              <ruby>
+                {t.text}
+                <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
+              </ruby>
+            ) : (
+              t.text
+            )}
+          </span>
+        ) : t.isHan ? (
+          <button
+            key={i}
+            type="button"
+            className="press rounded-sm px-[1px] hover:bg-[#FFD9B8]/70"
+            onClick={(e) => {
+              e.stopPropagation();
+              open({ sentence, token: t, tokenIndex: i, sourceTitle: STORY_SOURCE });
+            }}
+          >
+            {pinyin ? (
+              <ruby>
+                {t.text}
+                <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
+              </ruby>
+            ) : (
+              t.text
+            )}
+          </button>
+        ) : (
+          <span key={i}>{t.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+export function HeartButton({ sentence, level, testId, compact }: { sentence: ContentSentence; level: HskStage; testId: string; compact?: boolean }) {
+  const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
+  const [busy, setBusy] = useState(false);
+  const label = saved ? L("Đã lưu vào ĐÃ LƯU và LUYỆN NÓI", "Saved to SAVED and SPEAKING review") : L("Lưu câu vào ĐÃ LƯU và LUYỆN NÓI", "Save line to SAVED and SPEAKING review");
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      data-testid={testId}
+      aria-pressed={saved}
+      aria-label={label}
+      title={label}
+      onClick={async (e) => {
+        e.stopPropagation();
+        setBusy(true);
+        try {
+          // Saving keeps a screenshot of the scene, like a video snippet's frame.
+          const frame = saved ? null : await captureStoryScene();
+          await toggleStorySnippet(sentence, level, { frame });
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className={cx(pillBase, "h-8 shrink-0 px-2.5", saved ? pillWarm : pillIdle)}
+    >
+      <PixelIcon name={saved ? "heart" : "heart-empty"} />
+      {!compact && <span>{saved ? L("Đã lưu", "Saved") : L("Lưu câu", "Save Snippet")}</span>}
+    </button>
+  );
+}
+
+/** A small round icon pill for the top bar (progressive disclosure of helpers). */
+export function IconPill({ label, active, onClick, children, testId }: { label: string; active?: boolean; onClick(): void; children: ReactNode; testId?: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cx(pillBase, "h-9 px-3", active ? pillWarm : pillIdle)}>
+      {children}
+    </button>
+  );
+}
+
+function Row({ label, on, value, onToggle, onValue, testId }: { label: string; on: boolean; value: number; onToggle(): void; onValue(v: number): void; testId: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 py-2" data-testid={testId}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-semibold text-[#2B2438]">{label}</span>
+        <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className={cx(
+            "press relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.25)] after:transition-[left] after:content-['']",
+            on ? "bg-[#D7282F] after:left-[22px]" : "bg-[#D9D2CB] after:left-0.5",
+          )}
+        />
+      </div>
+      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={label} className="w-full accent-[#D7282F] disabled:opacity-40" />
+    </div>
+  );
+}
+
+/** 🎵 Audio: NPC voice, background music & restaurant sound, sound effects. */
+export function AudioPopover() {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const a = useStoryAudio();
+  useEffect(() => useStoryAudio.getState().hydrate(), []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={wrap} className="relative">
+      <IconPill label={L("Âm thanh", "Audio")} active={open} onClick={() => setOpen((v) => !v)} testId="audio-toggle">
+        <span aria-hidden>🎵</span>
+      </IconPill>
+      {open && (
+        <div className={cx(softCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
+          <Row label={L("Giọng nhân vật", "NPC voice")} on={a.voiceOn} value={a.voiceVolume} onToggle={() => a.set({ voiceOn: !a.voiceOn })} onValue={(v) => a.set({ voiceVolume: v })} testId="audio-voice" />
+          <Row label={L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The hot pot icon for the story switcher. */
+export function StoryIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+      <path d="M30 30 q-6 -10 0 -18 M50 28 q-6 -10 0 -18 M70 30 q-6 -10 0 -18" stroke="#C9B7A8" strokeWidth={5} fill="none" strokeLinecap="round" />
+      <path d="M12 46 h76 v14 q0 24 -38 24 q-38 0 -38 -24z" fill="#C9CDD2" />
+      <ellipse cx={50} cy={46} rx={38} ry={10} fill="#E2553A" />
+      <path d="M50 37 C 42 41, 58 51, 50 55 A 38 10 0 0 0 88 46 A 38 10 0 0 0 50 37z" fill="#F38A5C" />
+      <rect x={2} y={48} width={12} height={6} fill="#A9AEB4" />
+      <rect x={86} y={48} width={12} height={6} fill="#A9AEB4" />
+    </svg>
+  );
+}

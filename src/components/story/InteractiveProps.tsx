@@ -6,7 +6,7 @@ import { storyLabel, storyTr } from "@/lib/story/storyText";
 import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
-import { PixelIconSvg } from "./PixelStageRenderer";
+import { PropIcon } from "./art/PropArt";
 
 /*
  * In-scene Haidilao props. Each one hands a PropSelection back to the dialogue so the learner's
@@ -67,7 +67,7 @@ function DishCard({ d, pick, onToggle, onHalf }: { d: MenuItem; pick: TabletPick
   return (
     <div className={cx("flex flex-col items-center gap-0.5 border-[1.5px] border-charcoal p-1.5 text-center", on ? "bg-[var(--brand-tint-bg,#FFF0EB)] shadow-[2px_2px_0_#FF3737]" : "bg-paper")} data-testid="tablet-dish" data-dish={d.id} data-picked={on || undefined}>
       <button type="button" onClick={onToggle} className="press flex flex-col items-center rounded-md" aria-pressed={on} aria-label={`${d.zh} ${d.pinyin}`}>
-        <PixelIconSvg icon={d.icon} size={40} />
+        <PropIcon icon={d.icon} size={40} />
         <span lang="zh-Hans" className="font-zh text-[13px] font-bold leading-tight text-charcoal">{d.zh}</span>
         <span className="text-[9.5px] leading-tight text-ruby">{d.pinyin}</span>
         {name && <span className="line-clamp-1 text-[9.5px] leading-tight text-charcoal/60">{name}</span>}
@@ -162,7 +162,7 @@ export function SauceBar({ config, onConfirm }: { config: InteractivePropConfig;
           const on = ids.includes(s.id);
           return (
             <button key={s.id} type="button" onClick={() => toggle(s.id, s.zh)} aria-pressed={on} data-testid="sauce-bowl" data-sauce={s.id} className={cx("press flex flex-col items-center rounded-md border-[1.5px] p-1.5", on ? "border-charcoal bg-[#FFF0EB] shadow-[2px_2px_0_#FF3737]" : "border-charcoal/25 bg-paper hover:border-charcoal")}>
-              <PixelIconSvg icon={s.icon} size={36} />
+              <PropIcon icon={s.icon} size={36} />
               <span lang="zh-Hans" className="font-zh text-[12.5px] font-bold">{s.zh}</span>
               <span className="text-[9.5px] text-ruby">{s.pinyin}</span>
               <span className="line-clamp-1 text-[9.5px] text-charcoal/60">{storyTr(s.nameByLang, s.zh)}</span>
@@ -293,7 +293,7 @@ export function BillScanner({ config, eventId, onConfirm }: { config: Interactiv
         {!scanned ? (
           <div className="flex flex-col items-center gap-2 p-3">
             <div className="relative">
-              <PixelIconSvg icon="qr" size={72} />
+              <PropIcon icon="qr" size={72} />
               <span className="story-scanline absolute inset-x-0 top-0 h-[2px] bg-[var(--brand-strong,#FF3737)]" aria-hidden />
             </div>
             <button type="button" onClick={() => setScanned(true)} data-testid="bill-scan" className={cx(btn, "bg-accent text-on-accent")}>

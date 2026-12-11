@@ -234,7 +234,10 @@ describe("campaign rules", () => {
     expect(at(1)).toMatchObject({ mode: "supported", pinyin: true, optionTranslations: true, vocabChips: true });
     expect(at(2).mode).toBe("supported");
     for (const l of [3, 4, 5]) expect(at(l)).toMatchObject({ mode: "guided", pinyin: true });
-    for (const l of [6, 7, 8, 9]) expect(at(l)).toMatchObject({ mode: "immersion", pinyin: false, optionTranslations: false, npcRate: 1.05 });
+    for (const l of [6, 7, 8, 9]) expect(at(l)).toMatchObject({ mode: "immersion", pinyin: false, optionTranslations: false, npcRate: 1 });
+    // NPC pace: a clear 0.92× for HSK 1–3, natural 1.0× from HSK 4.
+    for (const l of [1, 2, 3]) expect(at(l).npcRate).toBe(0.92);
+    for (const l of [4, 5]) expect(at(l).npcRate).toBe(1);
   });
 });
 
@@ -274,5 +277,142 @@ describe("STORY pane wiring", () => {
 
   it("the QA unlock toggle lives in Voice & Reading", () => {
     expect(readFileSync(join(ROOT, "src/components/shell/GlobalSettings.tsx"), "utf8")).toMatch(/StoryQaToggle/);
+  });
+});
+
+/* ------------------------------------------------------------------ upgrade: registry, choices, layout, voices */
+
+import { findStoryEvent, STORIES, storyById } from "@/data/stories";
+import { choiceIssues, choicesFor, ensureValidChoices, validateStory } from "@/lib/story/choiceValidator";
+import { placeTooltip } from "@/components/story/ScenePropTooltip";
+import { genderOf, pickDeviceVoice, rankVoices, splitClauses } from "@/lib/story/ttsEngine";
+import { parseStoryAudio } from "@/lib/story/audioSettings";
+import { wrongLineFor } from "@/lib/story/storyEngine";
+import type { StoryChoice } from "@/types/story";
+
+describe("story registry", () => {
+  it("lists Haidilao and finds events across stories", () => {
+    expect(STORIES.map((s) => s.id)).toContain("haidilao");
+    expect(storyById("nope").id).toBe(STORIES[0].id);
+    const hit = findStoryEvent("hsk2-arc2-e1");
+    expect(hit?.story.id).toBe("haidilao");
+    expect(hit?.arc.events.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("event ids are unique across every story", () => {
+    const ids = STORIES.flatMap((s) => s.levels().flatMap((l) => l.arcs.flatMap((a) => a.events.map((e) => e.id))));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("multiple-choice integrity", () => {
+  it("every turn of every story has ≥2 replies, ≥1 right, ≥1 wrong, no duplicates", () => {
+    for (const s of STORIES) expect(validateStory(s.levels())).toEqual([]);
+    for (const s of STORIES) {
+      const lv = s.levels();
+      for (const l of lv)
+        for (const a of l.arcs)
+          for (const e of a.events)
+            for (const v of e.variants) {
+              const c = choicesFor(e, v, lv);
+              expect(choiceIssues(e.id, c)).toEqual([]);
+              expect(c.filter((x) => x.isCorrect).length).toBeGreaterThanOrEqual(1);
+              expect(c.filter((x) => !x.isCorrect).length).toBeGreaterThanOrEqual(1);
+            }
+    }
+  });
+
+  it("distractors come from another chapter, not this turn", () => {
+    const e = levels[1].arcs[0].events[0];
+    const c = choicesFor(e, e.variants[0], levels);
+    const wrong = c.find((x) => !x.isCorrect)!;
+    expect(wrong.distractor).toBe(true);
+    expect(e.variants[0].options.map((o) => o.chineseTemplate)).not.toContain(wrong.chineseTemplate);
+    expect(wrong.chineseTemplate).not.toContain("{");
+  });
+
+  it("the runtime guard repairs a broken turn", () => {
+    const e = levels[0].arcs[0].events[0];
+    const v = e.variants[0];
+    const same = { ...v.options[0], isCorrect: true } as StoryChoice;
+    const broken: StoryChoice[] = [same, { ...same, id: "dup" }];
+    const fixed = ensureValidChoices(broken, e, v, levels);
+    expect(choiceIssues("x", fixed)).toEqual([]);
+    const allWrong = v.options.map((o) => ({ ...o, isCorrect: false }));
+    expect(choiceIssues("y", ensureValidChoices(allWrong, e, v, levels))).toEqual([]);
+  });
+
+  it("a wrong pick makes the NPC thoughtful and keeps the learner choosing", () => {
+    let s = initialEventState("e", 0, false);
+    s = storyReducer(s, { type: "NPC_DONE" });
+    s = storyReducer(s, { type: "WRONG_CHOICE", optionId: "x" });
+    expect(s.phase).toBe("PLAYER_CHOOSES_RESPONSE");
+    expect(s.expression).toBe("confused");
+    expect(s.npcSays).toBe("wrong");
+    expect(s.wrongPicks).toEqual(["x"]);
+    expect(s.consecutiveFails).toBe(0);
+    expect(wrongLineFor(s).chinese.length).toBeGreaterThan(0);
+    s = storyReducer(s, { type: "CHOOSE", optionId: "o1" });
+    expect(s.phase).toBe("PLAYER_SPEAKS");
+  });
+});
+
+describe("prop tooltips stay inside the stage", () => {
+  const stage = { w: 800, h: 450 };
+  it("clamps at the left and right edges", () => {
+    const left = placeTooltip(stage, { x: 4, y: 200, w: 40, h: 40 }, { w: 260, h: 48 });
+    expect(left.left).toBe(12);
+    const right = placeTooltip(stage, { x: 770, y: 200, w: 30, h: 40 }, { w: 260, h: 48 });
+    expect(right.left).toBe(800 - 260 - 12);
+  });
+  it("flips below a prop near the top and never leaves the stage", () => {
+    const p = placeTooltip(stage, { x: 300, y: 5, w: 80, h: 40 }, { w: 200, h: 60 });
+    expect(p.placement).toBe("below");
+    expect(p.top).toBeGreaterThanOrEqual(12);
+    const q = placeTooltip(stage, { x: 300, y: 300, w: 80, h: 140 }, { w: 200, h: 60 });
+    expect(q.top + 60).toBeLessThanOrEqual(450 - 12);
+  });
+});
+
+describe("NPC voices", () => {
+  it("splits long lines at clause punctuation and keeps short ones whole", () => {
+    expect(splitClauses("你好！")).toEqual(["你好！"]);
+    const parts = splitClauses("欢迎光临海底捞！请问几位？今天人比较多，需要先取号排队。");
+    expect(parts.length).toBeGreaterThanOrEqual(3);
+    expect(parts.join("")).toBe("欢迎光临海底捞！请问几位？今天人比较多，需要先取号排队。");
+  });
+
+  const V = (name: string, lang = "zh-CN") => ({ name, lang, localService: true, voiceURI: name, default: false }) as SpeechSynthesisVoice;
+  it("ranks natural voices and never gives a woman a man's voice (or vice versa)", () => {
+    const voices = [V("Microsoft Yunxi Online (Natural) - Chinese (Mainland)"), V("Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)"), V("Google 普通话（中国大陆）"), V("Microsoft Kangkang - Chinese")];
+    expect(genderOf(voices[0])).toBe("male");
+    expect(genderOf(voices[1])).toBe("female");
+    expect(rankVoices(voices, "female")[0].name).toMatch(/Xiaoxiao/);
+    expect(rankVoices(voices, "female").some((v) => genderOf(v) === "male")).toBe(false);
+    expect(rankVoices(voices, "male")[0].name).toMatch(/Yunxi/);
+    expect(rankVoices(voices, "male").some((v) => genderOf(v) === "female")).toBe(false);
+  });
+
+  it("with a single zh voice, pitch keeps men and women apart", () => {
+    const one = [V("Chinese voice")];
+    const f = pickDeviceVoice(one, { gender: "female", pitchOffset: 0, rateOffset: 0, persona: "xiaoxiao" });
+    const m = pickDeviceVoice(one, { gender: "male", pitchOffset: 0, rateOffset: 0, persona: "yunxi" });
+    expect(f.pitch).toBeCloseTo(1.16);
+    expect(m.pitch).toBeCloseTo(0.82);
+  });
+
+  it("every NPC has a gendered voice signature", async () => {
+    const { NPC_WORD } = await import("@/data/story/scenes");
+    for (const n of Object.values(NPC_WORD)) expect(["female", "male"]).toContain(n.gender);
+    expect(NPC_WORD.noodle_master_wang.gender).toBe("male");
+    expect(NPC_WORD.greeter_xiaolin.gender).toBe("female");
+  });
+});
+
+describe("story audio settings", () => {
+  it("parses saved settings and survives junk", () => {
+    expect(parseStoryAudio(null).voiceOn).toBe(true);
+    expect(parseStoryAudio("{bad").sfxVolume).toBeGreaterThan(0);
+    expect(parseStoryAudio(JSON.stringify({ ambienceOn: false, sfxVolume: 0.2 }))).toMatchObject({ ambienceOn: false, sfxVolume: 0.2 });
   });
 });

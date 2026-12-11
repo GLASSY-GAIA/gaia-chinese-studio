@@ -53,6 +53,13 @@ export interface PlayerChoiceOption {
   isOptimal: boolean;
 }
 
+/** A reply as shown in the choice dock: every turn has at least one right and one wrong reply. */
+export interface StoryChoice extends PlayerChoiceOption {
+  isCorrect: boolean;
+  /** Borrowed from another scene by the choice validator (it does not fit this turn). */
+  distractor?: boolean;
+}
+
 export interface StoryLine {
   chinese: string;
   pinyin: string;
@@ -106,7 +113,7 @@ export interface MenuItem {
   /** Full portion (整份) price in CNY. Half portion (半份) is offered when halfPrice is set. */
   price: number;
   halfPrice?: number;
-  /** Pixel icon id in src/components/story/pixelArt.ts. */
+  /** Prop drawing id in src/components/story/art/PropArt.tsx. */
   icon: string;
   hskLevel: HskStage;
 }
@@ -152,8 +159,10 @@ export interface StoryEventState {
   phase: StoryPhase;
   expression: NpcExpression;
   /** What the NPC is saying now. */
-  npcSays: "line" | "success" | "confused" | "auto_advance";
+  npcSays: "line" | "success" | "confused" | "auto_advance" | "wrong";
   selectedOptionId: string | null;
+  /** Replies picked that do not fit this turn (multiple-choice distractors). */
+  wrongPicks: string[];
   propSelection: PropSelection | null;
   consecutiveFails: number;
   lastScore: number | null;
@@ -168,6 +177,8 @@ export type StoryAction =
   | { type: "NPC_DONE" }
   | { type: "PROP_CONFIRM"; selection: PropSelection }
   | { type: "CHOOSE"; optionId: string }
+  /** A reply that does not fit the turn: the NPC looks thoughtful and the learner picks again. */
+  | { type: "WRONG_CHOICE"; optionId: string }
   | { type: "BACK_TO_CHOICES" }
   | { type: "SPEAK_START" }
   | { type: "SCORED"; score: number }
