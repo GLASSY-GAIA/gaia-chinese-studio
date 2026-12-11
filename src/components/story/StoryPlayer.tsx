@@ -46,7 +46,7 @@ import { InteractiveProp } from "./InteractiveProps";
 import { ScenarioStage } from "./ScenarioStage";
 import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
-import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine } from "./storyUi";
+import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
 
 /*
  * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the screen like a
@@ -357,6 +357,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const [foundIds, setFoundIds] = useState<string[]>([]);
   const [wordsSeen, setWordsSeen] = useState<string[]>([]);
   const sawWord = (w: string) => setWordsSeen((ws) => (ws.includes(w) ? ws : [...ws, w]));
+  const [panX, setPanX] = useState(0);
   const switchZone = (z: MeiyijiaZoneId) => {
     playSfx("clink");
     setExploreZone(z);
@@ -371,9 +372,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     const item = itemForHotspot(h);
     if (item && storeProp?.targets?.includes(item.id)) setFoundIds((f) => (f.includes(item.id) ? f : [...f, item.id]));
   };
-  // The store walk frames the shelves (the left two-thirds of the zone; the assistant is hidden) between
-  // the HUD and the dock. When they are wider than the screen (tablet, phone) the learner pans with ‹ ›.
-  const [panX, setPanX] = useState(0);
+  // The store walk frames the shelves (the left two-thirds of the zone; the assistant is hidden) below the
+  // HUD. When they are wider than the scene area (tablet, phone) the learner pans with ‹ ›.
   const exploreCover = useMemo(() => {
     if (!box.w || !box.h) return null;
     const HUD = 52;
@@ -513,7 +513,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   return (
     <div
-      className="fixed inset-0 z-[45] h-[100dvh] w-screen overflow-hidden bg-charcoal"
+      className="fixed inset-0 z-[45] flex h-[100dvh] w-screen flex-col overflow-hidden bg-paper lg:flex-row"
       data-testid="event-player"
       data-event={event.id}
       data-phase={state.phase}
@@ -522,115 +522,160 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       role="dialog"
       aria-label={storyTr(event.titleByLang, event.titleByLang.zh) ?? event.titleByLang.zh}
     >
-      {/* The scene fills the whole screen (cropped like a cover image, the NPC kept in view). */}
-      <div ref={frame} className={cx("absolute inset-0 overflow-hidden", exploring && "bg-[#D9DEE2]")}>
-        {stageBox && (
-          <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
-            {exploring ? (
-              <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={zoneHotspots(exploreZone)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
-            ) : store ? (
-              <MeiyijiaStage
-                event={event}
-                backgroundId={event.backgroundId}
-                npcId={event.npcId}
-                expression={state.expression}
-                intro={state.phase === "INTRO_NPC_SPEAKS"}
-                hotspots={event.hotspots}
-                onPick={pick}
-                view={stageBox.view}
-              />
-            ) : (
-              <ScenarioStage
-                backgroundId={event.backgroundId}
-                npcId={event.npcId}
-                expression={state.expression}
-                intro={state.phase === "INTRO_NPC_SPEAKS"}
-                hotspots={event.hotspots}
-                onPick={pick}
-                view={stageBox.view}
-              />
-            )}
+      {/* Left (or top): the game scene with only the dialogue over it, then a dedicated reply dock. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div ref={frame} className={cx("relative min-h-0 flex-1 overflow-hidden", exploring ? "bg-[#D9DEE2]" : "bg-charcoal")} data-testid="scene-area">
+          {/* The scene fills its area (cropped like a cover image, the NPC kept in view). */}
+          {stageBox && (
+            <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
+              {exploring ? (
+                <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={zoneHotspots(exploreZone)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : store ? (
+                <MeiyijiaStage
+                  event={event}
+                  backgroundId={event.backgroundId}
+                  npcId={event.npcId}
+                  expression={state.expression}
+                  intro={state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={event.hotspots}
+                  onPick={pick}
+                  view={stageBox.view}
+                />
+              ) : (
+                <ScenarioStage
+                  backgroundId={event.backgroundId}
+                  npcId={event.npcId}
+                  expression={state.expression}
+                  intro={state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={event.hotspots}
+                  onPick={pick}
+                  view={stageBox.view}
+                />
+              )}
+            </div>
+          )}
+
+          {/* HUD, prop and dialogue float over the scene; empty space lets clicks through to it. */}
+          <div className="pointer-events-none absolute inset-0 flex flex-col">
+            <div className="flex shrink-0 items-center gap-2 p-2 sm:p-3">
+              <button type="button" onClick={onExit} className={cx(pill, "pointer-events-auto h-9 px-3")} data-testid="back-to-map" aria-label={L("Quay lại", "Back")} title={L("Quay lại", "Back")}>
+                ←
+              </button>
+              <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-2 px-2.5")} data-testid="scene-indicator" title={L("Mỗi lần chơi lại, nhân vật nói theo cách khác", "Each replay, the character words it differently")}>
+                <span className="shrink-0 font-mono text-[12px] text-charcoal/70">
+                  {found.arc.order} · {event.order}/{arcEvents.length}
+                </span>
+                <span lang="zh-Hans" className="min-w-0 truncate font-zh text-[14px] font-bold max-sm:hidden">{event.titleByLang.zh}</span>
+              </span>
+              <span className="flex-1" />
+              <span className="pointer-events-auto flex items-center gap-2">
+                <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
+                  <span lang="zh-Hans" className="font-zh">拼</span>
+                </IconPill>
+                {translationsShown && (
+                  <IconPill
+                    label={showTr ? L("Ẩn bản dịch", "Hide translation") : L("Hiện bản dịch", "Show translation")}
+                    active={showTr}
+                    onClick={() => {
+                      setShowTr((v) => !v);
+                      setNpcTr(true);
+                    }}
+                    testId="toggle-hint"
+                  >
+                    <span lang="zh-Hans" className="font-zh">译</span>
+                  </IconPill>
+                )}
+                <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary">
+                  <span aria-hidden>📖</span>
+                </IconPill>
+                {store && !discover && (
+                  <button
+                    type="button"
+                    aria-pressed={overlayOpen}
+                    title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Dạo cửa hàng", "Walk the store")}
+                    onClick={() => (overlayOpen ? finishExplore() : (setExploreZone(homeZone), setPanX(0), setOverlayOpen(true)))}
+                    data-testid="explore-toggle"
+                    className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", overlayOpen ? pillWarm : pillIdle)}
+                  >
+                    <span aria-hidden>🗺️</span>
+                    <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">逛便利店</span>
+                  </button>
+                )}
+                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : undefined} />
+              </span>
+            </div>
+
+            {/* Middle: the prop (tablet, sauce bar, kiosk, bill) when the scene needs one */}
+            <div className="relative min-h-0 flex-1 [container-type:size]">
+              {exploring && exploreCover && exploreCover.maxPan > 0 && (
+                <>
+                  <button type="button" onClick={() => pan(-1)} disabled={panX <= 0} className={cx(pill, "pointer-events-auto absolute left-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang trái", "Look left")} data-testid="pan-left">
+                    ‹
+                  </button>
+                  <button type="button" onClick={() => pan(1)} disabled={panX >= exploreCover.maxPan} className={cx(pill, "pointer-events-auto absolute right-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang phải", "Look right")} data-testid="pan-right">
+                    ›
+                  </button>
+                </>
+              )}
+              {store && !exploring && (
+                <div className="absolute left-2 top-1 sm:left-3">
+                  <ServiceBadges zone={event.backgroundId as MeiyijiaZoneId} event={event} />
+                </div>
+              )}
+              {inProp && !storeProp && (
+                <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
+                  <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
+                </div>
+              )}
+            </div>
+
+            {/* The dialogue is the only thing over the scene: soft corners, 80% opaque. */}
+            <div ref={bottom} className="shrink-0 px-2 pb-2 pt-3 sm:px-4 sm:pb-3">
+              {!exploring && (
+              <section
+                data-soft-corners
+                className="pointer-events-auto relative mx-auto w-full max-w-3xl rounded-2xl border border-charcoal/30 bg-paper/80 px-3 pb-2 pt-3 sm:px-4"
+                data-testid="npc-subtitle"
+                data-says={state.npcSays}
+              >
+                <span data-soft-corners lang="zh-Hans" className="absolute -top-3 left-4 rounded-full bg-accent px-2.5 py-0.5 font-zh text-[12px] font-bold leading-none text-on-accent" title={storyTr({ en: NPC_WORD[npcId].en, vi: NPC_WORD[npcId].vi }, NPC_WORD[npcId].word) ?? undefined}>
+                  {NPC_WORD[npcId].name}
+                  {npcSpeaking && <span className="ml-1 animate-blink" aria-hidden>●</span>}
+                </span>
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
+                    {translationsShown && npc.translation && (npcTr ? (
+                      <p className="whitespace-normal break-words font-vi text-[13.5px] leading-relaxed text-charcoal/75" data-testid="npc-translation">{npc.translation}</p>
+                    ) : (
+                      <button type="button" onClick={() => setNpcTr(true)} className="press rounded-sm text-[12px] text-charcoal/60 underline">
+                        {L("Hiện bản dịch", "Show translation")}
+                      </button>
+                    ))}
+                    {done && option && !option.isOptimal && optimal && !state.needsPractice && (
+                      <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/75" data-testid="optimal-tip">
+                        {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
+                      </p>
+                    )}
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5 pt-1">
+                    <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
+                      🔊
+                    </button>
+                    <button type="button" onClick={() => replayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
+                      🐢
+                    </button>
+                    <HeartButton sentence={npc.sentence} level={level} testId="save-npc" compact />
+                  </span>
+                </div>
+              </section>
+              )}
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Everything else floats over the scene; empty space lets clicks through to it. */}
-      <div className={cx("pointer-events-none absolute inset-0 flex flex-col", dictOpen && "lg:right-[300px]")}>
-        {/* HUD */}
-        <div className="flex shrink-0 items-center gap-2 p-2 sm:p-3">
-          <button type="button" onClick={onExit} className={cx(pill, "pointer-events-auto h-9 px-3")} data-testid="back-to-map" aria-label={L("Quay lại", "Back")} title={L("Quay lại", "Back")}>
-            ←
-          </button>
-          <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-2 px-2.5")} data-testid="scene-indicator" title={L("Mỗi lần chơi lại, nhân vật nói theo cách khác", "Each replay, the character words it differently")}>
-            <span className="shrink-0 font-mono text-[12px] text-charcoal/70">
-              {found.arc.order} · {event.order}/{arcEvents.length}
-            </span>
-            <span lang="zh-Hans" className="min-w-0 truncate font-zh text-[14px] font-bold max-sm:hidden">{event.titleByLang.zh}</span>
-          </span>
-          <span className="flex-1" />
-          <span className="pointer-events-auto flex items-center gap-2">
-            <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
-              <span lang="zh-Hans" className="font-zh">拼</span>
-            </IconPill>
-            {translationsShown && (
-              <IconPill
-                label={showTr ? L("Ẩn bản dịch", "Hide translation") : L("Hiện bản dịch", "Show translation")}
-                active={showTr}
-                onClick={() => {
-                  setShowTr((v) => !v);
-                  setNpcTr(true);
-                }}
-                testId="toggle-hint"
-              >
-                <span lang="zh-Hans" className="font-zh">译</span>
-              </IconPill>
-            )}
-            <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary">
-              <span aria-hidden>📖</span>
-            </IconPill>
-            {store && !discover && (
-              <button
-                type="button"
-                aria-pressed={overlayOpen}
-                title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Dạo cửa hàng", "Walk the store")}
-                onClick={() => (overlayOpen ? finishExplore() : (setExploreZone(homeZone), setPanX(0), setOverlayOpen(true)))}
-                data-testid="explore-toggle"
-                className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", overlayOpen ? pillWarm : pillIdle)}
-              >
-                <span aria-hidden>🗺️</span>
-                <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">逛便利店</span>
-              </button>
-            )}
-            <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : undefined} />
-          </span>
         </div>
 
-        {/* Middle: the prop (tablet, sauce bar, kiosk, bill) when the scene needs one */}
-        <div className="relative min-h-0 flex-1 [container-type:size]">
-          {exploring && exploreCover && exploreCover.maxPan > 0 && (
-            <>
-              <button type="button" onClick={() => pan(-1)} disabled={panX <= 0} className={cx(pill, "pointer-events-auto absolute left-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang trái", "Look left")} data-testid="pan-left">
-                ‹
-              </button>
-              <button type="button" onClick={() => pan(1)} disabled={panX >= exploreCover.maxPan} className={cx(pill, "pointer-events-auto absolute right-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang phải", "Look right")} data-testid="pan-right">
-                ›
-              </button>
-            </>
-          )}
-          {store && !exploring && (
-            <div className="absolute left-2 top-1 sm:left-3">
-              <ServiceBadges zone={event.backgroundId as MeiyijiaZoneId} event={event} />
-            </div>
-          )}
-          {inProp && !storeProp && (
-            <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
-              <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
-            </div>
-          )}
-        </div>
-
-        {/* Bottom: dialogue, replies, feedback */}
-        <div ref={bottom} className="flex shrink-0 flex-col gap-2 px-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-4">
+        {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
+        <div className={cx("flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
           {exploring ? (
             <StoreExploreOverlay
               mode={exploreMode}
@@ -646,41 +691,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             />
           ) : (
           <>
-          <section className={cx(overlayCard, "pointer-events-auto relative mx-auto w-full max-w-3xl px-3 pb-2 pt-3 sm:px-4")} data-testid="npc-subtitle" data-says={state.npcSays}>
-            <span lang="zh-Hans" className="absolute -top-3 left-3 border-[1.5px] border-charcoal bg-accent px-2 py-0.5 font-zh text-[12px] font-bold leading-none text-on-accent" title={storyTr({ en: NPC_WORD[npcId].en, vi: NPC_WORD[npcId].vi }, NPC_WORD[npcId].word) ?? undefined}>
-              {NPC_WORD[npcId].name}
-              {npcSpeaking && <span className="ml-1 animate-blink" aria-hidden>●</span>}
-            </span>
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
-                {translationsShown && npc.translation && (npcTr ? (
-                  <p className="whitespace-normal break-words font-vi text-[13.5px] leading-relaxed text-charcoal/70" data-testid="npc-translation">{npc.translation}</p>
-                ) : (
-                  <button type="button" onClick={() => setNpcTr(true)} className="press rounded-sm text-[12px] text-charcoal/55 underline">
-                    {L("Hiện bản dịch", "Show translation")}
-                  </button>
-                ))}
-                {done && option && !option.isOptimal && optimal && !state.needsPractice && (
-                  <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/70" data-testid="optimal-tip">
-                    {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
-                  </p>
-                )}
-              </div>
-              <span className="flex shrink-0 items-center gap-1.5 pt-1">
-                <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
-                  🔊
-                </button>
-                <button type="button" onClick={() => replayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
-                  🐢
-                </button>
-                <HeartButton sentence={npc.sentence} level={level} testId="save-npc" compact />
-              </span>
-            </div>
-          </section>
-
           {showChoices && (
-            <div className="pointer-events-auto mx-auto grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
+            <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
                 <ChoiceCard
                   key={o.id}
@@ -702,7 +714,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           )}
 
           {scorecard && (
-            <div className={cx(overlayCard, "pointer-events-auto mx-auto grid w-full max-w-3xl grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
+            <div className={cx(softCard, "mx-auto grid w-full max-w-3xl grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
               {scorecard.dims.map((d) => (
                 <span key={d.dim} className="flex min-w-0 items-center gap-1.5 text-[12.5px]" title={storyLabel(d.tip)} data-testid="score-dim" data-dim={d.dim} data-stars={d.stars}>
                   <span lang="zh-Hans" className="shrink-0 font-zh font-bold">{DIMENSION_LABEL[d.dim].zh}</span>
@@ -712,7 +724,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
-          <div className={cx(overlayCard, "pointer-events-auto mx-auto flex h-12 w-full max-w-3xl items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
+          <div className={cx(softCard, "mx-auto flex h-12 w-full max-w-3xl items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
             {feedback}
           </div>
           </>
@@ -720,9 +732,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         </div>
       </div>
 
+      {/* The dictionary sits beside the scene (below it on small screens), never on top of it. */}
       {dictOpen && (
         <aside
-          className="absolute z-30 flex flex-col border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A] max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[55dvh] lg:bottom-0 lg:right-0 lg:top-0 lg:w-[300px]"
+          className="flex shrink-0 flex-col border-charcoal bg-paper max-lg:h-[48dvh] max-lg:border-t-[1.5px] lg:w-[320px] lg:border-l-[1.5px]"
           aria-label={L("Từ điển", "Dictionary")}
           data-testid="story-dictionary"
         >
