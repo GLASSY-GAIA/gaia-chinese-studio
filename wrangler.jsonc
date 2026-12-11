@@ -18,7 +18,10 @@
   // reuses it afterwards; the app creates its tables on first use. To use an existing database,
   // add its "database_id" here. Secrets: AUTH_SECRET, RESEND_API_KEY (+ optional AUTH_FROM_EMAIL).
   "d1_databases": [{ "binding": "DB", "database_name": "gaia-chinese-studio-auth" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Workers Builds runs `wrangler preview` for non-production branches, which needs this block. Empty =
+  // previews reuse the settings above; production (`opennextjs-cloudflare deploy` from main) is unchanged.
+  "previews": {}
   // Secrets (AUTH_SECRET, RESEND_API_KEY, ANTHROPIC_API_KEY, AZURE_SPEECH_KEY, ...) are set in the
   // Cloudflare dashboard or with `npx wrangler secret put NAME`, never in this file. See README.
 }
