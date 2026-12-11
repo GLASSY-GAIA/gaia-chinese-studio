@@ -39,7 +39,7 @@ export function distractorFor(event: StoryEvent, variant: DialogueVariant, level
       if (arc.id === event.arcId) continue;
       for (const e of arc.events)
         for (const v of e.variants)
-          for (const o of v.options) if (!o.chineseTemplate.includes("{") && !own.has(norm(o.chineseTemplate)) && o.chineseTemplate.length >= 3) pool.push(o);
+          for (const o of v.options) if (o.isCorrect !== false && !o.chineseTemplate.includes("{") && !own.has(norm(o.chineseTemplate)) && o.chineseTemplate.length >= 3) pool.push(o);
     }
   };
   if (level) collect(level.arcs);
@@ -105,14 +105,13 @@ export function choicesFor(event: StoryEvent, variant: DialogueVariant, levels: 
   const key = `${event.id}:${variant.variantId}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const authored: StoryChoice[] = variant.options.map((o) => ({ ...o, isCorrect: (o as Partial<StoryChoice>).isCorrect ?? true }));
-  const hasWrong = authored.some((c) => !c.isCorrect);
-  let list = authored;
-  if (!hasWrong) {
-    const d = distractorFor(event, variant, levels);
-    const at = hash(key) % (authored.length + 1);
-    list = [...authored.slice(0, at), d, ...authored.slice(at)];
-  }
+  const authored: StoryChoice[] = variant.options.map((o) => ({ ...o, isCorrect: o.isCorrect ?? true }));
+  const fits = authored.filter((c) => c.isCorrect);
+  const wrong = authored.filter((c) => !c.isCorrect);
+  // The wrong reply goes in a stable pseudo-random slot (never always last), authored or borrowed.
+  const d = wrong.length ? wrong : [distractorFor(event, variant, levels)];
+  const at = hash(key) % (fits.length + 1);
+  const list = [...fits.slice(0, at), ...d, ...fits.slice(at)];
   const out = choiceIssues(key, list).length ? ensureValidChoices(list, event, variant, levels) : list;
   cache.set(key, out);
   return out;
@@ -125,7 +124,7 @@ export function validateStory(levels: StoryLevel[]): ChoiceIssue[] {
     for (const a of l.arcs)
       for (const e of a.events)
         for (const v of e.variants) {
-          const authored: StoryChoice[] = v.options.map((o) => ({ ...o, isCorrect: (o as Partial<StoryChoice>).isCorrect ?? true }));
+          const authored: StoryChoice[] = v.options.map((o) => ({ ...o, isCorrect: o.isCorrect ?? true }));
           const list = authored.some((c) => !c.isCorrect) ? authored : [...authored, distractorFor(e, v, levels)];
           issues.push(...choiceIssues(`${e.id}:${v.variantId}`, list));
         }

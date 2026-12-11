@@ -19,11 +19,31 @@ export type NpcExpression =
   | "surprised" // Wide eyes on unexpected mishap
   | "confused"; // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
 
-export type NpcId = "greeter_xiaolin" | "server_xiaochen" | "noodle_master_wang" | "manager_zhou" | "local_friend_anu";
+export type NpcId =
+  | "greeter_xiaolin"
+  | "server_xiaochen"
+  | "noodle_master_wang"
+  | "manager_zhou"
+  | "local_friend_anu"
+  // 美宜佳 shop assistant (店员): one character, the learner picks the female or male voice/look.
+  | "myj_clerk_f"
+  | "myj_clerk_m";
 
-export type BackgroundId = "entrance_facade" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
+/** Haidilao scenes. */
+export type HaidilaoBackgroundId = "entrance_facade" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
 
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner";
+/** The eight 美宜佳 store zones (src/data/stories/meiyijia/zones.ts). */
+export type MeiyijiaZoneId = "myj_storefront" | "myj_drinks" | "myj_snacks" | "myj_instant" | "myj_daily" | "myj_promo" | "myj_cashier" | "myj_parcel";
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId;
+
+/** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore";
+
+/** Branch service status pill: 支持服务 / 暂不支持 / 视门店情况而定. */
+export type ServiceStatus = "available" | "not_available" | "unverified";
+
+export type StoreService = "parcel_pickup" | "mobile_topup" | "utility_payment" | "membership" | "food_heating" | "hot_water";
 
 export type MenuCategory = "broths" | "meats" | "signatures" | "veggies" | "drinks";
 
@@ -42,6 +62,10 @@ export interface InteractivePropConfig {
   promptLabelByLang: Record<string, string>;
   requiredSelections?: number;
   presetCategory?: MenuCategory;
+  /** store_explore: the zone the walk starts in. */
+  startZone?: MeiyijiaZoneId;
+  /** store_explore: product ids (inventory) that complete the mission; any product works when empty. */
+  targets?: string[];
 }
 
 export interface PlayerChoiceOption {
@@ -51,10 +75,12 @@ export interface PlayerChoiceOption {
   translationsByLang: Record<string, string>;
   pragmaticNoteByLang?: Record<string, string>; // Cultural tip shown on HSK 1-4 or post-turn
   isOptimal: boolean;
+  /** Authored distractor: a reply that does not fit this turn (false). Omitted = fits. */
+  isCorrect?: boolean;
 }
 
 /** A reply as shown in the choice dock: every turn has at least one right and one wrong reply. */
-export interface StoryChoice extends PlayerChoiceOption {
+export interface StoryChoice extends Omit<PlayerChoiceOption, "isCorrect"> {
   isCorrect: boolean;
   /** Borrowed from another scene by the choice validator (it does not fit this turn). */
   distractor?: boolean;
@@ -85,6 +111,14 @@ export interface StoryEvent {
   interactiveProp?: InteractivePropConfig;
   /** How the NPC looks when the event opens (mishaps start "surprised"). */
   introExpression?: NpcExpression;
+  /** Branch services this scene depends on, with the status shown on the stage pill. */
+  services?: Partial<Record<StoreService, ServiceStatus>>;
+  /** Rush hour: non-speaking customer silhouettes queue in the background. */
+  rush?: boolean;
+  /** Listening flavour note (e.g. a Cantonese word the clerk drops in); never something to say. */
+  flavorNoteByLang?: Record<string, string>;
+  /** Words the 4-dimension feedback checks for vocabulary (defaults to the hotspot words). */
+  keyWords?: string[];
   variants: DialogueVariant[]; // Minimum 3 paraphrased variants per event for replay novelty
 }
 

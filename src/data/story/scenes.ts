@@ -1,3 +1,4 @@
+import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
 /*
@@ -55,6 +56,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
     gift: { x: 6, y: 42, w: 13, h: 15 },
     card: { x: 54, y: 50, w: 9, h: 9 },
   },
+  ...MEIYIJIA_SLOTS,
 };
 
 export interface NpcInfo {
@@ -81,6 +83,9 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   noodle_master_wang: { name: "王师傅", word: "捞面师傅", en: "Kung Fu noodle master", vi: "thầy múa mì", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.04 },
   manager_zhou: { name: "周店长", word: "店长", en: "store manager", vi: "quản lý cửa hàng", hsk: 4, voice: "xiaoyi", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
   local_friend_anu: { name: "阿努", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 2, rateOffset: 0.04 },
+  // 美宜佳 店员: the same shop assistant, in the voice (and look) the learner picks.
+  myj_clerk_f: { name: "阿欣", word: "店员", en: "shop assistant", vi: "nhân viên cửa hàng", hsk: 3, voice: "xiaoyi", gender: "female", pitchOffset: 3, rateOffset: 0 },
+  myj_clerk_m: { name: "阿杰", word: "店员", en: "shop assistant", vi: "nhân viên cửa hàng", hsk: 3, voice: "yunyang", gender: "male", pitchOffset: 1, rateOffset: 0 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -89,4 +94,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   sauce_bar: { zh: "小料台", en: "Sauce bar", vi: "Quầy nước chấm" },
   noodle_stage: { zh: "捞面表演", en: "Noodle show", vi: "Biểu diễn mì" },
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
+  ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
 };
