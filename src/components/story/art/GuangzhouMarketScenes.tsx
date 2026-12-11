@@ -154,13 +154,13 @@ function Street() {
 /* ------------------------------------------------------------------ mid (the stall, crisp) */
 
 function ZoneSign({ text }: { text: string }) {
-  const x = pct(3);
-  const w = pct(60);
+  const x = pct(14);
+  const w = pct(36);
   return (
     <g>
-      <path d={`M${x + 60} 68 v20 M${x + w - 60} 68 v20`} stroke="#5A5048" strokeWidth={4} />
-      <rect x={x} y={86} width={w} height={pcty(8.4)} rx={6} fill={RED} stroke={RED_D} strokeWidth={5} />
-      <text x={x + w / 2} y={86 + pcty(6)} textAnchor="middle" fontSize={40} fontWeight={800} fill={GOLD} fontFamily={ZH} letterSpacing={4}>
+      <path d={`M${x + 40} 40 v28 M${x + w - 40} 40 v28`} stroke="#5A5048" strokeWidth={3} />
+      <rect x={x} y={68} width={w} height={46} rx={5} fill={RED} stroke={RED_D} strokeWidth={4} />
+      <text x={x + w / 2} y={102} textAnchor="middle" fontSize={30} fontWeight={800} fill={GOLD} fontFamily={ZH} letterSpacing={3}>
         {text}
       </text>
     </g>
@@ -401,9 +401,10 @@ export function MarketMid({ id }: { id: MarketZoneId }) {
   const st = STYLE[id];
   return (
     <g data-layer="mid" filter="url(#myjInkSoft)">
-      {id === "gzm_entrance" ? <Archway /> : <ZoneSign text={st.sign} />}
+      {id === "gzm_entrance" && <Archway />}
       {id !== "gzm_entrance" && <PriceBoard zone={id} />}
       <Stand zone={id} tier={st.tier} />
+      {id !== "gzm_entrance" && <ZoneSign text={st.sign} />}
       {id === "gzm_scale" && <Scale />}
       {id === "gzm_pay" && <PayCounter />}
       <Counter color={st.counter} />
