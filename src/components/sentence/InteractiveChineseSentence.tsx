@@ -1,4 +1,5 @@
 "use client";
+import { MicNotice } from "../speaking/MicNotice";
 import { L } from "@/i18n/messages";
 import { activeWorkspace, isRtl } from "@/lib/workspace/workspace";
 import Link from "next/link";
@@ -64,6 +65,8 @@ export interface InteractiveChineseSentenceProps {
   onNext?: () => void;
   /** Show the speaking result card under the sentence (off for VIDEO's overlay and transcript copies). */
   showPractice?: boolean;
+  /** Dock speaking notices in this card (SAVED cards; READ / VIDEO / SPEAKING dock them in their player). */
+  micNotice?: boolean;
   /** Label for the play button ("▸ Nghe" by default; VIDEO uses "▸ Xem câu"). */
   playLabel?: string;
   /**
@@ -267,6 +270,7 @@ function InteractiveChineseSentenceImpl({
   playing,
   onNext,
   showPractice = true,
+  micNotice = false,
   playLabel = "▸ Nghe",
   practiceTarget,
   onPracticeFocus,
@@ -501,6 +505,7 @@ function InteractiveChineseSentenceImpl({
         );
       })()}
 
+      {showPractice && micNotice && <MicNotice targetKey={practiceKey} />}
       {showResult && practice && (
         <SpeakingResultCard
           practice={practice}

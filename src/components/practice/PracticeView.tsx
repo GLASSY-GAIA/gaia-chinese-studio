@@ -1,4 +1,5 @@
 "use client";
+import { MicNotice } from "../speaking/MicNotice";
 import { L } from "@/i18n/messages";
 import { LS } from "@/lib/storage/migrate";
 import Link from "next/link";
@@ -447,6 +448,7 @@ export function PracticeView() {
             )}
           </section>
 
+          <MicNotice targetKey={target?.key ?? null} />
           {/* One action row: playback, speaking and navigation */}
           <nav className="flex h-11 shrink-0 items-center justify-center gap-2" aria-label={L("Điều khiển thẻ", "Card controls")}>
             <button type="button" onClick={prev} disabled={!session || session.index === 0} title={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} className={cx(softBtn, "disabled:cursor-not-allowed disabled:opacity-40")}>

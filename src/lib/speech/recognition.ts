@@ -29,6 +29,7 @@ export interface RecognitionOutcome {
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
+  confidence?: number;
 }
 interface SpeechRecognitionResultLike {
   isFinal: boolean;
@@ -47,6 +48,8 @@ interface SpeechRecognitionLike {
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onsoundstart?: (() => void) | null;
+  onspeechstart?: (() => void) | null;
   start(): void;
   stop(): void;
   abort(): void;
@@ -59,6 +62,10 @@ function recognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+export function recognitionSupported(): boolean {
+  return recognitionCtor() !== null;
+}
+
 export interface RecognitionSession {
   /** Stop listening and resolve with what was heard (waits briefly for the final result). */
   finish(): Promise<RecognitionOutcome>;
@@ -66,61 +73,115 @@ export interface RecognitionSession {
   abort(): void;
   /** What has been recognized so far. */
   peek(): string;
+  /** The recognizer reported sound or speech on its own input (independent of getUserMedia). */
+  heardSound(): boolean;
+  /** The last error the recognizer reported, if any. */
+  lastError(): string | undefined;
 }
 
 /** Time allowed after stop() for the recognizer to deliver its final result. */
 const FINAL_RESULT_MS = 1500;
+/** Chrome ends a continuous session on its own after a pause; it is restarted this many times per take. */
+const MAX_RESTARTS = 6;
+/** Errors that restarting cannot fix. */
+const FATAL = new Set(["not-allowed", "service-not-allowed", "language-not-supported", "bad-grammar"]);
 
 export function startRecognition(lang: RecognitionLang = recognitionLang()): RecognitionSession {
   const Ctor = recognitionCtor();
   if (!Ctor) {
     const out: RecognitionOutcome = { supported: false, lang, transcript: "", error: "unsupported" };
-    return { finish: async () => out, abort: () => undefined, peek: () => "" };
+    return { finish: async () => out, abort: () => undefined, peek: () => "", heardSound: () => false, lastError: () => "unsupported" };
   }
-  const rec = new Ctor();
-  rec.lang = lang;
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.maxAlternatives = 1;
-  const finals: string[] = [];
+  /** Text from sessions that already ended (Chrome restarts), then the current session's results. */
+  let committed = "";
+  let finals: string[] = [];
   let interim = "";
   let error: string | undefined;
+  let sound = false;
   let ended = false;
+  let finishing = false;
+  let restarts = 0;
   let onEnded: (() => void) | null = null;
-  rec.onresult = (e) => {
+  let rec: SpeechRecognitionLike;
+
+  const current = () => finals.filter(Boolean).join("") + interim;
+
+  const open = () => {
+    const r = new Ctor();
+    r.lang = lang;
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 3;
+    finals = [];
     interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      const text = r[0]?.transcript ?? "";
-      if (r.isFinal) finals[i] = text;
-      else interim += text;
-    }
+    r.onresult = (e) => {
+      interim = "";
+      sound = true;
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        const text = res[0]?.transcript ?? "";
+        if (res.isFinal) finals[i] = text;
+        else interim += text;
+      }
+    };
+    r.onsoundstart = () => {
+      sound = true;
+    };
+    r.onspeechstart = () => {
+      sound = true;
+    };
+    r.onerror = (e) => {
+      // "aborted" is our own stop; "no-speech" just means a quiet stretch.
+      if (e.error !== "aborted" && !(e.error === "no-speech" && error)) error = e.error;
+    };
+    r.onend = () => {
+      if (r !== rec) return;
+      // Keep listening for the whole take: Chrome closes continuous sessions after a pause.
+      if (!finishing && restarts < MAX_RESTARTS && !(error && FATAL.has(error))) {
+        committed += current();
+        restarts++;
+        try {
+          open();
+          return;
+        } catch {
+          /* fall through: treat as ended */
+        }
+      }
+      committed += current();
+      finals = [];
+      interim = "";
+      ended = true;
+      onEnded?.();
+    };
+    rec = r;
+    r.start();
   };
-  rec.onerror = (e) => {
-    // "no-speech" and "aborted" are not failures of the recognizer itself.
-    if (e.error !== "aborted") error = e.error;
-  };
-  rec.onend = () => {
-    ended = true;
-    onEnded?.();
-  };
+
   try {
-    rec.start();
+    open();
   } catch (err) {
     error = err instanceof Error ? err.name || "start-failed" : "start-failed";
     ended = true;
   }
+  const text = () => (committed + current()).trim();
   const outcome = (): RecognitionOutcome => {
-    const transcript = (finals.filter(Boolean).join("") || interim).trim();
+    const transcript = text();
     return { supported: !error || error === "no-speech" || Boolean(transcript), lang, transcript, error };
   };
   return {
-    peek: () => (finals.filter(Boolean).join("") + interim).trim(),
+    peek: text,
+    heardSound: () => sound,
+    lastError: () => error,
     finish() {
+      finishing = true;
       if (ended) return Promise.resolve(outcome());
       return new Promise((resolve) => {
         const t = setTimeout(() => {
-          rec.abort();
+          try {
+            rec.abort();
+          } catch {
+            /* already stopped */
+          }
           resolve(outcome());
         }, FINAL_RESULT_MS);
         onEnded = () => {
@@ -136,11 +197,14 @@ export function startRecognition(lang: RecognitionLang = recognitionLang()): Rec
       });
     },
     abort() {
-      rec.onresult = null;
-      rec.onerror = null;
-      rec.onend = null;
+      finishing = true;
+      const r = rec;
+      if (!r) return;
+      r.onresult = null;
+      r.onerror = null;
+      r.onend = null;
       try {
-        rec.abort();
+        r.abort();
       } catch {
         /* already stopped */
       }

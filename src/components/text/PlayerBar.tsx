@@ -1,4 +1,5 @@
 "use client";
+import { MicNotice } from "../speaking/MicNotice";
 import { L } from "@/i18n/messages";
 import { useMemo } from "react";
 import { playerUnit, usePlayer } from "@/lib/state/player";
@@ -75,6 +76,8 @@ export function PlayerBar() {
             />
           </div>
         )}
+        {/* Speaking notices dock here, above the controls: never over the top bar or Speak [M]. */}
+        <MicNotice targetKey={sentence?.id} orFree />
         <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5">
           <IconButton label={merged ? L("Lưu cả đoạn gộp (S)", "Save the merged lines (S)") : L("Lưu câu (S)", "Save sentence (S)")} active={saved} onClick={() => sentence && void toggleSave(sentence, p.content?.title ?? null)}>
             <PixelIcon name={saved ? "heart" : "heart-empty"} size={20} />

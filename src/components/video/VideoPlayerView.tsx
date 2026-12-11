@@ -1,4 +1,5 @@
 "use client";
+import { MicNotice } from "../speaking/MicNotice";
 import { EDITION } from "@/config/appEdition";
 import { levelLabel } from "@/config/editions";
 import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
@@ -274,6 +275,9 @@ function Transport() {
 
   return (
     <div className="@container border-t-[1.5px] border-charcoal px-2 py-1.5" data-testid="video-transport">
+      <div className="-mx-2 -mt-1.5 mb-1.5 empty:hidden">
+        <MicNotice targetKey={line ? targetFor(line).key : null} orFree />
+      </div>
       <div className="flex flex-nowrap items-center justify-center gap-1 @[400px]:gap-1.5">
       <IconButton label={L("Câu trước (A / ←)", "Previous sentence (A / ←)")} onClick={v.prev} className={small}>
         <PixelIcon name="skip-back" size={18} />
