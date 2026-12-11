@@ -1,5 +1,6 @@
 import type { StoryMeta } from "@/data/stories/types";
 import type { StoryLevel, StoryProgress } from "@/types/story";
+import { isArcDone } from "./storyEngine";
 
 /*
  * Progression on top of the per-event XP: coins and an ingredient card for each finished arc, and
@@ -52,5 +53,19 @@ export function applyRewards(p: StoryProgress, story: Pick<StoryMeta, "cards" | 
   return {
     progress: { ...p, coins: (p.coins ?? 0) + coins, rewardedArcs: [...rewarded], achievements: [...had, ...fresh] },
     earned: { coins, card, achievements: fresh },
+  };
+}
+
+/** Coins, badges and the trophy of a story with arc-based rewards (美宜佳), shown on the hub. Pure. */
+export function storyRewards(story: StoryMeta, progress: StoryProgress) {
+  const r = story.rewards;
+  if (!r) return null;
+  const arcs = story.levels().flatMap((l) => l.arcs);
+  const done = new Set(arcs.filter((a) => isArcDone(progress, a)).map((a) => a.id));
+  return {
+    coins: done.size * r.coinsPerArc,
+    maxCoins: arcs.length * r.coinsPerArc,
+    badges: r.badges.map((b) => ({ ...b, earned: b.arcs.every((id) => done.has(id)) })),
+    trophy: { ...r.trophy, earned: arcs.length > 0 && done.size === arcs.length },
   };
 }

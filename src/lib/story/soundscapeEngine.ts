@@ -52,10 +52,12 @@ class Soundscape {
   private sfx: GainNode;
   private out: GainNode;
   private loops: AudioBufferSourceNode[] = [];
+  private oscs: OscillatorNode[] = [];
   private timers: ReturnType<typeof setInterval>[] = [];
   private white: AudioBuffer;
   private nextBar = 0;
   private bar = 0;
+  private profile: SoundProfile = "hotpot";
   private unsubs: Array<() => void> = [];
   running = false;
 
@@ -136,6 +138,34 @@ class Soundscape {
     o.stop(at + len + 0.02);
   }
 
+  /** 美宜佳: drink-cooler compressor hum, fluorescent buzz, air-con and a soft room tone. */
+  private startStoreAmbience() {
+    const ctx = this.ctx;
+    // Cooler compressor: 50 Hz mains hum + its 2nd/3rd harmonics, slowly cycling.
+    const hum = this.gain(0.0);
+    hum.connect(this.ambience);
+    for (const [f, a] of [[50, 0.05], [100, 0.03], [150, 0.012]] as const) {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      const g = this.gain(a);
+      o.connect(g).connect(hum);
+      o.start();
+      this.oscs.push(o);
+    }
+    hum.gain.setTargetAtTime(0.9, ctx.currentTime, 1.5);
+    this.wander(hum, 0.55, 1, 4200);
+    // Fluorescent tubes: a faint high buzz.
+    const buzz = this.gain(0.0025);
+    this.loop(this.white, this.ambience, (s) => s.connect(this.filter("bandpass", 7400, 8)).connect(buzz));
+    // Air-con and room tone.
+    this.loop(noiseBuffer(ctx, 5, "pink"), this.ambience, (s) => s.connect(this.filter("lowpass", 700)).connect(this.gain(0.045)));
+    // Distant street (scooters, people) through the glass door, filtered so no words are heard.
+    const street = this.gain(0.01);
+    this.loop(noiseBuffer(ctx, 5, "brown"), this.ambience, (s) => s.connect(this.filter("bandpass", 380, 0.9)).connect(street));
+    this.wander(street, 0.004, 0.02, 1600);
+  }
+
   private startAmbience() {
     const ctx = this.ctx;
     // Low simmer of the broth.
@@ -171,6 +201,14 @@ class Soundscape {
     [43, 50, 52, 57, 59],
   ];
   private static BAR = 60 / 68 * 4;
+  // 美宜佳 in-store music: a light, bright major loop (I · vi · IV · V in G), a little quicker.
+  private static STORE_CHORDS = [
+    [43, 55, 59, 62, 67],
+    [40, 52, 55, 59, 64],
+    [36, 48, 52, 55, 60],
+    [38, 50, 54, 57, 62],
+  ];
+  private static STORE_BAR = 60 / 92 * 4;
 
   private ep(midi: number, at: number, dur: number, vel: number) {
     const f = 440 * 2 ** ((midi - 69) / 12);
@@ -199,28 +237,43 @@ class Soundscape {
 
   private scheduleMusic() {
     const ahead = this.ctx.currentTime + 1.2;
+    const store = this.profile === "meiyijia";
+    const chords = store ? Soundscape.STORE_CHORDS : Soundscape.CHORDS;
+    const BAR = store ? Soundscape.STORE_BAR : Soundscape.BAR;
     while (this.nextBar < ahead) {
-      const chord = Soundscape.CHORDS[Math.floor(this.bar / 2) % Soundscape.CHORDS.length];
+      const chord = chords[Math.floor(this.bar / 2) % chords.length];
       const t = this.nextBar;
-      const beat = Soundscape.BAR / 4;
+      const beat = BAR / 4;
+      if (store) {
+        // Bass on 1 and 3, a light arpeggio on the off-beats (quiet: it sits under the voices).
+        this.ep(chord[0] - 12, t, beat * 1.8, 0.35);
+        this.ep(chord[0] - 12, t + 2 * beat, beat * 1.8, 0.28);
+        chord.slice(1).forEach((n, i) => this.ep(n + 12, t + (i + 0.5) * beat, beat * 0.9, 0.07));
+        this.nextBar += BAR;
+        this.bar++;
+        continue;
+      }
       // Bass on 1, a soft rolled chord on 1 and a lighter echo on 3.
       this.ep(chord[0] - 12, t, Soundscape.BAR * 0.95, 0.5);
       chord.slice(1).forEach((n, i) => this.ep(n, t + i * 0.045, Soundscape.BAR * 0.9, 0.22));
       if (this.bar % 2 === 1) chord.slice(2).forEach((n, i) => this.ep(n + 12, t + 2 * beat + i * 0.06, beat * 1.8, 0.08));
-      this.nextBar += Soundscape.BAR;
+      this.nextBar += BAR;
       this.bar++;
     }
   }
 
   /* ---------------------------------------------------------------- lifecycle */
 
-  async start() {
-    if (this.running) return;
+  async start(profile: SoundProfile = "hotpot") {
+    if (this.running && this.profile === profile) return;
+    if (this.running) this.stop();
+    this.profile = profile;
     this.running = true;
     await getAudioEngine().resume();
     this.applySettings();
     this.duck(useNpcVoice.getState().speaking);
-    this.startAmbience();
+    if (profile === "meiyijia") this.startStoreAmbience();
+    else this.startAmbience();
     this.nextBar = this.ctx.currentTime + 0.3;
     this.bar = 0;
     this.scheduleMusic();
@@ -239,8 +292,9 @@ class Soundscape {
     this.timers = [];
     const t = this.ctx.currentTime;
     this.out.gain.setTargetAtTime(0, t, 0.15);
-    const loops = this.loops;
+    const loops: Array<AudioScheduledSourceNode> = [...this.loops, ...this.oscs];
     this.loops = [];
+    this.oscs = [];
     setTimeout(() => loops.forEach((l) => { try { l.stop(); } catch { /* stopped */ } }), 900);
   }
 
@@ -298,18 +352,48 @@ class Soundscape {
       case "wrong":
         [67, 65].forEach((m, i) => this.bell(t + i * 0.12, 440 * 2 ** ((m - 69) / 12), 0.1, 0.16, [[1, 1], [3.9, 0.15]]));
         break;
+      case "door_chime":
+        // Convenience-store entry chime: a soft two-tone 叮咚 (E6 → C6), with a longer tail.
+        this.bell(t, 1318.5, 0.08, 1.4, [[1, 1], [2.01, 0.2], [3.0, 0.06]]);
+        this.bell(t + 0.42, 1046.5, 0.08, 1.8, [[1, 1], [2.01, 0.2], [3.0, 0.06]]);
+        break;
+      case "scan": {
+        // Barcode scanner: a crisp ~2.6 kHz square-ish beep, 90 ms.
+        const o = this.ctx.createOscillator();
+        o.type = "square";
+        o.frequency.value = SCAN_HZ;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.035, t + 0.004);
+        g.gain.setValueAtTime(0.035, t + 0.08);
+        g.gain.linearRampToValueAtTime(0, t + 0.09);
+        o.connect(this.filter("lowpass", 6000)).connect(g).connect(this.sfx);
+        o.start(t);
+        o.stop(t + 0.1);
+        break;
+      }
+      case "pay_chime":
+        // QR payment confirmed: a bright rising three-note chime (generic, not any app's sound).
+        [76, 81, 88].forEach((m, i) => this.bell(t + i * 0.09, 440 * 2 ** ((m - 69) / 12), 0.06, 0.8, [[1, 1], [2, 0.25]]));
+        break;
     }
   }
 }
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "queue";
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue";
+
+/** Ambience + music profile: the hot pot restaurant or the 美宜佳 convenience store. */
+export type SoundProfile = "hotpot" | "meiyijia";
+
+/** The barcode beep frequency (Hz). */
+export const SCAN_HZ = 2600;
 
 let instance: Soundscape | null = null;
 const get = () => (typeof window === "undefined" ? null : (instance ??= new Soundscape()));
 
-/** Start the restaurant bed (simmer, room, music). Call from a user gesture. */
-export function startSoundscape() {
-  void get()?.start();
+/** Start the scene bed (ambience + music) for a story's profile. Call from a user gesture. */
+export function startSoundscape(profile: SoundProfile = "hotpot") {
+  void get()?.start(profile);
 }
 
 export function stopSoundscape() {

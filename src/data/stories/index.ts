@@ -1,11 +1,12 @@
 import type { StoryArc, StoryEvent, StoryLevel } from "@/types/story";
 import { HAIDILAO_STORY } from "./haidilao";
+import { MEIYIJIA_STORY } from "./meiyijiaStory";
 import type { StoryMeta } from "./types";
 
-export type { StoryMeta } from "./types";
+export type { StoryBadge, StoryMeta, StoryRewards } from "./types";
 
 /** Every story in the hub, in display order. */
-export const STORIES: StoryMeta[] = [HAIDILAO_STORY];
+export const STORIES: StoryMeta[] = [HAIDILAO_STORY, MEIYIJIA_STORY];
 
 export const DEFAULT_STORY_ID = STORIES[0].id;
 

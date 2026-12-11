@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_STORY_ID, findStoryEvent, STORIES, storyById } from "@/data/stories";
 import { useSaved } from "@/lib/state/saved";
 import { validateStory } from "@/lib/story/choiceValidator";
-import { useStoryProgress } from "@/lib/story/progressStore";
+import { setActiveStory, useStoryProgress } from "@/lib/story/progressStore";
+import { setStoryTrContext } from "@/lib/story/storyText";
 import { isLevelUnlocked, levelStats } from "@/lib/story/storyEngine";
 import type { HskStage, StoryEvent } from "@/types/story";
 import { StoryHub } from "./StoryHub";
@@ -26,6 +27,10 @@ export function StoryView() {
   const [storyId, setStoryId] = useState(DEFAULT_STORY_ID);
   const story = storyById(storyId);
   const levels = story.levels();
+  useEffect(() => {
+    setActiveStory(story);
+    setStoryTrContext(story.translationContext);
+  }, [story]);
   useEffect(() => {
     hydrate();
     void loadSaved();

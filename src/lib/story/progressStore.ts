@@ -86,8 +86,16 @@ export const useStoryProgress = create<StoryProgressState>((set, get) => ({
 
 /* ------------------------------------------------------------------ sentences & snippets */
 
+/** Every story's saved lines share one content id (SAVED links it to /story). */
 export const STORY_CONTENT_ID = "story-haidilao";
 export const STORY_SOURCE = "Story · Haidilao";
+
+/** The story being played: its source label and tag go on saved snippets ("Story · Meiyijia", #meiyijia). */
+let active = { source: STORY_SOURCE, tag: "haidilao" };
+export function setActiveStory(meta: { source: string; tag: string }) {
+  active = { source: meta.source, tag: meta.tag };
+}
+export const storySource = () => active.source;
 
 const sentenceCache = new Map<string, ContentSentence>();
 
@@ -135,7 +143,7 @@ export async function toggleStorySnippet(s: ContentSentence, level: HskStage, op
     if (opts.needsPractice) await useSaved.getState().update(existing, { masteryStatus: "needs_practice", tags: withTags(useSaved.getState().items.find((i) => i.id === existing)?.tags ?? [], level, true), ...(opts.frame ? { frameImageUrl: opts.frame } : {}) });
     return true;
   }
-  const on = await useSaved.getState().toggleSentence(s, STORY_SOURCE);
+  const on = await useSaved.getState().toggleSentence(s, active.source);
   if (!on) return false;
   const id = savedStoryItem(s.id);
   if (id)
@@ -148,7 +156,7 @@ export async function toggleStorySnippet(s: ContentSentence, level: HskStage, op
 }
 
 function withTags(tags: string[], level: HskStage, needs: boolean): string[] {
-  const out = new Set([...tags, `hsk${level}`, "story", "haidilao"]);
+  const out = new Set([...tags, `hsk${level}`, "story", active.tag]);
   if (needs) out.add("needs-practice");
   return [...out];
 }

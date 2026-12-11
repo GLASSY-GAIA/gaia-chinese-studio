@@ -375,7 +375,7 @@ function WaitingArea() {
   );
 }
 
-const SCENES: Record<BackgroundId, () => ReactNode> = {
+const SCENES: Partial<Record<BackgroundId, () => ReactNode>> = {
   entrance_facade: Entrance,
   reception_desk: Reception,
   waiting_area: WaitingArea,
@@ -397,7 +397,7 @@ const AMBIENT_LANTERNS: Partial<Record<BackgroundId, Array<[number, number, numb
 };
 
 export function SceneBackground({ id }: { id: BackgroundId }) {
-  const S = SCENES[id];
+  const S = SCENES[id] ?? Entrance;
   return (
     <g>
       <S />

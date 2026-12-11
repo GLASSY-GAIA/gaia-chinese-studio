@@ -52,7 +52,8 @@ interface Look {
 const GOLD = "#E8B04B";
 const INK = "#2B2438";
 
-const LOOKS: Record<NpcId, Look> = {
+/** Restaurant cast (the 美宜佳 clerk is drawn by MeiyijiaArt). */
+const LOOKS: Partial<Record<NpcId, Look>> = {
   greeter_xiaolin: {
     skin: "#F6D2B8",
     skinShade: "#E9B898",
@@ -350,7 +351,7 @@ export interface NpcCharacterProps {
 
 /** One illustrated NPC, drawn in a 400×640 box (embed with a transform). */
 export function NpcCharacter({ id, mood, expression }: NpcCharacterProps) {
-  const look = LOOKS[id];
+  const look = (LOOKS[id] ?? LOOKS.server_xiaochen)!;
   const speaking = useNpcVoice((s) => s.speaking && (s.npcId === id || s.npcId === null));
   const glow = useSvgId("glow");
   const state: NpcVisualState = speaking ? "speaking" : mood;

@@ -30,6 +30,20 @@ const W = {
   checkout: ["收银台", "checkout counter", "quầy thu ngân", 5],
   storefront: ["门头", "shop front", "mặt tiền cửa hàng", 7],
   door: ["门", "door", "cửa", 2],
+  // 美宜佳 store
+  lamp: ["灯", "light, lamp", "đèn", 3],
+  fridge: ["冷柜", "drinks refrigerator", "tủ lạnh trưng bày", 6],
+  goodsShelf: ["货架", "store shelf", "kệ hàng", 6],
+  priceTag: ["价签", "price tag", "thẻ giá", 6],
+  freezer: ["冰柜", "chest freezer", "tủ đông", 6],
+  cashier: ["收银台", "checkout counter", "quầy thu ngân", 5],
+  street: ["街道", "street", "đường phố", 4],
+  tree: ["榕树", "banyan tree", "cây đa", 7],
+  sky: ["天空", "sky", "bầu trời", 5],
+  shopSign: ["招牌", "shop sign", "biển hiệu", 6],
+  parcelCounter: ["服务台", "service counter", "quầy dịch vụ", 6],
+  display: ["展示架", "display stand", "kệ trưng bày", 7],
+  cigarette: ["烟柜", "cigarette cabinet", "tủ thuốc lá", 7],
   reception: ["前台", "front desk", "quầy lễ tân", 3],
   queueScreen: ["叫号屏", "queue-number screen", "màn hình gọi số", 4],
   bench: ["长椅", "bench", "ghế dài", 5],
@@ -105,6 +119,78 @@ const ZONES: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = 
       z(50, 150, 300, 280, W.shelf),
       z(20, 484, 1060, 416, W.checkout),
       z(1470, 300, 130, 230, W.plant),
+    ],
+  },
+  // 美宜佳 zones (src/components/story/art/MeiyijiaArt.tsx)
+  myj_storefront: {
+    floorY: 700,
+    zones: [
+      z(64, 27, 896, 117, W.shopSign),
+      z(1000, 0, 600, 160, W.sky),
+      z(940, 60, 200, 640, W.tree),
+      z(1100, 160, 500, 560, W.street),
+      z(32, 198, 256, 414, W.window),
+      z(768, 198, 224, 225, W.window),
+    ],
+  },
+  myj_drinks: {
+    floorY: 756,
+    zones: [
+      z(0, 0, 1600, 70, W.lamp),
+      z(16, 70, 1568, 664, W.fridge),
+    ],
+  },
+  myj_snacks: {
+    floorY: 756,
+    zones: [
+      z(0, 0, 1600, 70, W.lamp),
+      z(28, 300, 1524, 24, W.priceTag),
+      z(28, 507, 1524, 24, W.priceTag),
+      z(28, 714, 1524, 24, W.priceTag),
+      z(28, 96, 1524, 650, W.goodsShelf),
+    ],
+  },
+  myj_instant: {
+    floorY: 760,
+    zones: [
+      z(0, 0, 1600, 70, W.lamp),
+      z(28, 96, 1524, 440, W.goodsShelf),
+      z(1056, 522, 480, 180, W.display),
+      z(16, 702, 1568, 198, W.counter),
+    ],
+  },
+  myj_daily: {
+    floorY: 774,
+    zones: [
+      z(0, 0, 1600, 70, W.lamp),
+      z(28, 96, 1524, 404, W.goodsShelf),
+      z(24, 504, 1552, 270, W.freezer),
+    ],
+  },
+  myj_promo: {
+    floorY: 756,
+    zones: [
+      z(0, 0, 1600, 60, W.lamp),
+      z(24, 63, 1008, 396, W.display),
+      z(1056, 60, 544, 140, W.priceTag),
+      z(24, 468, 1008, 252, W.goodsShelf),
+    ],
+  },
+  myj_cashier: {
+    floorY: 522,
+    zones: [
+      z(0, 0, 1600, 70, W.lamp),
+      z(880, 108, 688, 396, W.cigarette),
+      z(0, 522, 1600, 378, W.cashier),
+    ],
+  },
+  myj_parcel: {
+    floorY: 684,
+    zones: [
+      z(0, 0, 1600, 60, W.lamp),
+      z(24, 63, 1008, 414, W.shelf),
+      z(1056, 90, 512, 90, W.shopSign),
+      z(0, 684, 1600, 216, W.parcelCounter),
     ],
   },
 };

@@ -9,11 +9,13 @@ export interface StoryAudioSettings {
   ambienceVolume: number;
   sfxOn: boolean;
   sfxVolume: number;
+  /** 美宜佳 shop assistant: female (阿欣) or male (阿杰) voice and look. */
+  clerkVoice: "female" | "male";
 }
 
 export const STORY_AUDIO_KEY = "gaia_zh_studio_story_audio";
 
-export const DEFAULT_STORY_AUDIO: StoryAudioSettings = { voiceOn: true, voiceVolume: 1, ambienceOn: true, ambienceVolume: 0.7, sfxOn: true, sfxVolume: 0.8 };
+export const DEFAULT_STORY_AUDIO: StoryAudioSettings = { voiceOn: true, voiceVolume: 1, ambienceOn: true, ambienceVolume: 0.7, sfxOn: true, sfxVolume: 0.8, clerkVoice: "female" };
 
 export function parseStoryAudio(raw: string | null): StoryAudioSettings {
   try {
@@ -28,6 +30,7 @@ export function parseStoryAudio(raw: string | null): StoryAudioSettings {
       ambienceVolume: num(v.ambienceVolume, d.ambienceVolume),
       sfxOn: bool(v.sfxOn, d.sfxOn),
       sfxVolume: num(v.sfxVolume, d.sfxVolume),
+      clerkVoice: v.clerkVoice === "male" ? "male" : "female",
     };
   } catch {
     return { ...DEFAULT_STORY_AUDIO };
@@ -49,9 +52,9 @@ export const useStoryAudio = create<Store>((set, get) => ({
   },
   set(patch) {
     set(patch);
-    const { voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume } = get();
+    const { voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume, clerkVoice } = get();
     try {
-      localStorage.setItem(STORY_AUDIO_KEY, JSON.stringify({ voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume }));
+      localStorage.setItem(STORY_AUDIO_KEY, JSON.stringify({ voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume, clerkVoice }));
     } catch {
       /* private mode */
     }

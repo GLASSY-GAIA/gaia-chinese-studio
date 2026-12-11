@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { L } from "@/i18n/messages";
 import { useStoryAudio } from "@/lib/story/audioSettings";
-import { STORY_SOURCE, toggleStorySnippet } from "@/lib/story/progressStore";
+import { storySource, toggleStorySnippet } from "@/lib/story/progressStore";
 import { captureStoryScene } from "@/lib/story/sceneShot";
 import { usePopover } from "@/lib/state/popover";
 import { useSaved } from "@/lib/state/saved";
@@ -57,7 +57,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true 
             className="press rounded-sm px-[1px] hover:bg-blush"
             onClick={(e) => {
               e.stopPropagation();
-              open({ sentence, token: t, tokenIndex: i, sourceTitle: STORY_SOURCE });
+              open({ sentence, token: t, tokenIndex: i, sourceTitle: storySource() });
             }}
           >
             {pinyin ? (
@@ -134,7 +134,7 @@ function Row({ label, on, value, onToggle, onValue, testId }: { label: string; o
 }
 
 /** 🎵 Audio: NPC voice, background music & restaurant sound, sound effects. */
-export function AudioPopover() {
+export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoice?: boolean; ambienceLabel?: string } = {}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const a = useStoryAudio();
@@ -158,7 +158,19 @@ export function AudioPopover() {
       {open && (
         <div className={cx(overlayCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
           <Row label={L("Giọng nhân vật", "NPC voice")} on={a.voiceOn} value={a.voiceVolume} onToggle={() => a.set({ voiceOn: !a.voiceOn })} onValue={(v) => a.set({ voiceVolume: v })} testId="audio-voice" />
-          <Row label={L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          {clerkChoice && (
+            <div className="flex items-center justify-between gap-3 py-2" data-testid="audio-clerk">
+              <span className="text-[13px] font-semibold">{L("Giọng nhân viên 店员", "Shop assistant voice 店员")}</span>
+              <span className="flex gap-1.5" role="radiogroup">
+                {(["female", "male"] as const).map((g) => (
+                  <button key={g} type="button" role="radio" aria-checked={a.clerkVoice === g} data-testid={`clerk-${g}`} onClick={() => a.set({ clerkVoice: g })} className={cx(pillBase, "h-8 px-2.5 text-[12px]", a.clerkVoice === g ? pillOn : pillIdle)}>
+                    {g === "female" ? L("Nữ", "Female") : L("Nam", "Male")}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          <Row label={ambienceLabel ?? L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
           <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
         </div>
       )}
@@ -166,8 +178,18 @@ export function AudioPopover() {
   );
 }
 
-/** The hot pot icon for the story switcher. */
-export function StoryIcon({ size = 22 }: { size?: number }) {
+/** The story switcher icon: a hot pot, or a little red-and-white corner store. */
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" }) {
+  if (icon === "store")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <rect x={10} y={30} width={80} height={60} fill="#F4F4F2" stroke="#2B2438" strokeWidth={4} />
+        <rect x={6} y={18} width={88} height={20} fill="#E1251B" stroke="#2B2438" strokeWidth={4} />
+        <rect x={38} y={52} width={24} height={38} fill="#8FD0E8" stroke="#2B2438" strokeWidth={4} />
+        <rect x={16} y={48} width={16} height={18} fill="#8FD0E8" stroke="#2B2438" strokeWidth={3} />
+        <rect x={68} y={48} width={16} height={18} fill="#8FD0E8" stroke="#2B2438" strokeWidth={3} />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
       <path d="M30 30 q-6 -10 0 -18 M50 28 q-6 -10 0 -18 M70 30 q-6 -10 0 -18" stroke="#C9B7A8" strokeWidth={5} fill="none" strokeLinecap="round" />
