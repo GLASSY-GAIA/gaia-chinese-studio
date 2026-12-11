@@ -4,16 +4,19 @@ import type {
   DialogueVariant,
   HskStage,
   InteractivePropConfig,
+  MemoryPatch,
   NpcExpression,
   MenuCategory,
   NpcId,
   PlayerChoiceOption,
+  ServiceKey,
   PropType,
   SceneHotspot,
   StoryArc,
   StoryEvent,
   StoryLevel,
   StoryLine,
+  ZoneId,
 } from "@/types/story";
 import { HOTSPOT_SLOTS, NPC_WORD } from "./scenes";
 
@@ -53,6 +56,16 @@ export interface EventSrc {
   mood?: NpcExpression;
   opts: OptSrc[];
   v: VariantSrc[];
+  /** Restaurant area (🗺️ explore overlay). */
+  zone?: ZoneId;
+  /** Branch perk the scene depends on (availability badge). */
+  service?: ServiceKey;
+  /** Memory written by the reply at this index of `opts`. */
+  mem?: Record<number, MemoryPatch>;
+  /** NPC opening lines that react to memory; may use {party} {allergy} {soup}. */
+  recall?: Array<{ when: string; npc: Tri }>;
+  /** HSK 7–9: Sichuan-flavoured version of the opening line (listening challenge). */
+  sichuan?: Tri;
 }
 
 export interface ArcSrc {
@@ -212,6 +225,11 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     hotspots,
     ...(prop ? { interactiveProp: prop } : {}),
     ...(e.mood ? { introExpression: e.mood } : {}),
+    ...(e.zone ? { zone: e.zone } : {}),
+    ...(e.service ? { service: e.service } : {}),
+    ...(e.mem ? { memoryByOption: e.mem } : {}),
+    ...(e.recall ? { recall: e.recall.map((r) => ({ when: r.when, line: line(r.npc) })) } : {}),
+    ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
     variants,
   };
 }

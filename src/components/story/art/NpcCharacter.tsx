@@ -133,6 +133,24 @@ const LOOKS: Record<NpcId, Look> = {
       </g>
     ),
   },
+  cashier_xiaoyu: {
+    skin: "#F4CDB0",
+    skinShade: "#E2B190",
+    hair: "#4A2E24",
+    hairStyle: "long",
+    sleeve: "#FBFBF8",
+    lips: "#D45C66",
+    outfit: () => (
+      <g>
+        <path d="M70 640 L88 392 Q98 340 150 326 L250 326 Q302 340 312 392 L330 640z" fill="#FBFBF8" />
+        <path d="M168 314 l32 28 l32 -28 l12 24 l-44 30 l-44 -30z" fill="#FFFFFF" stroke="#E2E2DE" strokeWidth={2} />
+        <path d="M96 400 Q100 350 150 334 L176 640 H92z M304 400 Q300 350 250 334 L224 640 H308z" fill="#2E2A33" />
+        <path d="M186 352 l14 14 l14 -14 l-6 26 h-16z" fill="#C8232B" />
+        <rect x={232} y={410} width={50} height={20} fill="#FFFFFF" />
+        <rect x={232} y={410} width={50} height={6} fill="#C8232B" />
+      </g>
+    ),
+  },
   local_friend_anu: {
     skin: "#EFC39F",
     skinShade: "#DCA882",

@@ -31,7 +31,8 @@ const waitPhase = (fn, p = page, timeout = 15000) => p.waitForFunction(fn, null,
 
 async function noScroll(p, label) {
   const m = await p.evaluate(() => {
-    const dock = document.querySelector('[data-testid="feedback-bar"]')?.getBoundingClientRect();
+    // While the 🗺️ explorer is open it takes the reply dock's place.
+    const dock = (document.querySelector('[data-testid="feedback-bar"]') ?? document.querySelector('[data-testid="zone-explorer"]'))?.getBoundingClientRect();
     const opts = [...document.querySelectorAll('[data-testid="story-option"]')].map((o) => o.getBoundingClientRect());
     // The player is a fixed overlay over the app and locks body scroll; measure the overlay itself.
     const ov = document.querySelector('[data-testid="event-player"]').getBoundingClientRect();
@@ -75,6 +76,11 @@ async function speak(score) {
   await waitPhase(() => { const p = document.querySelector('[data-testid="event-player"]')?.getAttribute("data-phase"); return p && p !== "EVALUATE_SPEECH" && p !== "PLAYER_SPEAKS"; }, page, 30000);
   return phaseOf();
 }
+/** The 🗺️ explorer opens before the dialogue the first time a scene's area comes up. */
+async function closeExplorer(p = page) {
+  const done = p.locator('[data-testid="explore-done"]');
+  if (await done.isVisible().catch(() => false)) await done.click();
+}
 const pastIntro = (p = page) => waitPhase(() => document.querySelector('[data-testid="event-player"]')?.getAttribute("data-phase") !== "INTRO_NPC_SPEAKS", p);
 
 // ── Hub ──
@@ -86,9 +92,27 @@ check(await page.locator('[data-testid="story-switcher"] [data-testid="story-tab
 check((await page.getAttribute('[data-testid="level-2"]', "data-locked")) === "true", "HSK 2 locked on a fresh profile");
 await shot("01-hub-desktop");
 
+check(await page.locator('[data-testid="story-rewards"] [data-testid="achievement"]').count() === 7, "hub shows the 7 achievements");
+
 // ── Player: HSK 1 · arc 1 · event 1 ──
 await page.locator('[data-testid="event-button"]').first().click();
 await page.waitForSelector('[data-testid="story-stage"]');
+// 🗺️ The area explorer opens first and holds the dialogue.
+await page.waitForSelector('[data-testid="zone-explorer"]');
+check((await phaseOf()) === "INTRO_NPC_SPEAKS" && (await page.locator('[data-testid="zone-tab"]').count()) === 9, "explorer opens first with 9 areas, dialogue on hold");
+await noScroll(page, "desktop explorer");
+await shot("02a-explorer");
+await page.locator('[data-testid="zone-tab"][data-zone="soup"]').click();
+const spice = await page.locator('[data-testid="zone-item-tag"]').allInnerTexts();
+check(spice.filter((t) => t.includes("🌶")).length >= 3 && spice.length === 8, `8 soup bases with spice levels (${spice.join(" ")})`);
+await shot("02b-explorer-soups");
+await page.locator('[data-testid="zone-tab"][data-zone="waiting"]').click();
+const badges = await page.locator('[data-testid="zone-items"] [data-testid="service-badge"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
+check(["available", "not_available", "unverified"].every((st) => badges.includes(st)), "service badges: " + badges.join(", "));
+await shot("02c-explorer-services");
+await page.locator('[data-testid="zone-tab"][data-zone="menu"]').click();
+check((await page.locator('[data-testid="zone-group"]').count()) >= 5, "menu area has dish categories");
+await page.locator('[data-testid="explore-done"]').click();
 await pastIntro();
 await page.waitForTimeout(500);
 await noScroll(page, "desktop 1280×800");
@@ -100,7 +124,8 @@ await shot("03-hotspot-tooltip");
 await page.locator('[data-testid="hotspot"]').first().click();
 await page.waitForSelector('[data-testid="story-dictionary"]');
 await page.waitForTimeout(600);
-check(true, "hotspot click opens the dictionary drawer");
+const side = await page.evaluate(() => ({ scene: document.querySelector('[data-testid="scene-area"]').getBoundingClientRect().right, dict: document.querySelector('[data-testid="story-dictionary"]').getBoundingClientRect().left }));
+check(side.scene <= side.dict + 0.5, `dictionary sits beside the scene, not over it (${Math.round(side.scene)} ≤ ${Math.round(side.dict)})`);
 await shot("04-dictionary");
 await page.locator('[data-testid="toggle-dictionary"]').click();
 
@@ -135,6 +160,7 @@ let phase = await speak(40);
 check(phase === "EVENT_RETRY", `score 40 → ${phase}`);
 phase = await speak(92);
 check(phase === "EVENT_SUCCESS", `score 92 → ${phase}`);
+check((await page.locator('[data-testid="feedback-dim"]').count()) === 4, "4-part feedback: 听力 表达 词汇 语用礼貌");
 check((await page.getAttribute('[data-testid="story-stage"]', "data-expression")) === "happy_delighted", "NPC pleased");
 await shot("08-success");
 
@@ -143,18 +169,31 @@ await page.locator('[data-testid="save-npc"]').click();
 await page.waitForTimeout(800);
 check((await page.getAttribute('[data-testid="save-npc"]', "aria-pressed")) === "true", "♥ save NPC line");
 
-// Event 2: queue kiosk, then 3 fails → auto-advance.
+// Event 2 (reception, a new area → explorer again): 3 fails → auto-advance.
 await page.locator('[data-testid="next-event"]').click();
-await waitPhase(() => document.querySelector('[data-testid="event-player"]')?.getAttribute("data-phase") === "PROP_INTERACTION");
-await shot("09-kiosk-prop");
-await page.locator('[data-testid="kiosk-print"]').click();
-await page.waitForTimeout(400);
-await page.locator('[data-testid="prop-confirm"]').click();
+await page.waitForSelector('[data-testid="zone-explorer"][data-zone="reception"]');
+await closeExplorer();
+await pastIntro();
 await page.locator('[data-testid="story-option"][data-correct]').first().click();
 for (let i = 1; i <= 3; i++) phase = await speak(30);
 check(phase === "EVENT_AUTO_ADVANCED", `3 fails → ${phase}`);
 check((await page.getAttribute('[data-testid="npc-subtitle"]', "data-says")) === "auto_advance", "NPC says the auto-advance line");
 await shot("10-auto-advance");
+
+// Event 3: queue kiosk (reception already explored → straight in), finishing the chapter.
+await page.locator('[data-testid="next-event"]').click();
+await waitPhase(() => document.querySelector('[data-testid="event-player"]')?.getAttribute("data-phase") === "PROP_INTERACTION");
+check((await page.locator('[data-testid="zone-explorer"]').count()) === 0, "explored area does not reopen the explorer");
+await shot("09-kiosk-prop");
+await page.locator('[data-testid="kiosk-print"]').click();
+await page.waitForTimeout(400);
+await page.locator('[data-testid="prop-confirm"]').click();
+await page.locator('[data-testid="story-option"][data-correct]').first().click();
+phase = await speak(95);
+check(phase === "EVENT_SUCCESS", `kiosk scene → ${phase}`);
+await page.waitForSelector('[data-testid="earned"]', { timeout: 5000 }).catch(() => {});
+check((await page.locator('[data-testid="earned"]').innerText().catch(() => "")).includes("第一次吃火锅"), "chapter done → coins, card and 🍲 第一次吃火锅");
+await shot("10b-chapter-reward");
 
 // ── QA unlock → props with injection ──
 await page.evaluate(() => { const k = "gaia_zh_studio_story_progress"; const p = JSON.parse(localStorage.getItem(k) || "{}"); p.unlockAll = true; localStorage.setItem(k, JSON.stringify(p)); });
@@ -164,9 +203,11 @@ async function openEvent(level, id, waitProp = true, p = page) {
   await p.locator(`[data-testid="level-${level}"]`).click();
   await p.locator(`[data-event="${id}"]`).click();
   await p.waitForSelector('[data-testid="event-player"]');
+  await p.waitForTimeout(200);
+  await closeExplorer(p);
   if (waitProp) await waitPhase(() => document.querySelector('[data-testid="event-player"]')?.getAttribute("data-phase") === "PROP_INTERACTION", p);
 }
-await openEvent(2, "hsk2-arc2-e1");
+await openEvent(2, "hsk2-arc1-e2");
 await page.locator('[data-testid="tablet-tab-meats"]').click();
 await page.locator('[data-testid="tablet-dish"] > button').first().click();
 await page.locator('[data-testid="tablet-dish"]').nth(2).getByText("半份").click();
@@ -174,35 +215,49 @@ await page.waitForTimeout(300);
 await shot("11-ordering-tablet");
 await page.locator('[data-testid="prop-confirm"]').click();
 await page.waitForTimeout(300);
-await tooltipsFit(page, "hsk2-arc2-e1 (精品肥牛 scene)");
+await tooltipsFit(page, "hsk2-arc1-e2 (tablet scene)");
 const injected = await page.locator('[data-testid="story-option"][data-correct] [data-testid="option-chinese"]').allInnerTexts();
 check(injected.some((t) => t.replace(/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s]/g, "").includes("半份")), "tablet picks injected: " + injected[0]?.replace(/\n/g, " "));
 await shot("12-injected-reply");
 
-await openEvent(3, "hsk3-arc3-e1");
+// Scenario memory: the learner said no cilantro earlier → the sauce bar remembers.
+await page.evaluate(() => { const k = "gaia_zh_studio_story_progress"; const p = JSON.parse(localStorage.getItem(k) || "{}"); p.memory = { ...(p.memory || {}), dislikedIngredients: ["香菜"] }; localStorage.setItem(k, JSON.stringify(p)); });
+await openEvent(2, "hsk2-arc2-e3");
+check((await page.locator('[data-testid="sauce-bowl"]').count()) === 11, "sauce mixer has 11 condiments");
+await page.locator('[data-testid="sauce-bowl"][data-sauce="cilantro"]').click();
+check(await page.locator('[data-testid="sauce-warning"]').isVisible(), "香菜 warning: " + (await page.locator('[data-testid="sauce-warning"]').innerText().catch(() => "")));
+await page.locator('[data-testid="sauce-bowl"][data-sauce="cilantro"]').click();
+await noScroll(page, "sauce mixer");
 for (const i of [0, 1, 4]) await page.locator('[data-testid="sauce-bowl"]').nth(i).click();
 await page.waitForTimeout(300);
 await shot("13-sauce-bar");
 await page.locator('[data-testid="prop-confirm"]').click();
 const sauceReply = (await page.locator('[data-testid="option-chinese"]').allInnerTexts()).join(" ").replace(/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s]/g, "");
 check(/芝麻酱/.test(sauceReply), "sauce picks injected");
-await openEvent(2, "hsk2-arc3-e2");
+await openEvent(4, "hsk4-arc1-e5");
 await page.locator('[data-testid="bill-scan"]').click();
 await page.waitForTimeout(1800);
 await shot("14-bill-scanner");
-check((await page.locator('[data-testid="bill-total"]').innerText()).includes("188"), "bill total ¥188");
+check((await page.locator('[data-testid="bill-total"]').innerText()).includes("178"), "bill total ¥178");
+
+// HSK 7–9: the Sichuan-style listening button.
+await openEvent(7, "hsk7-arc1-e4", false);
+await pastIntro();
+check(await page.locator('[data-testid="npc-sichuan"]').count() === 1, "🎧 Sichuan-style listening at HSK 7");
 
 // Replay: wording rotates.
 await openEvent(1, "hsk1-arc1-e1", false);
 check((await page.getAttribute('[data-testid="event-player"]', "data-variant")) === "1", "replay uses variant 2");
 
 // Other scenes, for the art review.
-for (const [lv, id, n] of [[3, "hsk3-arc1-e1", "15-scene-hsk3"], [5, "hsk5-arc1-e1", "16-scene-hsk5"], [7, null, "17-hsk7-immersion"]]) {
+for (const [lv, id, n] of [[1, "hsk1-arc1-e2", "15-scene-reception"], [5, "hsk5-arc2-e2", "16-scene-waiting"], [1, "hsk1-arc2-e2", "17-scene-booth"], [2, "hsk2-arc2-e2", "18-scene-sauce"], [3, "hsk3-arc2-e1", "19-scene-noodles"], [6, "hsk6-arc2-e2", "19b-scene-checkout"]]) {
   await page.goto(`${BASE}/story`);
   await page.waitForSelector('[data-testid="arc-list"]');
   await page.locator(`[data-testid="level-${lv}"]`).click();
   await (id && (await page.locator(`[data-event="${id}"]`).count()) ? page.locator(`[data-event="${id}"]`) : page.locator('[data-testid="event-button"]').first()).click();
   await page.waitForSelector('[data-testid="event-player"]');
+  await page.waitForTimeout(300);
+  await closeExplorer();
   await page.waitForTimeout(2500);
   await shot(n);
 }
@@ -217,6 +272,10 @@ for (const [w, h, name] of [[768, 1024, "tablet"], [375, 812, "phone"]]) {
   await shot(`20-hub-${name}`, p2);
   await p2.locator('[data-testid="event-button"]').first().click();
   await p2.waitForSelector('[data-testid="story-stage"]');
+  await p2.waitForSelector('[data-testid="zone-explorer"]');
+  await noScroll(p2, `${name} explorer`);
+  await shot(`20b-explorer-${name}`, p2);
+  await closeExplorer(p2);
   await pastIntro(p2);
   await p2.waitForTimeout(500);
   await noScroll(p2, `${name} ${w}×${h}`);

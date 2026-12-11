@@ -291,6 +291,10 @@ class Soundscape {
       case "correct":
         [72, 76, 79, 83, 86].forEach((m, i) => this.bell(t + i * 0.055, 440 * 2 ** ((m - 69) / 12), 0.05, 0.9, [[1, 1], [2, 0.18]]));
         break;
+      case "queue":
+        // The queue-call announcement tone before "请 A18 号顾客用餐": ding–ding–dong.
+        [[76, 0], [72, 0.32], [67, 0.64]].forEach(([m, dt]) => this.bell(t + dt, 440 * 2 ** ((m - 69) / 12), 0.08, 1.1, [[1, 1], [2, 0.25], [3, 0.08]]));
+        break;
       case "wrong":
         [67, 65].forEach((m, i) => this.bell(t + i * 0.12, 440 * 2 ** ((m - 69) / 12), 0.1, 0.16, [[1, 1], [3.9, 0.15]]));
         break;
@@ -298,7 +302,7 @@ class Soundscape {
   }
 }
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong";
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "queue";
 
 let instance: Soundscape | null = null;
 const get = () => (typeof window === "undefined" ? null : (instance ??= new Soundscape()));

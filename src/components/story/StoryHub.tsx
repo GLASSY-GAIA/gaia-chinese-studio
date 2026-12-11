@@ -80,6 +80,27 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
         <p className="whitespace-normal break-words text-[14px] leading-relaxed text-charcoal/80">
           {storyLabel(story.titleByLang)} · {storyLabel(story.taglineByLang)}
         </p>
+        {(story.achievements || story.cards) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]" data-testid="story-rewards">
+            <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="coins" title={L("Xu: nhận khi xong mỗi chương", "Coins: earned for each finished chapter")}>
+              🪙 {progress.coins ?? 0}
+            </span>
+            {story.cards && (
+              <span className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-bold" data-testid="cards" title={L("Thẻ nguyên liệu", "Ingredient cards")}>
+                🃏 {(progress.rewardedArcs ?? []).filter((id) => story.cards?.[id]).length}/{Object.keys(story.cards).length}
+              </span>
+            )}
+            {story.achievements?.map((a) => {
+              const got = progress.achievements?.includes(a.id);
+              return (
+                <span key={a.id} className={cx("inline-flex items-center gap-1 border-[1.5px] px-1.5 py-0.5", got ? "border-charcoal bg-blush font-bold" : "border-charcoal/25 bg-paper text-charcoal/45")} data-testid="achievement" data-got={got || undefined} title={`${storyLabel({ en: a.name.en, vi: a.name.vi })}: ${storyLabel(a.rule)}`}>
+                  <span aria-hidden className={cx(!got && "grayscale")}>{a.icon}</span>
+                  <span lang="zh-Hans" className="font-zh">{a.name.zh}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </WindowCard>
 
       {/* HSK strip */}

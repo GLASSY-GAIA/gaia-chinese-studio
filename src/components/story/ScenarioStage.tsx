@@ -4,9 +4,11 @@ import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { surfaceAt } from "@/data/story/surfaces";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
-import { BROTH, Lantern, PropArt } from "./art/PropArt";
+import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
+import { DepthLayer, MuteWash, Spotlight, useParallax } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
+import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails";
 import { WORD_ICON } from "./art/wordIcons";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
 
@@ -17,10 +19,12 @@ import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
  */
 
 /** Things the background already draws (no separate prop on top). */
-const DRAWN_BY_SCENE = new Set(["sign", "door"]);
+const DRAWN_BY_SCENE = new Set(["sign", "door", "screen", "hours"]);
 
 const DEFAULT_SLOT_ICON: Partial<Record<BackgroundId, Record<string, string>>> = {
   entrance_facade: { lantern: "lantern" },
+  reception_desk: { lantern: "lantern", tablet: "tablet", receipt: "receipt" },
+  waiting_area: { lantern: "lantern", snack: "snack", drink: "lemon_water", fruit: "watermelon", nail: "nail" },
   dining_booth: { lantern: "lantern", pot: "pot_twin", plate_l: "beef_slices", plate_r: "cabbage", drink: "sour_plum" },
   sauce_bar: { lantern: "lantern", sauce_l: "sauce_sesame", sauce_m: "sauce_garlic", sauce_r: "sauce_chili", fruit: "fruit", bowl: "sauce_sesame" },
   noodle_stage: { lantern: "lantern", pot: "pot_tomato", plate_l: "beef_slices", plate_r: "tofu" },
@@ -31,8 +35,11 @@ const FOOD = /^(pot_|beef|pork|wagyu|tripe|aorta|duck|fish|shrimp|tofu|noodle|ci
 
 export const isFoodIcon = (icon: string) => FOOD.test(icon) || Boolean(BROTH[icon]);
 
+/** What a slot shows when its word has no drawing of its own (an abstract word on the tablet, a slip…). */
+const SLOT_FALLBACK: Record<string, string> = { tablet: "tablet", receipt: "receipt", card: "card", scanner: "qr", item: "receipt", lantern: "lantern", drink: "lemon_water", pot: "pot_twin", plate_l: "beef_slices", plate_r: "cabbage", snack: "snack", noodles: "noodle_long", bowl: "sauce_sesame", sauce_l: "sauce_sesame", sauce_m: "sauce_garlic", sauce_r: "sauce_chili", fruit: "fruit", nail: "nail" };
+
 export function iconForHotspot(h: SceneHotspot): string {
-  return WORD_ICON[h.word] ?? "gift";
+  return WORD_ICON[h.word] ?? SLOT_FALLBACK[h.id.split("-").pop()!] ?? "gift";
 }
 
 function slotArt(bg: BackgroundId, hotspots: SceneHotspot[]) {
@@ -76,6 +83,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const [surface, setSurface] = useState<SceneHotspot | null>(null);
+  useParallax(box);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -110,7 +118,17 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
       data-mood={mood}
     >
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <SceneBackground id={backgroundId} />
+        <WatercolorDefs id={SCENE_WATERCOLOR} />
+        {/* far: the room, muted so characters and props read first; drifts for depth */}
+        <DepthLayer depth="far">
+          <g transform={`translate(${VW / 2} ${VH / 2}) scale(1.025) translate(${-VW / 2} ${-VH / 2})`}>
+            <SceneBackground id={backgroundId} />
+            <SceneDetails id={backgroundId} />
+            <MuteWash w={VW} h={VH} />
+          </g>
+        </DepthLayer>
+        <Spotlight id={`spot-${backgroundId}`} cx={(npc.x / 100) * VW + (npc.w / 100) * VW * 0.5} cy={VH * 0.42} r={330} />
+        {/* mid: props and the NPC, full colour and still (the hotspots sit on them) */}
         {Object.entries(art).map(([slot, icon]) => {
           const b = slots[slot];
           if (!b || DRAWN_BY_SCENE.has(icon) || DRAWN_BY_SCENE.has(slot)) return null;
@@ -119,9 +137,14 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           if (icon === "lantern") return <Lantern key={slot} cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />;
           return <PropArt key={slot} icon={icon} {...r} />;
         })}
+        <SceneDressing id={backgroundId} />
         <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
           <NpcCharacter id={npcId} mood={mood} expression={expression} />
         </g>
+        {/* near: a few dark shapes low in the corners */}
+        <DepthLayer depth="near">
+          <SceneForeground id={backgroundId} />
+        </DepthLayer>
         <SceneLighting />
       </svg>
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}

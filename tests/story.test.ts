@@ -5,7 +5,7 @@ import { SECTION_ICON } from "@/components/icons/SectionPixelIcons";
 import { billFor, billTotal, orderSelection, sauceSelection } from "@/components/story/InteractiveProps";
 import { GLOSSARY } from "@/data/story/glossary";
 import { findEvent, haidilaoCampaign } from "@/data/story/haidilaoCampaign";
-import { MENU } from "@/data/story/menu";
+import { MENU, SAUCES } from "@/data/story/menu";
 import {
   AUTO_ADVANCE_LINE,
   emptyProgress,
@@ -27,7 +27,9 @@ import type { HskStage, StoryEventState, StoryProgress } from "@/types/story";
 
 const ROOT = join(__dirname, "..");
 const levels = haidilaoCampaign();
-const ARC_TABLE: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5, 6: 6, 7: 7, 8: 7, 9: 8 };
+/** 海底捞火锅冒险: arcs and events per HSK level (19 arcs, 106 events). */
+const ARC_TABLE: Record<number, number> = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 3 };
+const EVENT_TABLE: Record<number, number> = { 1: 6, 2: 8, 3: 8, 4: 10, 5: 12, 6: 12, 7: 12, 8: 14, 9: 24 };
 
 function toSpeaking(hasProp = false): StoryEventState {
   let s = initialEventState("e", 0, hasProp);
@@ -107,20 +109,42 @@ describe("story engine: the event loop", () => {
 });
 
 describe("Haidilao campaign content", () => {
-  it("has HSK 1–9 with the arc table and 2–3 events per arc", () => {
+  it("has HSK 1–9 with 19 arcs and 106 events, as the spec lays out", () => {
     expect(levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const lv of levels) {
       expect(lv.arcs.length).toBe(ARC_TABLE[lv.level]);
-      for (const arc of lv.arcs) {
-        expect(arc.events.length).toBeGreaterThanOrEqual(2);
-        expect(arc.events.length).toBeLessThanOrEqual(3);
-      }
+      expect(lv.arcs.reduce((n, a) => n + a.events.length, 0)).toBe(EVENT_TABLE[lv.level]);
     }
+    expect(levels.reduce((n, l) => n + l.arcs.length, 0)).toBe(19);
+    expect(levels.reduce((n, l) => n + l.arcs.reduce((m, a) => m + a.events.length, 0), 0)).toBe(106);
   });
 
-  it("every event has 3+ variants, 2+ replies, valid scene and NPC, and hotspots with gloss", () => {
-    const backgrounds = new Set(["entrance_facade", "dining_booth", "sauce_bar", "noodle_stage", "checkout_counter"]);
-    const npcs = new Set(["greeter_xiaolin", "server_xiaochen", "noodle_master_wang", "manager_zhou", "local_friend_anu"]);
+  it("each event is in one of the nine areas, with exactly one speaking NPC", () => {
+    const zones = new Set(STORIES[0].zones!.map((z) => z.id));
+    expect(zones.size).toBe(9);
+    for (const lv of levels)
+      for (const arc of lv.arcs)
+        for (const e of arc.events) {
+          expect(zones.has(e.zone!)).toBe(true);
+          expect(e.hotspots.filter((h) => h.isNpc)).toHaveLength(1);
+        }
+  });
+
+  it("the main storyline only uses services the branch supports", () => {
+    const services = STORIES[0].branch!.services;
+    for (const lv of levels) for (const arc of lv.arcs) for (const e of arc.events) if (e.service) expect(services[e.service]).toBe("available");
+    expect(STORIES[0].branch!.verificationDate).toBeNull();
+  });
+
+  it("HSK 7–9 carry Sichuan-style listening lines", () => {
+    const high = levels.filter((l) => l.level >= 7).flatMap((l) => l.arcs.flatMap((a) => a.events));
+    expect(high.filter((e) => e.sichuan).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("every event has 1+ variants, 2+ replies, valid scene and NPC, and hotspots with gloss", () => {
+    const backgrounds = new Set(["entrance_facade", "reception_desk", "waiting_area", "dining_booth", "sauce_bar", "noodle_stage", "checkout_counter"]);
+    // The five staff roles: receptionist, waiter, sauce-station attendant, floor supervisor, cashier.
+    const npcs = new Set(["greeter_xiaolin", "server_xiaochen", "noodle_master_wang", "manager_zhou", "cashier_xiaoyu"]);
     const ids = new Set<string>();
     for (const lv of levels)
       for (const arc of lv.arcs)
@@ -129,7 +153,7 @@ describe("Haidilao campaign content", () => {
           ids.add(e.id);
           expect(backgrounds.has(e.backgroundId)).toBe(true);
           expect(npcs.has(e.npcId)).toBe(true);
-          expect(e.variants.length).toBeGreaterThanOrEqual(3);
+          expect(e.variants.length).toBeGreaterThanOrEqual(1);
           for (const v of e.variants) {
             expect(v.npcLine.chinese.length).toBeGreaterThan(0);
             expect(v.npcLine.pinyin.length).toBeGreaterThan(0);
@@ -144,7 +168,7 @@ describe("Haidilao campaign content", () => {
             expect(h.glossByLang.vi).toBeTruthy();
           }
         }
-    expect(ids.size).toBeGreaterThanOrEqual(90);
+    expect(ids.size).toBe(106);
   });
 
   it("variants actually paraphrase (different wording)", () => {
@@ -155,7 +179,9 @@ describe("Haidilao campaign content", () => {
 
   it("uses real Haidilao menu items and all four props", () => {
     const zh = MENU.map((m) => m.zh);
-    for (const dish of ["番茄锅", "精品肥牛", "虾滑", "捞派毛肚", "酸梅汤"]) expect(zh.join()).toContain(dish);
+    for (const dish of ["麻辣锅", "番茄锅", "菌汤锅", "清汤锅", "牛油锅", "三鲜锅", "四宫格锅", "鸳鸯锅", "肥牛", "虾滑", "毛肚", "酸梅汤"]) expect(zh).toContain(dish);
+    expect(MENU.find((m) => m.zh === "毛肚")?.cookTimeByLang?.zh).toContain("15");
+    expect(SAUCES.map((x) => x.zh)).toEqual(["香油", "蒜泥", "香菜", "葱花", "芝麻酱", "生抽", "蚝油", "小米辣", "花生碎", "醋", "辣椒面"]);
     const props = new Set(levels.flatMap((l) => l.arcs.flatMap((a) => a.events.map((e) => e.interactiveProp?.type).filter(Boolean))));
     expect([...props].sort()).toEqual(["bill_scanner", "ordering_tablet", "queue_kiosk", "sauce_bar"]);
   });
@@ -235,8 +261,9 @@ describe("campaign rules", () => {
     expect(at(2).mode).toBe("supported");
     for (const l of [3, 4, 5]) expect(at(l)).toMatchObject({ mode: "guided", pinyin: true });
     for (const l of [6, 7, 8, 9]) expect(at(l)).toMatchObject({ mode: "immersion", pinyin: false, optionTranslations: false, npcRate: 1 });
-    // NPC pace: a clear 0.92× for HSK 1–3, natural 1.0× from HSK 4.
-    for (const l of [1, 2, 3]) expect(at(l).npcRate).toBe(0.92);
+    // NPC pace: slow 0.85× at HSK 1, a clear 0.92× for HSK 2–3, natural 1.0× from HSK 4.
+    expect(at(1).npcRate).toBe(0.85);
+    for (const l of [2, 3]) expect(at(l).npcRate).toBe(0.92);
     for (const l of [4, 5]) expect(at(l).npcRate).toBe(1);
   });
 });
@@ -245,23 +272,24 @@ describe("interactive props feed the reply", () => {
   it("tablet picks are injected into {dish} replies", () => {
     const sel = orderSelection([
       { id: "fatty_beef", half: false },
-      { id: "pork_collar", half: true },
+      { id: "pork_belly", half: true },
     ]);
-    expect(sel.zh).toContain("一份精品肥牛");
+    expect(sel.zh).toContain("一份肥牛");
     expect(sel.zh).toContain("半份");
     expect(sel.total).toBeGreaterThan(0);
     const e = levels.flatMap((l) => l.arcs.flatMap((a) => a.events)).find((x) => x.interactiveProp?.type === "ordering_tablet")!;
     const opt = e.variants[0].options.find((o) => o.chineseTemplate.includes("{dish}"))!;
     expect(opt).toBeTruthy();
-    expect(optionChinese(opt, sel)).toContain("精品肥牛");
+    expect(optionChinese(opt, sel)).toContain("肥牛");
     expect(optionChinese(opt, sel)).not.toContain("{dish}");
   });
 
   it("sauce picks join with 和 and the bills add up", () => {
     const sel = sauceSelection(["sesame", "garlic", "cilantro"]);
     expect(sel.zh).toMatch(/芝麻酱.*蒜泥.*香菜/);
-    expect(billTotal(billFor("hsk2-arc3-e2"))).toBe(188);
-    expect(billTotal(billFor("hsk7-arc5-e1"))).toBe(532);
+    expect(billTotal(billFor("hsk4-arc1-e5"))).toBe(178);
+    // HSK 6: the tripe line appears twice (the learner has to spot it).
+    expect(billFor("hsk6-arc2-e1").filter((l) => l.duplicate)).toHaveLength(1);
   });
 });
 
@@ -292,10 +320,11 @@ import type { StoryChoice } from "@/types/story";
 
 describe("story registry", () => {
   it("lists Haidilao and finds events across stories", () => {
-    expect(STORIES.map((s) => s.id)).toContain("haidilao");
+    expect(STORIES.map((s) => s.id)).toContain("haidilao-adventure");
+    expect(STORIES[0].titleByLang).toMatchObject({ zh: "海底捞火锅冒险", en: "A Hotpot Adventure at Haidilao" });
     expect(storyById("nope").id).toBe(STORIES[0].id);
     const hit = findStoryEvent("hsk2-arc2-e1");
-    expect(hit?.story.id).toBe("haidilao");
+    expect(hit?.story.id).toBe("haidilao-adventure");
     expect(hit?.arc.events.length).toBeGreaterThanOrEqual(2);
   });
 

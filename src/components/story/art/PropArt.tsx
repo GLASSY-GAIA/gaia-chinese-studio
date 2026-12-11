@@ -14,6 +14,7 @@ export const BROTH: Record<string, [string, string]> = {
   pot_mushroom: ["#9A6A3E", "#C99560"],
   pot_clear: ["#E9D7A8", "#F7EBC8"],
   pot_chicken: ["#E8C27A", "#F6DDA0"],
+  pot_butter: ["#9E1C14", "#D4421C"],
 };
 
 /** A stable, url()-safe gradient id (same on server and client). */
@@ -220,6 +221,18 @@ export function propDrawing(icon: string): ReactNode {
       return PLATE(<g>{[36, 50, 64].map((x, i) => <g key={i}><ellipse cx={x} cy={64} rx={6} ry={8} fill="#F6C945" /><path d={`M${x - 4} 60 h8 M${x - 4} 64 h8 M${x - 4} 68 h8`} stroke="#E3A925" strokeWidth={1} /></g>)}</g>);
     case "rice":
       return <SauceBowl fill="#FFFFFF" bits="#F1EADB" />;
+    case "pot_quad":
+      return <Pot broth={BROTH.pot_butter} twin={BROTH.pot_mushroom} />;
+    case "meatballs":
+      return PLATE(<g>{[[34, 62], [50, 60], [66, 62], [42, 68], [58, 68]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={7} fill={i % 2 ? "#E9E2D2" : "#B98A6A"} stroke="#9C7356" strokeWidth={1} />)}</g>);
+    case "duck_blood":
+      return PLATE(<g>{[[30, 60], [46, 60], [62, 60], [38, 66], [54, 66]].map(([x, y], i) => <rect key={i} x={x} y={y} width={12} height={9} fill="#7A1E22" stroke="#5A1418" />)}</g>);
+    case "greens":
+      return PLATE(<g>{[34, 48, 62].map((x, i) => <path key={i} d={`M${x} 70 q-10 -14 0 -22 q10 8 0 22z`} fill={i % 2 ? "#7CC25A" : "#5FA34A"} />)}</g>);
+    case "lotus":
+      return PLATE(<g>{[34, 52, 68].map((x, i) => <g key={i}><circle cx={x} cy={63} r={8} fill="#F4ECD8" stroke="#DCCDA8" />{[0, 1, 2, 3].map((k) => <circle key={k} cx={x + Math.cos(k * 1.57) * 4} cy={63 + Math.sin(k * 1.57) * 4} r={1.6} fill="#DCCDA8" />)}</g>)}</g>);
+    case "squid":
+      return PLATE(<g>{[34, 50, 66].map((x, i) => <ellipse key={i} cx={x} cy={63} rx={8} ry={5} fill="none" stroke="#F3E8E0" strokeWidth={3} />)}</g>);
     case "dumplings":
       return PLATE(<g>{[32, 50, 68].map((x, i) => <path key={i} d={`M${x - 9} 68 q9 -16 18 0z`} fill="#FBF3E2" stroke="#E6D6B6" />)}</g>);
     case "sour_plum":
@@ -468,16 +481,52 @@ export function Lantern({ cx, cy, r, glow = true }: { cx: number; cy: number; r:
 }
 
 /** Draw a prop scaled into a box (preserving its 1:1 drawing). */
-export function PropArt({ icon, x, y, w, h }: { icon: string; x: number; y: number; w: number; h: number }) {
-  const s = Math.min(w, h) / 100;
-  return <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>{propDrawing(icon)}</g>;
+/*
+ * Soft watercolour look for food and props (after the hand-drawn references): wobbly edges, a warm
+ * pastel wash, a thin sepia ink line and paper grain. One SVG filter, applied to whole props.
+ */
+export function WatercolorDefs({ id }: { id: string }) {
+  return (
+    <defs>
+      <filter id={id} x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves={2} seed={7} result="warp" />
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale={3.2} xChannelSelector="R" yChannelSelector="G" result="wob" />
+        <feColorMatrix in="wob" type="matrix" values="0.82 0.1 0.04 0 0.07  0.05 0.84 0.07 0 0.06  0.04 0.08 0.8 0 0.05  0 0 0 0.96 0" result="wash" />
+        <feMorphology in="wob" operator="dilate" radius={1.1} result="fat" />
+        <feFlood floodColor="#6B4A35" floodOpacity={0.7} />
+        <feComposite in2="fat" operator="in" result="ink" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={1} seed={3} result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0.22 0" result="tint" />
+        <feComposite in="tint" in2="wob" operator="in" result="paper" />
+        <feMerge>
+          <feMergeNode in="ink" />
+          <feMergeNode in="wash" />
+          <feMergeNode in="paper" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
 }
 
-/** A standalone prop icon (menus, chips). */
+/** Filter id used for props inside a scene (ScenarioStage renders WatercolorDefs once with it). */
+export const SCENE_WATERCOLOR = "story-watercolor";
+
+export function PropArt({ icon, x, y, w, h }: { icon: string; x: number; y: number; w: number; h: number }) {
+  const s = Math.min(w, h) / 100;
+  return (
+    <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>
+      <g filter={`url(#${SCENE_WATERCOLOR})`}>{propDrawing(icon)}</g>
+    </g>
+  );
+}
+
+/** A standalone prop icon (menus, chips, the sauce mixer), in the same watercolour look. */
 export function PropIcon({ icon, size = 40, className }: { icon: string; size?: number; className?: string }) {
+  const id = `wc-${useSvgId("i")}`;
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden>
-      {propDrawing(icon)}
+      <WatercolorDefs id={id} />
+      <g filter={`url(#${id})`}>{propDrawing(icon)}</g>
     </svg>
   );
 }

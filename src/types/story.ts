@@ -19,13 +19,53 @@ export type NpcExpression =
   | "surprised" // Wide eyes on unexpected mishap
   | "confused"; // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
 
-export type NpcId = "greeter_xiaolin" | "server_xiaochen" | "noodle_master_wang" | "manager_zhou" | "local_friend_anu";
+export type NpcId = "greeter_xiaolin" | "server_xiaochen" | "noodle_master_wang" | "manager_zhou" | "local_friend_anu" | "cashier_xiaoyu";
 
-export type BackgroundId = "entrance_facade" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
+export type BackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
+
+/** The nine explorable areas of the restaurant (🗺️ 探索海底捞). */
+export type ZoneId = "entrance" | "reception" | "waiting" | "table" | "soup" | "menu" | "sauce" | "service" | "payment";
+
+/** Branch perks that vary by restaurant; shown as an availability badge on events that use them. */
+export type ServiceKey = "waiting_snacks" | "hair_ties" | "glasses_cloth" | "manicure" | "noodle_show" | "birthday" | "kids_area" | "sauce_bar" | "private_room";
+export type ServiceStatus = "available" | "not_available" | "unverified";
+
+/**
+ * What the story remembers about the learner across events (scenario memory), kept in localStorage.
+ * Later NPC lines adapt to it ("记得您不吃香菜").
+ */
+export interface ScenarioMemory {
+  spiceTolerance: "none" | "mild" | "medium" | "hot" | null;
+  selectedSoupBase: string | null;
+  dislikedIngredients: string[];
+  orderedDishes: string[];
+  allergies: string[];
+  budgetLimit: number | null;
+  isBirthday: boolean;
+  partySize: number | null;
+}
+
+/** A change to the memory made by a chosen reply or a prop. */
+export interface MemoryPatch {
+  spice?: ScenarioMemory["spiceTolerance"];
+  soup?: string;
+  dislike?: string;
+  order?: string[];
+  allergy?: string;
+  budget?: number;
+  birthday?: boolean;
+  party?: number;
+}
+
+/** An NPC line used instead of the usual one when the memory matches, e.g. "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy", "budget", "birthday". */
+export interface RecallLine {
+  when: string;
+  line: StoryLine;
+}
 
 export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner";
 
-export type MenuCategory = "broths" | "meats" | "signatures" | "veggies" | "drinks";
+export type MenuCategory = "broths" | "meats" | "seafood" | "offal" | "veggies" | "staples" | "drinks";
 
 export interface SceneHotspot {
   id: string;
@@ -85,6 +125,16 @@ export interface StoryEvent {
   interactiveProp?: InteractivePropConfig;
   /** How the NPC looks when the event opens (mishaps start "surprised"). */
   introExpression?: NpcExpression;
+  /** Which of the nine restaurant areas this scene is in. */
+  zone?: ZoneId;
+  /** A branch perk the scene depends on (shows an availability badge). */
+  service?: ServiceKey;
+  /** Memory written when the learner finishes with the reply at this index (0-based, authored order). */
+  memoryByOption?: Record<number, MemoryPatch>;
+  /** NPC opening lines that react to what the story remembers. */
+  recall?: RecallLine[];
+  /** HSK 7–9: an optional Sichuan-flavoured version of the NPC line for a listening challenge. */
+  sichuan?: StoryLine;
   variants: DialogueVariant[]; // Minimum 3 paraphrased variants per event for replay novelty
 }
 
@@ -116,6 +166,12 @@ export interface MenuItem {
   /** Prop drawing id in src/components/story/art/PropArt.tsx. */
   icon: string;
   hskLevel: HskStage;
+  /** Spice level for soup bases, 0 (none) to 3 (very hot). */
+  spice?: 0 | 1 | 2 | 3;
+  /** How long it cooks in the pot, e.g. { zh: "七上八下·15秒", en: "15 s, dip 7 up 8 down" }. */
+  cookTimeByLang?: Record<string, string>;
+  /** Finer group shown in the menu explorer (Beef, Lamb, Pork, Seafood, Meatballs…). */
+  groupByLang?: Record<string, string>;
 }
 
 /** One bowl on the DIY sauce bar (小料台). */
@@ -188,6 +244,8 @@ export type StoryAction =
 /** Saved in localStorage under gaia_zh_studio_story_progress. */
 export interface StoryProgress {
   version: 1;
+  /** Scene-content version (see STORY_CONTENT_VERSION); older saves drop stale Haidilao ids. */
+  content?: number;
   /** Completed event ids → number of completions (drives paraphrase rotation). */
   eventCompletionCount: Record<string, number>;
   /** Best score per event. */
@@ -197,4 +255,14 @@ export interface StoryProgress {
   unlockAll: boolean;
   /** Last event opened, to resume. */
   lastEventId: string | null;
+  /** Restaurant areas the learner has explored (🗺️). */
+  exploredZones?: string[];
+  /** Scenario memory (see ScenarioMemory). */
+  memory?: ScenarioMemory;
+  /** Coins earned (one award per finished arc). */
+  coins?: number;
+  /** Arcs whose coins and ingredient card were awarded. */
+  rewardedArcs?: string[];
+  /** Unlocked achievement ids. */
+  achievements?: string[];
 }

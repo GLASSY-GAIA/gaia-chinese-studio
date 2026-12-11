@@ -4,7 +4,10 @@ import { annotateRaw } from "@/lib/nlp/ensure";
 import { sentencePinyin } from "@/lib/nlp/annotate";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence } from "@/lib/types/domain";
-import type { HskStage, StoryProgress } from "@/types/story";
+import type { StoryMeta } from "@/data/stories/types";
+import type { HskStage, MemoryPatch, StoryLevel, StoryProgress } from "@/types/story";
+import { applyRewards, type Earned } from "./rewards";
+import { applyMemory, emptyMemory } from "./scenarioMemory";
 import { emptyProgress, parseProgress, recordCompletion, STORY_PROGRESS_KEY } from "./storyEngine";
 
 /** Story progress (completions, best scores, Needs Practice, QA unlock), kept in localStorage. */
@@ -16,6 +19,12 @@ interface StoryProgressState {
   setUnlockAll(on: boolean): void;
   setLast(eventId: string): void;
   reset(): void;
+  /** Mark a restaurant area as explored (🗺️). */
+  exploreZone(zone: string): void;
+  /** Write to scenario memory. */
+  remember(patch: MemoryPatch | undefined): void;
+  /** Award arc coins/cards and achievements after a completion; returns what was just earned. */
+  reward(story: Pick<StoryMeta, "cards" | "achievements">, levels: StoryLevel[]): Earned;
 }
 
 function persist(p: StoryProgress) {
@@ -52,6 +61,26 @@ export const useStoryProgress = create<StoryProgressState>((set, get) => ({
     const progress = { ...emptyProgress(), unlockAll: get().progress.unlockAll };
     set({ progress });
     persist(progress);
+  },
+  exploreZone(zone) {
+    const p = get().progress;
+    if (p.exploredZones?.includes(zone)) return;
+    const progress = { ...p, exploredZones: [...(p.exploredZones ?? []), zone] };
+    set({ progress });
+    persist(progress);
+  },
+  remember(patch) {
+    if (!patch) return;
+    const p = get().progress;
+    const progress = { ...p, memory: applyMemory(p.memory ?? emptyMemory(), patch) };
+    set({ progress });
+    persist(progress);
+  },
+  reward(story, levels) {
+    const { progress, earned } = applyRewards(get().progress, story, levels);
+    set({ progress });
+    persist(progress);
+    return earned;
   },
 }));
 

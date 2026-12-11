@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { L } from "@/i18n/messages";
 import { findStoryEvent } from "@/data/stories";
+import { menuById } from "@/data/story/menu";
 import { NPC_BOUNDS, NPC_WORD } from "@/data/story/scenes";
 import { awardBonusLocally } from "@/lib/xp/local-ledger";
 import { useProgress } from "@/lib/state/progress";
@@ -32,6 +33,9 @@ import {
   variantIndexFor,
   wrongLineFor,
 } from "@/lib/story/storyEngine";
+import { eventFeedback } from "@/lib/story/eventFeedback";
+import type { Earned } from "@/lib/story/rewards";
+import { emptyMemory, optionIndex, recallLineFor } from "@/lib/story/scenarioMemory";
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import { prefetchNpcLines, speakNpcLine, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
 import type { PlayerChoiceOption, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
@@ -41,16 +45,21 @@ import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx, Kbd, TitleBar, WindowCard } from "../ui/primitives";
 import { InteractiveProp } from "./InteractiveProps";
+import { ServiceBadge, ZoneExplorer } from "./ZoneExplorer";
 import { ScenarioStage } from "./ScenarioStage";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, primaryPill, RubyLine, softCard } from "./storyUi";
 
 /*
- * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the screen like a
- * cover image; everything else floats over it in the app's own cards:
- *   HUD          ← · arc/scene · 拼 / 译 / 📖 / 🎵
+ * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the top part
+ * like a cover image, with only the dialogue (and the HUD / an in-scene prop) floating over it:
+ *   HUD          ← · arc/scene · service badge · 🗺️ / 拼 / 译 / 📖 / 🎵
  *   middle       empty (clicks reach the scene), or the tablet / sauce bar / kiosk / bill
- *   bottom       NPC dialogue box → 2–4 replies (≥1 right, ≥1 wrong) → a fixed-height feedback bar
+ *   dialogue     NPC line, soft corners, 80% opaque
+ * Below the scene, a solid dock: 2–4 replies (≥1 right, ≥1 wrong) and a fixed-height feedback bar,
+ * or the 🗺️ area explorer. The dictionary opens beside the scene (below it on phones).
  */
+
+const NO_ZONES: string[] = [];
 
 function useLineSentence(key: string, chinese: string, map: Record<string, string> | undefined) {
   const version = useStoryTrVersion();
@@ -167,6 +176,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const closeDict = usePopover((s) => s.close);
   const ws = activeWorkspace();
   const translationsShown = ws !== "zh";
+  const story = found.story;
+  const exploreZone = useStoryProgress((s) => s.exploreZone);
+  const explored = useStoryProgress((s) => s.progress.exploredZones ?? NO_ZONES);
+  const [memory] = useState(() => useStoryProgress.getState().progress.memory ?? emptyMemory());
+  // First time a scene's area comes up, the explorer opens before the dialogue starts.
+  const [exploring, setExploring] = useState(() => Boolean(event.zone && story.zones?.some((z) => z.id === event.zone) && !useStoryProgress.getState().progress.exploredZones?.includes(event.zone)));
+  const [earned, setEarned] = useState<Earned | null>(null);
+  const closeExplorer = () => {
+    if (event.zone) exploreZone(event.zone);
+    setExploring(false);
+  };
+  const service = event.service ? story.branch?.services[event.service] : undefined;
 
   const option = choices.find((o) => o.id === state.selectedOptionId) ?? null;
   const spokenZh = option ? optionChinese(option, state.propSelection) : "";
@@ -184,12 +205,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           ? { chinese: AUTO_ADVANCE_LINE.chinese, pinyin: "", translationsByLang: { en: AUTO_ADVANCE_LINE.en, vi: AUTO_ADVANCE_LINE.vi } }
           : state.npcSays === "wrong"
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
-            : variant.npcLine;
+            : (recallLineFor(event, memory) ?? variant.npcLine);
   const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
   const sayNpc = useCallback((slow = false) => speakNpcLine(npcLine.chinese, event.npcId, slow ? SLOW_RATE : sc.npcRate), [npcLine.chinese, event.npcId, sc.npcRate]);
+  const held = exploring && state.phase === "INTRO_NPC_SPEAKS";
   useEffect(() => {
+    if (held) return;
     let alive = true;
     const intro = state.phase === "INTRO_NPC_SPEAKS";
     const timer = intro ? setTimeout(() => alive && dispatch({ type: "NPC_DONE" }), 7000) : null;
@@ -201,7 +224,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [npcLine.chinese]);
+  }, [npcLine.chinese, held]);
   useEffect(() => {
     prefetchNpcLines([variant.npcFollowUpSuccess.chinese, variant.npcFollowUpConfused.chinese], event.npcId, sc.npcRate);
   }, [variant, event.npcId, sc.npcRate]);
@@ -212,6 +235,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       stopSoundscape();
     };
   }, []);
+  // The queue-call tone at reception and in the waiting area.
+  useEffect(() => {
+    if (event.backgroundId !== "reception_desk" && event.backgroundId !== "waiting_area") return;
+    const t = setTimeout(() => playSfx("queue"), 600);
+    return () => clearTimeout(t);
+  }, [event.backgroundId]);
   useEffect(() => setLast(event.id), [event.id, setLast]);
 
   // Speaking: recording start → EVALUATE_SPEECH; a fresh result → SCORED / UNSCORED.
@@ -245,6 +274,20 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     recorded.current = true;
     setTimeout(() => playSfx("chime"), 450);
     complete(event.id, state.lastScore, state.needsPractice);
+    const st = useStoryProgress.getState();
+    const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
+    st.remember(event.memoryByOption?.[idx]);
+    const picked = state.propSelection?.ids?.map((id) => id.replace(/:half$/, "")) ?? [];
+    if (event.interactiveProp?.type === "ordering_tablet" && picked.length) {
+      const names = picked.map((id) => menuById(id)?.zh).filter((x): x is string => Boolean(x));
+      const soup = picked.map((id) => menuById(id)).find((d) => d?.category === "broths");
+      st.remember({ order: names.filter((n) => n !== soup?.zh), ...(soup ? { soup: soup.zh } : {}) });
+    }
+    const got = st.reward(story, levels);
+    if (got.coins || got.achievements.length) {
+      queueMicrotask(() => setEarned(got));
+      setTimeout(() => playSfx("correct"), 900);
+    }
     if (state.needsPractice && spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
     if (!state.needsPractice)
       void awardBonusLocally("quest", 10, `story:${event.id}`, { once: true })
@@ -252,7 +295,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           if (awarded) useProgress.getState().apply(stats, [{ source: "quest", xp: 10 }]);
         })
         .catch(() => undefined);
-  }, [state.completed, state.lastScore, state.needsPractice, event.id, complete, spokenSentence, level]);
+  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels]);
 
   const next = eventAfter(levels, event.id);
   const nextOpen = next ? isLevelUnlocked(levels, findStoryEvent(next.id)!.level.level, useStoryProgress.getState().progress) : false;
@@ -467,8 +510,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </span>
                 <span lang="zh-Hans" className="min-w-0 truncate font-zh text-[14px] font-bold max-sm:hidden">{event.titleByLang.zh}</span>
               </span>
+              {service && event.service && (
+                <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-1.5 px-2 max-sm:hidden")} data-testid="scene-service" title={storyLabel({ en: "Branch service this scene uses (simulated data)", vi: "Dịch vụ của chi nhánh mà cảnh này dùng (dữ liệu mô phỏng)" })}>
+                  <ServiceBadge status={service} compact />
+                </span>
+              )}
               <span className="flex-1" />
               <span className="pointer-events-auto flex items-center gap-2">
+                {story.zones && (
+                  <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={exploring} onClick={() => (exploring ? closeExplorer() : setExploring(true))} testId="explore-toggle">
+                    <span aria-hidden>🗺️</span>
+                  </IconPill>
+                )}
                 <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
                   <span lang="zh-Hans" className="font-zh">拼</span>
                 </IconPill>
@@ -502,7 +555,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
 
             {/* The dialogue is the only thing over the scene: soft corners, 80% opaque. */}
-            <div ref={bottom} className="shrink-0 px-2 pb-2 pt-3 sm:px-4 sm:pb-3">
+            <div ref={bottom} className={cx("shrink-0 px-2 pb-2 pt-3 sm:px-4 sm:pb-3", exploring && "invisible")}>
               <section
                 data-soft-corners
                 className="pointer-events-auto relative mx-auto w-full max-w-3xl rounded-2xl border border-charcoal/30 bg-paper/80 px-3 pb-2 pt-3 sm:px-4"
@@ -536,6 +589,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button type="button" onClick={() => void sayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
                       🐢
                     </button>
+                    {level >= 7 && event.sichuan && (
+                      <button type="button" onClick={() => void speakNpcLine(event.sichuan!.chinese, event.npcId, 1.05)} className={cx(pill, "h-8 w-8 px-0")} title={L("Thử thách nghe: giọng Tứ Xuyên", "Listening challenge: Sichuan-style")} aria-label={L("Nghe giọng Tứ Xuyên", "Sichuan-style listening")} data-testid="npc-sichuan">
+                        🎧
+                      </button>
+                    )}
                     <HeartButton sentence={npc.sentence} level={level} testId="save-npc" compact />
                   </span>
                 </div>
@@ -546,6 +604,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+          {exploring && story.zones ? (
+            <ZoneExplorer
+              zones={story.zones}
+              services={story.branch?.services}
+              current={event.zone}
+              explored={explored}
+              onVisit={exploreZone}
+              onClose={closeExplorer}
+              note={story.branch ? L("Giá, ưu đãi và dịch vụ là dữ liệu mô phỏng để luyện tập, chưa xác minh với chi nhánh thật.", "Prices, offers and services are simulated for practice, not verified with a real branch.") : undefined}
+            />
+          ) : (
+          <>
           {showChoices && (
             <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
               {choices.map((o, i) => (
@@ -568,9 +638,32 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
+          {done && (
+            <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-1.5" data-testid="event-feedback">
+              {eventFeedback(state, option).map((d) => (
+                <span key={d.dim} className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 text-[11.5px]" data-testid="feedback-dim" data-dim={d.dim} data-stars={d.stars} title={storyLabel({ en: d.en, vi: d.vi })}>
+                  <span lang="zh-Hans" className="font-zh font-bold">{d.zh}</span>
+                  <span className="text-[#E2A33A]" aria-label={`${d.stars}/3`}>{"★".repeat(d.stars)}<span className="text-charcoal/20">{"★".repeat(3 - d.stars)}</span></span>
+                </span>
+              ))}
+              {earned && (earned.coins > 0 || earned.achievements.length > 0) && (
+                <span className="inline-flex min-w-0 items-center gap-1.5 border-[1.5px] border-charcoal bg-blush px-1.5 py-0.5 text-[11.5px] font-bold" data-testid="earned">
+                  {earned.coins > 0 && <span>🪙 +{earned.coins}</span>}
+                  {earned.card && story.cards?.[earned.card] && <span lang="zh-Hans" className="font-zh">🃏 {story.cards[earned.card].zh}</span>}
+                  {earned.achievements.map((id) => {
+                    const a = story.achievements?.find((x) => x.id === id);
+                    return a ? <span key={id} lang="zh-Hans" className="font-zh" data-testid="achievement-new">{a.icon} {a.name.zh}</span> : null;
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
           <div className={cx(softCard, "mx-auto flex h-12 w-full max-w-3xl items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
             {feedback}
           </div>
+          </>
+          )}
         </div>
       </div>
 
