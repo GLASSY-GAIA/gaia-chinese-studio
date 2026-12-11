@@ -9,7 +9,8 @@ import type { ContentItem } from "@/lib/types/domain";
 import { DictionaryManager } from "../dictionary/DictionaryManager";
 import { CloudSyncCard } from "../shell/CloudSync";
 import { Sprite } from "../pixel/Sprite";
-import { Button, Segmented, WindowCard } from "../ui/primitives";
+import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
+import { Button, Meter, Segmented, Tag, WindowCard } from "../ui/primitives";
 
 type Tab = "content" | "dictionaries" | "world";
 
@@ -26,7 +27,7 @@ function ContentList() {
           Chưa có bài nào. <Link href="/text" className="font-bold text-rose">Tạo bài đọc đầu tiên →</Link>
         </p>
       ) : (
-        <ul className="divide-y divide-charcoal/5">
+        <ul className="divide-y divide-hairline/60">
           {items.map((it) => {
             const pct = it.sentenceCount ? Math.round(((it.progressCursor + 1) / it.sentenceCount) * 100) : 0;
             return (
@@ -37,14 +38,12 @@ function ContentList() {
                     {it.title}
                   </Link>
                   <div className="mt-1 flex items-center gap-2 text-xs text-charcoal/45">
-                    <span className="h-1 w-24 overflow-hidden rounded-full bg-cream-deep">
-                      <span className="block h-full bg-sage-deep" style={{ width: `${pct}%` }} />
-                    </span>
+                    <Meter value={pct} className="h-1.5 w-24" />
                     {pct}% · {it.sentenceCount} câu · {new Date(it.createdAt).toLocaleDateString("vi-VN")}
                     {it.status !== "ready" && <span className="text-amber">· {it.status}</span>}
                   </div>
                 </div>
-                {it.hskEstimate && <span className="rounded-full bg-lavender px-2 py-0.5 text-[10px] font-bold">HSK {it.hskEstimate}</span>}
+                {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
                 <Button size="sm" variant="ghost" disabled={busy === it.id} onClick={async () => {
                   setBusy(it.id);
                   await reprocessContent(it);
@@ -73,7 +72,7 @@ function WorldPreview() {
   const stats = useProgress((s) => s.stats);
   return (
     <WindowCard title="Gaia World" tone="sage">
-      <div className="flex flex-col items-center gap-4 bg-gradient-to-b from-lavender/40 to-sage/60 p-10 text-center">
+      <div className="flex flex-col items-center gap-4 bg-sage/60 p-10 text-center">
         <div className="flex items-end gap-6">
           <Sprite name="sprout" size={8} title="Mầm cây" />
           <Sprite name="mochi" size={7} title="Mochi" />
@@ -94,7 +93,7 @@ export function LibraryView() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-2xl font-extrabold">Thư viện</h1>
+        <h1 className="font-pixel text-xl tracking-wide">THƯ VIỆN</h1>
         <Segmented<Tab>
           label="Thư viện"
           value={tab}
@@ -106,6 +105,7 @@ export function LibraryView() {
           ]}
         />
       </div>
+      <SpeakCtaBanner note="Chọn một bài trong thư viện và đọc to từng câu — mỗi câu được chấm phát âm, thanh điệu và cộng XP." />
       {tab === "content" && (
         <>
           <ContentList />

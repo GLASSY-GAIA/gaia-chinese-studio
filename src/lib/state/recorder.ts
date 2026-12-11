@@ -54,12 +54,12 @@ export const useRecorder = create<RecorderState>((set, get) => ({
   error: null,
   async start(t) {
     if (get().recording || mic) return;
-    const { ambientDuckLevel, autoStopOnSilence } = useSettings.getState().settings;
+    const { autoStopOnSilence } = useSettings.getState().settings;
     // Don't record the sentence audio over the learner's own voice.
     if (usePlayer.getState().playing) usePlayer.getState().pause();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
-      useAmbient.getState().duck(ambientDuckLevel);
+      useAmbient.getState().duck(0);
     } catch {
       /* audio engine not yet created – nothing to duck */
     }

@@ -50,9 +50,9 @@ export function WordStatusRow({ words }: { words: WordResult[] }) {
             aria-label={`${w.text}: ${STATUS_LABEL_VI[w.status]}, ${w.score} điểm`}
             aria-expanded={open === i}
             className={cx(
-              "flex flex-col items-center gap-0.5 rounded-xl border px-2 py-1 transition-transform hover:-translate-y-0.5",
+              "flex flex-col items-center gap-0.5 border-[1.5px] px-2 py-1",
               statusClasses[w.status].chip,
-              open === i && "ring-2 ring-charcoal/20",
+              open === i ? "shadow-[2px_2px_0_#37343A]" : "hover:shadow-[2px_2px_0_#37343A]",
             )}
           >
             <span lang="zh-Hans" className="font-zh text-lg leading-snug text-charcoal">
@@ -67,7 +67,7 @@ export function WordStatusRow({ words }: { words: WordResult[] }) {
         ))}
       </div>
       {note && (
-        <p className="vi-safe rounded-xl bg-white/80 px-3 py-2 text-[13px] text-charcoal/80">
+        <p className="vi-safe border border-charcoal bg-cream px-3 py-2 text-[13px] text-charcoal/85">
           <span className={cx("mr-1.5 font-semibold", statusClasses[note.status].text)}>
             {note.text} · {STATUS_LABEL_VI[note.status]} ({note.score})
           </span>
@@ -83,7 +83,7 @@ export function StatusLegend({ className }: { className?: string }) {
     <div className={cx("flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-charcoal/60", className)}>
       {(Object.keys(STATUS_LABEL_VI) as WordStatus[]).map((s) => (
         <span key={s} className="flex items-center gap-1">
-          <i className={cx("block h-2 w-2 rounded-full", statusClasses[s].dot)} />
+          <i className={cx("block h-2.5 w-2.5 border border-charcoal", statusClasses[s].dot)} />
           {STATUS_LABEL_VI[s]}
         </span>
       ))}

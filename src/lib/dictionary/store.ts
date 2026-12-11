@@ -1,4 +1,5 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import type { CoreDictionary } from "./core";
 import type { DictionaryInfo, DictionaryTag, TermMetaRecord, TermRecord } from "./types";
 import { openYomitanZip, type ParseProgress } from "./yomitan/parser";
 
@@ -107,8 +108,36 @@ export class DictionaryStore {
     this.emit();
   }
 
+  /**
+   * Register the bundled zh-vi-core sources in the dictionary list (once per version), so they can
+   * be toggled and reordered above/below imported dictionaries like any other dictionary.
+   */
+  async registerCore(core: CoreDictionary): Promise<void> {
+    const db = await this.db();
+    const existing = await db.getAll("dictionaries");
+    const builtins = await core.infos(0);
+    const known = new Map(existing.map((d) => [d.id, d]));
+    const fresh = builtins.filter((b) => !known.has(b.id));
+    const stale = builtins.filter((b) => known.has(b.id) && known.get(b.id)!.revision !== b.revision);
+    if (!fresh.length && !stale.length) return;
+    const tx = db.transaction("dictionaries", "readwrite");
+    if (fresh.length) {
+      // First time: core goes on top, previously imported dictionaries keep their order below it.
+      const users = existing.filter((d) => !d.builtin).sort((a, b) => a.priority - b.priority);
+      users.forEach((d, i) => void tx.store.put({ ...d, priority: builtins.length + i }));
+    }
+    for (const b of fresh) void tx.store.put(b);
+    for (const b of stale) {
+      const cur = known.get(b.id)!;
+      void tx.store.put({ ...b, priority: cur.priority, enabled: cur.enabled, role: cur.role });
+    }
+    await tx.done;
+    this.emit();
+  }
+
   async deleteDictionary(id: string): Promise<void> {
     const db = await this.db();
+    if ((await db.get("dictionaries", id))?.builtin) return;
     for (const storeName of ["terms", "meta", "tags"] as const) {
       // Delete in chunks so huge dictionaries don't create one giant transaction.
       for (;;) {

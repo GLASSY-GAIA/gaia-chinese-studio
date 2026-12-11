@@ -59,7 +59,7 @@ export function CloudSyncCard() {
               setState(error ? "error" : "sent");
             }}
           >
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@vidu.vn" className="h-9 flex-1 rounded-full border border-charcoal/10 px-3" />
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@vidu.vn" className="h-9 flex-1 border-[1.5px] border-charcoal bg-paper px-2.5" />
             <Button size="sm" variant="primary" type="submit">
               Gửi liên kết
             </Button>

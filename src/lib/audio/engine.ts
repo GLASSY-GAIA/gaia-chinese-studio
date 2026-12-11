@@ -43,7 +43,7 @@ export class AudioEngine {
     this.ui = this.ctx.createGain();
     this.ui.connect(this.master);
     this.music.gain.value = 0.5;
-    this.sfx.gain.value = 0.5;
+    this.sfx.gain.value = 1;
   }
 
   async resume() {
@@ -60,24 +60,25 @@ export class AudioEngine {
     g.linearRampToValueAtTime(Math.pow(Math.max(0, Math.min(1, value)), 1.6), now + rampMs / 1000);
   }
 
-  /** Fade ambient (music + sfx) down to `level` (0 = silent). */
-  duck(level = 0, fadeMs = 350) {
+  /** Mic opened: fade all ambient music + every SFX channel to `level` (default silent) in 200 ms. */
+  duck(level = 0, fadeMs = 200) {
     this.ducked = true;
     const g = this.ambient.gain;
     const now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.setTargetAtTime(Math.max(0, level), now, fadeMs / 1000 / 3);
+    g.linearRampToValueAtTime(Math.max(0, level), now + fadeMs / 1000);
     this.emit();
   }
 
-  unduck(fadeMs = 900) {
+  /** Mic closed: restore the learner's own levels in 400 ms (per-channel volumes are untouched). */
+  unduck(fadeMs = 400) {
     this.ducked = false;
     const g = this.ambient.gain;
     const now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.setTargetAtTime(1, now, fadeMs / 1000 / 3);
+    g.linearRampToValueAtTime(1, now + fadeMs / 1000);
     this.emit();
   }
 

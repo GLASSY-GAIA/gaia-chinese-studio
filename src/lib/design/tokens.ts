@@ -15,18 +15,18 @@ export const colors = {
 
 /** Word-level speaking status colors (Phase 2 visualizers). */
 export const statusColors = {
-  correct: "#8FB289", // sage green (deep tint so it reads on cream)
-  needs_improvement: colors.amber,
-  mispronounced: colors.rose,
-  undetected: colors.coolgrey,
+  correct: "#C9DCC5", // Chuẩn — sage
+  needs_improvement: "#F6E2A6", // Cần luyện thêm — amber
+  mispronounced: "#F5C2CC", // Phát âm sai — rose
+  undetected: "#E3E4E8", // Chưa nghe thấy — cool grey
 } as const;
 
-/** Tailwind classes per word status: chip background, underline mark on the sentence, text accent. */
+/** Tailwind classes per word status: square tile, underline mark on the sentence, text accent, legend swatch. */
 export const statusClasses = {
-  correct: { chip: "bg-sage/70 border-sage-deep/50", mark: "shadow-[inset_0_-3px_0_var(--color-sage-deep)]", text: "text-sage-deep", dot: "bg-sage-deep" },
-  needs_improvement: { chip: "bg-amber/25 border-amber/70", mark: "shadow-[inset_0_-3px_0_var(--color-amber)]", text: "text-[#a77f15]", dot: "bg-amber" },
-  mispronounced: { chip: "bg-rose/20 border-rose/60", mark: "shadow-[inset_0_-3px_0_var(--color-rose)]", text: "text-rose-deep", dot: "bg-rose" },
-  undetected: { chip: "bg-coolgrey/20 border-coolgrey/60 border-dashed", mark: "shadow-[inset_0_-3px_0_var(--color-coolgrey)] opacity-70", text: "text-charcoal/50", dot: "bg-coolgrey" },
+  correct: { chip: "bg-tile-good border-charcoal", mark: "shadow-[inset_0_-3px_0_var(--color-sage-deep)]", text: "text-[#4f7a48]", dot: "bg-tile-good" },
+  needs_improvement: { chip: "bg-tile-warn border-charcoal", mark: "shadow-[inset_0_-3px_0_var(--color-amber)]", text: "text-[#8a6510]", dot: "bg-tile-warn" },
+  mispronounced: { chip: "bg-tile-bad border-charcoal", mark: "shadow-[inset_0_-3px_0_var(--color-rose)]", text: "text-rose-deep", dot: "bg-tile-bad" },
+  undetected: { chip: "bg-tile-none border-charcoal border-dashed", mark: "shadow-[inset_0_-3px_0_var(--color-coolgrey)] opacity-70", text: "text-charcoal/55", dot: "bg-tile-none" },
 } as const;
 
 export const hskPill: Record<number, string> = {

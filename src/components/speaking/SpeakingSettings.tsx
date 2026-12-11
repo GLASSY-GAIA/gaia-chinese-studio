@@ -2,7 +2,7 @@
 import { normalizeWeights } from "@/lib/speech/scoring";
 import { useSettings } from "@/lib/state/settings";
 import type { ScoreWeights } from "@/lib/types/domain";
-import { Field, Segmented, Slider, WindowCard } from "../ui/primitives";
+import { Field, Segmented, Slider } from "../ui/primitives";
 
 const LABELS: Array<{ key: keyof ScoreWeights; label: string }> = [
   { key: "pronunciation", label: "Phát âm" },
@@ -11,7 +11,7 @@ const LABELS: Array<{ key: keyof ScoreWeights; label: string }> = [
   { key: "completeness", label: "Đầy đủ" },
 ];
 
-/** Speaking practice preferences: composite score weights, auto-stop, daily goal. */
+/** Body of the "🎙 Cài đặt luyện nói" popup (SPEAKING_WEIGHTS.CFG): score weights, auto-stop, daily goal. */
 export function SpeakingSettings() {
   const s = useSettings((x) => x.settings);
   const update = useSettings((x) => x.update);
@@ -19,8 +19,7 @@ export function SpeakingSettings() {
   const setWeight = (key: keyof ScoreWeights, v: number) => update({ assessmentWeights: { ...s.assessmentWeights, [key]: v } });
 
   return (
-    <WindowCard title="Luyện nói" tone="sage">
-      <div className="space-y-4 p-4">
+      <div className="space-y-3.5 p-3">
         <Field label="Trọng số điểm tổng">
           <div className="space-y-1.5">
             {LABELS.map((l) => (
@@ -38,7 +37,7 @@ export function SpeakingSettings() {
           </div>
           <button
             onClick={() => update({ assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 } })}
-            className="self-start text-[11px] text-charcoal/50 underline hover:text-rose"
+            className="press self-start rounded-md border border-charcoal bg-paper px-2 py-0.5 font-mono text-[10.5px] text-charcoal hover:bg-blush-soft"
           >
             Khôi phục 40 / 30 / 20 / 10
           </button>
@@ -64,6 +63,5 @@ export function SpeakingSettings() {
           format={(v) => `${v} phút`}
         />
       </div>
-    </WindowCard>
   );
 }

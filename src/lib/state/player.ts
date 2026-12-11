@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { getAudioEngine } from "../audio/engine";
+import { sanitizeForTts } from "../nlp/text";
 import { getSentenceAudio } from "../services/tts-client";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
@@ -24,6 +25,8 @@ interface PlayerState {
   loopSentence: boolean;
   /** Char offset (within the active sentence) currently being spoken, or -1. */
   speakingChar: number;
+  /** Non-blocking status, e.g. "server TTS unavailable → device voice". */
+  ttsNotice: string | null;
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   setActive(i: number): void;
@@ -56,31 +59,72 @@ function stopCurrent() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
+/** Pick the best zh-CN voice the device has (Mainland Mandarin first, then any zh). */
+function deviceZhVoice(): SpeechSynthesisVoice | undefined {
+  const voices = window.speechSynthesis.getVoices();
+  return (
+    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn" && /natural|neural|online/i.test(v.name)) ??
+    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn") ??
+    voices.find((v) => v.lang.toLowerCase().startsWith("zh"))
+  );
+}
+
+/** Device voice ("Giọng của thiết bị"), always locked to zh-CN and fed sanitized Mandarin only. */
+function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<void> {
+  const { settings } = useSettings.getState();
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window)) return resolve();
+    const text = sanitizeForTts(s.rawText);
+    if (!text) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = settings.voice.speed;
+    const zh = deviceZhVoice();
+    if (zh) u.voice = zh;
+    // Boundary offsets refer to the sanitized text; map back to the raw sentence by character.
+    u.onboundary = (ev) => {
+      const ch = text[ev.charIndex];
+      onChar(ch ? s.rawText.indexOf(ch) : -1);
+    };
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    current = { stop: () => window.speechSynthesis.cancel() };
+    window.speechSynthesis.speak(u);
+  });
+}
+
+/** Evenly spread highlight marks over the Han characters when the provider gave none. */
+function estimatedMarks(raw: string, durationMs: number) {
+  const idx: number[] = [];
+  for (let i = 0; i < raw.length; i++) if (/\p{Script=Han}/u.test(raw[i])) idx.push(i);
+  const usable = Math.max(1, durationMs - 300);
+  return idx.map((charIndex, k) => ({ charIndex, timeMs: 150 + (usable * k) / Math.max(1, idx.length) }));
+}
+
 /** Play one sentence; resolves when it ends (or rejects if superseded). */
 async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void): Promise<void> {
   const { settings } = useSettings.getState();
-  if (settings.ttsEngine === "device" && "speechSynthesis" in window) {
-    return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(s.rawText);
-      u.lang = "zh-CN";
-      u.rate = settings.voice.speed;
-      const zh = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("zh"));
-      if (zh) u.voice = zh;
-      u.onboundary = (ev) => onChar(ev.charIndex);
-      u.onend = () => resolve();
-      u.onerror = () => resolve();
-      current = { stop: () => window.speechSynthesis.cancel() };
-      window.speechSynthesis.speak(u);
-    });
-  }
+  if (settings.ttsEngine === "device" && "speechSynthesis" in window) return speakDevice(s, onChar);
 
   const syllables = s.tokens.flatMap((t) => (t.isHan ? t.pinyin : []));
-  const audio = await getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice });
-  if (myToken !== token) throw new Error("superseded");
+  let audio;
+  let buffer: AudioBuffer;
   const e = getAudioEngine();
-  await e.resume();
-  const buffer = await e.ctx.decodeAudioData(await audio.blob.arrayBuffer());
+  try {
+    audio = await getSentenceAudio({ text: s.rawText, syllables, voice: settings.voice });
+    if (myToken !== token) throw new Error("superseded");
+    await e.resume();
+    buffer = await e.ctx.decodeAudioData(await audio.blob.arrayBuffer());
+    if (!buffer.duration) throw new Error("empty audio");
+  } catch (err) {
+    if (myToken !== token) throw err;
+    // Server TTS down / blocked: keep reading with the device's Mandarin voice, say so quietly.
+    usePlayer.setState({ ttsNotice: "Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị" });
+    return speakDevice(s, onChar);
+  }
   if (myToken !== token) throw new Error("superseded");
+  if (usePlayer.getState().ttsNotice) usePlayer.setState({ ttsNotice: null });
+  const marks = audio.marks.length ? audio.marks : estimatedMarks(s.rawText, buffer.duration * 1000);
   return new Promise((resolve) => {
     const src = e.ctx.createBufferSource();
     src.buffer = buffer;
@@ -90,7 +134,7 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
     const tick = () => {
       const ms = (e.ctx.currentTime - startAt) * 1000;
       let c = -1;
-      for (const m of audio.marks) if (m.timeMs <= ms) c = m.charIndex;
+      for (const m of marks) if (m.timeMs <= ms) c = m.charIndex;
       onChar(c);
       raf = requestAnimationFrame(tick);
     };
@@ -133,6 +177,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   mode: "article",
   loopSentence: false,
   speakingChar: -1,
+  ttsNotice: null,
 
   open(content, sentences) {
     stopCurrent();
