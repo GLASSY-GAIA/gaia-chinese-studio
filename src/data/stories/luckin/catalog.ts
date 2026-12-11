@@ -109,7 +109,7 @@ export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
   lk_pickup: [
     p("pickup_screen", 40, 46, 380, 176, "pickup_screen", "取餐屏"),
     p("cup1", 70, 300, 76, 108, "cup", "生椰拿铁"),
-    p("cup2", 160, 300, 76, 108, "cup", "冰美式"),
+    p("cup2", 160, 300, 76, 108, "cup", "蓝莓拿铁"),
     p("cup3", 250, 300, 76, 108, "cup", "厚乳拿铁"),
     p("label", 352, 286, 104, 122, "label", "杯贴"),
     p("bags", 480, 296, 124, 112, "bags", "外卖袋"),
@@ -149,7 +149,7 @@ export interface Drink {
   vi: string;
   category: DrinkCategory;
   /** The cup the art draws: espresso brown, milky beige, coconut white, tea gold, milk white. */
-  look: "black" | "milky" | "coconut" | "thick" | "tea" | "milk" | "orange" | "osmanthus";
+  look: "black" | "milky" | "coconut" | "thick" | "tea" | "milk" | "orange" | "osmanthus" | "berry" | "strawberry";
   ingredients: Array<{ zh: string; en: string; vi: string }>;
   caffeine: boolean;
   /** Valid customizations for this drink only (the simulator shows nothing else). */
@@ -185,6 +185,8 @@ export const DRINKS: Drink[] = [
   D({ id: "jasmine_tea", zh: "茉莉花茶", pinyin: "mòlìhuā chá", en: "Jasmine tea", vi: "Trà hoa nhài", category: "tea", look: "tea", ingredients: [I("茉莉花茶", "jasmine tea", "trà hoa nhài"), ICE], caffeine: false, temps: ["冰", "热", "少冰", "去冰"], sweets: ["正常糖", "少糖", "无糖"], milks: [], sizes: ["大杯", "小杯"], strengths: [], price: 19, notes: I("花香很淡，不含咖啡。", "Lightly floral, no coffee in it.", "Hương hoa nhẹ, không có cà phê."), hsk: 3 }),
   D({ id: "milk", zh: "牛奶", pinyin: "niúnǎi", en: "Milk", vi: "Sữa", category: "milk", look: "milk", ingredients: [MILK], caffeine: false, temps: ["冰", "热"], sweets: ["无糖", "少糖"], milks: ["牛奶", "燕麦奶"], sizes: ["大杯", "小杯"], strengths: [], price: 15, notes: I("纯牛奶，没有咖啡。", "Plain milk, no coffee.", "Sữa nguyên chất, không có cà phê."), hsk: 1 }),
   D({ id: "osmanthus_latte", zh: "桂花拿铁", pinyin: "guìhuā nátiě", en: "Osmanthus latte (seasonal)", vi: "Latte hoa quế (theo mùa)", category: "latte", look: "osmanthus", ingredients: [ESPRESSO, MILK, I("桂花酱", "osmanthus syrup", "mứt hoa quế")], caffeine: true, temps: ["冰", "热"], sweets: ["正常糖", "少糖"], milks: ["牛奶", "燕麦奶"], sizes: ["大杯"], strengths: ["标准"], price: 32, notes: I("秋季限定，有桂花的香味，回味有点甜。", "Autumn limited edition: osmanthus aroma, a sweet finish.", "Giới hạn mùa thu: thơm hoa quế, hậu vị hơi ngọt."), hsk: 6, isNew: true }),
+  D({ id: "blueberry_latte", zh: "蓝莓拿铁", pinyin: "lánméi nátiě", en: "Blueberry latte", vi: "Latte việt quất", category: "latte", look: "berry", ingredients: [ESPRESSO, MILK, I("蓝莓酱", "blueberry jam", "mứt việt quất"), ICE], caffeine: true, temps: ["冰", "少冰"], sweets: ["正常糖", "少糖"], milks: ["牛奶", "燕麦奶"], sizes: ["大杯"], strengths: ["标准"], price: 31, notes: I("果香很浓，颜色很好看，偏甜。", "Fruity, pretty to look at, on the sweet side.", "Thơm vị trái cây, màu đẹp, hơi ngọt."), hsk: 5 }),
+  D({ id: "strawberry_milk", zh: "草莓牛奶", pinyin: "cǎoméi niúnǎi", en: "Strawberry milk", vi: "Sữa dâu", category: "milk", look: "strawberry", ingredients: [MILK, I("草莓酱", "strawberry jam", "mứt dâu"), ICE], caffeine: false, temps: ["冰", "少冰"], sweets: ["正常糖", "少糖"], milks: ["牛奶", "燕麦奶"], sizes: ["大杯", "小杯"], strengths: [], price: 22, notes: I("酸酸甜甜的，没有咖啡。", "Sweet and a little tart, no coffee.", "Chua chua ngọt ngọt, không có cà phê."), hsk: 3 }),
 ];
 
 export const drinkById = (id: string) => DRINKS.find((d) => d.id === id);
@@ -427,7 +429,8 @@ export function cupLook(word: string): { look: Drink["look"]; iced: boolean } {
   if (word === "热拿铁") return { look: "milky", iced: false };
   const d = drinkByZh(word);
   if (!d) return { look: "milky", iced: false };
-  return { look: d.look, iced: ["coconut_latte", "orange_americano", "jasmine_tea"].includes(d.id) };
+  // Iced is the house style (layered, marbled cups); plain Americano and milk come in hot paper cups.
+  return { look: d.look, iced: !["americano", "milk"].includes(d.id) };
 }
 
 /**
