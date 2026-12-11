@@ -26,7 +26,7 @@ const PROBLEM = /不对|问题|错|分歧|变动|限制|不能|预算|核对|检
 /** The skills one scene trains, with weights. */
 export function skillsOf(e: StoryEvent, level: number): Partial<Record<Skill, number>> {
   const out: Partial<Record<Skill, number>> = { listening: 1, speaking: 1, vocabulary: Math.min(1, e.hotspots.length / 3) };
-  if (e.interactiveProp?.type === "luckin_order") out.reading = 1;
+  if (e.interactiveProp?.type === "luckin_order" || e.interactiveProp?.type === "mixue_order") out.reading = 1;
   if (level >= 3 || e.variants.some((v) => v.options.some((o) => o.pragmaticNoteByLang))) out.pragmatics = level >= 3 ? 1 : 0.5;
   if (PROBLEM.test(e.titleByLang.zh ?? "") || e.introExpression === "surprised") out.problem = 1;
   if (e.recall?.length) out.pragmatics = (out.pragmatics ?? 0) + 0.5;

@@ -1,4 +1,5 @@
 import { GLOSSARY } from "@/data/story/glossary";
+import { applyMixue, emptyMixue, mixueMatches, parseMixue } from "./mixueMemory";
 import type { CoffeeProfile, MemoryPatch, ScenarioMemory, StoryEvent, StoryLine } from "@/types/story";
 
 /*
@@ -20,6 +21,7 @@ export const emptyMemory = (): ScenarioMemory => ({
   purchasedItems: [],
   bonePreference: null,
   coffee: emptyCoffee(),
+  mixue: emptyMixue(),
 });
 
 /** 瑞幸咖啡: an empty coffee profile. */
@@ -78,6 +80,7 @@ export function applyMemory(mem: ScenarioMemory, patch: MemoryPatch | undefined)
     purchasedItems: patch.buy ? add(mem.purchasedItems ?? [], patch.buy).slice(-40) : (mem.purchasedItems ?? []),
     bonePreference: patch.bones ?? mem.bonePreference ?? null,
     coffee: patch.coffee ? applyCoffee(mem.coffee ?? emptyCoffee(), patch.coffee) : (mem.coffee ?? emptyCoffee()),
+    mixue: patch.mixue ? applyMixue(mem.mixue ?? emptyMixue(), patch.mixue) : (mem.mixue ?? emptyMixue()),
   };
 }
 
@@ -100,6 +103,7 @@ export function parseMemory(raw: unknown): ScenarioMemory {
     purchasedItems: strs(r.purchasedItems),
     bonePreference: r.bonePreference === "few" || r.bonePreference === "any" ? r.bonePreference : null,
     coffee: parseCoffee(r.coffee),
+    mixue: parseMixue(r.mixue),
   };
 }
 
@@ -140,6 +144,9 @@ export function memoryMatches(mem: ScenarioMemory, when: string): boolean {
     // 瑞幸咖啡: "coffee:temp:冰", "coffee:sweet:少糖", "coffee:milk:燕麦奶", "coffee:cat:latte", "coffee:coworker", "coffee:mistake", "coffee:budget"
     case "coffee":
       return coffeeMatches(mem.coffee ?? emptyCoffee(), value, when.split(":")[2]);
+    // 蜜雪冰城: "mixue:sweet:少糖", "mixue:nomilk", "mixue:issue"… (see mixueMemory.ts)
+    case "mixue":
+      return mixueMatches(mem.mixue ?? emptyMixue(), value, when.split(":")[2]);
     default:
       return false;
   }
