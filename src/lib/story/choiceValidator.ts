@@ -27,6 +27,18 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
+/** Deterministic Fisher–Yates keyed by a string. */
+export function shuffleStable<T>(items: T[], key: string): T[] {
+  const out = [...items];
+  let h = hash(key);
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 const norm = (s: string) => s.replace(/[\s，。！？、,.!?…“”"'：:；;（）()]/g, "");
 
 /** A reply from another chapter of the same band that does not fit this turn. */
@@ -108,10 +120,10 @@ export function choicesFor(event: StoryEvent, variant: DialogueVariant, levels: 
   const authored: StoryChoice[] = variant.options.map((o) => ({ ...o, isCorrect: o.isCorrect ?? true }));
   const fits = authored.filter((c) => c.isCorrect);
   const wrong = authored.filter((c) => !c.isCorrect);
-  // The wrong reply goes in a stable pseudo-random slot (never always last), authored or borrowed.
+  // Every reply goes in a stable pseudo-random slot (A/B/C/D), so neither the optimal reply nor the
+  // distractor can be found by position; the order is fixed per scene variant so it never jumps.
   const d = wrong.length ? wrong : [distractorFor(event, variant, levels)];
-  const at = hash(key) % (fits.length + 1);
-  const list = [...fits.slice(0, at), ...d, ...fits.slice(at)];
+  const list = shuffleStable([...fits, ...d], key);
   const out = choiceIssues(key, list).length ? ensureValidChoices(list, event, variant, levels) : list;
   cache.set(key, out);
   return out;

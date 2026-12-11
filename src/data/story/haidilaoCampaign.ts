@@ -1,5 +1,6 @@
 import type { HskStage, StoryLevel } from "@/types/story";
-import { expandLevel } from "./author";
+import { expandLevel, withReplays } from "./author";
+import { HDL_REPLAYS } from "@/data/stories/haidilao/replays";
 import { GLOSSARY } from "./glossary";
 import { HSK1 } from "@/data/stories/haidilao/levels/hsk1";
 import { HSK2 } from "@/data/stories/haidilao/levels/hsk2";
@@ -38,7 +39,7 @@ let cache: StoryLevel[] | null = null;
 
 /** The whole campaign (expanded once, then cached). */
 export function haidilaoCampaign(): StoryLevel[] {
-  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, arcs, GLOSSARY));
+  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, withReplays(arcs, HDL_REPLAYS[level] ?? {}), GLOSSARY));
   return cache;
 }
 

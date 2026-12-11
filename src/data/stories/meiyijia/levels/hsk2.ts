@@ -63,7 +63,7 @@ export const MYJ_HSK2: ArcSrc[] = [
         opts: [
           ["有辣的吗？", "Do you have a spicy one?", "Có loại cay không?", true, ["有…吗 asks if they have something; 辣的 = a spicy one.", "有…吗 hỏi có thứ gì không; 辣的 = loại cay."]],
           ["我要一桶这个，不要辣的。", "I'll take a cup of this one, not the spicy one.", "Tôi lấy một hộp này, không lấy loại cay.", false, ["桶 (tub/cup) is the measure word for cup noodles; 瓶 is for bottles.", "桶 (hộp/thùng) là lượng từ cho mì ly; 瓶 dùng cho chai."]],
-          ["我要一瓶这个，再要一桶方便面。", "One bottle of this, plus a cup of instant noodles.", "Cho tôi một chai này, thêm một hộp mì."],
+          ["我要一桶红烧的。", "I'll take a cup of the braised one.", "Cho tôi một hộp vị bò hầm."],
         ],
         wrong: [
           ["我想睡觉。", "I want to sleep.", "Tôi muốn đi ngủ."],

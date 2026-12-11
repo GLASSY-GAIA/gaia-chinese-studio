@@ -144,6 +144,11 @@ export const MYJ_HSK3: ArcSrc[] = [
           ["这个还没有打开，我有小票。", "It hasn't been opened, and I have the receipt.", "Cái này chưa mở, tôi có hoá đơn."],
           ["我想要不辣的，可是拿了辣的。", "I wanted a non-spicy one but grabbed the spicy one.", "Tôi muốn loại không cay nhưng lại lấy loại cay."],
         ],
+        replies: {
+          0: ["明白了，你要的是红烧牛肉面。", "Got it, you wanted the braised-beef noodles.", "Hiểu rồi, bạn muốn mì bò hầm."],
+          1: ["好，没打开，有小票，那就好办。", "OK, unopened, with a receipt. That makes it easy.", "Được, chưa mở, có hoá đơn, vậy dễ rồi."],
+          2: ["哦，拿成香辣的了。红烧的不辣，可以换。", "Oh, you grabbed the spicy one. The braised one isn't spicy, you can swap.", "À, lấy nhầm vị cay rồi. Vị bò hầm không cay, đổi được."],
+        },
         wrong: [
           ["我已经吃了一半。", "I've already eaten half.", "Tôi ăn mất một nửa rồi."],
           ["我没有买东西。", "I didn't buy anything.", "Tôi không mua gì cả."],

@@ -19,6 +19,10 @@ export const HSK7: ArcSrc[] = [
           ["要不大家各点一个自己爱吃的？", "How about everyone picks one thing they love?", "Hay mỗi người gọi một món mình thích?", true],
           ["我来点，我知道什么好吃。", "I'll order, I know what's good.", "Để tôi gọi, tôi biết món nào ngon."],
         ],
+        replies: {
+          1: ["好主意！平板大家传着点，每人一个。", "Good idea! Pass the tablet round and everyone picks one.", "Ý hay! Chuyền máy tính bảng cho mỗi người chọn một món."],
+          2: ["好的，平板给您，有不懂的随时问我。", "OK, here's the tablet. Ask me if anything's unclear.", "Vâng, máy tính bảng đây, có gì chưa rõ cứ hỏi tôi."],
+        },
         v: [{ npc: ["各位商量好谁来点菜了吗？平板在这儿。", "Have you decided who's ordering? The tablet's right here.", "Mọi người đã bàn ai gọi món chưa ạ? Máy tính bảng ở đây."], ok: ["好的，那我先把平板递给这位先生。", "Sure, I'll hand the tablet to this gentleman first.", "Vâng, vậy tôi đưa máy tính bảng cho anh này trước."] }],
       },
       {
@@ -35,6 +39,7 @@ export const HSK7: ArcSrc[] = [
           ["吃不了辣的就别吃了。", "Those who can't handle spice can just skip it.", "Ai không ăn cay được thì đừng ăn."],
         ],
         mem: { 0: { soup: "鸳鸯锅" }, 1: { soup: "鸳鸯锅" } },
+        replies: { 2: ["嗯……要不还是点个鸳鸯锅吧，这样大家都能吃。", "Hmm… why not get a split pot after all? That way everyone can eat.", "Ừm… hay là vẫn gọi nồi uyên ương đi, như vậy ai cũng ăn được."] },
         v: [{ npc: ["锅底想好了吗？我听几位好像意见不太一样。", "Decided on the broth? Sounds like opinions differ a bit.", "Chọn nồi lẩu chưa ạ? Hình như mọi người ý kiến hơi khác nhau."], ok: ["鸳鸯锅确实最合适，麻辣那边我给您做微辣。", "The split pot is the best fit. I'll make the mala side mild.", "Nồi uyên ương đúng là hợp nhất, bên cay tôi làm cay nhẹ cho."] }],
       },
       {
@@ -49,7 +54,8 @@ export const HSK7: ArcSrc[] = [
           ["谢谢，不过我已经吃得差不多了。", "Thanks, but I've had about enough.", "Cảm ơn, nhưng tôi ăn gần đủ rồi.", true, ["Decline with thanks first, then give a soft reason.", "Cảm ơn trước, rồi đưa lý do nhẹ nhàng."]],
           ["不要，我不想吃。", "No, I don't want it.", "Không, tôi không muốn ăn."],
         ],
-        v: [{ npc: ["这份虾滑刚下锅，我帮您盛一点吧？", "This shrimp paste just went in. Shall I serve you some?", "Tôm viên vừa thả vào nồi, tôi múc cho anh/chị một ít nhé?"], ok: ["好嘞，那我把勺子放这边，您随时自己盛。", "Sure, I'll leave the ladle here so you can serve yourself anytime.", "Vâng, tôi để muôi ở đây, anh/chị tự múc lúc nào cũng được."] }],
+        replies: { 2: ["好的好的，那您想吃的时候再叫我。", "Sure, sure. Just call me when you want some.", "Vâng vâng, khi nào muốn ăn thì gọi tôi."] },
+        v: [{ npc: ["锅里的菜刚煮好，我帮您盛一点吧？", "The food in the pot is just cooked. Shall I serve you some?", "Đồ trong nồi vừa chín, tôi múc cho anh/chị một ít nhé?"], ok: ["好嘞，那我把勺子放这边，您随时自己盛。", "Sure, I'll leave the ladle here so you can serve yourself anytime.", "Vâng, tôi để muôi ở đây, anh/chị tự múc lúc nào cũng được."] }],
       },
       {
         id: "e4",
@@ -75,10 +81,11 @@ export const HSK7: ArcSrc[] = [
         hot: ["drink:酸梅汤", "plate_l:毛肚", "lantern:气氛"],
         opts: [
           ["哈哈，他开玩笑的，大家别往心里去。", "Haha, he's joking, don't take it to heart.", "Haha, anh ấy đùa thôi, mọi người đừng để bụng.", true, ["别往心里去 = don't take it to heart; it rescues an awkward moment.", "别往心里去 = đừng để bụng; cứu một khoảnh khắc khó xử."]],
-          ["来来来，先尝尝这个毛肚，刚好十五秒。", "Come on, try the tripe first, it's exactly fifteen seconds.", "Nào nào, nếm sách bò trước đi, vừa đúng mười lăm giây.", true],
+          ["来来来，先尝尝这个，刚好熟了。", "Come on, try this first, it's just done.", "Nào nào, nếm món này trước đi, vừa chín tới.", true],
           ["你说话怎么这样？", "Why do you talk like that?", "Sao anh nói chuyện kiểu đó?"],
         ],
-        v: [{ npc: ["（桌上突然安静了几秒）……要不要再来一壶酸梅汤？", "(The table goes quiet for a few seconds) …How about another pot of sour plum drink?", "(Bàn ăn bỗng im lặng vài giây) …Có muốn thêm một bình nước ô mai không?"], ok: ["好的，酸梅汤马上来，毛肚趁热吃最好。", "Sure, sour plum drink coming up. Tripe is best hot.", "Vâng, nước ô mai tới ngay, sách bò ăn nóng là ngon nhất."] }],
+        replies: { 2: ["（气氛有点僵）……我先给大家加壶酸梅汤吧。", "(The mood stiffens) …Let me bring everyone some more sour plum drink.", "(Không khí hơi căng) …Để tôi thêm cho mọi người bình nước ô mai nhé."] },
+        v: [{ npc: ["（桌上突然安静了几秒）……要不要再来一壶酸梅汤？", "(The table goes quiet for a few seconds) …How about another pot of sour plum drink?", "(Bàn ăn bỗng im lặng vài giây) …Có muốn thêm một bình nước ô mai không?"], ok: ["好的，酸梅汤马上来，菜趁热吃最好。", "Sure, sour plum drink coming up. The food's best hot.", "Vâng, nước ô mai tới ngay, đồ ăn ăn nóng là ngon nhất."] }],
       },
       {
         id: "e6",
@@ -92,6 +99,7 @@ export const HSK7: ArcSrc[] = [
           ["麻烦您帮我们准备一下账单，不着急。", "Could you get the bill ready? No rush.", "Phiền anh chuẩn bị hoá đơn giúp, không vội đâu.", true, ["不着急 keeps the request relaxed while the table finishes.", "不着急 giúp lời đề nghị nhẹ nhàng khi cả bàn đang ăn nốt."]],
           ["我们要走了，快点。", "We're leaving, hurry up.", "Chúng tôi đi đây, nhanh lên."],
         ],
+        replies: { 2: ["好的，马上给您拿账单。", "Of course, I'll bring the bill right away.", "Vâng, tôi mang hoá đơn tới ngay."] },
         v: [{ npc: ["还需要再加点什么吗？", "Anything else you'd like to add?", "Có cần gọi thêm gì không ạ?"], ok: ["好的，账单准备好了，送各位一盘水果，欢迎下次再来。", "Your bill is ready. Here's a fruit plate on us. Hope to see you again.", "Vâng, hoá đơn xong rồi, tặng mọi người đĩa trái cây, lần sau lại ghé nhé."] }],
       },
     ],
@@ -141,7 +149,7 @@ export const HSK7: ArcSrc[] = [
           ["这两个能不能一起用？", "Can we use both together?", "Hai cái này dùng chung được không?", true],
           ["哪个便宜选哪个。", "Pick whichever is cheaper.", "Cái nào rẻ thì chọn."],
         ],
-        v: [{ npc: ["现在有两种优惠可以选。", "There are two offers to choose from right now.", "Hiện có hai loại ưu đãi để chọn."], ok: ["四个人的话套餐更划算，不过两个不能叠加使用。", "For four, the set is better value, but the two can't be combined.", "Bốn người thì set lợi hơn, nhưng hai cái không dùng cùng lúc được."] }],
+        v: [{ npc: ["现在有两种优惠可以选。", "There are two offers to choose from right now.", "Hiện có hai loại ưu đãi để chọn."], ok: ["按你们的人数，四人套餐更划算，不过两个不能叠加使用。", "For a table your size, the set for four is better value, but the two can't be combined.", "Với số người của các anh/chị, set bốn người lợi hơn, nhưng hai cái không dùng cùng lúc được."] }],
       },
       {
         id: "e4",
@@ -155,6 +163,7 @@ export const HSK7: ArcSrc[] = [
           ["有没有不参加活动的菜品？", "Are any dishes excluded from the offer?", "Có món nào không áp dụng ưu đãi không?", true],
           ["你们是不是故意不说清楚？", "Are you being vague on purpose?", "Có phải các anh cố tình không nói rõ không?"],
         ],
+        replies: { 2: ["不是的，规则都写在活动页上，我一条一条给您说。", "Not at all. The rules are on the offer page; I'll go through them one by one.", "Không phải đâu, quy định đều ghi trên trang ưu đãi, tôi nói từng điều cho anh/chị."] },
         v: [{ npc: ["对了，这个活动还有几个限制。", "Oh, and the offer has a few limits.", "À, ưu đãi này còn vài giới hạn."], ok: ["今天周五可以用；酒水和特价菜不参加，有效期到月底。", "It works today (Friday); drinks and specials are excluded, valid until month end.", "Hôm nay thứ Sáu dùng được; đồ uống và món giảm giá không áp dụng, hạn tới cuối tháng."] }],
       },
       {
@@ -170,6 +179,7 @@ export const HSK7: ArcSrc[] = [
           ["能不能请您把规则说得具体一点？", "Could you explain the rules a bit more specifically?", "Chị nói rõ quy định cụ thể hơn được không?", true, ["具体一点 asks for detail without sounding accusing.", "具体一点 xin thêm chi tiết mà không có ý trách móc."]],
           ["我不管规则，反正要打折。", "I don't care about rules, I want the discount.", "Tôi không cần biết quy định, cứ giảm giá cho tôi."],
         ],
+        replies: { 2: ["理解您的心情，不过得按规则来。我帮您算一个最划算的。", "I understand, but we have to follow the rules. Let me work out the best deal for you.", "Tôi hiểu cảm giác của anh/chị, nhưng phải theo quy định. Để tôi tính cách lợi nhất cho anh/chị."] },
         v: [{ npc: ["您好，我是值班经理，听说您对活动规则有疑问。", "Hello, I'm the floor supervisor. I hear you have questions about the offer.", "Xin chào, tôi là quản lý ca, nghe nói anh/chị có thắc mắc về quy định ưu đãi."], ok: ["是按折扣前的原价算的，酒水不计入，我写在小票上给您。", "It's based on the pre-discount price, drinks excluded. I'll note it on your receipt.", "Tính theo giá gốc trước giảm, không tính đồ uống, tôi ghi lên hoá đơn cho."] }],
       },
       {
@@ -184,6 +194,7 @@ export const HSK7: ArcSrc[] = [
           ["综合考虑，还是满减更适合我们。", "All things considered, spend-and-save suits us better.", "Cân nhắc tổng thể thì giảm theo hoá đơn hợp hơn.", true],
           ["随便吧，都行。", "Whatever, either's fine.", "Sao cũng được."],
         ],
+        replies: { 2: ["那我帮您选最划算的：四人套餐。", "Then I'll pick the best value for you: the set for four.", "Vậy tôi chọn giúp cách lợi nhất: set bốn người."] },
         v: [{ npc: ["那您决定好用哪个优惠了吗？", "So, have you decided which offer to use?", "Vậy anh/chị đã quyết định dùng ưu đãi nào chưa?"], ok: ["好的，已经帮您改好了，有问题随时叫我。", "Done, it's updated. Call me anytime if anything comes up.", "Vâng, đã đổi giúp rồi, có gì cứ gọi tôi."] }],
       },
     ],

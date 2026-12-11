@@ -156,7 +156,14 @@ export interface PlayerChoiceOption {
   isOptimal: boolean;
   /** Authored distractor: a reply that does not fit this turn (false). Omitted = fits. */
   isCorrect?: boolean;
+  /** How this wording sounds (Direct, Polite, Colloquial…), shown after the learner answers. */
+  register?: RegisterKey;
+  /** What the NPC says back when the learner finishes with this exact reply (else the variant's line). */
+  npcReplyOverride?: StoryLine;
 }
+
+/** Register / nuance tag of a reply (see REGISTER_LABELS in src/lib/story/replayParaphraseEngine.ts). */
+export type RegisterKey = "direct" | "polite" | "colloquial" | "detailed" | "formal" | "warm";
 
 /** A reply as shown in the choice dock: every turn has at least one right and one wrong reply. */
 export interface StoryChoice extends Omit<PlayerChoiceOption, "isCorrect"> {
