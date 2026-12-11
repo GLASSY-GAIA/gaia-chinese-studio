@@ -170,17 +170,18 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
               onKeyDown={keys(h, pr)}
             >
               <rect x={x} y={y} width={w} height={hh} fill="transparent" pointerEvents="all" />
-              <g pointerEvents="none">
+              <g pointerEvents="none" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
                 <RetailPropArt scene={bg} prop={pr} />
               </g>
-              <rect x={x - 4} y={y - 4} width={w + 8} height={hh + 8} rx={10} fill="none" stroke="#F2C14E" strokeWidth={4} opacity={ring(h.id) ? 1 : 0} pointerEvents="none" style={{ transition: "opacity 160ms ease" }} />
             </g>
           );
         })}
         {/* The speaking NPC: in the room, or inside the call window for chats and video calls. */}
         <g pointerEvents="none" clipPath={scene.remote ? `url(#rj-call-${bg})` : undefined}>
+          <g className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
           <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
             <RetailPerson id={npcId} mood={mood} />
+          </g>
           </g>
         </g>
         {npcSpot && npcBox && (

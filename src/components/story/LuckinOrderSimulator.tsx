@@ -21,6 +21,7 @@ import {
   type DrinkChoice,
 } from "@/data/stories/luckin/catalog";
 import { speakWord } from "@/lib/services/speak-word";
+import { gloss } from "./Gloss";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import { storyLabel } from "@/lib/story/storyText";
 import type { CoffeeProfile, HskStage, InteractivePropConfig, PropSelection } from "@/types/story";
@@ -110,15 +111,15 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
   const needsCheck = Boolean(coffee?.pastOrderMistake);
   const drink = draft ? drinkById(draft.drink)! : null;
 
-  const say = (zh: string) => {
+  // Glossed controls play their word through the player's dictionary lookup; say() only speaks when asked.
+  const say = (zh: string, speak = false) => {
     const g = OPTION_GLOSS[zh];
     setHint(g ? `${zh} · ${g.pinyin} · ${storyLabel({ en: g.en, vi: g.vi })}` : zh);
-    void speakWord(zh);
+    if (speak) void speakWord(zh);
   };
   const open = (d: Drink) => {
     setDraft(defaultChoice(d, prefs(coffee)));
     setHint(`${d.zh} · ${d.pinyin} · ${storyLabel({ en: d.en, vi: d.vi })}`);
-    void speakWord(d.zh);
     setView("drink");
   };
   const addToCart = () => {
@@ -155,7 +156,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
           </span>
           <span className="flex shrink-0 overflow-hidden border border-white/70 text-[11.5px]" role="group" aria-label={L("Cách nhận", "Pickup method")}>
             {(["自取", "外卖"] as const).map((m) => (
-              <button key={m} type="button" onClick={() => (setMode(m), say(m))} aria-pressed={mode === m} data-testid={`mode-${m}`} className={cx("press px-2 py-0.5 font-zh", mode === m ? "bg-white text-[#2E4E9E]" : "text-white")}>
+              <button key={m} type="button" onClick={() => (setMode(m), say(m))} aria-pressed={mode === m} data-testid={`mode-${m}`} {...gloss(m)} className={cx("press px-2 py-0.5 font-zh", mode === m ? "bg-white text-[#2E4E9E]" : "text-white")}>
                 {m}
               </button>
             ))}
@@ -173,7 +174,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
             <>
               <div className="flex shrink-0 flex-wrap gap-1" role="tablist">
                 {(Object.keys(CATEGORY_LABEL) as DrinkCategory[]).map((c) => (
-                  <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} data-testid={`cat-${c}`} className={cx(chip, cat === c ? "border-[#2E4E9E] bg-[#2E4E9E] text-white" : "border-[#B9C3D9] bg-white text-[#1F3772]")}>
+                  <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} data-testid={`cat-${c}`} {...gloss(CATEGORY_LABEL[c].zh, { en: CATEGORY_LABEL[c].en, vi: CATEGORY_LABEL[c].vi })} className={cx(chip, cat === c ? "border-[#2E4E9E] bg-[#2E4E9E] text-white" : "border-[#B9C3D9] bg-white text-[#1F3772]")}>
                     <span lang="zh-Hans" className="font-zh">{CATEGORY_LABEL[c].zh}</span>
                   </button>
                 ))}
@@ -181,7 +182,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               <ul className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
                 {DRINKS.filter((d) => d.category === cat).map((d) => (
                   <li key={d.id}>
-                    <button type="button" onClick={() => open(d)} data-testid="sim-drink" data-drink={d.id} className="press flex w-full items-center gap-2 rounded-xl border border-[#D7DCE6] bg-white px-2 py-1 text-left">
+                    <button type="button" onClick={() => open(d)} data-testid="sim-drink" data-drink={d.id} {...gloss(d.zh, { en: d.en, vi: d.vi })} className="press flex w-full items-center gap-2 rounded-xl border border-[#D7DCE6] bg-white px-2 py-1 text-left">
                       <CupThumb word={d.zh} size={24} />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span lang="zh-Hans" className="font-zh text-[14px] font-bold text-charcoal">{d.zh}</span>
@@ -195,7 +196,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                 ))}
               </ul>
               {cart.length > 0 && (
-                <button type="button" onClick={() => setView("cart")} className={cx(cta, "mt-1 w-full shrink-0 bg-[#2E4E9E]")} data-testid="sim-open-cart">
+                <button type="button" onClick={() => setView("cart")} className={cx(cta, "mt-1 w-full shrink-0 bg-[#2E4E9E]")} data-testid="sim-open-cart" {...gloss("购物车")}>
                   🛒 <span lang="zh-Hans" className="ml-1 font-zh">购物车 · {cups}杯 · {yuan(total)}</span>
                 </button>
               )}
@@ -205,12 +206,12 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
           {view === "drink" && drink && draft && (
             <>
               <div className="flex shrink-0 items-start gap-2">
-                <button type="button" onClick={() => setView("menu")} className="press h-7 shrink-0 rounded-full border border-[#B9C3D9] bg-white px-2 text-[12px]" data-testid="sim-back">
+                <button type="button" onClick={() => setView("menu")} className="press h-7 shrink-0 rounded-full border border-[#B9C3D9] bg-white px-2 text-[12px]" data-testid="sim-back" {...gloss("菜单")}>
                   ‹ <span lang="zh-Hans" className="font-zh">菜单</span>
                 </button>
                 <CupThumb word={drink.zh} hot={draft.temp === "热"} size={30} />
                 <span className="min-w-0 flex-1 leading-tight">
-                  <button type="button" onClick={() => say(drink.zh)} className="press text-left">
+                  <button type="button" onClick={() => say(drink.zh)} className="press text-left" {...gloss(drink.zh, { en: drink.en, vi: drink.vi })}>
                     <span lang="zh-Hans" className="font-zh text-[15px] font-bold">{drink.zh}</span>
                     <span className="ml-1 text-[11px] text-charcoal/60">{drink.pinyin}</span>
                   </button>
@@ -235,7 +236,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                   <span className="w-6 text-center font-mono" data-testid="sim-qty">{draft.qty}</span>
                   <button type="button" className="press h-8 w-8" onClick={() => setDraft({ ...draft, qty: Math.min(9, draft.qty + 1) })} aria-label="+">+</button>
                 </span>
-                <button type="button" onClick={addToCart} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-add">
+                <button type="button" onClick={addToCart} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-add" {...gloss(step === "drink" ? "就选这杯" : "加入购物车")}>
                   <span lang="zh-Hans" className="font-zh">{step === "drink" ? "就选这杯" : "加入购物车"}</span>
                 </button>
               </div>
@@ -246,7 +247,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
             <>
               <div className="flex shrink-0 items-center justify-between">
                 <span lang="zh-Hans" className="font-zh text-[14px] font-bold">购物车 · {ZH_NUM[cups] ?? cups}杯</span>
-                <button type="button" onClick={() => setView("menu")} className="press h-7 rounded-full border border-[#B9C3D9] bg-white px-2.5 text-[12px]" data-testid="sim-more">
+                <button type="button" onClick={() => setView("menu")} className="press h-7 rounded-full border border-[#B9C3D9] bg-white px-2.5 text-[12px]" data-testid="sim-more" {...gloss("继续点单")}>
                   + <span lang="zh-Hans" className="font-zh">继续点单</span>
                 </button>
               </div>
@@ -273,7 +274,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                         const on = couponId === c.id;
                         return (
                           <li key={c.id} className="flex items-center gap-1" data-testid="sim-coupon" data-coupon={c.id} data-ok={r.ok || undefined}>
-                            <button type="button" onClick={() => (setCouponId(on ? null : c.id), say(c.kind))} aria-pressed={on} className={cx("press flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 py-1 text-left", on ? "border-[#2E4E9E] bg-[#DCE4F4]" : "border-[#E3E6ED]", !r.ok && "opacity-60")}>
+                            <button type="button" onClick={() => (setCouponId(on ? null : c.id), say(c.kind))} {...gloss(c.kind)} aria-pressed={on} className={cx("press flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 py-1 text-left", on ? "border-[#2E4E9E] bg-[#DCE4F4]" : "border-[#E3E6ED]", !r.ok && "opacity-60")}>
                               <span lang="zh-Hans" className="shrink-0 bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">{c.kind}</span>
                               <span lang="zh-Hans" className="min-w-0 flex-1 whitespace-normal break-words font-zh text-[11.5px] leading-snug">{c.zh}</span>
                               <span className="shrink-0 font-mono text-[11px]">{r.ok ? `−${yuan(r.saving)}` : "✕"}</span>
@@ -309,11 +310,11 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               )}
               <div className="mt-1.5 flex shrink-0 gap-2">
                 {step === "cart" ? (
-                  <button type="button" onClick={confirmCart} disabled={cups < cupsNeeded || (needsCheck && !checked)} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-confirm-cart">
+                  <button type="button" onClick={confirmCart} disabled={cups < cupsNeeded || (needsCheck && !checked)} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-confirm-cart" {...gloss("确认订单")}>
                     <span lang="zh-Hans" className="font-zh">确认订单{cups < cupsNeeded ? `（还差${cupsNeeded - cups}杯）` : ""}</span>
                   </button>
                 ) : (
-                  <button type="button" onClick={pay} disabled={!cart.length || (needsCheck && !checked) || cups < cupsNeeded} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-pay">
+                  <button type="button" onClick={pay} disabled={!cart.length || (needsCheck && !checked) || cups < cupsNeeded} className={cx(cta, "flex-1 bg-[#2E4E9E]")} data-testid="sim-pay" {...gloss("去支付")}>
                     <span lang="zh-Hans" className="font-zh">去支付 {yuan(payable)}</span>
                   </button>
                 )}
@@ -327,7 +328,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               <p lang="zh-Hans" className="font-zh text-[16px] font-bold">支付成功（模拟）</p>
               <p className="text-[11.5px] text-charcoal/60">{L("Không dùng tiền thật hay tài khoản thật.", "No real money or accounts involved.")}</p>
               <p lang="zh-Hans" className="font-zh text-[12px] text-charcoal/70">取餐号</p>
-              <button type="button" onClick={() => say(pickup.split("").join(" "))} className="press font-mono text-[34px] font-bold tracking-wider text-[#2E4E9E]" data-testid="sim-pickup">
+              <button type="button" onClick={() => say(pickup.split("").join(" "), true)} className="press font-mono text-[34px] font-bold tracking-wider text-[#2E4E9E]" data-testid="sim-pickup">
                 {pickup}
               </button>
               <p lang="zh-Hans" className={cx(" px-3 py-0.5 font-zh text-[12.5px] font-bold", ready ? "bg-[#DFF2E1] text-[#1E6B2E]" : "bg-[#FFF1CC] text-[#7A5A00]")} data-testid="sim-status" data-ready={ready || undefined}>
@@ -335,11 +336,11 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               </p>
               <p className="text-[11.5px] text-charcoal/60">{mode === "外卖" ? L("Giao đến văn phòng (mô phỏng, +¥5)", "Delivered to the office (simulated, +¥5)") : L("Tự đến quầy lấy đồ", "Collect at the pickup counter")}</p>
               {onConfirm && step === "paid" ? (
-                <button type="button" onClick={() => onConfirm(orderSelection(cart, payable, pickup))} className={cx(cta, "w-full bg-[#2E4E9E]")} data-testid="sim-done">
+                <button type="button" onClick={() => onConfirm(orderSelection(cart, payable, pickup))} className={cx(cta, "w-full bg-[#2E4E9E]")} data-testid="sim-done" {...gloss("完成")}>
                   <span lang="zh-Hans" className="font-zh">完成</span>
                 </button>
               ) : (
-                <button type="button" onClick={() => (setCart([]), setCouponId(null), setPickup(null), setReady(false), setChecked(false), setView("menu"))} className={cx(cta, "w-full bg-[#2E4E9E]")} data-testid="sim-new-order">
+                <button type="button" onClick={() => (setCart([]), setCouponId(null), setPickup(null), setReady(false), setChecked(false), setView("menu"))} className={cx(cta, "w-full bg-[#2E4E9E]")} data-testid="sim-new-order" {...gloss("再点一单")}>
                   <span lang="zh-Hans" className="font-zh">再点一单</span>
                 </button>
               )}
@@ -359,10 +360,10 @@ function prefs(c: CoffeeProfile | undefined) {
 function OptionRow<T extends string>({ label, values, value, onPick, show }: { label: string; values: T[]; value: T; onPick(v: T): void; show?(v: T): string }) {
   return (
     <div className="flex min-w-0 items-start gap-1.5" data-testid="sim-option-row" data-group={label}>
-      <span lang="zh-Hans" className="w-9 shrink-0 pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">{label}</span>
+      <span lang="zh-Hans" {...gloss(label)} className="w-9 shrink-0 cursor-pointer pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">{label}</span>
       <span className="flex min-w-0 flex-1 flex-wrap gap-1">
         {values.map((v) => (
-          <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={v === value} data-testid="sim-option" data-value={v} title={OPTION_GLOSS[v] ? `${OPTION_GLOSS[v].pinyin} · ${storyLabel({ en: OPTION_GLOSS[v].en, vi: OPTION_GLOSS[v].vi })}` : undefined} className={cx(chip, "min-h-6 px-2 text-[11.5px]", v === value ? "border-[#2E4E9E] bg-[#2E4E9E] text-white" : "border-[#B9C3D9] bg-white text-[#1F3772]")}>
+          <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={v === value} data-testid="sim-option" data-value={v} {...gloss(show ? show(v) : v, OPTION_GLOSS[v])} className={cx(chip, "min-h-6 px-2 text-[11.5px]", v === value ? "border-[#2E4E9E] bg-[#2E4E9E] text-white" : "border-[#B9C3D9] bg-white text-[#1F3772]")}>
             <span lang="zh-Hans" className="font-zh">{show ? show(v) : v}</span>
           </button>
         ))}

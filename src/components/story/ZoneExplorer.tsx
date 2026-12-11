@@ -3,10 +3,11 @@ import { pinyin as pinyinPro } from "pinyin-pro";
 import { useMemo, useState } from "react";
 import type { StoryZone } from "@/data/stories/types";
 import { L } from "@/i18n/messages";
-import { speakWord } from "@/lib/services/speak-word";
 import { storyLabel } from "@/lib/story/storyText";
 import type { ServiceKey, ServiceStatus } from "@/types/story";
 import { cx } from "../ui/primitives";
+import { zoneChipClass } from "./ExplorePanel";
+import { gloss } from "./Gloss";
 import { primaryPill } from "./storyUi";
 
 /*
@@ -66,16 +67,17 @@ export function ZoneExplorer({
     onVisit(z.id);
   };
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5" data-testid="zone-explorer" data-zone={zone.id}>
-      <div className="flex items-center gap-2">
-        <span lang="zh-Hans" className="font-zh text-[15px] font-bold">🗺️ 探索海底捞</span>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-charcoal/60">{L(`Đã xem ${seen.size}/${zones.length} khu`, `${seen.size}/${zones.length} areas explored`)}</span>
-        <button type="button" onClick={onClose} className={cx(primaryPill, "h-9")} data-testid="explore-done">
-          {L("Vào cảnh →", "Start scene →")}
-        </button>
+    <div className="mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[3px_3px_0_#37343A]" data-testid="zone-explorer" data-zone={zone.id}>
+      <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-[#37343A] bg-[var(--brand-tint-bg)] px-3.5 py-2" data-testid="explore-header">
+        <div className="flex min-w-0 items-center gap-2">
+          <span lang="zh-Hans" className="shrink-0 border-[1.5px] border-[#37343A] bg-[var(--brand-strong)] px-1.5 py-0.5 font-zh text-[12px] font-bold leading-none text-white">🗺️<span className="max-sm:hidden"> 探索海底捞</span></span>
+          <span lang="zh-Hans" className="shrink-0 font-zh text-[15px] font-bold text-[#37343A]" data-testid="zone-title">{zone.name.zh}</span>
+          <span className="min-w-0 truncate text-[12.5px] text-[#5F5B63]" data-testid="zone-title-tr">{storyLabel({ en: zone.name.en, vi: zone.name.vi })}</span>
+        </div>
+        <span className="shrink-0 font-mono text-[11.5px] text-[#5F5B63]">{L(`Đã xem ${seen.size}/${zones.length}`, `${seen.size}/${zones.length} explored`)}</span>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 sm:grid-cols-9" role="tablist" aria-label={L("Các khu", "Areas")}>
+      <div className="grid grid-cols-5 gap-2 p-3 max-sm:gap-1.5 max-sm:p-2" role="tablist" aria-label={L("Các khu", "Areas")}>
         {zones.map((z) => (
           <button
             key={z.id}
@@ -86,23 +88,23 @@ export function ZoneExplorer({
             data-testid="zone-tab"
             data-zone={z.id}
             data-seen={seen.has(z.id) || undefined}
-            className={cx("press flex min-w-0 flex-col items-center rounded-md border-[1.5px] px-0.5 py-0.5 leading-tight", z.id === zone.id ? "border-charcoal bg-accent text-on-accent" : "border-charcoal/30 bg-paper hover:border-charcoal")}
-            title={storyLabel({ en: z.name.en, vi: z.name.vi })}
+            {...gloss(z.name.zh, { en: z.name.en, vi: z.name.vi })}
+            className={zoneChipClass(z.id === zone.id)}
           >
-            <span aria-hidden className="text-[15px]">{z.icon}</span>
-            <span lang="zh-Hans" className="w-full text-center font-zh text-[10.5px] font-bold leading-[1.15]">{z.name.zh}</span>
+            <span aria-hidden className="shrink-0">{z.icon}</span>
+            <span lang="zh-Hans" className="truncate font-zh">{z.name.zh}</span>
           </button>
         ))}
       </div>
 
-      <div className="border-[1.5px] border-charcoal bg-[#FFFDF9] p-1.5">
+      <div className="border-t-[1.5px] border-[#37343A]/15 px-3.5 py-2">
         <p className="mb-1 text-[12px] leading-snug text-charcoal/75" data-testid="zone-blurb">
           <span lang="zh-Hans" className="font-zh font-bold text-charcoal">{zone.name.zh}</span> · {storyLabel(zone.blurb)}
         </p>
         {zone.groups.length > 1 && (
           <div className="mb-1 flex flex-wrap gap-1" role="tablist">
             {zone.groups.map((g) => (
-              <button key={g.id} type="button" role="tab" aria-selected={g.id === group?.id} onClick={() => setGroupId(g.id)} data-testid="zone-group" className={cx("press rounded-md border-[1.5px] px-1.5 text-[11px]", g.id === group?.id ? "border-charcoal bg-charcoal text-white" : "border-charcoal/30 bg-paper")}>
+              <button key={g.id} type="button" role="tab" aria-selected={g.id === group?.id} onClick={() => setGroupId(g.id)} data-testid="zone-group" {...gloss(g.label.zh, { en: g.label.en, vi: g.label.vi })} className={cx("press rounded-md border-[1.5px] px-1.5 text-[11px]", g.id === group?.id ? "border-charcoal bg-charcoal text-white" : "border-charcoal/30 bg-paper")}>
                 <span lang="zh-Hans" className="font-zh font-bold">{g.label.zh}</span> <span className="opacity-75 max-sm:hidden">{storyLabel({ en: g.label.en, vi: g.label.vi })}</span>
               </button>
             ))}
@@ -115,7 +117,7 @@ export function ZoneExplorer({
               <button
                 key={item.zh + item.en}
                 type="button"
-                onClick={() => void speakWord(item.zh)}
+                {...gloss(item.zh, { en: item.en, vi: item.vi })}
                 className="press flex min-w-0 flex-col items-start rounded-md border-[1.5px] border-charcoal/25 bg-paper px-1.5 py-1 text-left hover:border-charcoal"
                 data-testid="zone-item"
                 data-service={item.service}
@@ -132,7 +134,14 @@ export function ZoneExplorer({
           })}
         </div>
       </div>
-      {note && <p className="line-clamp-1 text-[10.5px] text-charcoal/50" data-testid="zone-note">{note}</p>}
+      <div className="flex items-center justify-between gap-3 border-t-[1.5px] border-[#37343A] px-3.5 py-2" data-testid="explore-actions">
+        <p className="min-w-0 flex-1 line-clamp-2 text-[11.5px] leading-snug text-[#5F5B63]" data-testid="zone-note">
+          {note ?? L("Chạm vào một món để nghe và tra từ.", "Tap an item to hear it and look it up.")}
+        </p>
+        <button type="button" onClick={onClose} className={cx(primaryPill, "h-9 shrink-0")} data-testid="explore-done" {...gloss("开始", { en: "Start the scene", vi: "Vào cảnh" }, { lookup: false })}>
+          {L("Vào cảnh →", "Start scene →")}
+        </button>
+      </div>
     </div>
   );
 }

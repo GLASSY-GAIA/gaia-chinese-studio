@@ -24,6 +24,7 @@ import {
   type Topping,
 } from "@/data/stories/mixue/catalog";
 import { speakWord } from "@/lib/services/speak-word";
+import { gloss } from "./Gloss";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import { storyLabel } from "@/lib/story/storyText";
 import type { HskStage, InteractivePropConfig, MixueProfile, PropSelection } from "@/types/story";
@@ -116,15 +117,15 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
   const product = draft ? productById(draft.product)! : null;
   const budget = profile?.typicalBudget ?? null;
 
-  const say = (zh: string) => {
+  // Glossed controls play their word through the player's dictionary lookup; say() only speaks when asked.
+  const say = (zh: string, speak = false) => {
     const g = OPTION_GLOSS[zh];
     setHint(g ? `${zh} · ${g.pinyin} · ${storyLabel({ en: g.en, vi: g.vi })}` : zh);
-    void speakWord(zh);
+    if (speak) void speakWord(zh);
   };
   const open = (d: MixueProduct) => {
     setDraft(defaultLine(d, pref));
     setHint(`${d.productName} · ${d.pinyin} · ${storyLabel({ en: d.en, vi: d.vi })}`);
-    void speakWord(d.productName);
     setView("product");
   };
   const add = () => {
@@ -177,7 +178,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
             <>
               <div className="flex shrink-0 flex-wrap gap-1" role="tablist">
                 {CATS.map((c) => (
-                  <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => (setCat(c), say(CATEGORY_LABEL[c].zh))} data-testid={`cat-${c}`} className={cx(chip, cat === c ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
+                  <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => (setCat(c), say(CATEGORY_LABEL[c].zh))} data-testid={`cat-${c}`} {...gloss(CATEGORY_LABEL[c].zh, { en: CATEGORY_LABEL[c].en, vi: CATEGORY_LABEL[c].vi })} className={cx(chip, cat === c ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
                     <span aria-hidden className="mr-0.5">{CATEGORY_LABEL[c].emoji}</span>
                     <span lang="zh-Hans" className="font-zh">{c === "icecream" ? "冰淇淋/甜筒" : CATEGORY_LABEL[c].zh}</span>
                   </button>
@@ -186,7 +187,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
               <ul className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
                 {PRODUCTS.filter((d) => d.category === cat).map((d) => (
                   <li key={d.id}>
-                    <button type="button" onClick={() => open(d)} data-testid="sim-product" data-product={d.id} className="press flex w-full items-center gap-2 rounded-xl border border-[#EAD2CC] bg-white px-2 py-1.5 text-left">
+                    <button type="button" onClick={() => open(d)} data-testid="sim-product" data-product={d.id} {...gloss(d.productName, { en: d.en, vi: d.vi })} className="press flex w-full items-center gap-2 rounded-xl border border-[#EAD2CC] bg-white px-2 py-1.5 text-left">
                       <span className="min-w-0 flex-1 leading-tight">
                         <span lang="zh-Hans" className="font-zh text-[14px] font-bold text-charcoal">{d.productName}</span>
                         {d.category === "seasonal" && <span className="ml-1 bg-[#F7D348] px-1 font-zh text-[10px] font-bold">新品</span>}
@@ -199,7 +200,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
                 ))}
               </ul>
               {cart.length > 0 && (
-                <button type="button" onClick={() => setView("cart")} className={cx(cta, "mt-1 w-full shrink-0")} style={{ background: RED }} data-testid="sim-open-cart">
+                <button type="button" onClick={() => setView("cart")} className={cx(cta, "mt-1 w-full shrink-0")} style={{ background: RED }} data-testid="sim-open-cart" {...gloss("购物车")}>
                   🧾 <span lang="zh-Hans" className="ml-1 font-zh">我的订单 · {items}件 · {yuan(total)}</span>
                 </button>
               )}
@@ -209,11 +210,11 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
           {view === "product" && product && draft && (
             <>
               <div className="flex shrink-0 items-start gap-2">
-                <button type="button" onClick={() => setView("menu")} className="press h-7 shrink-0 rounded-full border border-[#E8B4AE] bg-white px-2 text-[12px]" data-testid="sim-back">
+                <button type="button" onClick={() => setView("menu")} className="press h-7 shrink-0 rounded-full border border-[#E8B4AE] bg-white px-2 text-[12px]" data-testid="sim-back" {...gloss("菜单")}>
                   ‹ <span lang="zh-Hans" className="font-zh">菜单</span>
                 </button>
                 <span className="min-w-0 flex-1 leading-tight">
-                  <button type="button" onClick={() => say(product.productName)} className="press text-left">
+                  <button type="button" onClick={() => say(product.productName)} className="press text-left" {...gloss(product.productName, { en: product.en, vi: product.vi })}>
                     <span lang="zh-Hans" className="font-zh text-[15px] font-bold">{product.productName}</span>
                     <span className="ml-1 text-[11px] text-charcoal/60">{product.pinyin}</span>
                   </button>
@@ -228,13 +229,13 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
                 {product.customization.sweet?.length ? <OptionRow label="甜度" values={product.customization.sweet} value={draft.sweet!} onPick={(v) => (setDraft({ ...draft, sweet: v }), say(v))} /> : null}
                 {(["珍珠", "椰果", "奶盖"] as Topping[]).some((t) => product.customization.toppings?.includes(t)) && (
                   <div className="flex min-w-0 items-start gap-1.5" data-testid="sim-option-row" data-group="加料">
-                    <span lang="zh-Hans" className="w-9 shrink-0 pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">加料</span>
+                    <span lang="zh-Hans" {...gloss("加料", { en: "Add toppings", vi: "Thêm topping" })} className="w-9 shrink-0 cursor-pointer pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">加料</span>
                     <span className="flex min-w-0 flex-1 flex-wrap gap-1">
                       {(["珍珠", "椰果", "奶盖"] as Topping[]).map((t) => {
                         const ok = product.customization.toppings?.includes(t) ?? false;
                         const on = draft.toppings.includes(t);
                         return (
-                          <button key={t} type="button" disabled={!ok} onClick={() => toggleTopping(t)} aria-pressed={on} data-testid="sim-topping" data-value={t} title={ok ? undefined : L("Món này không thêm được", "Not available for this item")} className={cx(chip, "min-h-6 px-2 text-[11.5px] disabled:opacity-35", on ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
+                          <button key={t} type="button" disabled={!ok} onClick={() => toggleTopping(t)} aria-pressed={on} data-testid="sim-topping" data-value={t} {...gloss(t, OPTION_GLOSS[t])} title={ok ? undefined : L("Món này không thêm được", "Not available for this item")} className={cx(chip, "min-h-6 px-2 text-[11.5px] disabled:opacity-35", on ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
                             <span lang="zh-Hans" className="font-zh">{t} +¥1</span>
                           </button>
                         );
@@ -255,7 +256,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
                   <span className="w-6 text-center font-mono" data-testid="sim-qty">{draft.qty}</span>
                   <button type="button" className="press h-8 w-8" onClick={() => setDraft({ ...draft, qty: Math.min(9, draft.qty + 1) })} aria-label="+">+</button>
                 </span>
-                <button type="button" onClick={add} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-add">
+                <button type="button" onClick={add} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-add" {...gloss(step === "product" ? "就要这个" : "加入订单", step === "product" ? { en: "I'll have this", vi: "Lấy món này" } : { en: "Add to the order", vi: "Thêm vào đơn" })}>
                   <span lang="zh-Hans" className="font-zh">{step === "product" ? "就要这个" : "加入订单"}</span>
                 </button>
               </div>
@@ -266,7 +267,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
             <>
               <div className="flex shrink-0 items-center justify-between">
                 <span lang="zh-Hans" className="font-zh text-[14px] font-bold">我的订单 · {zhNum(items)}件</span>
-                <button type="button" onClick={() => setView("menu")} className="press h-7 rounded-full border border-[#E8B4AE] bg-white px-2.5 text-[12px]" data-testid="sim-more">
+                <button type="button" onClick={() => setView("menu")} className="press h-7 rounded-full border border-[#E8B4AE] bg-white px-2.5 text-[12px]" data-testid="sim-more" {...gloss("继续点单")}>
                   + <span lang="zh-Hans" className="font-zh">继续点</span>
                 </button>
               </div>
@@ -292,7 +293,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
                         const on = promoId === p.id;
                         return (
                           <li key={p.id} className="flex items-center gap-1" data-testid="sim-promo" data-promo={p.id} data-ok={r.ok || undefined}>
-                            <button type="button" onClick={() => (setPromoId(on ? null : p.id), say(p.kind))} aria-pressed={on} className={cx("press flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 py-1 text-left", on ? "border-[#E2312B] bg-[#F8D9D4]" : "border-[#EFE2DE]", !r.ok && "opacity-60")}>
+                            <button type="button" onClick={() => (setPromoId(on ? null : p.id), say(p.kind))} {...gloss(p.kind)} aria-pressed={on} className={cx("press flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 py-1 text-left", on ? "border-[#E2312B] bg-[#F8D9D4]" : "border-[#EFE2DE]", !r.ok && "opacity-60")}>
                               <span lang="zh-Hans" className="shrink-0 bg-[#F7D348] px-1 font-zh text-[10px] font-bold">{p.kind}</span>
                               <span lang="zh-Hans" className="min-w-0 flex-1 whitespace-normal break-words font-zh text-[11.5px] leading-snug">{p.zh}</span>
                               <span className="shrink-0 font-mono text-[11px]">{r.ok ? `−${yuan(r.discount)}` : "✕"}</span>
@@ -324,11 +325,11 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
               )}
               <div className="mt-1.5 flex shrink-0 gap-2">
                 {step === "cart" ? (
-                  <button type="button" onClick={() => onConfirm?.(mixueSelection(cart, payable, { promo: check?.ok ? promoId : null }))} disabled={items < itemsNeeded} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-confirm-cart">
+                  <button type="button" onClick={() => onConfirm?.(mixueSelection(cart, payable, { promo: check?.ok ? promoId : null }))} disabled={items < itemsNeeded} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-confirm-cart" {...gloss("确认订单")}>
                     <span lang="zh-Hans" className="font-zh">确认订单{items < itemsNeeded ? `（还差${itemsNeeded - items}件）` : ""}</span>
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setView("pay")} disabled={!cart.length || items < itemsNeeded} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-checkout">
+                  <button type="button" onClick={() => setView("pay")} disabled={!cart.length || items < itemsNeeded} className={cx(cta, "flex-1")} style={{ background: RED }} data-testid="sim-checkout" {...gloss("去结账", { en: "Check out", vi: "Thanh toán" })}>
                     <span lang="zh-Hans" className="font-zh">去结账 {yuan(payable)}{items < itemsNeeded ? `（还差${itemsNeeded - items}件）` : ""}</span>
                   </button>
                 )}
@@ -342,7 +343,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
               <p className="text-[11.5px] text-charcoal/60">{L("Thanh toán mô phỏng: không dùng tiền thật hay tài khoản thật.", "Simulated checkout: no real money or accounts.")}</p>
               <div className="flex w-full gap-2">
                 {(["扫码付款", "现金"] as const).map((m) => (
-                  <button key={m} type="button" onClick={() => doPay(m)} className={cx(cta, "h-14 flex-1 flex-col")} style={{ background: m === "扫码付款" ? RED : RED_DEEP }} data-testid={`sim-pay-${m === "现金" ? "cash" : "scan"}`}>
+                  <button key={m} type="button" onClick={() => doPay(m)} className={cx(cta, "h-14 flex-1 flex-col")} style={{ background: m === "扫码付款" ? RED : RED_DEEP }} data-testid={`sim-pay-${m === "现金" ? "cash" : "scan"}`} {...gloss(m)}>
                     <span aria-hidden>{m === "现金" ? "💴" : "📱"}</span>
                     <span lang="zh-Hans" className="font-zh">{m}</span>
                   </button>
@@ -359,18 +360,18 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
               <span className="flex h-12 w-12 items-center justify-center bg-[#2E9E6A] text-[26px] text-white" aria-hidden>✓</span>
               <p lang="zh-Hans" className="font-zh text-[16px] font-bold">付款成功（模拟）· {pay}</p>
               <p lang="zh-Hans" className="font-zh text-[12px] text-charcoal/70">取餐号</p>
-              <button type="button" onClick={() => say(pickup.split("").join(" "))} className="press font-mono text-[34px] font-bold tracking-wider" style={{ color: RED }} data-testid="sim-pickup">
+              <button type="button" onClick={() => say(pickup.split("").join(" "), true)} className="press font-mono text-[34px] font-bold tracking-wider" style={{ color: RED }} data-testid="sim-pickup">
                 {pickup}
               </button>
               <p lang="zh-Hans" className={cx("px-3 py-0.5 font-zh text-[12.5px] font-bold", ready ? "bg-[#DFF2E1] text-[#1E6B2E]" : "bg-[#FFF1CC] text-[#7A5A00]")} data-testid="sim-status" data-ready={ready || undefined}>
                 {ready ? `请${pickup}号取餐` : "制作中…"}
               </p>
               {onConfirm && step === "paid" ? (
-                <button type="button" onClick={() => onConfirm(mixueSelection(cart, payable, { pickup, promo: check?.ok ? promoId : null, pay: pay ?? undefined }))} className={cx(cta, "w-full")} style={{ background: RED }} data-testid="sim-done">
+                <button type="button" onClick={() => onConfirm(mixueSelection(cart, payable, { pickup, promo: check?.ok ? promoId : null, pay: pay ?? undefined }))} className={cx(cta, "w-full")} style={{ background: RED }} data-testid="sim-done" {...gloss("完成")}>
                   <span lang="zh-Hans" className="font-zh">完成</span>
                 </button>
               ) : (
-                <button type="button" onClick={() => (setCart([]), setPromoId(null), setPickup(null), setReady(false), setPay(null), setView("menu"))} className={cx(cta, "w-full")} style={{ background: RED }} data-testid="sim-new-order">
+                <button type="button" onClick={() => (setCart([]), setPromoId(null), setPickup(null), setReady(false), setPay(null), setView("menu"))} className={cx(cta, "w-full")} style={{ background: RED }} data-testid="sim-new-order" {...gloss("再点一单")}>
                   <span lang="zh-Hans" className="font-zh">再点一单</span>
                 </button>
               )}
@@ -386,10 +387,10 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
 function OptionRow<T extends string>({ label, values, value, onPick }: { label: string; values: T[]; value: T; onPick(v: T): void }) {
   return (
     <div className="flex min-w-0 items-start gap-1.5" data-testid="sim-option-row" data-group={label}>
-      <span lang="zh-Hans" className="w-9 shrink-0 pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">{label}</span>
+      <span lang="zh-Hans" {...gloss(label)} className="w-9 shrink-0 cursor-pointer pt-1 font-zh text-[11.5px] font-bold text-charcoal/70">{label}</span>
       <span className="flex min-w-0 flex-1 flex-wrap gap-1">
         {values.map((v) => (
-          <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={v === value} data-testid="sim-option" data-value={v} title={OPTION_GLOSS[v] ? `${OPTION_GLOSS[v].pinyin} · ${storyLabel({ en: OPTION_GLOSS[v].en, vi: OPTION_GLOSS[v].vi })}` : undefined} className={cx(chip, "min-h-6 px-2 text-[11.5px]", v === value ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
+          <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={v === value} data-testid="sim-option" data-value={v} {...gloss(v, OPTION_GLOSS[v])} className={cx(chip, "min-h-6 px-2 text-[11.5px]", v === value ? "border-[#E2312B] bg-[#E2312B] text-white" : "border-[#E8B4AE] bg-white text-[#7E1414]")}>
             <span lang="zh-Hans" className="font-zh">{v}</span>
           </button>
         ))}

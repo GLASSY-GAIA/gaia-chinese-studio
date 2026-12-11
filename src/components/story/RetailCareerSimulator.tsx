@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { gloss } from "./Gloss";
 import { L } from "@/i18n/messages";
 import {
   CANDIDATE_LABEL,
@@ -428,6 +429,7 @@ function KpiTab() {
             type="button"
             aria-pressed={store === x.id}
             onClick={() => setStore(x.id)}
+            {...gloss(x.zh)}
             className={cx(
               pill,
               "h-8 px-2 text-[12px]",
@@ -634,7 +636,7 @@ function ProfileTab({
               "h-8 px-2 text-[12px]",
               view === id && "!bg-[#E3F1EE]",
             )}
-            title={label}
+            {...gloss(zh, label)}
           >
             <span lang="zh-Hans" className="font-zh">
               {zh}
@@ -848,7 +850,7 @@ export function RetailCareerSimulator({
               "h-8 min-w-0 flex-1 gap-1 whitespace-nowrap px-1 text-[12px] max-sm:gap-0.5 max-sm:text-[11px]",
               tab === t.id && "!bg-[#E3F1EE]",
             )}
-            title={tr(t)}
+            {...gloss(t.zh, { en: t.en, vi: t.vi })}
             data-testid={`sim-tab-${t.id}`}
           >
             <span aria-hidden className="max-[400px]:hidden">

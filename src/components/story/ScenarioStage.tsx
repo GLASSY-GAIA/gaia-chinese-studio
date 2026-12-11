@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { surfaceAt } from "@/data/story/surfaces";
 import { playSfx } from "@/lib/story/soundscapeEngine";
@@ -57,17 +57,42 @@ export function iconForHotspot(h: SceneHotspot, store = false, market = false): 
   return WORD_ICON[h.word] ?? SLOT_FALLBACK[h.id.split("-").pop()!] ?? "gift";
 }
 
+/**
+ * The data-surface key of the drawn object under a viewport point (poster, door, lantern…), or null.
+ * Art layers are mostly pointer-events none, so a probe class makes them hit-testable for this one call.
+ */
+export function drawnSurfaceAt(root: HTMLElement | null, cx: number, cy: number): string | null {
+  if (!root || typeof document === "undefined") return null;
+  root.classList.add("story-hit-probe");
+  try {
+    for (const el of document.elementsFromPoint(cx, cy)) {
+      if (!root.contains(el) || !(el instanceof SVGElement)) continue;
+      const tagged = el.closest("[data-surface]");
+      if (tagged && root.contains(tagged)) return tagged.getAttribute("data-surface");
+    }
+    return null;
+  } finally {
+    root.classList.remove("story-hit-probe");
+  }
+}
+
+/** Hotspot ids end with their slot ("…-g1"); explore-mode products carry it in `slot:` form. */
+const slotOf = (h: SceneHotspot) => (h.id.includes("slot:") ? h.id.split("slot:").pop()! : h.id.split("-").pop()!);
+
 function slotArt(bg: BackgroundId, hotspots: SceneHotspot[]) {
   const store = isMeiyijiaZone(bg);
   const market = isMarketZoneId(bg);
   const filled: Record<string, string> = { ...(DEFAULT_SLOT_ICON[bg] ?? {}) };
   for (const h of hotspots) {
     if (h.isNpc) continue;
-    // Hotspot ids end with their slot ("…-g1"); explore-mode products carry it in `slot:` form.
-    const slot = h.id.includes("slot:") ? h.id.split("slot:").pop()! : h.id.split("-").pop()!;
-    filled[slot] = iconForHotspot(h, store, market);
+    filled[slotOf(h)] = iconForHotspot(h, store, market);
   }
   return filled;
+}
+
+/** A warm, soft-edged contact shadow under a prop, so it sits on its surface instead of floating. */
+function ContactShadow({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return <ellipse cx={x + w / 2} cy={y + h - 2} rx={w * 0.4} ry={Math.max(4, h * 0.055)} fill="rgba(55,52,58,0.18)" data-shadow pointerEvents="none" />;
 }
 
 function Noodle({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
@@ -135,6 +160,10 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
   const active = hotspots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
+  // Hover / focus / pick bolds the element's own silhouette (no rectangle): its slot art or the NPC.
+  const hot = hotspots.find((h) => h.id === (hover ?? pinned ?? selectedId));
+  const hotSlot = hot && !hot.isNpc ? slotOf(hot) : null;
+  const sil = (on: boolean) => (on ? "story-sil story-silhouette" : "story-sil");
   // Depth while the store walk pans: the back layer moves less than the scene and the foreground more.
   // Nothing follows the pointer (scenes stay still). Values are in SVG units (1600 wide).
   const unit = size.w ? VW / size.w : 1;
@@ -167,11 +196,13 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         {luckin ? (
           <>
             <svg x={0} y={0} width={VW} height={VH} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} data-scene-units="1200x675">
-              <LuckinScene id={backgroundId} hotspots={hotspots} rush={rush} />
+              <LuckinScene id={backgroundId} hotspots={hotspots} rush={rush} hotSlot={hotSlot} />
             </svg>
             {!hideNpc && (
-              <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`} pointerEvents="none">
-                <LuckinNpc id={npcId} mood={mood} />
+              <g className={sil(Boolean(hot?.isNpc))}>
+                <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`} pointerEvents="none">
+                  <LuckinNpc id={npcId} mood={mood} />
+                </g>
               </g>
             )}
             <Atmosphere world="cafe" />
@@ -190,13 +221,22 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
               const b = slots[slot];
               // An empty tank / tray / glass case is the stall's own container (drawn by MarketMid).
               if (!b || !icon || slot === "sign" || CONTAINER_SLOTS.has(slot)) return null;
-              return <MarketProduct key={slot} icon={icon} priced={!isCarrySlot(slot)} gift={isGiftSlot(slot)} {...px(b)} />;
+              return (
+                <Fragment key={slot}>
+                  <ContactShadow {...px(b)} />
+                  <g data-slot={slot} className={sil(slot === hotSlot)}>
+                    <MarketProduct icon={icon} priced={!isCarrySlot(slot)} gift={isGiftSlot(slot)} {...px(b)} />
+                  </g>
+                </Fragment>
+              );
             })}
             {basket && <ShopperBasket {...basket} part="front" />}
             <MarketFx id={backgroundId} />
             {!hideNpc && (
-              <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
-                <MarketVendor id={npcId} mood={mood} />
+              <g className={sil(Boolean(hot?.isNpc))}>
+                <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
+                  <MarketVendor id={npcId} mood={mood} />
+                </g>
               </g>
             )}
             <g style={layer(-0.1)}>
@@ -226,7 +266,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             <SceneBackground id={backgroundId} />
             <SceneDetails id={backgroundId} />
             <Backdrop id={backgroundId} />
-            <MuteWash w={VW} h={VH} />
+            <MuteWash w={VW} h={VH} amount={0.4} />
           </g>
         </DepthLayer>
         <Spotlight id={`spot-${backgroundId}`} cx={(npc.x / 100) * VW + (npc.w / 100) * VW * 0.5} cy={VH * 0.42} r={330} />
@@ -237,17 +277,31 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           const b = slots[slot];
           if (!b || DRAWN_BY_SCENE.has(icon) || DRAWN_BY_SCENE.has(slot)) return null;
           const r = px(b);
-          if (store) return <MeiyijiaProduct key={slot} icon={icon} {...r} />;
-          if (slot === "noodles") return <Noodle key={slot} {...r} />;
-          if (icon === "lantern") return <Lantern key={slot} cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />;
-          return <PropArt key={slot} icon={icon} {...r} />;
+          return (
+            <Fragment key={slot}>
+            {icon !== "lantern" && <ContactShadow {...r} />}
+            <g data-slot={slot} className={sil(slot === hotSlot)}>
+              {store ? (
+                <MeiyijiaProduct icon={icon} {...r} />
+              ) : slot === "noodles" ? (
+                <Noodle {...r} />
+              ) : icon === "lantern" ? (
+                <Lantern cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />
+              ) : (
+                <PropArt icon={icon} {...r} />
+              )}
+            </g>
+            </Fragment>
+          );
         })}
         {store ? (
           <>
         {store && <MeiyijiaFx id={backgroundId} />}
         {!hideNpc && (
+          <g className={sil(Boolean(hot?.isNpc))}>
           <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
             {store ? <MeiyijiaClerk gender={npcId === "myj_clerk_m" ? "male" : "female"} mood={mood} /> : <NpcCharacter id={npcId} mood={mood} expression={expression} />}
+          </g>
           </g>
         )}
         {store && (
@@ -261,8 +315,10 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         ) : (
           <>
         <SceneDressing id={backgroundId} />
-        <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
-          <NpcCharacter id={npcId} mood={mood} expression={expression} />
+        <g className={sil(Boolean(hot?.isNpc))}>
+          <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
+            <NpcCharacter id={npcId} mood={mood} expression={expression} />
+          </g>
         </g>
         {/* near: a few dark shapes low in the corners */}
         <DepthLayer depth="near">
@@ -275,7 +331,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           </>
         )}
       </svg>
-      {ink && <div className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN, backgroundSize: "240px 240px" }} aria-hidden data-testid="paper-grain" />}
+      {ink && <div className="pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN, backgroundSize: "240px 240px" }} aria-hidden data-testid="paper-grain" />}
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
       <div
         className="absolute inset-0 cursor-pointer"
@@ -283,7 +339,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         aria-hidden
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, drawnSurfaceAt(box.current, e.clientX, e.clientY));
           setPinned(null);
           setSurface(h);
           playSfx("clink");
@@ -298,7 +354,8 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           data-testid={h.isNpc ? "hotspot-npc" : "hotspot"}
           data-word={h.word}
           aria-label={`${h.word} · ${h.pinyin}`}
-          className={`story-hotspot absolute cursor-pointer rounded-md outline-none ${hover === h.id || pinned === h.id || selectedId === h.id ? "story-ring" : ""}`}
+          className="story-hotspot absolute cursor-pointer outline-none"
+          data-hot={hot?.id === h.id || undefined}
           style={{ left: `${h.bounds.x}%`, top: `${h.bounds.y}%`, width: `${h.bounds.w}%`, height: `${h.bounds.h}%` }}
           onMouseEnter={() => setHover(h.id)}
           onMouseLeave={() => setHover((v) => (v === h.id ? null : v))}

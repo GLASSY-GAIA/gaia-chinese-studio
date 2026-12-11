@@ -19,7 +19,7 @@ const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
 
 /* ------------------------------------------------------------------ helpers (100×100 box) */
 
-const shadow = (rx = 34) => <ellipse cx={50} cy={96} rx={rx} ry={3.5} fill="rgba(0,0,0,0.16)" />;
+const shadow = (rx = 34) => <ellipse cx={50} cy={96} rx={rx} ry={3.5} fill="rgba(55,52,58,0.18)" />;
 
 /** A heap of round things (fruit, dates, garlic…), back to front. */
 function Pile({ color, shade, r = 9, n = 9, hi = true, spread = 30 }: { color: string; shade: string; r?: number; n?: number; hi?: boolean; spread?: number }) {
@@ -871,26 +871,36 @@ const PRODUCT: Record<string, () => ReactNode> = {
   bag: () => (
     <g>
       {shadow(26)}
-      <path d="M24 40 h52 l-4 54 h-44z" fill="#E8F0F4" opacity={0.85} stroke="#B8C6CE" strokeWidth={2} />
-      <path d="M34 40 q0 -22 8 -22 M66 40 q0 -22 -8 -22" stroke="#B8C6CE" strokeWidth={4} fill="none" />
+      {/* kraft paper bag */}
+      <path d="M22 40 h56 l-3 54 h-50z" fill="#E6C79C" stroke="#2D2730" strokeWidth={1.75} strokeLinejoin="round" />
+      <path d="M22 40 h56 l-1 7 h-54z" fill="#F3DDB8" />
+      <path d="M30 60 v28 M70 60 v28" stroke="#C9A472" strokeWidth={1.5} />
+      <path d="M36 40 q0 -22 14 -22 q14 0 14 22" stroke="#9E622B" strokeWidth={4} fill="none" strokeLinecap="round" />
     </g>
   ),
-  wechat_qr: () => <QrStandee color="#1AAD19" label="微信支付" />,
+  wechat_qr: () => <QrStandee color="#2AAE67" label="微信支付" />,
   alipay_qr: () => <QrStandee color="#1677FF" label="支付宝" />,
   speaker: () => (
     <g>
-      {shadow(20)}
-      <rect x={30} y={30} width={40} height={60} rx={10} fill="#3A3A3A" />
-      {[44, 54, 64, 74].map((y) => <path key={y} d={`M38 ${y} h24`} stroke="#5A5A5A" strokeWidth={3} />)}
-      <circle cx={50} cy={36} r={3} fill="#7CF27C" />
+      {shadow(22)}
+      {/* POS terminal + 收款音箱 */}
+      <rect x={28} y={22} width={44} height={70} rx={8} fill="#2F3A4A" stroke="#2D2730" strokeWidth={1.75} />
+      <rect x={28} y={22} width={44} height={6} rx={3} fill="#4A5A70" />
+      <rect x={34} y={30} width={32} height={20} rx={2} fill="#4FD1C5" stroke="#2D2730" strokeWidth={1.2} />
+      <text x={50} y={44} textAnchor="middle" fontSize={9} fontWeight={800} fill="#123" fontFamily="ui-monospace, monospace">¥ 0.00</text>
+      {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={36 + c * 10} y={56 + r * 10} width={7} height={6} rx={1.5} fill={r === 2 && c === 2 ? "#2AAE67" : "#E9EDF2"} />))}
+      <circle cx={64} cy={27} r={2} fill="#7CF27C" />
     </g>
   ),
   cash: () => (
     <g>
       {shadow(32)}
-      <rect x={16} y={60} width={68} height={30} rx={3} fill="#D9776A" stroke="#A8463A" strokeWidth={2} />
-      <rect x={22} y={52} width={68} height={30} rx={3} fill="#E58D8B" stroke="#A8463A" strokeWidth={2} />
-      <text x={56} y={72} textAnchor="middle" fontSize={13} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+      {/* 100 元: pink-red note, watermark oval, big 100 */}
+      <rect x={14} y={60} width={70} height={30} rx={2} fill="#D85566" stroke="#2D2730" strokeWidth={1.75} />
+      <rect x={22} y={50} width={70} height={30} rx={2} fill="#E86A7A" stroke="#2D2730" strokeWidth={1.75} />
+      <rect x={22} y={50} width={70} height={4} fill="#F59AA6" />
+      <ellipse cx={36} cy={66} rx={8} ry={10} fill="#F7B8C0" stroke="#B9445A" strokeWidth={1} />
+      <text x={66} y={71} textAnchor="middle" fontSize={15} fontWeight={900} fill="#FFFFFF" stroke="#9C2E44" strokeWidth={0.6} fontFamily={ZH}>
         100
       </text>
     </g>
@@ -898,39 +908,62 @@ const PRODUCT: Record<string, () => ReactNode> = {
   ecobag: () => (
     <g>
       {shadow(26)}
-      <path d="M22 42 h56 l-2 52 h-52z" fill="#9BC47A" stroke="#5F8A45" strokeWidth={2} />
-      <path d="M36 42 q0 -24 14 -24 q14 0 14 24" stroke="#5F8A45" strokeWidth={4} fill="none" />
-      <path d="M44 66 q6 -10 12 0 q-6 10 -12 0z" fill="#3F7F5F" />
+      <path d="M22 42 h56 l-2 52 h-52z" fill="#8FB996" stroke="#2D2730" strokeWidth={1.75} strokeLinejoin="round" />
+      <path d="M22 42 h56 l-0.5 6 h-55z" fill="#B3D6B8" />
+      <path d="M36 42 q0 -24 14 -24 q14 0 14 24" stroke="#3F7F5F" strokeWidth={4} fill="none" strokeLinecap="round" />
+      <path d="M44 68 q6 -12 12 0 q-6 12 -12 0z" fill="#2F6B47" />
     </g>
   ),
   change: () => (
     <g>
       {shadow(30)}
-      {[30, 46, 62, 38, 54].map((x, i) => <ellipse key={i} cx={x} cy={i < 3 ? 86 : 78} rx={10} ry={4} fill="#E0C25A" stroke="#A88A2A" strokeWidth={1.5} />)}
-      <rect x={58} y={56} width={30} height={16} rx={2} fill="#7FB49A" stroke="#4F846A" strokeWidth={1.5} />
+      {[30, 46, 62, 38, 54].map((x, i) => (
+        <g key={i}>
+          <ellipse cx={x} cy={i < 3 ? 86 : 78} rx={10} ry={4} fill="#F2C23A" stroke="#2D2730" strokeWidth={1.4} />
+          <ellipse cx={x - 2} cy={(i < 3 ? 86 : 78) - 1.2} rx={4} ry={1.2} fill="#FFE68A" />
+        </g>
+      ))}
+      <rect x={58} y={54} width={32} height={17} rx={2} fill="#2AAE67" stroke="#2D2730" strokeWidth={1.5} />
+      <text x={74} y={66} textAnchor="middle" fontSize={9} fontWeight={900} fill="#FFFFFF" fontFamily={ZH}>10</text>
     </g>
   ),
   separate: () => (
     <g>
       {shadow(40)}
-      <path d="M8 44 h38 l-3 50 h-32z" fill="#E8F0F4" opacity={0.9} stroke="#B8C6CE" strokeWidth={2} />
-      <path d="M54 44 h38 l-3 50 h-32z" fill="#F4E4E4" opacity={0.9} stroke="#D9A8A8" strokeWidth={2} />
-      <path d="M18 58 q8 -10 18 0 v24 h-18z" fill="#6FA84A" opacity={0.7} />
-      <path d="M64 62 q12 -8 20 4 v18 h-20z" fill="#D9706A" opacity={0.7} />
+      <path d="M8 44 h38 l-3 50 h-32z" fill="#DDEFF7" stroke="#2D2730" strokeWidth={1.75} strokeLinejoin="round" />
+      <path d="M54 44 h38 l-3 50 h-32z" fill="#FBE1E1" stroke="#2D2730" strokeWidth={1.75} strokeLinejoin="round" />
+      <path d="M17 60 q9 -12 19 0 v24 h-19z" fill="#4FA34A" stroke="#2D2730" strokeWidth={1.2} />
+      <path d="M64 62 q12 -9 20 4 v18 h-20z" fill="#E0505A" stroke="#2D2730" strokeWidth={1.2} />
+      <path d="M66 66 h14 M66 72 h12" stroke="#FFFFFF" strokeWidth={1.5} />
     </g>
   ),
 };
 
 function QrStandee({ color, label }: { color: string; label: string }) {
+  // A real-looking QR: three finder squares and a deterministic module pattern.
+  const finder = (x: number, y: number) => (
+    <g key={`f${x}${y}`}>
+      <rect x={x} y={y} width={12} height={12} fill={INK} />
+      <rect x={x + 2} y={y + 2} width={8} height={8} fill={WHITE} />
+      <rect x={x + 4} y={y + 4} width={4} height={4} fill={INK} />
+    </g>
+  );
   return (
     <g>
-      <path d="M30 96 l8 -10 h24 l8 10z" fill="#8C939A" />
-      <rect x={20} y={6} width={60} height={82} rx={5} fill={color} />
-      <rect x={28} y={20} width={44} height={44} fill={WHITE} />
-      {[0, 1, 2, 3, 4].map((i) =>
-        [0, 1, 2, 3, 4].map((j) => ((i * 5 + j * 3) % 4 === 0 || i === 0 || j === 0 || (i === 4 && j === 4) ? <rect key={`${i}${j}`} x={30 + i * 8} y={22 + j * 8} width={7} height={7} fill={INK} /> : null)),
-      )}
-      <text x={50} y={80} textAnchor="middle" fontSize={10.5} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+      <path d="M30 96 l8 -10 h24 l8 10z" fill="#5F6B78" stroke="#2D2730" strokeWidth={1.75} strokeLinejoin="round" />
+      <rect x={20} y={6} width={60} height={82} rx={5} fill={color} stroke="#2D2730" strokeWidth={1.75} />
+      <rect x={22} y={8} width={56} height={4} rx={2} fill="#FFFFFF" opacity={0.35} />
+      <rect x={28} y={20} width={44} height={44} fill={WHITE} stroke="#2D2730" strokeWidth={1} />
+      {finder(30, 22)}
+      {finder(58, 22)}
+      {finder(30, 50)}
+      {Array.from({ length: 36 }, (_, k) => {
+        const i = k % 6;
+        const j = Math.floor(k / 6);
+        return (i * 7 + j * 5 + i * j) % 3 === 0 ? <rect key={k} x={44 + (i % 3) * 4 + (j > 2 ? 0 : 0)} y={24 + j * 6 + (i > 2 ? 3 : 0)} width={3} height={3} fill={INK} /> : null;
+      })}
+      {Array.from({ length: 16 }, (_, k) => ((k * 5) % 3 === 0 ? <rect key={`b${k}`} x={46 + (k % 4) * 6} y={46 + Math.floor(k / 4) * 4} width={3.5} height={3} fill={INK} /> : null))}
+      <text x={50} y={80} textAnchor="middle" fontSize={11} fontWeight={900} fill={WHITE} fontFamily={ZH}>
         {label}
       </text>
     </g>

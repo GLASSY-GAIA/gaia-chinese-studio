@@ -15,7 +15,7 @@ const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
 
 function Poster({ x, y, w, h, title, lines, tone = "#B71F26" }: { x: number; y: number; w: number; h: number; title: string; lines: string[]; tone?: string }) {
   return (
-    <g>
+    <g data-surface="poster">
       <rect x={x - 6} y={y - 6} width={w + 12} height={h + 12} fill="#6A3E28" />
       <rect x={x} y={y} width={w} height={h} fill="#FFF4E2" />
       <rect x={x} y={y} width={w} height={h * 0.26} fill={tone} />
@@ -34,7 +34,7 @@ function Poster({ x, y, w, h, title, lines, tone = "#B71F26" }: { x: number; y: 
 /** A small hotpot table far away: steaming pot, two diners. */
 function FarTable({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="table" transform={`translate(${x} ${y}) scale(${s})`}>
       <Silhouette x={-70} y={0} s={0.7} tone="#6A4A3E" />
       <Silhouette x={70} y={0} s={0.7} tone="#5A3E34" />
       <rect x={-120} y={-20} width={240} height={20} fill="#7A4A30" />
@@ -46,7 +46,7 @@ function FarTable({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 function Clock({ cx, cy, r }: { cx: number; cy: number; r: number }) {
   return (
-    <g>
+    <g data-surface="clock">
       <circle cx={cx} cy={cy} r={r + 6} fill="#6A3E28" />
       <circle cx={cx} cy={cy} r={r} fill="#FFF8EC" />
       <path d={`M${cx} ${cy} v${-r * 0.6} M${cx} ${cy} l${r * 0.45} ${r * 0.2}`} stroke="#3A2A24" strokeWidth={5} strokeLinecap="round" />
@@ -57,7 +57,7 @@ function Clock({ cx, cy, r }: { cx: number; cy: number; r: number }) {
 
 function Scroll({ x, y, text }: { x: number; y: number; text: string }) {
   return (
-    <g>
+    <g data-surface="scroll">
       <rect x={x - 6} y={y - 8} width={92} height={10} fill="#6A3E28" />
       <rect x={x} y={y} width={80} height={180} fill="#F6EBD6" />
       <rect x={x + 6} y={y + 6} width={68} height={168} fill="none" stroke="#C9A877" strokeWidth={2} />
@@ -74,7 +74,7 @@ function Scroll({ x, y, text }: { x: number; y: number; text: string }) {
 /** Wooden menu tags hanging from a rail: 毛肚 · 肥牛 · 虾滑 · 鸭肠. */
 function MenuTags({ x, y, items }: { x: number; y: number; items: string[] }) {
   return (
-    <g>
+    <g data-surface="menuTags">
       <rect x={x - 10} y={y - 6} width={items.length * 64 + 12} height={8} fill="#5A3624" />
       {items.map((t, i) => (
         <g key={t} className="story-sway" style={{ animationDelay: `${-i * 1.3}s` }}>
@@ -94,7 +94,7 @@ function MenuTags({ x, y, items }: { x: number; y: number; items: string[] }) {
 /** A doorway into the busy dining hall: warm light, lanterns, diners. */
 function HallDoorway({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
-    <g>
+    <g data-surface="door">
       <rect x={x - 14} y={y - 14} width={w + 28} height={h + 14} fill="#5A3624" />
       <rect x={x} y={y} width={w} height={h} fill="#E9B98A" />
       <rect x={x} y={y + h * 0.62} width={w} height={h * 0.38} fill="#C99A6E" />

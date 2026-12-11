@@ -637,7 +637,7 @@ function Office() {
 /* ------------------------------------------------------------------ the scene */
 
 /** The background, every prop of the zone (words from the event's hotspots where given) and nothing else. */
-export function LuckinScene({ id, hotspots, rush }: { id: LuckinZoneId; hotspots: SceneHotspot[]; rush?: boolean }) {
+export function LuckinScene({ id, hotspots, rush, hotSlot }: { id: LuckinZoneId; hotspots: SceneHotspot[]; rush?: boolean; hotSlot?: string | null }) {
   const words: Record<string, string> = {};
   for (const h of hotspots) {
     if (h.isNpc) continue;
@@ -648,7 +648,7 @@ export function LuckinScene({ id, hotspots, rush }: { id: LuckinZoneId; hotspots
     <g data-luckin-scene={id}>
       {id === "lk_outside" ? <Outside rush={rush} /> : id === "lk_inside" ? <Inside rush={rush} /> : id === "lk_pickup" ? <Pickup rush={rush} /> : <Office />}
       {LUCKIN_PROPS[id].map((p) => (
-        <g key={p.slot} data-prop-id={p.slot} data-word={words[p.slot] ?? p.word} pointerEvents="none">
+        <g key={p.slot} data-prop-id={p.slot} data-word={words[p.slot] ?? p.word} pointerEvents="none" className={p.slot === hotSlot ? "story-sil story-silhouette" : "story-sil"}>
           <PropDrawing art={p.art} r={p.rect} word={words[p.slot] ?? p.word} />
         </g>
       ))}

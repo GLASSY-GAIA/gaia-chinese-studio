@@ -57,7 +57,7 @@ const STYLE: Record<MarketZoneId, ZoneStyle> = {
 
 function Canopy() {
   return (
-    <g>
+    <g data-surface="awning">
       <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={64} fill="#C9C6B8" />
       {/* corrugated roof: low-contrast ribs instead of hard stripes */}
       {Array.from({ length: 30 }, (_, i) => <path key={i} d={`M${i * 60 - BLEED} 0 v64`} stroke="#B5B2A4" strokeOpacity={0.4} strokeWidth={10} />)}
@@ -79,7 +79,7 @@ function Beams() {
 
 function Shopper({ x, s, color, bag }: { x: number; s: number; color: string; bag?: string }) {
   return (
-    <g transform={`translate(${x} ${pcty(30)}) scale(${s})`}>
+    <g data-surface="customer" transform={`translate(${x} ${pcty(30)}) scale(${s})`}>
       <circle cx={0} cy={0} r={30} fill={color} />
       <path d="M-50 190 q0 -140 50 -140 q50 0 50 140z" fill={color} />
       {bag && <path d="M38 110 h34 l-4 46 h-26z" fill={bag} />}
@@ -131,7 +131,7 @@ function Floor({ y = 780 }: { y?: number }) {
 }
 
 function Haze() {
-  return <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#F7F1E3" opacity={0.36} />;
+  return <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#F7F1E3" opacity={0.16} />;
 }
 
 /** The entrance: a Guangzhou arcade street (骑楼) beyond the market gate. */
@@ -163,7 +163,7 @@ function ZoneSign({ text }: { text: string }) {
   const x = pct(14);
   const w = pct(36);
   return (
-    <g>
+    <g data-surface="shopSign">
       <path d={`M${x + 40} 40 v28 M${x + w - 40} 40 v28`} stroke="#5A5048" strokeWidth={3} />
       <rect x={x} y={68} width={w} height={46} rx={5} fill={RED} stroke={RED_D} strokeWidth={4} />
       <text x={x + w / 2} y={102} textAnchor="middle" fontSize={30} fontWeight={800} fill={GOLD} fontFamily={ZH} letterSpacing={3}>
@@ -178,7 +178,7 @@ function PriceBoard({ zone }: { zone: MarketZoneId }) {
   const items = productsInZone(zone).filter((p) => p.price > 0).slice(0, 3);
   if (!items.length) return null;
   return (
-    <g>
+    <g data-surface="board">
       <path d="M1080 68 v28 M1220 68 v28" stroke="#5A5048" strokeWidth={3} />
       <rect x={1040} y={96} width={220} height={120} rx={4} fill="#2F3B34" stroke="#5A5048" strokeWidth={4} />
       <text x={1150} y={124} textAnchor="middle" fontSize={20} fontWeight={800} fill={GOLD} fontFamily={ZH}>
@@ -199,7 +199,7 @@ function Container({ tier, x, y, w, h }: { tier: Tier; x: number; y: number; w: 
   switch (tier) {
     case "crate":
       return (
-        <g>
+        <g data-surface="showcase">
           <rect x={x - 4} y={base - h * 0.32} width={w + 8} height={h * 0.32 + 10} fill="#3F8A55" />
           {[0.2, 0.45, 0.7].map((t) => <rect key={t} x={x + w * t} y={base - h * 0.28} width={w * 0.14} height={h * 0.2} fill="#2F6B43" />)}
         </g>
@@ -256,7 +256,7 @@ function Stand({ zone, tier }: { zone: MarketZoneId; tier: Tier }) {
   const top = pcty(rows[0]) - 16;
   const bottom = pcty(rows[rows.length - 1] + 19) + 22;
   return (
-    <g>
+    <g data-surface="stall">
       {tier !== "table" && <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill={tier === "glass" ? "#F6EEE0" : tier === "tank" ? "#C9D8DC" : "#E9DFC9"} />}
       {tier === "glass" && <rect x={x0} y={pcty(34)} width={x1 - x0} height={bottom - pcty(34)} fill="#DDEFF5" opacity={0.5} stroke="#8C939A" strokeWidth={6} />}
       {tier !== "table" &&
@@ -277,7 +277,7 @@ function Stand({ zone, tier }: { zone: MarketZoneId; tier: Tier }) {
 function Aerator({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   const cx = x + w * 0.7;
   return (
-    <g>
+    <g data-surface="tank">
       <rect x={x + w - 34} y={y - 8} width={34} height={20} rx={4} fill="#5A6470" />
       <path d={`M${x + w - 20} ${y + 12} V${y + h - 8} H${cx}`} stroke="#2F3B34" strokeWidth={3} fill="none" />
       <rect x={cx - 10} y={y + h - 12} width={20} height={8} rx={3} fill="#8C939A" />
@@ -291,7 +291,7 @@ function PrepBench() {
   const x0 = pct(1.8);
   const x1 = pct(46);
   return (
-    <g>
+    <g data-surface="chopping">
       <rect x={x0} y={pcty(60)} width={x1 - x0} height={pcty(19)} fill="#D5DBDF" />
       <path d={`M${x0} ${pcty(60)} h${x1 - x0}`} stroke="#8C939A" strokeWidth={6} />
       {[0.33, 0.66].map((f) => <path key={f} d={`M${x0 + (x1 - x0) * f} ${pcty(60)} v${pcty(19)}`} stroke="#B8C0C6" strokeWidth={2} />)}
@@ -302,7 +302,7 @@ function PrepBench() {
 /** The tiled stall counter along the bottom left (under the dialogue). */
 function Counter({ color }: { color: string }) {
   return (
-    <g>
+    <g data-surface="counter">
       <rect x={-BLEED} y={716} width={1110 + BLEED} height={VH - 716} fill={color} />
       {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 92} 716 v184`} stroke="#C9CFC8" strokeWidth={2} />)}
       {[760, 820].map((y) => <path key={y} d={`M${-BLEED} ${y} h${1110 + BLEED}`} stroke="#C9CFC8" strokeWidth={2} />)}
@@ -313,7 +313,7 @@ function Counter({ color }: { color: string }) {
 
 function Archway() {
   return (
-    <g>
+    <g data-surface="archway">
       <rect x={pct(2)} y={pcty(4)} width={34} height={pcty(82)} fill="#8F3B2A" />
       <rect x={pct(61)} y={pcty(4)} width={34} height={pcty(82)} fill="#8F3B2A" />
       <path d={`M${pct(0)} ${pcty(3)} h${pct(66)} l-30 -24 h${-pct(66) + 60}z`} fill="#5A6E5A" />
@@ -330,7 +330,7 @@ function Archway() {
 
 function Scale() {
   return (
-    <g>
+    <g data-surface="scale">
       {/* the weighing table */}
       <rect x={pct(20)} y={pcty(60)} width={pct(46)} height={pcty(20)} fill="#B98A55" />
       <rect x={pct(20)} y={pcty(58)} width={pct(46)} height={pcty(3)} fill="#8F6B3E" />
@@ -341,7 +341,7 @@ function Scale() {
 
 function PayCounter() {
   return (
-    <g>
+    <g data-surface="checkout">
       <rect x={pct(1.8)} y={pcty(52)} width={pct(56)} height={10} fill="#A8875A" />
       <rect x={pct(1.8)} y={pcty(77)} width={pct(62)} height={12} fill="#A8875A" />
       {/* bags hanging on a rail */}
@@ -358,7 +358,7 @@ function PayCounter() {
 
 function Bulbs() {
   return (
-    <g>
+    <g data-surface="bulb">
       {[pct(12), pct(36), pct(58), pct(80)].map((x, i) => (
         <g key={i} className="myj-swing" style={{ animationDelay: `${i * 0.7}s` }}>
           <path d={`M${x} 64 v${38 + (i % 2) * 14}`} stroke="#3A3A3A" strokeWidth={3} />
@@ -399,7 +399,7 @@ function Steam({ x, y }: { x: number; y: number }) {
 function ForeCounter() {
   // The stall top in front of the stallholder (hides below the waist).
   return (
-    <g>
+    <g data-surface="counter">
       <rect x={pct(63)} y={pcty(78)} width={VW - pct(63) + BLEED} height={pcty(24)} fill="#6A5A48" />
       <rect x={pct(63)} y={pcty(76.5)} width={VW - pct(63) + BLEED} height={pcty(2.5)} fill="#8C7A62" />
       {Array.from({ length: 6 }, (_, i) => <rect key={i} x={pct(64) + i * 100} y={pcty(82)} width={84} height={pcty(16)} fill="#5A4A3A" opacity={0.6} />)}
@@ -409,7 +409,7 @@ function ForeCounter() {
 
 function Bucket({ x }: { x: number }) {
   return (
-    <g transform={`translate(${x} ${pcty(88)})`}>
+    <g data-surface="bucket" transform={`translate(${x} ${pcty(88)})`}>
       <path d="M0 0 h120 l-12 90 h-96z" fill="#3F6B8F" />
       <ellipse cx={60} cy={0} rx={60} ry={12} fill="#2F5070" />
     </g>
