@@ -20,7 +20,7 @@ const story = storyById(MEIYIJIA_ID);
 
 describe("美宜佳 story", () => {
   it("is registered next to Haidilao with HSK 1–6 only", () => {
-    expect(STORIES.map((s) => s.id)).toEqual(["haidilao-adventure", MEIYIJIA_ID]);
+    expect(STORIES.map((s) => s.id).slice(0, 2)).toEqual(["haidilao-adventure", MEIYIJIA_ID]);
     expect(levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(story.stage).toBe("meiyijia");
     expect(story.soundscape).toBe("meiyijia");
@@ -155,11 +155,13 @@ describe("美宜佳 story", () => {
   });
 
   it("plays recorded sounds that ship with the app and are credited", () => {
-    const credits = readFileSync("public/audio/story/CREDITS.md", "utf8");
     const files = [...Object.values(STORY_SFX_FILES), ...Object.values(STORY_BEDS).flatMap((b) => [b.music, ...b.ambience.map((a) => a.file)])];
     for (const f of new Set(files)) {
-      expect(existsSync(`public/audio/story/${f}`), f).toBe(true);
-      expect(credits, f).toContain(f);
+      // Story files are relative to /audio/story; a story with its own set (the market) uses absolute paths.
+      const path = f.startsWith("/") ? `public${f}` : `public/audio/story/${f}`;
+      const credits = readFileSync(path.replace(/[^/]+$/, "CREDITS.md"), "utf8");
+      expect(existsSync(path), f).toBe(true);
+      expect(credits, f).toContain(f.split("/").pop()!);
     }
     expect(STORY_SFX_FILES.scan).toBe("scan.mp3");
     expect(STORY_SFX_FILES.door_chime).toBe("door.mp3");

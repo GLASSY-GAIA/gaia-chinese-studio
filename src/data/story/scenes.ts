@@ -1,4 +1,6 @@
+import { MARKET_SLOTS, MARKET_ZONES } from "@/data/stories/guangzhou/zones";
 import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
+import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
 /*
@@ -74,6 +76,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
     card: { x: 54, y: 50, w: 9, h: 9 },
   },
   ...MEIYIJIA_SLOTS,
+  ...MARKET_SLOTS,
 };
 
 export interface NpcInfo {
@@ -85,7 +88,7 @@ export interface NpcInfo {
   vi: string;
   hsk: HskStage;
   /** Base voice persona for the NPC's lines. */
-  voice: "xiaoxiao" | "xiaoyi" | "yunxi" | "yunjian" | "yunyang" | "xiaomeng";
+  voice: VoicePersonality;
   /** Vocal signature: gender routes the voice; offsets give each character its own colour. */
   gender: "female" | "male";
   /** Pitch offset in percent (neural voices) / ±0.01 steps (device voices). */
@@ -104,6 +107,14 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   // 美宜佳 店员: the same shop assistant, in the voice (and look) the learner picks.
   myj_clerk_f: { name: "阿欣", word: "店员", en: "shop assistant", vi: "nhân viên cửa hàng", hsk: 3, voice: "xiaoyi", gender: "female", pitchOffset: 3, rateOffset: 0 },
   myj_clerk_m: { name: "阿杰", word: "店员", en: "shop assistant", vi: "nhân viên cửa hàng", hsk: 3, voice: "yunyang", gender: "male", pitchOffset: 1, rateOffset: 0 },
+  // 广州菜市场: seven stallholders, each with their own voice colour.
+  gzm_veg: { name: "陈姐", word: "菜贩", en: "vegetable vendor", vi: "người bán rau", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: 2, rateOffset: 0.06 },
+  gzm_fruit: { name: "阿芳", word: "水果摊老板", en: "fruit stall owner", vi: "chủ sạp trái cây", hsk: 5, voice: "xiaomeng", gender: "female", pitchOffset: 6, rateOffset: 0.04 },
+  gzm_meat: { name: "强哥", word: "肉摊老板", en: "butcher", vi: "chủ sạp thịt", hsk: 5, voice: "yunjian", gender: "male", pitchOffset: -5, rateOffset: 0 },
+  gzm_seafood: { name: "海叔", word: "海鲜摊老板", en: "seafood stall owner", vi: "chủ sạp hải sản", hsk: 5, voice: "yunyang", gender: "male", pitchOffset: -2, rateOffset: 0.02 },
+  gzm_tofu: { name: "李姨", word: "豆腐摊老板", en: "tofu stall owner", vi: "chủ sạp đậu phụ", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: -2, rateOffset: -0.04 },
+  gzm_dry: { name: "黄伯", word: "干货摊老板", en: "dry goods seller", vi: "chủ sạp đồ khô", hsk: 6, voice: "yunxi", gender: "male", pitchOffset: -8, rateOffset: -0.07 },
+  gzm_deli: { name: "阿明", word: "熟食摊老板", en: "roast meat seller", vi: "chủ sạp đồ quay", hsk: 6, voice: "yunxia", gender: "male", pitchOffset: 3, rateOffset: 0.08 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -115,4 +126,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   noodle_stage: { zh: "捞面表演", en: "Noodle show", vi: "Biểu diễn mì" },
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
   ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
 };

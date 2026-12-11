@@ -4,7 +4,7 @@ import type {
   DialogueVariant,
   HskStage,
   InteractivePropConfig,
-  MeiyijiaZoneId,
+  WalkZoneId,
   MemoryPatch,
   NpcExpression,
   MenuCategory,
@@ -54,7 +54,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: MeiyijiaZoneId; targets?: string[] };
+  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -77,6 +77,10 @@ export interface EventSrc {
   recall?: Array<{ when: string; npc: Tri }>;
   /** HSK 7–9: Sichuan-flavoured version of the opening line (listening challenge). */
   sichuan?: Tri;
+  /** HSK 7–9 Cantonese listening note: [粤语, Jyutping, Mandarin, English, Vietnamese]. */
+  yue?: readonly [string, string, string, string, string];
+  /** Memory written when the scene ends, whatever the reply. */
+  remember?: MemoryPatch;
 }
 
 export interface ArcSrc {
@@ -104,6 +108,7 @@ const JOIN: Array<[RegExp, string]> = [
   [/xiā huá/g, "xiāhuá"],
   [/guō dǐ/g, "guōdǐ"],
   [/měi yí jiā/gi, "Měiyíjiā"],
+  [/guǎng zhōu/gi, "Guǎngzhōu"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -235,6 +240,9 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.cat ? { presetCategory: e.prop.cat } : {}),
         ...(e.prop.zone ? { startZone: e.prop.zone } : {}),
         ...(e.prop.targets ? { targets: e.prop.targets } : {}),
+        ...(e.prop.item ? { scaleItem: e.prop.item } : {}),
+        ...(e.prop.target ? { targetLiang: e.prop.target } : {}),
+        ...(e.prop.start ? { startLiang: e.prop.start } : {}),
       }
     : undefined;
   return {
@@ -255,6 +263,8 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ...(e.mem ? { memoryByOption: e.mem } : {}),
     ...(e.recall ? { recall: e.recall.map((r) => ({ when: r.when, line: line(r.npc) })) } : {}),
     ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
+    ...(e.yue ? { cantonese: { yue: e.yue[0], jyutping: e.yue[1], mandarin: e.yue[2], meaningByLang: { en: e.yue[3], vi: e.yue[4] } } } : {}),
+    ...(e.remember ? { memoryOnDone: e.remember } : {}),
     variants,
   };
 }

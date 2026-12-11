@@ -35,7 +35,7 @@ export interface StoryMeta {
   /** "How it works" text on the hub. */
   aboutByLang?: Record<string, string>;
   /** Icon id for the story switcher (see StoryIcon). */
-  icon: "hotpot" | "store";
+  icon: "hotpot" | "store" | "market";
   /** Source label on saved snippets ("Story · Haidilao") and the tag added to them. */
   source: string;
   tag: string;
@@ -44,9 +44,9 @@ export interface StoryMeta {
   /** NPC speech rate per level (defaults to the engine's npcRateFor). */
   npcRate?(level: HskStage): number;
   /** Story-specific stage (store exploration, service badges); default is the plain scene. */
-  stage?: "meiyijia";
+  stage?: "meiyijia" | "market";
   /** Story-specific soundscape profile. */
-  soundscape?: "hotpot" | "meiyijia";
+  soundscape?: "hotpot" | "meiyijia" | "guangzhou_market";
   rewards?: StoryRewards;
   /** The HSK bands → chapters → scenes (built lazily, then cached). */
   levels(): StoryLevel[];

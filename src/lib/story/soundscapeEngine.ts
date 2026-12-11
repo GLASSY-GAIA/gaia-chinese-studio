@@ -11,18 +11,28 @@ import { useNpcVoice } from "./ttsEngine";
  *            (ducked to 50% over 180 ms while an NPC speaks)
  *   sfx bus ─── one-shot recordings (clink, chime, right / try again, queue call, door, scanner, payment)
  *
- * Every file lives in /public/audio/story and comes from an openly licensed source:
- * see public/audio/story/CREDITS.md (scripts/build-story-audio.sh rebuilds them).
+ * Every file lives in /public/audio/story (or /public/audio/market for 广州菜市场) and comes from an openly licensed source:
+ * see the CREDITS.md beside them (scripts/build-story-audio.sh rebuilds the story set).
  * Nothing here is synthesized. Playback starts on the learner's first click into a scene and
  * follows the 🎵 settings live.
  */
 
 export const STORY_AUDIO_BASE = "/audio/story/";
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue";
+/** 广州菜市场 recordings (CC0 / CC BY from Freesound, credited in public/audio/market/CREDITS.md). */
+export const MARKET_AUDIO = {
+  ambience: "/audio/market/market-ambience.mp3",
+  tank: "/audio/market/fish-tank.mp3",
+  music: "/audio/market/acoustic-bgm.mp3",
+  scale_beep: "/audio/market/scale-beep.mp3",
+  pay_chime: "/audio/market/pay-chime.mp3",
+  chop: "/audio/market/cleaver-chop.mp3",
+} as const;
 
-/** Ambience + music profile: the hot pot restaurant or the 美宜佳 convenience store. */
-export type SoundProfile = "hotpot" | "meiyijia";
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop";
+
+/** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store or the 广州 wet market. */
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market";
 
 /** Which recording each one-shot plays. */
 export const STORY_SFX_FILES: Record<StorySfx, string> = {
@@ -32,6 +42,8 @@ export const STORY_SFX_FILES: Record<StorySfx, string> = {
   correct: "correct.mp3",
   wrong: "wrong.mp3",
   queue: "queue.mp3",
+  scale_beep: MARKET_AUDIO.scale_beep,
+  chop: MARKET_AUDIO.chop,
   door_chime: "door.mp3",
   scan: "scan.mp3",
   pay_chime: "pay.mp3",
@@ -58,6 +70,19 @@ export const STORY_BEDS: Record<SoundProfile, SoundBed> = {
     ],
     music: "music-store.mp3",
   },
+  // A Hong Kong wet-market recording with a fish-tank trickle, under a calm acoustic guitar piece.
+  guangzhou_market: {
+    ambience: [
+      { file: MARKET_AUDIO.ambience, gain: 0.55 },
+      { file: MARKET_AUDIO.tank, gain: 0.22 },
+    ],
+    music: MARKET_AUDIO.music,
+  },
+};
+
+/** One-shots a profile plays with its own recording. */
+const PROFILE_SFX: Partial<Record<SoundProfile, Partial<Record<StorySfx, string>>>> = {
+  guangzhou_market: { pay_chime: MARKET_AUDIO.pay_chime },
 };
 
 const MUSIC_LEVEL = 0.32;
@@ -99,7 +124,7 @@ class Soundscape {
   private load(file: string): Promise<AudioBuffer | null> {
     let p = this.buffers.get(file);
     if (!p) {
-      p = fetch(STORY_AUDIO_BASE + file)
+      p = fetch(file.startsWith("/") ? file : STORY_AUDIO_BASE + file)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => this.ctx.decodeAudioData(b))
         .catch(() => {
@@ -157,7 +182,7 @@ class Soundscape {
     for (const a of bed.ambience) void this.loop(a.file, this.ambience, a.gain, gen);
     void this.loop(bed.music, this.music, 1, gen);
     // Warm the one-shots so the first click sounds straight away.
-    for (const f of new Set(Object.values(STORY_SFX_FILES))) void this.load(f);
+    for (const f of new Set([...Object.values(STORY_SFX_FILES), ...Object.values(PROFILE_SFX[profile] ?? {})])) void this.load(f);
     this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
     this.unsubs.push(useStoryAudio.subscribe(() => this.applySettings()));
     this.unsubs.push(useNpcVoice.subscribe((s, p) => s.speaking !== p.speaking && this.duck(s.speaking)));
@@ -185,7 +210,7 @@ class Soundscape {
       this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.02);
     }
     const asked = this.ctx.currentTime;
-    void this.load(STORY_SFX_FILES[kind]).then((buf) => {
+    void this.load(PROFILE_SFX[this.profile]?.[kind] ?? STORY_SFX_FILES[kind]).then((buf) => {
       // Drop a sound that arrives too late to still match the click that caused it.
       if (!buf || this.ctx.currentTime - asked > 0.6) return;
       const src = this.ctx.createBufferSource();
