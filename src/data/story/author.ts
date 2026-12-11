@@ -10,6 +10,7 @@ import type {
   MenuCategory,
   NpcId,
   PlayerChoiceOption,
+  RegisterKey,
   ServiceKey,
   PropType,
   LuckinOrderStep,
@@ -39,6 +40,13 @@ export type Duo = readonly [string, string];
 /** [Chinese, English, Vietnamese, optimal?, note?] */
 export type OptSrc = readonly [string, string, string, boolean?, Duo?];
 
+/**
+ * A replay paraphrase: [Chinese, English, Vietnamese, register, NPC reply?, note?]. The same
+ * intent as the event's reply at the same index, in other natural words; the first one of a
+ * variant is the optimal reply. The NPC reply, when given, answers this exact wording.
+ */
+export type ParaSrc = readonly [string, string, string, RegisterKey, Tri?, Duo?];
+
 export interface VariantSrc {
   npc: Tri;
   ok: Tri;
@@ -46,6 +54,11 @@ export interface VariantSrc {
   huh?: Tri;
   /** Paraphrased learner options for this variant (defaults to the event's). */
   opts?: OptSrc[];
+  /**
+   * Replay paraphrase set: replaces the event's replies on this variant. Index-aligned with the
+   * event's `opts` when the event writes memory (`mem`), so reply N always means the same choice.
+   */
+  say?: ParaSrc[];
 }
 
 export interface EventSrc {
@@ -74,6 +87,10 @@ export interface EventSrc {
   service?: ServiceKey;
   /** Memory written by the reply at this index of `opts`. */
   mem?: Record<number, MemoryPatch>;
+  /** Register of the reply at this index of `opts` (inferred from the wording when missing). */
+  reg?: Partial<Record<number, RegisterKey>>;
+  /** NPC reply to the reply at this index of `opts`, when the replies mean different things. */
+  replies?: Partial<Record<number, Tri>>;
   /** NPC opening lines that react to memory; may use {party} {allergy} {soup}. */
   recall?: Array<{ when: string; npc: Tri }>;
   /** HSK 7–9: Sichuan-flavoured version of the opening line (listening challenge). */
@@ -82,6 +99,37 @@ export interface EventSrc {
   yue?: readonly [string, string, string, string, string];
   /** Memory written when the scene ends, whatever the reply. */
   remember?: MemoryPatch;
+}
+
+/**
+ * Replay paraphrase sets for one level, keyed "arc1-e2". Entry i is the scene's variant i + 1
+ * (variant 0 keeps the event's own replies): it gives that variant a `say` set, and may reword
+ * the NPC lines. Past the authored variants, `npc` and `ok` are required and a variant is added.
+ */
+export type ReplaySrc = Record<string, Array<{ npc?: Tri; ok?: Tri; huh?: Tri; say: ParaSrc[] }>>;
+
+/** Merge a level's replay paraphrase sets into its arcs. */
+export function withReplays(arcs: ArcSrc[], replays: ReplaySrc): ArcSrc[] {
+  const used = new Set<string>();
+  const out = arcs.map((a) => ({
+    ...a,
+    events: a.events.map((e) => {
+      const key = `${a.id}-${e.id}`;
+      const sets = replays[key];
+      if (!sets) return e;
+      used.add(key);
+      const v = [...e.v];
+      sets.forEach((r, i) => {
+        const at = i + 1;
+        const base = v[at];
+        if (!base && (!r.npc || !r.ok)) throw new Error(`replay ${key} #${at + 1}: a new variant needs npc and ok`);
+        v[at] = { ...(base ?? {}), npc: r.npc ?? base!.npc, ok: r.ok ?? base!.ok, ...(r.huh ? { huh: r.huh } : {}), say: r.say };
+      });
+      return { ...e, v };
+    }),
+  }));
+  for (const k of Object.keys(replays)) if (!used.has(k)) throw new Error(`replay set for unknown scene ${k}`);
+  return out;
 }
 
 export interface ArcSrc {
@@ -159,14 +207,34 @@ export function toPinyin(text: string): string {
 
 const line = (t: Tri): StoryLine => ({ chinese: t[0], pinyin: toPinyin(t[0]), translationsByLang: { en: t[1], vi: t[2] } });
 
-const option = (o: OptSrc, id: string): PlayerChoiceOption => ({
+const option = (o: OptSrc, id: string, register?: RegisterKey, reply?: Tri): PlayerChoiceOption => ({
   id,
   chineseTemplate: o[0],
   pinyinTemplate: toPinyin(o[0]),
   translationsByLang: { en: o[1], vi: o[2] },
   ...(o[4] ? { pragmaticNoteByLang: { en: o[4][0], vi: o[4][1] } } : {}),
   isOptimal: o[3] ?? false,
+  register: register ?? inferRegister(o[0]),
+  ...(reply ? { npcReplyOverride: line(reply) } : {}),
 });
+
+const paraphrase = (p: ParaSrc, i: number, id: string, fallbackReply?: Tri): PlayerChoiceOption =>
+  option([p[0], p[1], p[2], i === 0, p[5]], id, p[3], p[4] ?? fallbackReply);
+
+/**
+ * Register of a reply from its wording, for replies authored without a tag. Formal (您 + softener),
+ * colloquial (老板 / 来… / sentence-final particles), polite (请问 / 麻烦 / 不好意思 / 可以…吗),
+ * detailed (long, several clauses), else direct.
+ */
+export function inferRegister(zh: string): RegisterKey {
+  const t = zh.replace(/\{\w+\}/g, "X");
+  if (/(麻烦您|请您|您看|能否|是否|烦请|劳驾|不知道您|打扰一下|恐怕|实在)/.test(t)) return "formal";
+  if (/(老板|^来[一两半个份杯点]|给我来|[吧啦呗哈咯嘛呀哦]([，。！？]|$)|哎|嗯|咱)/.test(t)) return "colloquial";
+  if (/(请问|麻烦|不好意思|劳烦|谢谢|可以.*吗|能不能|能.*吗|您)/.test(t)) return "polite";
+  const clauses = t.split(/[，,；;]/).length;
+  if ([...t].length > 16 || clauses >= 3) return "detailed";
+  return "direct";
+}
 
 /** Clarification lines, by band: polite and simple at first, natural and colloquial later. */
 const HUH_POOL: Record<"low" | "mid" | "high", Tri[]> = {
@@ -219,7 +287,9 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     variantId: `${id}-v${vi + 1}`,
     npcLine: line(v.npc),
     options: [
-      ...(v.opts ?? e.opts).map((o, oi) => option(o, `${id}-v${vi + 1}-o${oi + 1}`)),
+      ...(v.say
+        ? v.say.map((p, oi) => paraphrase(p, oi, `${id}-v${vi + 1}-o${oi + 1}`, e.replies?.[oi]))
+        : (v.opts ?? e.opts).map((o, oi) => option(o, `${id}-v${vi + 1}-o${oi + 1}`, v.opts ? undefined : e.reg?.[oi], v.opts ? undefined : e.replies?.[oi]))),
       // Authored distractors: one per variant, rotating, so each turn has exactly one wrong reply.
       ...(e.wrong?.length ? [{ ...option(e.wrong[vi % e.wrong.length], `${id}-v${vi + 1}-w`), isCorrect: false }] : []),
     ],

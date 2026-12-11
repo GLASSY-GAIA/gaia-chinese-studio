@@ -19,7 +19,9 @@ export const HSK5: ArcSrc[] = [
           ["有人喜欢吃辣，有人完全不能吃辣。", "Some of us love spicy food, some can't eat it at all.", "Có người thích ăn cay, có người hoàn toàn không ăn được.", true, ["有人…有人… = some people… others…", "有人…有人… = có người… có người…"]],
           ["我们五个人，大部分怕辣。", "There are five of us; most can't handle spice.", "Chúng tôi năm người, phần lớn sợ cay."],
         ],
-        mem: { 2: { party: 5, spice: "mild" } },
+        mem: { 2: { spice: "mild" } },
+        remember: { party: 5 },
+        replies: { 2: ["五位，大部分怕辣，那锅底就以不辣的为主。", "Five of you, mostly not into spice. Then we'll go mainly for mild broths.", "Năm người, phần lớn sợ cay, vậy nước lẩu chủ yếu chọn loại không cay."] },
         v: [{ npc: ["几位今天想吃点什么口味的？", "What kind of flavours are you all after today?", "Hôm nay mọi người muốn ăn khẩu vị gì?"], ok: ["了解，那锅底最好能照顾到每个人。", "Got it. Then the broth should work for everyone.", "Hiểu rồi, vậy nước lẩu nên hợp với tất cả mọi người."] }],
       },
       {
@@ -35,6 +37,7 @@ export const HSK5: ArcSrc[] = [
           ["一个麻辣、一个番茄、一个菌汤，怎么样？", "Mala, tomato and mushroom, how about that?", "Một cay tê, một cà chua, một nấm, thế nào?", true],
         ],
         mem: { 1: { soup: "四宫格锅" }, 2: { soup: "四宫格锅" } },
+        replies: { 0: ["我推荐四宫格：麻辣、番茄、菌汤、清汤，谁都能吃。要不要就这个？", "I'd recommend the four-grid pot: mala, tomato, mushroom and clear broth. Something for everyone. Shall we go with that?", "Tôi gợi ý nồi bốn ngăn: cay tê, cà chua, nấm, nước trong, ai cũng ăn được. Chọn nồi này nhé?"] },
         v: [{ npc: ["五个人的话，鸳鸯锅可能不够选。", "For five people, a twin pot might not give enough choice.", "Năm người thì nồi uyên ương có lẽ không đủ lựa chọn."], ok: ["四宫格：麻辣、番茄、菌汤、清汤，谁都能吃。", "A four-grid pot: mala, tomato, mushroom and clear broth. Something for everyone.", "Nồi bốn ngăn: cay tê, cà chua, nấm, nước trong, ai cũng ăn được."] }],
       },
       {
@@ -65,6 +68,11 @@ export const HSK5: ArcSrc[] = [
           ["麻烦备注一下，有人过敏。", "Please note that someone has an allergy.", "Phiền ghi chú giúp, có người bị dị ứng."],
         ],
         mem: { 0: { allergy: "虾" }, 1: { allergy: "花生" } },
+        replies: {
+          0: ["好的，虾和虾滑都不给这位上，我备注一下，厨房会注意。", "OK, no shrimp or shrimp paste for them. I'll note it so the kitchen takes care.", "Vâng, tôm và chả tôm sẽ không lên cho bạn ấy, tôi ghi chú để bếp lưu ý."],
+          1: ["好，这位的蘸料不放花生，小料台的花生碎我也会提醒。", "OK, no peanuts in their sauce, and I'll flag the crushed peanuts at the sauce bar too.", "Được, nước chấm của bạn ấy không cho đậu phộng, đậu phộng giã ở quầy tôi cũng sẽ nhắc."],
+          2: ["好的，请问是对什么过敏？我备注上。", "Sure, what's the allergy? I'll add a note.", "Vâng, xin hỏi dị ứng với gì? Tôi ghi chú lại."],
+        },
         v: [{ npc: ["请问大家有没有什么忌口？", "Does anyone have dietary restrictions?", "Xin hỏi mọi người có kiêng gì không?"], ok: ["好的，我已经备注了，厨房会特别注意。", "OK, I've added a note. The kitchen will take extra care.", "Vâng, tôi ghi chú rồi, bếp sẽ đặc biệt lưu ý."] }],
       },
       {
@@ -81,6 +89,10 @@ export const HSK5: ArcSrc[] = [
           ["再加一份拉面，我们想看捞面表演！", "One more hand-pulled noodles; we'd love to see the noodle dance!", "Thêm một phần mì kéo, chúng tôi muốn xem múa mì!", true],
           ["还要一份土豆片和一份宽粉。", "Another potato slices and wide noodles.", "Thêm một khoai tây lát và một miến dẹt."],
         ],
+        replies: {
+          0: ["好的，这几道一起加上，马上来。", "OK, adding these together. Coming right up.", "Vâng, thêm mấy món này cùng lúc, có ngay."],
+          2: ["好的，土豆片、宽粉各一份！", "OK, one potato slices and one wide noodles!", "Vâng, khoai tây lát và miến dẹt mỗi thứ một phần!"],
+        },
         v: [{ npc: ["菜够吗？还要不要加点什么？", "Is the food enough? Want to add anything?", "Đồ ăn đủ không? Có muốn thêm gì không?"], ok: ["好嘞！拉面师傅马上过来给大家表演。", "You got it! The noodle chef will be over to perform shortly.", "Được luôn! Thầy múa mì sẽ tới biểu diễn ngay."] }],
       },
       {
@@ -96,6 +108,10 @@ export const HSK5: ArcSrc[] = [
           ["一共{total}，可以分开付吗？", "{total} in total. Can we pay separately?", "Tổng {total}, trả riêng được không?", true, ["AA制 / 分开付: splitting the bill is common among friends.", "AA制 / 分开付: chia tiền rất phổ biến giữa bạn bè."]],
           ["我来付吧。", "I'll pay.", "Để tôi trả."],
         ],
+        replies: {
+          0: ["好的，明细都在这里，您慢慢看。", "Sure, the details are all here. Take your time.", "Vâng, chi tiết đều ở đây, anh/chị cứ xem."],
+          2: ["好的，您扫这个码就可以。", "OK, just scan this code.", "Vâng, anh/chị quét mã này là được."],
+        },
         v: [{ npc: ["您好，五位一起结吗？", "Hi, are the five of you paying together?", "Xin chào, năm người thanh toán chung ạ?"], ok: ["可以的，扫码可以分开付。", "Sure, you can each pay by scanning.", "Được ạ, quét mã có thể trả riêng."] }],
       },
     ],
@@ -117,7 +133,7 @@ export const HSK5: ArcSrc[] = [
           ["前面还有几桌？", "How many tables are ahead of us?", "Phía trước còn mấy bàn?", true],
           ["要等很久吗？", "Is it a long wait?", "Có phải đợi lâu không?"],
         ],
-        v: [{ npc: ["周六晚上人比较多，您是小桌，A三十二号。", "Saturday nights are busy. You're a small table, A32.", "Tối thứ Bảy khá đông, anh/chị bàn nhỏ, số A32."], ok: ["前面还有十二桌，大概四十分钟。", "Twelve tables ahead, about forty minutes.", "Phía trước còn mười hai bàn, khoảng bốn mươi phút."] }],
+        v: [{ npc: ["周六晚上人比较多，您是中桌，A三十二号。", "Saturday nights are busy. You're a medium table, A32.", "Tối thứ Bảy khá đông, anh/chị bàn vừa, số A32."], ok: ["前面还有十二桌，大概四十分钟。", "Twelve tables ahead, about forty minutes.", "Phía trước còn mười hai bàn, khoảng bốn mươi phút."] }],
       },
       {
         id: "e2",
@@ -146,6 +162,7 @@ export const HSK5: ArcSrc[] = [
           ["我们想出去走走，快到的时候能打电话吗？", "We'd like to take a walk. Could you call when we're close?", "Chúng tôi muốn ra ngoài đi dạo, gần tới lượt gọi điện được không?", true],
           ["用手机能看到排队吗？", "Can we track the queue on a phone?", "Xem hàng chờ trên điện thoại được không?", true],
         ],
+        replies: { 1: ["可以，留个电话，前面还剩三桌的时候我们打给您。", "Sure, leave a number and we'll call you when three tables are left.", "Được, để lại số điện thoại, còn ba bàn chúng tôi sẽ gọi."] },
         v: [{ npc: ["还要等一会儿，您可以在这里休息。", "There's still a bit of a wait. You can relax here.", "Còn đợi một lúc nữa, anh/chị nghỉ ở đây nhé."], ok: ["扫这个码，小程序里能看到排队，前面还有三桌会提醒您。", "Scan this code. The mini-app shows the queue and will remind you when three tables are left.", "Quét mã này, trong mini-app xem được hàng chờ, còn ba bàn sẽ nhắc anh/chị."] }],
       },
       {
@@ -160,7 +177,7 @@ export const HSK5: ArcSrc[] = [
           ["现在是四位，可以改一下吗？", "We're four now. Can you change it?", "Giờ còn bốn người, sửa giúp được không?", true],
           ["少了一个人，要重新排吗？", "One less person. Do we have to queue again?", "Bớt một người, có phải xếp lại không?"],
         ],
-        mem: { 1: { party: 4 } },
+        mem: { 0: { party: 4 }, 1: { party: 4 }, 2: { party: 4 } },
         v: [{ npc: ["您好，有什么可以帮您？", "Hello, how can I help?", "Xin chào, tôi giúp gì được ạ?"], ok: ["没关系，不用重新排，我帮您改成四位。", "No problem, no need to queue again. I'll change it to four.", "Không sao, không cần xếp lại, tôi sửa thành bốn người."] }],
       },
       {
@@ -190,6 +207,7 @@ export const HSK5: ArcSrc[] = [
           ["太好了，谢谢你们的安排！", "Great, thanks for arranging it!", "Tuyệt quá, cảm ơn đã sắp xếp!", true],
           ["能坐靠窗的位置吗？", "Could we sit by the window?", "Ngồi chỗ gần cửa sổ được không?"],
         ],
+        replies: { 2: ["刚好有一张靠窗的，十八号桌，这边请！", "There's one free by the window, table eighteen. This way!", "Vừa hay có một bàn gần cửa sổ, bàn mười tám, mời đi lối này!"] },
         v: [{ npc: ["A三十二号，四位，请这边走。", "A32, party of four, this way please.", "Số A32, bốn người, mời đi lối này."], ok: ["是的，十八号桌，祝您用餐愉快！", "Yes, table eighteen. Enjoy your meal!", "Vâng, bàn mười tám, chúc ngon miệng!"] }],
       },
     ],

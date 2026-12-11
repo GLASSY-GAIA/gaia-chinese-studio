@@ -20,6 +20,11 @@ export const GZM_HSK3: ArcSrc[] = [
           ["今天有什么好菜？", "What's good today?", "Hôm nay có rau gì ngon?"],
           ["我不太喜欢苦瓜，还有什么新鲜的？", "I'm not keen on bitter melon. What else is fresh?", "Tôi không thích mướp đắng lắm, còn gì tươi không?", false, ["不太喜欢 (not too keen on) is a soft way to say you dislike something.", "不太喜欢 (không thích lắm) là cách nói nhẹ nhàng khi không thích."]],
         ],
+        replies: {
+          0: ["菜心和空心菜都是早上刚到的。", "The choy sum and water spinach both came in this morning.", "Cải ngồng và rau muống đều mới về sáng nay."],
+          1: ["今天的菜心最好，很嫩。", "Today's choy sum is the best, very tender.", "Cải ngồng hôm nay ngon nhất, non lắm."],
+          2: ["不吃苦瓜啊？那看看菜心，早上刚到的。", "No bitter melon? Then try the choy sum, just in this morning.", "Không ăn mướp đắng à? Vậy xem cải ngồng, sáng nay mới về."],
+        },
         wrong: [
           ["今天天气比较新鲜。", "The weather is rather fresh today.", "Thời tiết hôm nay khá tươi."],
           ["我昨天没睡觉。", "I didn't sleep yesterday.", "Hôm qua tôi không ngủ."],
@@ -82,7 +87,7 @@ export const GZM_HSK3: ArcSrc[] = [
         title: ["买豆腐和配料", "Tofu and seasonings", "Mua đậu phụ và gia vị"],
         bg: "gzm_tofu",
         npc: TOFU,
-        hot: G("tofu", "g11@ginger", "g12@scallion"),
+        hot: G("tofu", "gift1@ginger", "gift2@scallion"),
         remember: { buy: ["tofu", "ginger", "scallion"] },
         opts: [
           ["我要一块豆腐，再来一点姜和葱。", "A block of tofu, and a bit of ginger and spring onion.", "Cho một miếng đậu phụ, thêm ít gừng và hành.", true, ["再来一点 + thing = and a bit of … too.", "再来一点 + món = thêm một ít…"]],
@@ -142,6 +147,11 @@ export const GZM_HSK3: ArcSrc[] = [
           ["哪个刺比较少？", "Which has fewer bones?", "Con nào ít xương hơn?", false, ["刺 = small fish bones. Cantonese cooks steer learners to 鲈鱼 for fewer bones.", "刺 = xương dăm. Người Quảng hay khuyên chọn cá vược vì ít xương."]],
           ["这条看起来不错，新鲜吗？", "This one looks good. Is it fresh?", "Con này trông được đấy, tươi không?"],
         ],
+        replies: {
+          0: ["这几条都是活的，这条最生猛。", "These are all live; this one's the liveliest.", "Mấy con này đều sống, con này khoẻ nhất."],
+          1: ["怕刺的话就买鲈鱼，刺少，肉也嫩。", "If you mind bones, get the sea bass: few bones, tender meat.", "Sợ xương thì mua cá vược, ít xương, thịt mềm."],
+          2: ["新鲜！你看它游得多快。", "Fresh! Look how fast it swims.", "Tươi! Bạn xem nó bơi nhanh chưa."],
+        },
         wrong: [
           ["哪个手机比较新？", "Which phone is newer?", "Điện thoại nào mới hơn?"],
           ["鱼的刺很好吃。", "Fish bones are delicious.", "Xương cá ngon lắm."],
@@ -158,7 +168,7 @@ export const GZM_HSK3: ArcSrc[] = [
         title: ["询问怎么做", "Ask how to cook it", "Hỏi cách nấu"],
         bg: "gzm_seafood",
         npc: SEA,
-        hot: G("bass", "g9@ginger", "g10@scallion"),
+        hot: G("bass", "gift1@ginger", "gift2@scallion"),
         recall: [{ when: "bones:few", npc: ["知道你怕刺，这条鲈鱼刺少。", "I know you don't like bones; this sea bass has few.", "Biết bạn sợ xương, con cá vược này ít xương."] }],
         opts: [
           ["这个适合清蒸吗？", "Is this good for steaming?", "Con này hợp để hấp không?", true, ["清蒸 (plain steaming) is the Cantonese way to show off a fresh fish.", "清蒸 (hấp) là cách người Quảng tôn vị cá tươi."]],

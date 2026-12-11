@@ -88,6 +88,11 @@ export const GZM_HSK2: ArcSrc[] = [
           ["再要一块，一共多少钱？", "One more block. How much in total?", "Thêm một miếng nữa, tổng cộng bao nhiêu?"],
           ["够了，一共多少钱？", "That's enough. How much altogether?", "Đủ rồi, tổng cộng bao nhiêu?"],
         ],
+        replies: {
+          0: ["好，再来一块。两块豆腐，一共三块钱。", "OK, one more. Two blocks of tofu, three kuai in total.", "Được, thêm một miếng. Hai miếng đậu, tổng ba tệ."],
+          1: ["好，两块豆腐，一共三块，扫码吧。", "OK, two blocks of tofu, three kuai. Scan to pay.", "Được, hai miếng đậu, tổng ba tệ, quét mã nhé."],
+          2: ["好，就一块，一块五。", "OK, just the one, one fifty.", "Được, chỉ một miếng, một tệ rưỡi."],
+        },
         wrong: [
           ["我一共三个人。", "There are three of us altogether.", "Chúng tôi tổng cộng ba người."],
           ["再见，我不要了。", "Bye, I don't want it.", "Tạm biệt, tôi không lấy nữa."],

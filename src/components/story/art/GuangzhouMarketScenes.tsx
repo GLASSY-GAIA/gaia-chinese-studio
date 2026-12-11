@@ -15,7 +15,7 @@
  * (the .myj-* classes from SceneMotionStyle).
  */
 import type { ReactNode } from "react";
-import { MARKET_SLOTS, marketZoneById, productsInZone } from "@/data/stories/guangzhou/zones";
+import { CONTAINER_SLOTS, MARKET_SLOTS, marketZoneById, productsInZone } from "@/data/stories/guangzhou/zones";
 import type { MarketZoneId } from "@/types/story";
 
 const VW = 1600;
@@ -247,7 +247,8 @@ function Container({ tier, x, y, w, h }: { tier: Tier; x: number; y: number; w: 
 
 /** The tiered stand behind the slots, and its containers. */
 function Stand({ zone, tier }: { zone: MarketZoneId; tier: Tier }) {
-  const slots = Object.entries(MARKET_SLOTS[zone]).filter(([k]) => /^g\d+$/.test(k));
+  // Containers only under goods (g1, g2, …) and the stall's own empty tank / tray / glass case.
+  const slots = Object.entries(MARKET_SLOTS[zone]).filter(([k]) => /^g\d+$/.test(k) || CONTAINER_SLOTS.has(k));
   if (!slots.length || tier === "none") return null;
   const rows = [...new Set(slots.map(([, b]) => b.y))].sort((a, b) => a - b);
   const x0 = pct(1.8);
@@ -267,6 +268,33 @@ function Stand({ zone, tier }: { zone: MarketZoneId; tier: Tier }) {
       {slots.map(([k, b]) => (
         <Container key={k} tier={tier} x={pct(b.x)} y={pcty(b.y)} w={pct(b.w)} h={pcty(b.h)} />
       ))}
+      {slots.filter(([k]) => k === "tank").map(([k, b]) => <Aerator key={k} x={pct(b.x)} y={pcty(b.y)} w={pct(b.w)} h={pcty(b.h)} />)}
+    </g>
+  );
+}
+
+/** The air pump on the empty tank (鱼缸): a hose and a column of bubbles. */
+function Aerator({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const cx = x + w * 0.7;
+  return (
+    <g>
+      <rect x={x + w - 34} y={y - 8} width={34} height={20} rx={4} fill="#5A6470" />
+      <path d={`M${x + w - 20} ${y + 12} V${y + h - 8} H${cx}`} stroke="#2F3B34" strokeWidth={3} fill="none" />
+      <rect x={cx - 10} y={y + h - 12} width={20} height={8} rx={3} fill="#8C939A" />
+      {[0, 1, 2, 3, 4, 5].map((i) => <circle key={i} cx={cx + (i % 2 ? 6 : -4)} cy={y + h - 24 - i * 22} r={4 + (i % 3)} fill="#FFFFFF" opacity={0.75} />)}
+    </g>
+  );
+}
+
+/** The stainless fish-prep bench under the tanks (sink, scaling and gutting sit on it). */
+function PrepBench() {
+  const x0 = pct(1.8);
+  const x1 = pct(46);
+  return (
+    <g>
+      <rect x={x0} y={pcty(60)} width={x1 - x0} height={pcty(19)} fill="#D5DBDF" />
+      <path d={`M${x0} ${pcty(60)} h${x1 - x0}`} stroke="#8C939A" strokeWidth={6} />
+      {[0.33, 0.66].map((f) => <path key={f} d={`M${x0 + (x1 - x0) * f} ${pcty(60)} v${pcty(19)}`} stroke="#B8C0C6" strokeWidth={2} />)}
     </g>
   );
 }
@@ -411,6 +439,7 @@ export function MarketMid({ id }: { id: MarketZoneId }) {
       {id !== "gzm_entrance" && <PriceBoard zone={id} />}
       <Stand zone={id} tier={st.tier} />
       {id !== "gzm_entrance" && <ZoneSign text={st.sign} />}
+      {id === "gzm_seafood" && <PrepBench />}
       {id === "gzm_scale" && <Scale />}
       {id === "gzm_pay" && <PayCounter />}
       <Counter color={st.counter} />

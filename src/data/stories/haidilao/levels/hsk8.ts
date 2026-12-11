@@ -20,6 +20,7 @@ export const HSK8: ArcSrc[] = [
           ["预订人姓王，手机尾号是六八八八。", "The booking is under Wang, phone ending 6888.", "Người đặt họ Vương, số điện thoại đuôi 6888.", true, ["Give the details staff need (name, last digits) instead of arguing.", "Đưa thông tin nhân viên cần (tên, số đuôi) thay vì tranh cãi."]],
           ["你们怎么搞的？", "What on earth have you done?", "Các chị làm ăn kiểu gì vậy?"],
         ],
+        replies: { 2: ["真的很抱歉。麻烦告诉我预订人姓名和电话，我马上查。", "I'm really sorry. Please give me the name and phone number on the booking and I'll check right away.", "Thật sự xin lỗi. Phiền cho tôi tên và số điện thoại người đặt, tôi kiểm tra ngay."] },
         v: [{ npc: ["不好意思，系统里暂时没查到您的包间预订。", "Sorry, I can't find your private-room booking in the system right now.", "Xin lỗi, hệ thống tạm thời chưa thấy đặt phòng riêng của anh/chị."], ok: ["找到了，是登记时日期写错了，我马上帮您处理。", "Found it. The date was entered wrong. I'll sort it out right away.", "Tìm thấy rồi, lúc ghi nhận bị sai ngày, tôi xử lý ngay."] }],
       },
       {
@@ -34,6 +35,7 @@ export const HSK8: ArcSrc[] = [
           ["客户马上就到，希望能尽快安排好。", "Our client arrives any minute; we'd like this settled quickly.", "Khách hàng sắp tới, mong sắp xếp nhanh giúp.", true],
           ["没有包间我们就走了。", "No private room and we're leaving.", "Không có phòng riêng thì chúng tôi đi."],
         ],
+        replies: { 2: ["您先别急，我给您安排一个屏风隔开的位置，和包间差不多安静。", "Please don't rush off. I'll give you a screened-off table; it's nearly as quiet as a private room.", "Anh/chị đừng vội, tôi xếp một bàn có bình phong ngăn, yên tĩnh gần như phòng riêng."] },
         v: [{ npc: ["您好，我是值班经理。今天包间都满了，实在抱歉。", "Hello, I'm the floor supervisor. Our private rooms are full today. I'm very sorry.", "Xin chào, tôi là quản lý ca. Hôm nay phòng riêng đều kín, thật xin lỗi."], ok: ["我给您安排靠窗的屏风位，相对独立，也比较安静。", "I'll give you the screened window table. It's fairly private and quiet.", "Tôi xếp bàn có bình phong cạnh cửa sổ, khá riêng tư và yên tĩnh."] }],
       },
       {
@@ -49,6 +51,7 @@ export const HSK8: ArcSrc[] = [
           ["能不能推荐几道有代表性又不太辣的菜？", "Could you suggest a few signature dishes that aren't too spicy?", "Gợi ý vài món đặc trưng mà không quá cay được không?", true],
           ["你给他介绍一下吧，我们先聊工作。", "You explain it to him; we'll talk business.", "Anh giới thiệu cho ông ấy đi, chúng tôi bàn công việc trước."],
         ],
+        replies: { 2: ["好的，几位先聊，我来给客人介绍怎么吃。", "Sure, you carry on talking; I'll show your guest how it's done.", "Vâng, mọi người cứ bàn việc, tôi giới thiệu cách ăn cho khách."] },
         v: [{ npc: ["几位好，今天是商务聚餐吧？", "Good evening, a business dinner today?", "Chào mọi người, hôm nay là tiệc công việc ạ?"], ok: ["没问题，我推荐清汤配虾滑和肥牛，再教客人怎么涮毛肚。", "Sure. I'd suggest clear broth with shrimp paste and beef, and I'll show him how to dip tripe.", "Không vấn đề, tôi gợi ý nước trong với tôm viên và bò, rồi hướng dẫn khách nhúng sách bò."] }],
       },
       {
@@ -63,7 +66,8 @@ export const HSK8: ArcSrc[] = [
           ["锅都开了半天了，能不能先上几样？", "The pot's been boiling ages. Could a few dishes come first?", "Nồi sôi lâu rồi, mang trước vài món được không?", true, ["Ask for a partial solution (先上几样) rather than just complaining.", "Đề xuất giải pháp một phần (先上几样) thay vì chỉ phàn nàn."]],
           ["再不上菜我就不付钱了。", "If the food doesn't come, I'm not paying.", "Không lên món nữa thì tôi không trả tiền."],
         ],
-        v: [{ npc: ["实在不好意思，今天后厨有点忙。", "Really sorry, the kitchen is very busy today.", "Thật xin lỗi, hôm nay bếp hơi bận."], ok: ["我马上去后厨催，先给您上肥牛和蔬菜拼盘。", "I'll go to the kitchen now, and bring the beef and veg platter first.", "Tôi vào bếp giục ngay, mang bò và đĩa rau trước cho anh/chị."] }],
+        replies: { 2: ["您别着急，我现在就去后厨，五分钟内先上几样。", "Please don't worry, I'm going to the kitchen now. A few dishes will be out within five minutes.", "Anh/chị đừng lo, tôi vào bếp ngay, trong năm phút sẽ lên vài món."] },
+        v: [{ npc: ["实在不好意思，今天后厨有点忙。", "Really sorry, the kitchen is very busy today.", "Thật xin lỗi, hôm nay bếp hơi bận."], ok: ["我马上去后厨催，先把已经备好的几样给您端上来。", "I'll chase the kitchen now and bring out the dishes that are already prepped.", "Tôi vào bếp giục ngay, mang trước mấy món đã chuẩn bị xong cho anh/chị."] }],
       },
       {
         id: "e5",
@@ -78,6 +82,7 @@ export const HSK8: ArcSrc[] = [
           ["我不是要投诉，只是希望后面能顺利一点。", "I'm not filing a complaint, I just hope the rest goes smoothly.", "Tôi không định khiếu nại, chỉ mong phần sau suôn sẻ hơn.", true],
           ["你们经理是怎么管的？", "How does your supervisor run this place?", "Quản lý các chị điều hành kiểu gì vậy?"],
         ],
+        replies: { 2: ["是我们管理没做好，我向您道歉。剩下的菜我亲自盯着。", "Our management fell short, and I apologise. I'll oversee the rest of your dishes myself.", "Là chúng tôi quản lý chưa tốt, tôi xin lỗi anh/chị. Phần món còn lại tôi đích thân theo dõi."] },
         v: [{ npc: ["您好，听说今天给您添了不少麻烦。", "Hello, I hear we've caused you a lot of trouble today.", "Xin chào, nghe nói hôm nay chúng tôi gây cho anh/chị nhiều phiền phức."], ok: ["非常理解。剩下的菜我亲自盯着，另外送一份招牌虾滑。", "Completely understood. I'll oversee the rest myself and add a signature shrimp paste on us.", "Rất thông cảm. Phần món còn lại tôi đích thân theo dõi, tặng thêm một phần tôm viên."] }],
       },
       {
@@ -93,6 +98,7 @@ export const HSK8: ArcSrc[] = [
           ["麻烦给我们这桌也来一份捞面吧。", "Could our table have the noodle dance too?", "Phiền cho bàn chúng tôi một phần mì kéo nhé.", true],
           ["表演就算了，赶紧上菜吧。", "Forget the show, just bring the food.", "Thôi khỏi biểu diễn, mau lên món đi."],
         ],
+        replies: { 2: ["好的，表演先不做了，我马上去催菜。", "OK, we'll skip the show. I'll go and chase your dishes.", "Vâng, tạm không biểu diễn, tôi đi giục món ngay."] },
         v: [{ npc: ["几位，要不要看看我们的捞面表演？", "Would you like to see our noodle dance?", "Mọi người có muốn xem màn múa mì không?"], ok: ["好嘞！这根面能拉两米长，请王总先尝。", "You got it! This noodle stretches two metres. Mr Wang, please try it first.", "Được luôn! Sợi mì này kéo dài hai mét, mời ông Vương nếm trước."] }],
       },
       {
@@ -107,6 +113,7 @@ export const HSK8: ArcSrc[] = [
           ["虽然有些小插曲，但后面的服务很周到，谢谢。", "There were a few hiccups, but the service afterwards was excellent. Thanks.", "Dù có vài sự cố nhỏ nhưng phục vụ sau đó rất chu đáo, cảm ơn.", true],
           ["随便开一张就行。", "Just issue any invoice.", "Xuất đại một tờ là được."],
         ],
+        replies: { 2: ["好的，那开个人抬头，您扫码填一下就行。", "OK, I'll make it out to an individual. Just scan and fill it in.", "Vâng, vậy xuất tên cá nhân, anh/chị quét mã điền vào là được."] },
         v: [{ npc: ["今天给您带来不便，真是抱歉。请问怎么付款？", "Sorry again for today's inconvenience. How would you like to pay?", "Thật xin lỗi vì sự bất tiện hôm nay. Anh/chị thanh toán thế nào ạ?"], ok: ["好的，发票抬头已经填好，这是送给客人的小礼物。", "Done, the invoice header is filled in, and here's a small gift for your guest.", "Vâng, tên trên hoá đơn đã điền, đây là quà nhỏ tặng khách của anh/chị."] }],
       },
     ],
@@ -128,6 +135,7 @@ export const HSK8: ArcSrc[] = [
           ["这份菜闻起来有点酸，能不能帮我看一下？", "This smells a bit sour. Could you take a look?", "Món này ngửi hơi chua, xem giúp được không?", true],
           ["这菜坏了，你们想让我们吃坏肚子吗？", "This is off. Do you want us to get sick?", "Món này hỏng rồi, muốn chúng tôi đau bụng à?"],
         ],
+        replies: { 2: ["非常抱歉！我马上撤下来，您先别吃了。", "I'm so sorry! I'll take it away now; please don't eat any more.", "Thành thật xin lỗi! Tôi dọn xuống ngay, anh/chị đừng ăn nữa."] },
         v: [{ npc: ["请问还有什么需要吗？", "Is there anything else you need?", "Anh/chị cần gì thêm không ạ?"], ok: ["您说得对，确实有点问题，我先把这盘撤下去。", "You're right, something's off. I'll take this plate away first.", "Anh/chị nói đúng, đúng là có vấn đề, tôi dọn đĩa này trước."] }],
       },
       {
@@ -142,6 +150,7 @@ export const HSK8: ArcSrc[] = [
           ["我希望你们能认真对待这件事。", "I hope you'll take this seriously.", "Tôi mong các anh xem trọng chuyện này.", true, ["Stating the impact calmly makes the request harder to brush off.", "Nói bình tĩnh về hậu quả khiến yêu cầu khó bị gạt đi."]],
           ["算了，说了也没用。", "Forget it, there's no point saying anything.", "Thôi, nói cũng vô ích."],
         ],
+        replies: { 2: ["别这么说，您的意见很重要。我马上请经理过来。", "Please don't say that; your feedback matters. I'll get the supervisor right now.", "Đừng nói vậy, ý kiến của anh/chị rất quan trọng. Tôi mời quản lý tới ngay."] },
         v: [{ npc: ["真的很抱歉，能具体说一下情况吗？", "I'm truly sorry. Could you tell me exactly what happened?", "Thật sự xin lỗi, anh/chị nói cụ thể tình hình được không?"], ok: ["明白了，我给您朋友倒杯温水，马上请经理过来。", "Understood. I'll get your friend some warm water and call the supervisor.", "Hiểu rồi, tôi rót cốc nước ấm cho bạn anh/chị và mời quản lý tới ngay."] }],
       },
       {
@@ -156,6 +165,7 @@ export const HSK8: ArcSrc[] = [
           ["能告诉我们是哪个环节出了问题吗？", "Can you tell us at which step it went wrong?", "Có thể cho biết khâu nào xảy ra vấn đề không?", true],
           ["我不想听解释。", "I don't want to hear excuses.", "Tôi không muốn nghe giải thích."],
         ],
+        replies: { 2: ["理解。那我直接说结果：同批的已经全部下架了。", "Understood. Then just the outcome: the whole batch has been pulled.", "Tôi hiểu. Vậy nói thẳng kết quả: cả lô đã được rút hết."] },
         v: [{ npc: ["我是值班经理。我们查了一下，这批虾滑解冻时间可能过长了。", "I'm the floor supervisor. We checked; this batch may have been thawed too long.", "Tôi là quản lý ca. Chúng tôi đã kiểm tra, lô tôm viên này có thể rã đông quá lâu."], ok: ["是后厨解冻环节没把好关，同批的已经全部下架。", "The kitchen didn't control thawing properly. The whole batch has been pulled.", "Khâu rã đông ở bếp chưa kiểm soát tốt, cả lô đã được rút hết."] }],
       },
       {
@@ -170,6 +180,7 @@ export const HSK8: ArcSrc[] = [
           ["如果朋友需要去医院，希望你们能负责。", "If my friend needs a doctor, we'd expect you to take responsibility.", "Nếu bạn tôi cần đi viện, mong các chị chịu trách nhiệm.", true],
           ["整桌都免单，不然我就发网上。", "Comp the whole table or I'm posting this online.", "Miễn phí cả bàn, không thì tôi đăng lên mạng."],
         ],
+        replies: { 2: ["整桌免单我做不了主。这道菜退掉，需要就医的话费用我们承担。", "I can't authorise comping the whole table. This dish is refunded, and any doctor's costs are on us.", "Miễn phí cả bàn tôi không quyết được. Món này hoàn lại, nếu cần khám bệnh chi phí chúng tôi chịu."] },
         v: [{ npc: ["您看希望我们怎么处理比较好？", "How would you like us to handle this?", "Anh/chị muốn chúng tôi xử lý thế nào thì hợp?"], ok: ["应该的。这道菜退掉，如果需要就医，费用我们来承担。", "Of course. That dish is refunded, and if a doctor is needed, we'll cover it.", "Đó là trách nhiệm. Món này hoàn, nếu cần khám bệnh, chi phí chúng tôi chịu."] }],
       },
       {
@@ -185,6 +196,10 @@ export const HSK8: ArcSrc[] = [
           ["优惠券就不用了，打折就可以。", "We don't need the voucher; the discount is enough.", "Phiếu thì không cần, giảm giá là được.", true, ["Accepting part of an offer shows good faith on both sides.", "Nhận một phần đề nghị thể hiện thiện chí đôi bên."]],
           ["才八折？太少了吧。", "Only 20% off? That's too little.", "Mới giảm 20%? Ít quá vậy."],
         ],
+        replies: {
+          1: ["好的，那就整桌八折。谢谢您体谅。", "OK, 20% off the whole table then. Thank you for understanding.", "Vâng, vậy cả bàn giảm 20%. Cảm ơn anh/chị thông cảm."],
+          2: ["这已经是我能给的最大优惠了，再送一份果盘，您看行吗？", "That's the most I can offer, but I'll add a fruit platter. Would that work?", "Đây đã là ưu đãi lớn nhất tôi có thể, tặng thêm đĩa trái cây, anh/chị thấy được không?"],
+        },
         v: [{ npc: ["您看这样处理可以吗：今天整桌八折，再送您一张代金券。", "Would this work: 20% off the whole table today, plus a voucher.", "Xử lý thế này được không: cả bàn hôm nay giảm 20%, tặng thêm phiếu."], ok: ["谢谢您的理解。我们会改进后厨流程，今天辛苦各位了。", "Thank you for understanding. We'll fix the kitchen process. Sorry for the trouble tonight.", "Cảm ơn anh/chị thông cảm. Chúng tôi sẽ cải thiện quy trình bếp, hôm nay làm phiền mọi người rồi."] }],
       },
       {
@@ -199,6 +214,7 @@ export const HSK8: ArcSrc[] = [
           ["八折是按退菜之后的金额算的吧？", "The 20% is applied after the refund, right?", "Giảm 20% là tính sau khi hoàn món đúng không?", true],
           ["直接付吧，我不看了。", "I'll just pay, I won't check.", "Trả luôn đi, tôi không xem nữa."],
         ],
+        replies: { 2: ["好的，虾滑退了，八折也打好了，扫码就行。", "OK, the shrimp paste is refunded and the 20% is applied. Just scan.", "Vâng, tôm viên đã hoàn, giảm 20% cũng xong, quét mã là được."] },
         v: [{ npc: ["经理已经跟我说了，这是调整后的账单。", "The supervisor told me. Here's the adjusted bill.", "Quản lý đã báo tôi rồi, đây là hoá đơn sau điều chỉnh."], ok: ["对，虾滑已经退了，八折是退菜后再打的，您核对一下。", "Yes, the shrimp paste is refunded and the 20% applies after that. Please check.", "Vâng, tôm viên đã hoàn, giảm 20% tính sau khi hoàn, anh/chị kiểm tra nhé."] }],
       },
       {
@@ -213,6 +229,7 @@ export const HSK8: ArcSrc[] = [
           ["建议后厨以后加强食材检查。", "I'd suggest the kitchen check ingredients more carefully.", "Đề nghị bếp sau này kiểm tra nguyên liệu kỹ hơn.", true, ["A specific, constructive suggestion is the most useful feedback.", "Góp ý cụ thể, mang tính xây dựng là hữu ích nhất."]],
           ["我会给差评的。", "I'm giving you a bad review.", "Tôi sẽ đánh giá xấu."],
         ],
+        replies: { 2: ["您的意见我们接受，一定认真改进。", "We accept your feedback and will work hard to improve.", "Chúng tôi tiếp thu ý kiến, nhất định sẽ cải thiện."] },
         v: [{ npc: ["方便的话，扫码给我们留个评价吧。", "If you don't mind, scan to leave us a review.", "Nếu tiện, anh/chị quét mã để lại đánh giá nhé."], ok: ["谢谢您的建议，我们一定转告后厨。路上慢走！", "Thank you for the suggestion; we'll pass it to the kitchen. Take care!", "Cảm ơn góp ý, chúng tôi nhất định chuyển cho bếp. Đi đường cẩn thận!"] }],
       },
     ],

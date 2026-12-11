@@ -132,7 +132,7 @@ export const GZM_HSK7: ArcSrc[] = [
         title: ["自然结束对话", "Wrap up naturally", "Kết thúc tự nhiên"],
         bg: "gzm_veg",
         npc: VEG,
-        hot: G("choy_sum", "lotus_root", "g12@eco_bag"),
+        hot: G("choy_sum", "lotus_root", "c1@eco_bag"),
         yue: ["唔该！", "m4 goi1", "谢谢！/ 麻烦你！", "Thanks! (for a service; Cantonese uses 多谢 for gifts)", "Cảm ơn! (cho một việc giúp; quà thì người Quảng nói 多谢)"],
         opts: [
           ["买菜不光要看价格，还得看新不新鲜。今天谢谢你啦！", "Shopping isn't just about price, freshness matters too. Thanks today!", "Đi chợ không chỉ xem giá, còn phải xem tươi hay không. Hôm nay cảm ơn bạn nhé!", true, ["不光…还… = not only… but also. A natural, thoughtful close.", "不光…还… = không chỉ… mà còn… Một câu kết tự nhiên, sâu sắc."]],
@@ -232,13 +232,18 @@ export const GZM_HSK7: ArcSrc[] = [
         title: ["讨论季节与饮食", "Seasons and soup", "Mùa và món canh"],
         bg: "gzm_dry",
         npc: DRY,
-        hot: G("goji", "dates", "g7@lotus_root"),
+        hot: G("goji", "dates", "c1@lotus_root"),
         mem: { 1: { spice: "mild" } },
         opts: [
           ["这个季节适合煲什么汤？", "What soup suits this season?", "Mùa này hợp nấu canh gì?", true],
           ["有没有比较清淡的搭配？", "Any lighter combination?", "Có cách phối nào thanh đạm hơn không?"],
           ["天气潮湿的时候，喝什么汤比较好？", "When it's humid, what soup is best?", "Khi trời ẩm, uống canh gì thì tốt?"],
         ],
+        replies: {
+          0: ["秋天干燥，莲藕排骨汤最好，润燥。", "Autumn is dry; lotus root and rib soup is best, it moistens.", "Mùa thu hanh khô, canh củ sen sườn là nhất, giải khô."],
+          1: ["清淡的话，冬瓜加一点陈皮，很舒服。", "For something light, winter melon with a little chenpi, very soothing.", "Thanh đạm thì bí đao thêm chút trần bì, rất dễ chịu."],
+          2: ["潮湿就要祛湿，加点薏米赤小豆。", "When it's damp, clear the damp: add Job's tears and red beans.", "Ẩm thì phải trừ thấp, thêm ý dĩ và đậu đỏ."],
+        },
         wrong: [
           ["这个季节适合煲什么电影？", "What film suits this season?", "Mùa này hợp hầm phim gì?"],
           ["夏天一定要喝最热最补的汤。", "In summer you must drink the hottest, richest soup.", "Mùa hè nhất định phải uống canh nóng nhất, bổ nhất."],

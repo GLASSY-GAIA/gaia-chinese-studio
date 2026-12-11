@@ -159,6 +159,11 @@ export const MYJ_HSK4: ArcSrc[] = [
           ["我发现它已经过期了。", "I found it's already past its date.", "Tôi phát hiện nó đã hết hạn.", false, ["过期 = expired. Look for 生产日期 (made on) and 保质期 (shelf life).", "过期 = hết hạn. Xem 生产日期 (ngày sản xuất) và 保质期 (hạn dùng)."]],
           ["您看，生产日期是上个月的，已经过了保质期。", "Look, it was made last month, it's past its shelf life.", "Anh/chị xem, ngày sản xuất là tháng trước, đã quá hạn dùng."],
         ],
+        replies: {
+          0: ["哎呀，盒子真的破了，真不好意思。", "Oh dear, the box really is torn. I'm so sorry.", "Ôi, hộp bị rách thật, thật ngại quá."],
+          1: ["我看看日期……真的过期了，抱歉。", "Let me check the date… it really is expired. Sorry.", "Để tôi xem ngày… đúng là hết hạn thật, xin lỗi."],
+          2: ["对，上个月的，过了保质期，是我们没检查好。", "Right, last month's, past its shelf life. We didn't check properly.", "Đúng, của tháng trước, quá hạn rồi, là chúng tôi kiểm tra chưa kỹ."],
+        },
         wrong: [
           ["其实我就是不想要了。", "Actually I just don't want it any more.", "Thật ra tôi chỉ không muốn nữa thôi."],
           ["包装的颜色我不喜欢。", "I don't like the colour of the packaging.", "Tôi không thích màu bao bì."],
@@ -203,6 +208,7 @@ export const MYJ_HSK4: ArcSrc[] = [
           ["换新的就可以，需要我签字吗？", "A new one is fine. Do I need to sign anything?", "Đổi cái mới là được, tôi có cần ký không?"],
           ["钱是退回原来的付款方式，对吗？", "The money goes back to the original payment method, right?", "Tiền được hoàn về phương thức thanh toán ban đầu, đúng không?"],
         ],
+        replies: { 1: ["不用签字，我现在给您拿一瓶新的。", "No signature needed. I'll get you a fresh one now.", "Không cần ký, tôi lấy cho anh/chị hộp mới ngay."] },
         wrong: [
           ["我可以换成一条烟吗？", "Can I swap it for a carton of cigarettes?", "Tôi đổi sang một cây thuốc lá được không?"],
           ["退款能不能多退一点？", "Can the refund be a bit more?", "Hoàn tiền nhiều hơn một chút được không?"],
@@ -222,17 +228,21 @@ export const MYJ_HSK4: ArcSrc[] = [
         hot: H("goods@milk", "receipt", "bag"),
         opts: [
           ["好的，那就换一瓶新的吧，谢谢您。", "OK, a fresh one then. Thank you.", "Vâng, vậy đổi hộp mới nhé, cảm ơn anh/chị.", true],
-          ["钱已经退回来了，谢谢。", "The money's come back, thanks.", "Tiền đã được hoàn rồi, cảm ơn."],
+          ["还是退款吧，退回微信就行。", "I'll take the refund. Back to WeChat is fine.", "Thôi hoàn tiền đi, trả về WeChat là được."],
           ["没关系，处理得很快，谢谢。", "No problem, that was quick. Thanks.", "Không sao, xử lý nhanh lắm, cảm ơn."],
         ],
+        replies: {
+          0: ["好，这瓶是这周的，给您添麻烦了。", "OK, this one's from this week. Sorry for the trouble.", "Vâng, hộp này sản xuất tuần này, làm phiền anh/chị rồi."],
+          1: ["好，已经退了，您查一下微信。", "OK, refunded. Please check your WeChat.", "Vâng, hoàn rồi, anh/chị kiểm tra WeChat nhé."],
+        },
         wrong: [
           ["你们太差了，我再也不来了！", "You're terrible, I'm never coming back!", "Các bạn tệ quá, tôi không bao giờ quay lại!"],
           ["我还想再退一次。", "I'd like to get refunded again.", "Tôi muốn được hoàn tiền thêm lần nữa."],
           ["你明天能帮我做作业吗？", "Can you do my homework tomorrow?", "Mai bạn làm bài tập giúp tôi được không?"],
         ],
         v: [
-          { npc: ["这是新的，您看一下日期。", "Here's a new one. Please check the date.", "Đây là hộp mới, anh/chị xem ngày nhé."], ok: ["不客气，给您添麻烦了。", "You're welcome. Sorry for the trouble.", "Không có gì, làm phiền anh/chị rồi."] },
-          { npc: ["退款已经成功了，您查一下手机。", "The refund went through. Please check your phone.", "Hoàn tiền thành công rồi, anh/chị kiểm tra điện thoại nhé."], ok: ["再次抱歉，欢迎下次再来。", "Sorry again. Hope to see you next time.", "Một lần nữa xin lỗi, hẹn gặp lại lần sau."] },
+          { npc: ["新的我拿来了，换还是退，您说。", "I've brought a new one. Exchange or refund, your call.", "Tôi mang hộp mới ra rồi, đổi hay hoàn tiền, anh/chị quyết."], ok: ["不客气，给您添麻烦了。", "You're welcome. Sorry for the trouble.", "Không có gì, làm phiền anh/chị rồi."] },
+          { npc: ["退款也可以马上办，您看呢？", "I can do the refund right now too. What do you think?", "Hoàn tiền cũng làm ngay được, anh/chị thấy sao?"], ok: ["再次抱歉，欢迎下次再来。", "Sorry again. Hope to see you next time.", "Một lần nữa xin lỗi, hẹn gặp lại lần sau."] },
           { npc: ["这样处理您满意吗？", "Are you happy with how we handled it?", "Xử lý như vậy anh/chị hài lòng chứ?"], ok: ["谢谢理解，以后我们会多检查。", "Thanks for understanding. We'll check more carefully.", "Cảm ơn đã thông cảm, sau này chúng tôi sẽ kiểm tra kỹ hơn."] },
         ],
       },

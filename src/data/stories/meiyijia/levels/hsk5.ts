@@ -21,6 +21,7 @@ export const MYJ_HSK5: ArcSrc[] = [
           ["办会员要花钱吗？", "Does joining cost anything?", "Làm thành viên có mất tiền không?"],
           ["谢谢，我考虑一下，先结账吧。", "Thanks, I'll think about it. Let's check out first.", "Cảm ơn, tôi suy nghĩ đã, thanh toán trước nhé."],
         ],
+        replies: { 2: ["好，不急。结账的时候我再简单说两句。", "Sure, no rush. I'll tell you a bit more while you pay.", "Vâng, không vội. Lúc thanh toán tôi nói thêm vài câu."] },
         wrong: [
           ["我不想付钱，可以送我吗？", "I don't want to pay. Can you give it to me free?", "Tôi không muốn trả tiền, tặng tôi được không?"],
           ["你推荐一部好看的电影吧。", "Recommend me a good film.", "Gợi ý cho tôi một bộ phim hay đi."],

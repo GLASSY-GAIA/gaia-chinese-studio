@@ -19,6 +19,9 @@ export const HSK9: ArcSrc[] = [
           ["成都火锅和重庆火锅有什么不一样？", "How is Chengdu hotpot different from Chongqing's?", "Lẩu Thành Đô và lẩu Trùng Khánh khác nhau thế nào?", true, ["Asking a local to compare neighbours invites a lively answer.", "Hỏi người địa phương so sánh với vùng bên cạnh sẽ được câu trả lời sôi nổi."]],
           ["火锅不都一样吗？", "Isn't all hotpot the same?", "Lẩu chẳng phải đều như nhau sao?"],
         ],
+        replies: {
+          2: ["其实差别挺大的：重庆的更麻辣厚重，成都的更讲究鲜香。", "Actually they differ a lot: Chongqing's is heavier and fierier, Chengdu's is about fresh aroma.", "Thật ra khác nhau nhiều: lẩu Trùng Khánh cay tê đậm, Thành Đô chú trọng thơm tươi."],
+        },
         v: [{ npc: ["您对四川火锅的历史感兴趣吗？", "Are you interested in the history of Sichuan hotpot?", "Anh/chị có hứng thú với lịch sử lẩu Tứ Xuyên không?"], ok: ["有这个说法。重庆的更麻辣厚重，成都的味道相对柔和，讲究鲜香。", "That's the story. Chongqing's is heavier and fierier; Chengdu's is gentler, more about fresh aroma.", "Có thuyết đó. Lẩu Trùng Khánh cay tê đậm hơn, Thành Đô dịu hơn, chú trọng thơm tươi."] }],
       },
       {
@@ -34,6 +37,10 @@ export const HSK9: ArcSrc[] = [
           ["我能吃辣，但是麻的感觉还不太习惯。", "I can handle heat, but I'm not used to the numbing yet.", "Tôi ăn cay được, nhưng cảm giác tê thì chưa quen.", true],
           ["麻和辣是一个意思。", "Numbing and hot mean the same thing.", "Tê và cay là một nghĩa."],
         ],
+        replies: {
+          1: ["那您先少蘸点花椒油，麻的感觉慢慢就习惯了。", "Then go easy on the Sichuan pepper oil at first; you'll get used to the numbing.", "Vậy lúc đầu chấm ít dầu hoa tiêu thôi, dần dần sẽ quen cảm giác tê."],
+          2: ["其实不一样哦：麻是花椒，辣是辣椒，加起来才叫麻辣。", "Actually they're different: numbing is Sichuan pepper, heat is chilli; together they make mala.", "Thật ra khác đấy: tê là hoa tiêu, cay là ớt, cộng lại mới gọi là ma lạt."],
+        },
         mem: { 1: { spice: "medium" } },
         v: [{ npc: ["很多外国朋友分不清“麻”和“辣”。", "Many foreign friends can't tell 'ma' from 'la'.", "Nhiều bạn nước ngoài không phân biệt được 'tê' và 'cay'."], ok: ["对！花椒让舌头发麻，辣椒让嘴里发热，加起来就是麻辣。", "Right! Sichuan pepper numbs the tongue, chilli heats the mouth; together they make mala.", "Đúng! Hoa tiêu làm tê lưỡi, ớt làm nóng miệng, cộng lại là ma lạt."] }],
       },
@@ -49,6 +56,9 @@ export const HSK9: ArcSrc[] = [
           ["牛油锅是不是越煮越香？", "Does tallow broth get more fragrant the longer it cooks?", "Nồi mỡ bò có phải càng nấu càng thơm không?", true],
           ["牛油太油了，不健康。", "Tallow's too greasy and unhealthy.", "Mỡ bò béo quá, không tốt cho sức khoẻ."],
         ],
+        replies: {
+          2: ["可以理解。喜欢清淡的话，可以拼个鸳鸯锅，一边牛油一边清汤。", "Understandable. If you prefer lighter food, get a split pot: tallow on one side, clear broth on the other.", "Hiểu được. Thích thanh đạm thì ghép nồi uyên ương, một bên mỡ bò một bên nước trong."],
+        },
         v: [{ npc: ["今天这个牛油锅底是我们的特色。", "This beef-tallow broth is our speciality today.", "Nồi mỡ bò hôm nay là đặc sắc của chúng tôi."], ok: ["牛油能把香料的味道锁住，越煮越香，冬天吃特别暖。", "Tallow locks in the spices, so it gets richer as it cooks. Great in winter.", "Mỡ bò giữ được mùi gia vị, càng nấu càng thơm, mùa đông ăn rất ấm."] }],
       },
       {
@@ -63,7 +73,10 @@ export const HSK9: ArcSrc[] = [
           ["鸭肠是不是也不能煮太久？", "Shouldn't duck intestine be cooked briefly too?", "Lòng vịt có phải cũng không nấu lâu được không?", true],
           ["煮久一点更安全吧。", "Cooking it longer is safer, surely.", "Nấu lâu chút an toàn hơn chứ."],
         ],
-        v: [{ npc: ["毛肚上来了，您知道怎么涮吗？", "The tripe's here. Do you know how to cook it?", "Sách bò tới rồi, anh/chị biết nhúng thế nào không?"], ok: ["您真是行家！鸭肠也是，烫到卷起来就可以吃了。", "You're a real pro! Duck intestine too: once it curls up, it's ready.", "Anh/chị đúng là sành! Lòng vịt cũng vậy, nhúng tới khi cuộn lại là ăn được."] }],
+        replies: {
+          2: ["毛肚煮久了就老了，嚼不动，十五秒刚刚好。", "Cook tripe too long and it turns rubbery; fifteen seconds is just right.", "Sách bò nấu lâu sẽ dai, nhai không nổi, mười lăm giây là vừa."],
+        },
+        v: [{ npc: ["毛肚是涮的，不是煮的。您知道怎么涮吗？", "Tripe is dipped, not boiled. Do you know how to dip it?", "Sách bò là nhúng, không phải nấu. Anh/chị biết nhúng thế nào không?"], ok: ["您真是行家！鸭肠也是，烫到卷起来就可以吃了。", "You're a real pro! Duck intestine too: once it curls up, it's ready.", "Anh/chị đúng là sành! Lòng vịt cũng vậy, nhúng tới khi cuộn lại là ăn được."] }],
       },
       {
         id: "e5",
@@ -79,6 +92,9 @@ export const HSK9: ArcSrc[] = [
           ["油碟能给麻辣锅降温吗？", "Does the oil dip cool down the mala?", "Bát dầu có làm dịu độ cay không?", true],
           ["蘸料随便调就行了。", "Sauce doesn't matter, just mix anything.", "Nước chấm pha bừa là được."],
         ],
+        replies: {
+          2: ["也行，不过油碟配麻辣锅最解辣，可以试试。", "You could, but an oil dip with mala is the best way to tame the heat. Give it a try.", "Cũng được, nhưng bát dầu đi với lẩu cay là giảm cay nhất, thử xem."],
+        },
         v: [{ npc: ["您知道成都人最常用的蘸料是什么吗？", "Do you know what dip Chengdu people use most?", "Anh/chị biết người Thành Đô hay dùng nước chấm gì nhất không?"], ok: ["没错，油碟能裹住食材，降温又解辣，北方的麻酱更香浓。", "Exactly. The oil coats the food, cools and tames the heat; northern sesame paste is richer.", "Chính xác, bát dầu bọc lấy đồ ăn, giảm nóng và giảm cay; tương mè miền Bắc thì béo thơm hơn."] }],
       },
       {
@@ -93,6 +109,10 @@ export const HSK9: ArcSrc[] = [
           ["我们人不多，四宫格是不是就够了？", "We're not many. Would a four-section pot be enough?", "Chúng tôi ít người, nồi bốn ô có đủ không?", true],
           ["格子越多越好吃。", "More sections means tastier.", "Càng nhiều ô càng ngon."],
         ],
+        replies: {
+          1: ["够了，两三个人用四宫格正好。", "That's enough. A four-section pot is just right for two or three.", "Đủ rồi, hai ba người dùng nồi bốn ô là vừa."],
+          2: ["那倒不一定，格子是为了控制火候，不是越多越好。", "Not necessarily. The sections are for controlling heat, not 'more is better'.", "Chưa chắc, ô là để chỉnh lửa, không phải càng nhiều càng tốt."],
+        },
         v: [{ npc: ["有些客人问，为什么重庆火锅有九个格子。", "Some guests ask why Chongqing hotpot has nine sections.", "Có khách hỏi tại sao lẩu Trùng Khánh có chín ô."], ok: ["对，中间火最旺，四角最温，以前还方便不认识的人拼锅。", "Yes. The centre is hottest and corners gentlest. It also let strangers share one pot.", "Đúng, ô giữa nóng nhất, góc dịu nhất, ngày xưa còn tiện cho người lạ ăn chung nồi."] }],
       },
       {
@@ -107,6 +127,9 @@ export const HSK9: ArcSrc[] = [
           ["难怪成都人谈生意、过生日都爱吃火锅。", "No wonder Chengdu people do business and birthdays over hotpot.", "Thảo nào người Thành Đô bàn chuyện làm ăn, sinh nhật đều thích ăn lẩu.", true, ["难怪 = no wonder; links what you've learned to what you've seen.", "难怪 = thảo nào; nối điều mới biết với điều đã thấy."]],
           ["吃饭就是吃饭，没那么多讲究。", "A meal is a meal, nothing more.", "Ăn cơm là ăn cơm, không có gì cầu kỳ."],
         ],
+        replies: {
+          2: ["也是，不过在成都，吃火锅确实不只是吃饭。", "Fair enough, though in Chengdu hotpot really is more than a meal.", "Cũng đúng, nhưng ở Thành Đô ăn lẩu đúng là không chỉ để ăn."],
+        },
         v: [{ npc: ["您觉得火锅为什么在四川这么受欢迎？", "Why do you think hotpot is so popular in Sichuan?", "Anh/chị nghĩ sao lẩu được ưa chuộng thế ở Tứ Xuyên?"], ok: ["说得太好了！在成都，没有什么事是一顿火锅解决不了的。", "Well put! In Chengdu there's nothing a hotpot dinner can't fix.", "Nói hay quá! Ở Thành Đô chẳng có chuyện gì mà một bữa lẩu không giải quyết được."] }],
       },
       {
@@ -121,6 +144,9 @@ export const HSK9: ArcSrc[] = [
           ["每个地方的火锅都反映了当地人的饮食习惯。", "Every place's hotpot reflects local eating habits.", "Lẩu mỗi nơi đều phản ánh thói quen ăn uống của người địa phương.", true],
           ["还是我们那儿的好吃。", "Ours back home is better.", "Lẩu bên chúng tôi vẫn ngon hơn."],
         ],
+        replies: {
+          2: ["哈哈，各有各的好，下次带我们尝尝！", "Haha, each has its charms. Bring us a taste next time!", "Haha, mỗi nơi một vẻ, lần sau mang cho chúng tôi nếm thử!"],
+        },
         v: [{ npc: ["您的国家有没有类似的吃法？", "Is there something similar in your country?", "Nước anh/chị có kiểu ăn tương tự không?"], ok: ["真有意思！下次我们推出酸汤锅，一定请您来尝尝。", "How interesting! When we launch a sour broth, you must come and try it.", "Thú vị thật! Lần sau chúng tôi ra nồi lẩu chua, nhất định mời anh/chị tới nếm."] }],
       },
     ],
@@ -141,9 +167,13 @@ export const HSK9: ArcSrc[] = [
         opts: [
           ["周六给好朋友过生日，十个人，想订一个包间。", "It's my best friend's birthday Saturday: ten people, we'd like a private room.", "Thứ Bảy sinh nhật bạn thân, mười người, muốn đặt phòng riêng.", true],
           ["能不能在备注里写上是生日聚会？", "Could you note that it's a birthday party?", "Ghi chú giúp là tiệc sinh nhật được không?", true],
-          ["随便给个桌子就行。", "Any table will do.", "Bàn nào cũng được."],
+          ["十个人过生日，没有包间的话，大桌也行。", "A birthday for ten; if there's no private room, a big table is fine.", "Sinh nhật mười người, không có phòng riêng thì bàn lớn cũng được."],
         ],
-        mem: { 0: { birthday: true, party: 10 }, 1: { birthday: true } },
+        remember: { birthday: true, party: 10 },
+        replies: {
+          1: ["好的，备注了生日聚会。周六十位的包间也给您订好了。", "Sure, noted as a birthday party. The Saturday room for ten is booked too.", "Vâng, đã ghi chú tiệc sinh nhật. Phòng mười người thứ Bảy cũng đặt xong."],
+          2: ["包间刚好还有一间，给您订上了，也备注了生日。", "There's one private room left; it's yours, birthday noted.", "Vừa hay còn một phòng riêng, đã đặt cho anh/chị, ghi chú sinh nhật luôn."],
+        },
         v: [{ npc: ["您好，请问有什么可以帮您？", "Hello, how can I help you?", "Xin chào, tôi giúp gì được ạ?"], ok: ["好的，周六十位包间已订好，备注了生日，到时候我们会准备。", "Done: Saturday, room for ten, birthday noted. We'll be ready.", "Vâng, phòng mười người thứ Bảy đã đặt, đã ghi chú sinh nhật, chúng tôi sẽ chuẩn bị."] }],
       },
       {
@@ -160,6 +190,9 @@ export const HSK9: ArcSrc[] = [
           ["寿星到了以后，请先别提生日的事。", "When she arrives, please don't mention the birthday yet.", "Khi cô ấy tới, xin đừng nhắc chuyện sinh nhật vội.", true],
           ["你们帮我买个蛋糕吧。", "Buy me a cake, would you.", "Các chị mua giúp tôi cái bánh kem đi."],
         ],
+        replies: {
+          2: ["蛋糕我们不代买哦，不过有生日歌和长寿面，要不要安排？", "We can't buy cakes for guests, but we do a birthday song and longevity noodles. Shall we arrange that?", "Bánh kem chúng tôi không mua hộ, nhưng có bài hát sinh nhật và mì trường thọ, sắp xếp nhé?"],
+        },
         v: [{ npc: ["您来得真早！有什么需要我们配合的吗？", "You're early! How can we help?", "Anh/chị tới sớm quá! Cần chúng tôi phối hợp gì không?"], ok: ["放心，蛋糕先放冷藏，我们保密，听您的信号再出场。", "Don't worry. The cake goes in the fridge, we'll keep it secret and wait for your signal.", "Yên tâm, bánh để tủ lạnh, chúng tôi giữ bí mật, đợi tín hiệu của anh/chị."] }],
       },
       {
@@ -174,7 +207,8 @@ export const HSK9: ArcSrc[] = [
           ["麻烦确认一下哪些锅底含坚果。", "Please check which broths contain nuts.", "Phiền kiểm tra giúp nồi lẩu nào có hạt.", true, ["Ask staff to confirm ingredients rather than guessing.", "Nhờ nhân viên xác nhận thành phần thay vì đoán."]],
           ["一点点花生应该没事吧。", "A little peanut should be fine.", "Một chút đậu phộng chắc không sao."],
         ],
-        mem: { 0: { allergy: "花生" }, 1: { allergy: "花生" } },
+        mem: { 0: { allergy: "花生" }, 1: { allergy: "花生" }, 2: { allergy: "花生" } },
+        replies: { 2: ["过敏可不能大意，我还是按花生过敏给您备注。", "Allergies are no joke; I'll still note it as a peanut allergy.", "Dị ứng không thể chủ quan, tôi vẫn ghi chú là dị ứng đậu phộng."] },
         v: [{ npc: ["点菜前，大家有忌口或者过敏的吗？", "Before ordering, any dietary restrictions or allergies?", "Trước khi gọi món, có ai kiêng hay dị ứng gì không?"], ok: ["记下了：花生过敏。番茄锅和清汤锅都不含花生，蘸料台的花生碎我会提醒。", "Noted: peanut allergy. Tomato and clear broths have none; I'll flag the crushed peanuts at the sauce bar.", "Ghi rồi: dị ứng đậu phộng. Nồi cà chua và nước trong không có, đậu phộng giã ở quầy chấm tôi sẽ nhắc."] }],
       },
       {
@@ -190,6 +224,9 @@ export const HSK9: ArcSrc[] = [
           ["能不能放一首她喜欢的歌？", "Could you play a song she likes?", "Mở một bài cô ấy thích được không?", true],
           ["唱歌就不用了，太尴尬了。", "Skip the singing, it's too awkward.", "Thôi khỏi hát, ngại lắm."],
         ],
+        replies: {
+          2: ["好的，不唱歌，直接上长寿面。", "OK, no singing; straight to the longevity noodles.", "Vâng, không hát, lên mì trường thọ luôn."],
+        },
         v: [{ npc: ["我们准备了生日歌和长寿面，什么时候开始？", "We've got the birthday song and longevity noodles ready. When shall we start?", "Chúng tôi đã chuẩn bị bài hát và mì trường thọ, khi nào bắt đầu ạ?"], ok: ["祝您生日快乐！这碗长寿面一根到底，祝您健康长寿！", "Happy birthday! This longevity noodle is one long strand, for a long, healthy life!", "Chúc mừng sinh nhật! Bát mì trường thọ này là một sợi dài, chúc sống lâu khoẻ mạnh!"] }],
       },
       {
@@ -204,6 +241,9 @@ export const HSK9: ArcSrc[] = [
           ["认识你这么多年，真心谢谢你一直都在。", "After all these years, thank you for always being there.", "Quen nhau bao năm, thật lòng cảm ơn cậu luôn ở bên.", true],
           ["干杯就行，不用说什么。", "Just cheers, no need to say anything.", "Cạn ly là được, khỏi nói gì."],
         ],
+        replies: {
+          2: ["好嘞，干杯！我帮大家拍一张。", "Right, cheers! Let me take a photo of everyone.", "Được, cạn ly! Để tôi chụp cho mọi người một tấm."],
+        },
         v: [{ npc: ["需要我帮各位倒饮料吗？要不要有人说两句？", "Shall I pour drinks? Would someone like to say a few words?", "Tôi rót đồ uống giúp nhé? Có ai muốn nói vài câu không?"], ok: ["说得真好！我帮大家拍一张举杯的照片吧。", "Beautifully said! Let me take a photo of everyone raising a glass.", "Nói hay quá! Để tôi chụp mọi người nâng ly nhé."] }],
       },
       {
@@ -219,6 +259,10 @@ export const HSK9: ArcSrc[] = [
           ["他姓李，大概二十分钟后到。", "His surname is Li; he'll be about twenty minutes.", "Anh ấy họ Lý, khoảng hai mươi phút nữa tới.", true],
           ["他来了让他自己找吧。", "He can find us himself.", "Anh ấy tới thì để tự tìm."],
         ],
+        replies: {
+          0: ["好的，他到了我们直接带他上来，再给他留一份长寿面。", "Sure, when he arrives we'll bring him straight up and save him some longevity noodles.", "Vâng, anh ấy tới chúng tôi dẫn thẳng lên, còn để dành phần mì trường thọ."],
+          2: ["没关系，我们在门口帮他指路。", "No problem, we'll point him the way at the door.", "Không sao, chúng tôi chỉ đường cho anh ấy ở cửa."],
+        },
         v: [{ npc: ["您好，有什么需要吗？", "Hello, anything you need?", "Xin chào, cần gì không ạ?"], ok: ["好的，李先生到了我们直接带他上来，再给他留一份长寿面。", "Sure. We'll bring Mr Li up and save him some longevity noodles.", "Vâng, anh Lý tới chúng tôi dẫn lên ngay, còn để dành cho anh ấy phần mì trường thọ."] }],
       },
       {
@@ -233,6 +277,9 @@ export const HSK9: ArcSrc[] = [
           ["把锅和蛋糕都拍进去吧！", "Get the pot and the cake in the shot!", "Chụp cả nồi lẩu và bánh kem vào nhé!", true],
           ["你拍好一点，别拍丑了。", "Make it good, don't make us look ugly.", "Chụp đẹp vào, đừng chụp xấu."],
         ],
+        replies: {
+          2: ["放心，我多拍几张，您挑。", "Don't worry, I'll take a few so you can choose.", "Yên tâm, tôi chụp mấy tấm, anh/chị chọn."],
+        },
         v: [{ npc: ["趁蛋糕还没切，要不要拍张合影？", "Before the cake's cut, how about a group photo?", "Trước khi cắt bánh, chụp ảnh nhóm không?"], ok: ["来，三、二、一，“火锅”！拍得很好，您看看。", "OK, three, two, one, say 'hotpot'! Great shot, have a look.", "Nào, ba, hai, một, 'lẩu'! Đẹp lắm, anh/chị xem."] }],
       },
       {
@@ -247,6 +294,10 @@ export const HSK9: ArcSrc[] = [
           ["剩下的蛋糕能帮我们打包吗？", "Could you pack up the leftover cake?", "Bánh kem còn lại gói giúp được không?", true],
           ["账单发我就行。", "Just send me the bill.", "Gửi hoá đơn cho tôi là được."],
         ],
+        replies: {
+          0: ["谢谢您！这是给寿星的小礼物，欢迎常来。", "Thank you! Here's a little gift for the birthday girl. Come again.", "Cảm ơn anh/chị! Đây là quà nhỏ cho nhân vật chính, thường xuyên ghé nhé."],
+          2: ["好的，电子账单已经发到您手机上了。", "OK, the e-bill has been sent to your phone.", "Vâng, hoá đơn điện tử đã gửi tới điện thoại anh/chị."],
+        },
         v: [{ npc: ["今天玩得开心吗？", "Did you have a good time tonight?", "Hôm nay mọi người vui chứ?"], ok: ["很开心为您服务！蛋糕已经打包好，这是给寿星的小礼物。", "It was a pleasure! The cake's packed, and here's a little gift for the birthday girl.", "Rất vui được phục vụ! Bánh đã gói xong, đây là quà nhỏ cho nhân vật chính."] }],
       },
     ],
@@ -269,6 +320,9 @@ export const HSK9: ArcSrc[] = [
           ["等位的时候可以先看看菜单吗？", "Can we look at the menu while we wait?", "Trong lúc đợi xem trước thực đơn được không?", true],
           ["能不能让我们先进去？", "Can't you let us in first?", "Cho chúng tôi vào trước được không?"],
         ],
+        replies: {
+          2: ["不好意思，得按顺序来。您先吃点零食，大约四十分钟。", "Sorry, it has to be in order. Have some snacks; about forty minutes.", "Xin lỗi, phải theo thứ tự. Anh/chị ăn chút đồ ăn vặt, khoảng bốn mươi phút."],
+        },
         v: [{ npc: ["今天周六晚上，人比较多，您是A18号。", "It's Saturday night and busy. You're number A18.", "Tối thứ Bảy đông người, anh/chị số A18."], ok: ["前面还有六桌，大约四十分钟。这边扫码可以先点菜，零食饮料随便用。", "Six tables ahead, about forty minutes. Scan here to pre-order, and help yourself to snacks.", "Còn sáu bàn, khoảng bốn mươi phút. Quét mã ở đây gọi món trước, đồ ăn vặt cứ dùng."] }],
       },
       {
@@ -283,6 +337,9 @@ export const HSK9: ArcSrc[] = [
           ["他想知道这些菜大概几个人吃合适。", "He'd like to know how many people these dishes serve.", "Anh ấy muốn biết mấy món này hợp cho mấy người.", true],
           ["他说什么我也不太懂。", "I don't really get what he's saying either.", "Anh ấy nói gì tôi cũng không hiểu lắm."],
         ],
+        replies: {
+          2: ["没关系，我们有图片菜单，让他指给我看就行。", "No problem, we have a picture menu; he can just point.", "Không sao, có thực đơn hình, để anh ấy chỉ cho tôi là được."],
+        },
         v: [{ npc: ["您的朋友有什么问题，我可以帮忙。", "If your friend has questions, I'm happy to help.", "Bạn anh/chị có câu hỏi gì, tôi giúp được."], ok: ["没问题，番茄锅和菌汤锅都不辣；两个人每样点半份就够了。", "No problem: tomato and mushroom broths aren't spicy, and half portions suit two people.", "Không vấn đề, nồi cà chua và nấm đều không cay; hai người gọi nửa phần mỗi món là đủ."] }],
       },
       {
@@ -298,6 +355,9 @@ export const HSK9: ArcSrc[] = [
           ["我已经选好了{dish}，再帮我们推荐一个时令蔬菜吧。", "I've picked {dish}. Could you suggest a seasonal vegetable?", "Tôi đã chọn {dish}, gợi ý thêm một món rau theo mùa nhé.", true],
           ["你们最贵的都来一份。", "One of each of your most expensive dishes.", "Món đắt nhất mỗi thứ một phần."],
         ],
+        replies: {
+          2: ["最贵的不一定最好吃，我给您推荐几样招牌吧。", "The priciest isn't always the tastiest. Let me recommend a few signatures.", "Đắt nhất chưa chắc ngon nhất, để tôi gợi ý vài món đặc trưng."],
+        },
         v: [{ npc: ["今天交给您来点菜，试试搭配一下？", "You're ordering today. Want to try putting a menu together?", "Hôm nay anh/chị gọi món, thử phối một thực đơn xem?"], ok: ["搭配得很好！我再推荐一份时令莴笋，清爽解辣。", "Nicely balanced! I'd add seasonal lettuce stem; it's fresh and cools the heat.", "Phối rất hay! Tôi gợi ý thêm rau diếp thân theo mùa, thanh mát giảm cay."] }],
       },
       {
@@ -315,6 +375,10 @@ export const HSK9: ArcSrc[] = [
           ["我自己要经典油碟：香油、蒜泥、葱花。", "For me, the classic oil dip: sesame oil, garlic, scallion.", "Tôi thì bát dầu kinh điển: dầu mè, tỏi, hành lá.", true],
           ["全部都加一点。", "A bit of everything.", "Mỗi thứ cho một ít."],
         ],
+        replies: {
+          1: ["经典油碟，地道！配麻辣锅最香。", "The classic oil dip, very authentic! Best with mala broth.", "Bát dầu kinh điển, chuẩn vị! Đi với lẩu cay là thơm nhất."],
+          2: ["都加的话味道会打架，少放几样更好吃。", "Put everything in and the flavours clash; fewer is tastier.", "Cho hết thì vị sẽ đánh nhau, ít thứ hơn mới ngon."],
+        },
         v: [{ npc: ["今天您来当蘸料师傅吧！", "You're the sauce master today!", "Hôm nay anh/chị làm thầy pha nước chấm nhé!"], ok: ["这个比例很地道！芝麻酱香，小米辣少放，外国朋友也能吃。", "That's an authentic ratio! Rich sesame, light on chilli, great for a first-timer.", "Tỉ lệ này rất chuẩn! Tương mè thơm, ít ớt, bạn nước ngoài cũng ăn được."] }],
       },
       {
@@ -329,6 +393,9 @@ export const HSK9: ArcSrc[] = [
           ["朋友手上溅了点热汤，有冰块吗？", "My friend got splashed with hot broth. Do you have ice?", "Tay bạn tôi bị bắn nước lẩu nóng, có đá không?", true, ["Name the most urgent need first (ice for the burn).", "Nói nhu cầu gấp nhất trước (đá cho vết bỏng)."]],
           ["没事没事，不用管。", "It's fine, don't bother.", "Không sao không sao, khỏi lo."],
         ],
+        replies: {
+          2: ["还是小心点，我拿条毛巾和冰袋过来，以防万一。", "Better safe than sorry; I'll bring a towel and an ice pack just in case.", "Cẩn thận vẫn hơn, tôi mang khăn và túi đá tới phòng khi cần."],
+        },
         v: [{ npc: ["哎呀，没烫到吧？", "Oh no, are you burned?", "Ôi, có bị bỏng không ạ?"], ok: ["我马上拿冰袋和毛巾，再帮您换一张干净的桌布。", "I'll bring an ice pack and towel right away, and change the tablecloth.", "Tôi mang túi đá và khăn ngay, thay khăn bàn sạch cho anh/chị."] }],
       },
       {
@@ -344,6 +411,9 @@ export const HSK9: ArcSrc[] = [
           ["建议高峰期多安排一个人在蘸料台。", "I'd suggest one more person at the sauce bar during peak hours.", "Đề nghị giờ cao điểm xếp thêm một người ở quầy nước chấm.", true],
           ["还行吧，没什么特别的。", "It was OK, nothing special.", "Cũng được, không có gì đặc biệt."],
         ],
+        replies: {
+          2: ["谢谢，我们会继续努力，有建议随时告诉我们。", "Thanks, we'll keep working at it. Tell us anytime if you have suggestions.", "Cảm ơn, chúng tôi sẽ tiếp tục cố gắng, có góp ý cứ nói."],
+        },
         v: [{ npc: ["您好，听说刚才有点小意外，现在都还好吗？", "Hello, I heard there was a little accident. Is everything OK now?", "Xin chào, nghe nói vừa rồi có sự cố nhỏ, giờ ổn cả chứ?"], ok: ["谢谢您的肯定和建议，我会在今天的例会上提出来。", "Thank you for the praise and the suggestion. I'll raise it at today's staff meeting.", "Cảm ơn lời khen và góp ý, tôi sẽ nêu trong buổi họp hôm nay."] }],
       },
       {
@@ -359,6 +429,10 @@ export const HSK9: ArcSrc[] = [
           ["今天我请客，扫我的码吧。", "It's my treat today, scan my code.", "Hôm nay tôi mời, quét mã của tôi."],
           ["账单我核对过了，没问题。", "I've checked the bill, it's fine.", "Hoá đơn tôi kiểm tra rồi, không vấn đề.", true],
         ],
+        replies: {
+          1: ["好的，扫您的码，金额就是屏幕上这个。", "Sure, I'll scan your code; the amount is the one on screen.", "Vâng, quét mã của anh/chị, số tiền là số trên màn hình."],
+          2: ["好的，那您扫码付款就可以了。", "OK, then just scan to pay.", "Vâng, vậy anh/chị quét mã thanh toán là được."],
+        },
         v: [{ npc: ["您好，这是您的账单。", "Hello, here's your bill.", "Xin chào, đây là hoá đơn của anh/chị."], ok: ["可以的，系统已经平分成两笔，分别扫码就好。", "Sure, the system has split it in two. Just scan separately.", "Được ạ, hệ thống đã chia làm hai, mỗi người quét mã là được."] }],
       },
       {
@@ -373,6 +447,9 @@ export const HSK9: ArcSrc[] = [
           ["这次不仅吃到了正宗的火锅，还更了解了成都。", "Not only did we have authentic hotpot, we got to know Chengdu better.", "Lần này không chỉ ăn lẩu chính gốc, còn hiểu Thành Đô hơn.", true, ["不仅…还… lets you sum up two gains in one elegant line.", "不仅…还… gói hai điều thu được trong một câu gọn."]],
           ["还可以，下次再说吧。", "It was fine; we'll see about next time.", "Cũng được, lần sau tính."],
         ],
+        replies: {
+          2: ["好的，期待您下次再来！", "OK, we look forward to seeing you again!", "Vâng, mong anh/chị lần sau lại tới!"],
+        },
         v: [{ npc: ["今天的体验怎么样？欢迎给我们一些评价。", "How was tonight? We'd love your feedback.", "Trải nghiệm hôm nay thế nào? Mong anh/chị góp ý."], ok: ["听您这么说太开心了！您已经是真正的火锅达人了，欢迎常来！", "So happy to hear that! You're a true hotpot master now. Come back anytime!", "Nghe vậy vui quá! Anh/chị đã là cao thủ lẩu thực thụ rồi, thường xuyên ghé nhé!"] }],
       },
     ],
