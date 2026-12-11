@@ -54,7 +54,7 @@ async function fits(p, label) {
     const r = pl.getBoundingClientRect();
     const bad = [...pl.querySelectorAll("button, p, span")].filter((el) => {
       const b = el.getBoundingClientRect();
-      if (!b.width || getComputedStyle(el).visibility === "hidden" || el.closest('[data-testid="story-stage"]')) return false;
+      if (!b.width || getComputedStyle(el).visibility === "hidden" || el.closest('[data-testid="story-stage"]') || el.closest('[data-testid="story-dictionary"] .overflow-y-auto')) return false;
       return b.right > innerWidth + 1 || b.left < -1 || b.bottom > innerHeight + 1;
     }).map((el) => el.textContent.slice(0, 30));
     return { sh: Math.max(r.height, pl.scrollHeight), sw: Math.max(r.width, pl.scrollWidth), ih: innerHeight, iw: innerWidth, bad };
@@ -63,17 +63,19 @@ async function fits(p, label) {
 }
 async function openHub(p, unlock = false) {
   await p.goto(`${BASE}/story`);
-  await p.waitForSelector('[data-testid="arc-list"]', { timeout: 180000 });
+  await p.waitForSelector('[data-testid="story-pane"]', { timeout: 180000 });
   if (unlock) {
     await p.evaluate(() => { const k = "gaia_zh_studio_story_progress"; const x = JSON.parse(localStorage.getItem(k) || "{}"); x.unlockAll = true; localStorage.setItem(k, JSON.stringify(x)); });
     await p.reload();
-    await p.waitForSelector('[data-testid="arc-list"]');
+    await p.waitForSelector('[data-testid="story-pane"]');
   }
-  if ((await p.getAttribute(`[data-story="${ID}"]`, "aria-selected")) !== "true") await p.locator(`[data-story="${ID}"]`).click();
+  const tab = p.locator(`[data-testid="story-tab"][data-story="${ID}"]`);
+  if ((await tab.getAttribute("aria-expanded")) !== "true") await tab.click();
+  await p.waitForSelector(`[data-testid="story-card"][data-story="${ID}"] [data-testid="arc-list"]`);
   await p.waitForTimeout(400);
 }
 async function openEvent(p, level, id) {
-  await p.locator(`[data-testid="level-${level}"]`).click();
+  await p.locator(`[data-testid="story-card"][data-story="${ID}"] [data-testid="level-${level}"]`).click();
   await p.locator(`[data-event="${id}"]`).first().click();
   await p.waitForSelector('[data-stage="metro"]');
   await skipIntro(p);
@@ -86,10 +88,10 @@ async function closePlayer(p) {
 // ── Desktop ──
 const page = await newPage(1280, 800);
 await openHub(page);
-check((await page.locator(`[data-story="${ID}"]`).count()) === 1, "Metro & DiDi is in the Story Hub");
+check((await page.locator(`[data-testid="story-card"][data-story="${ID}"]`).count()) === 1, "Metro & DiDi is in the Story Hub");
 await shot(page, "01-hub");
 
-await page.locator('[data-testid="event-button"]').first().click();
+await page.locator(`[data-testid="story-card"][data-story="${ID}"] [data-testid="event-button"]`).first().click();
 await page.waitForSelector('[data-stage="metro"]');
 check((await page.getAttribute('[data-testid="story-stage"]', "data-background")) === "shanghai_metro_entrance", "HSK 3 opens at the People's Square metro entrance");
 await skipIntro(page);
@@ -208,7 +210,7 @@ await q.close();
 // ── Phone ──
 const ph = await newPage(390, 844, 1);
 await openHub(ph);
-await ph.locator('[data-testid="event-button"]').first().click();
+await ph.locator(`[data-testid="story-card"][data-story="${ID}"] [data-testid="event-button"]`).first().click();
 await ph.waitForSelector('[data-stage="metro"]');
 await skipIntro(ph);
 await fits(ph, "phone dialogue");

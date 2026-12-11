@@ -414,9 +414,9 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
           <g>
             <rect x={x} y={y} width={w} height={h} fill="#1F2430" {...ink} />
             <rect x={x + 14} y={y + 14} width={w - 28} height={h - 28} fill="#2F3A52" />
-            <Label x={x + 40} y={y + 50} size={30} fill={CANVAS} anchor="start">城市出行的未来</Label>
-            <Label x={x + 40} y={y + 90} size={18} fill={SOFT} anchor="start" weight={500}>轨道交通 · 网约车 · 数据</Label>
-            {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x + 60 + i * 80} y={y + h - 40 - (30 + i * 22)} width={46} height={30 + i * 22} fill={i === 4 ? STRONG : MID} {...ink} />)}
+            <Label x={x + 40} y={y + 84} size={30} fill={CANVAS} anchor="start">城市出行的未来</Label>
+            <Label x={x + 40} y={y + 120} size={18} fill={SOFT} anchor="start" weight={500}>轨道交通 · 网约车 · 数据</Label>
+            {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x + 60 + i * 80} y={y + h - 30 - (20 + i * 16)} width={46} height={20 + i * 16} fill={i === 4 ? STRONG : MID} {...ink} />)}
           </g>
         );
       return (
