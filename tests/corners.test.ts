@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Strict corner rule: only <button> elements (or elements with role="button") may use a
- * rounded-* utility other than rounded-none. Everything else must be square.
+ * rounded-* utility other than rounded-none. Everything else must be square, except elements marked
+ * data-soft-corners (the story dialogue that floats over the game scene, by request).
  */
 
 function* walk(dir: string): Generator<string> {
@@ -47,7 +48,7 @@ describe("strict corner rule", () => {
       const src = fs.readFileSync(file, "utf8");
       for (const t of openingTags(src)) {
         if (!/\brounded(?!-none)(-[\w[\]./]+)?\b/.test(t.attrs)) continue;
-        const isButton = t.name === "button" || t.name === "Button" || /role="button"/.test(t.attrs);
+        const isButton = t.name === "button" || t.name === "Button" || /role="button"/.test(t.attrs) || /\bdata-soft-corners\b/.test(t.attrs);
         if (!isButton) offenders.push(`${path.relative(process.cwd(), file)}:${t.line} <${t.name}>`);
       }
     }
