@@ -1,6 +1,7 @@
-import { expandLevel, type Duo } from "@/data/story/author";
+import { expandLevel, withReplays, type Duo } from "@/data/story/author";
 import type { HskStage, StoryLevel } from "@/types/story";
 import { LUCKIN_GLOSSARY } from "./luckin/catalog";
+import { LK_REPLAYS } from "./luckin/replays";
 import { LK_HSK1 } from "./luckin/levels/hsk1";
 import { LK_HSK2 } from "./luckin/levels/hsk2";
 import { LK_HSK3 } from "./luckin/levels/hsk3";
@@ -42,7 +43,7 @@ let cache: StoryLevel[] | null = null;
 
 /** The whole campaign (expanded once, then cached). */
 export function luckinCampaign(): StoryLevel[] {
-  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, arcs, LUCKIN_GLOSSARY, LUCKIN_PREFIX));
+  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, withReplays(arcs, LK_REPLAYS[level] ?? {}), LUCKIN_GLOSSARY, LUCKIN_PREFIX));
   return cache;
 }
 

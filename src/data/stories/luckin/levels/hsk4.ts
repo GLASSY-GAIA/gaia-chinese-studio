@@ -64,6 +64,11 @@ export const LK_HSK4: ArcSrc[] = [
           ["单买的话，用九块九的券最便宜。", "If you buy one, the 9.9 coupon is cheapest.", "Nếu mua lẻ, dùng phiếu 9,9 là rẻ nhất."],
           ["套餐看起来便宜，但是我们喝不了那么多。", "The combo looks cheap, but we can't drink that much.", "Combo trông rẻ, nhưng mình uống không hết nhiều thế."],
         ],
+        replies: {
+          0: ["你算得真清楚，就这么买。", "You've worked it out clearly; let's do that.", "Bạn tính rõ thật, mua vậy đi."],
+          1: ["对，用券一杯不到十块，最便宜。", "Right, with the coupon it's under ten a cup, the cheapest.", "Đúng, dùng phiếu một ly chưa tới mười tệ, rẻ nhất."],
+          2: ["有道理，喝不完就浪费了。", "Fair point; it's a waste if we can't finish them.", "Có lý, uống không hết thì phí."],
+        },
         wrong: [
           ["我的护照过期了。", "My passport has expired.", "Hộ chiếu của tôi hết hạn rồi."],
           ["这条裤子有点儿长。", "These trousers are a bit long.", "Cái quần này hơi dài."],
@@ -187,6 +192,9 @@ export const LK_HSK4: ArcSrc[] = [
           ["加点冰可以吗？我有点赶时间。", "Could you just add ice? I'm a bit short on time.", "Thêm đá được không? Tôi hơi vội."],
           ["没关系，你们怎么处理比较方便？", "No problem, what's easiest for you?", "Không sao, các bạn xử lý thế nào tiện hơn?"],
         ],
+        replies: {
+          1: ["加冰会变淡，我们还是重新做一杯吧，很快的。", "Adding ice waters it down; let us remake it, it's quick.", "Thêm đá sẽ nhạt, để chúng tôi làm lại ly mới, nhanh thôi."],
+        },
         wrong: [
           ["我想买一张电话卡。", "I'd like to buy a SIM card.", "Tôi muốn mua một sim điện thoại."],
           ["这个问题太难了。", "This question is too hard.", "Câu hỏi này khó quá."],

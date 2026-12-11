@@ -20,6 +20,11 @@ export const LK_HSK2: ArcSrc[] = [
           ["我喜欢美式，不太甜。", "I like the Americano, it's not very sweet.", "Tôi thích Americano, không ngọt lắm."],
           ["生椰拿铁好喝吗？我想试试。", "Is the coconut latte good? I want to try it.", "Latte dừa có ngon không? Tôi muốn thử."],
         ],
+        replies: {
+          0: ["好，那就点这个！", "OK, let's order that!", "Được, gọi món này nhé!"],
+          1: ["美式不甜，还便宜一点，那就点美式。", "An Americano isn't sweet and it's cheaper, so Americano it is.", "Americano không ngọt, lại rẻ hơn, vậy gọi Americano."],
+          2: ["好喝！试试吧，很多人都喜欢。", "It's good! Try it, lots of people love it.", "Ngon lắm! Thử đi, nhiều người thích."],
+        },
         wrong: [
           ["我明天去北京。", "I'm going to Beijing tomorrow.", "Mai tôi đi Bắc Kinh."],
           ["我的手机没电了。", "My phone is dead.", "Điện thoại tôi hết pin rồi."],
@@ -43,6 +48,11 @@ export const LK_HSK2: ArcSrc[] = [
           ["小杯就可以了。", "A small one is fine.", "Ly nhỏ là được rồi."],
           ["不要大杯，要小杯。", "Not large, small.", "Không lấy ly lớn, lấy ly nhỏ."],
         ],
+        replies: {
+          0: ["好的，大杯贵三块。", "OK, a large is three kuai more.", "Vâng, ly lớn đắt hơn ba tệ."],
+          1: ["好，小杯。", "OK, small.", "Vâng, ly nhỏ."],
+          2: ["没问题，小杯的。", "No problem, a small one.", "Không vấn đề, ly nhỏ."],
+        },
         wrong: [
           ["我没有时间。", "I don't have time.", "Tôi không có thời gian."],
           ["我住在三楼。", "I live on the third floor.", "Tôi sống ở tầng ba."],
@@ -65,6 +75,11 @@ export const LK_HSK2: ArcSrc[] = [
           ["正常糖就好。", "Regular sugar is fine.", "Đường bình thường là được."],
           ["不加糖，我不喜欢甜的。", "No sugar, I don't like sweet things.", "Không thêm đường, tôi không thích ngọt."],
         ],
+        replies: {
+          0: ["好的，少糖。", "OK, less sugar.", "Vâng, ít đường."],
+          1: ["好，正常糖。", "OK, regular sugar.", "Vâng, đường bình thường."],
+          2: ["明白，不加糖。", "Got it, no sugar.", "Hiểu rồi, không đường."],
+        },
         wrong: [
           ["我要坐出租车。", "I want to take a taxi.", "Tôi muốn đi taxi."],
           ["他是我哥哥。", "He's my older brother.", "Anh ấy là anh trai tôi."],
@@ -96,7 +111,7 @@ export const LK_HSK2: ArcSrc[] = [
         ],
         remember: { coffee: { order: true } },
         v: [
-          { npc: ["好的，我确认一下：一杯大杯的，对吗？", "OK, let me confirm: one large, right?", "Vâng, tôi xác nhận: một ly lớn, đúng không?"], ok: ["好，订单提交了。", "OK, order submitted.", "Được, đơn đã gửi."] },
+          { npc: ["好的，我确认一下：就一杯，对吗？", "OK, let me confirm: one large, right?", "Vâng, tôi xác nhận: một ly lớn, đúng không?"], ok: ["好，订单提交了。", "OK, order submitted.", "Được, đơn đã gửi."] },
           { npc: ["你看看订单，对不对？", "Take a look at the order. Is it right?", "Bạn xem đơn có đúng không?"], ok: ["好的，请付款。", "OK, please pay.", "Vâng, mời thanh toán."] },
           { npc: ["还要别的吗？", "Anything else?", "Còn gì nữa không?"], ok: ["好，一共一杯。", "OK, one cup in total.", "Được, tổng cộng một ly."] },
         ],
