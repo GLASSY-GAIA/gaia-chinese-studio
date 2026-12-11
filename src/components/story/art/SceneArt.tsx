@@ -74,7 +74,7 @@ function Floor({ y, color = "#C99A6E", line = "rgba(90,54,36,0.18)" }: { y: numb
   );
 }
 
-function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+export function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {[-40, -15, 10, 35, -28, 22].map((a, i) => (
@@ -86,7 +86,7 @@ function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   );
 }
 
-function SignBoard({ x, y, w, h, text, sub }: { x: number; y: number; w: number; h: number; text: string; sub?: string }) {
+export function SignBoard({ x, y, w, h, text, sub }: { x: number; y: number; w: number; h: number; text: string; sub?: string }) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill="#B71F26" />
@@ -288,8 +288,97 @@ function Checkout() {
   );
 }
 
+/** A queue-number display (叫号屏): dark screen, amber call, the next numbers below. */
+function QueueScreen({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <g>
+      <rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} fill="#4A3B36" />
+      <rect x={x} y={y} width={w} height={h} fill="#1E1A22" />
+      <text x={x + w / 2} y={y + h * 0.3} textAnchor="middle" fontSize={h * 0.17} fill="#F2C14E" fontWeight={700} fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" letterSpacing={4}>
+        请 A18 号用餐
+      </text>
+      <rect x={x + w * 0.06} y={y + h * 0.42} width={w * 0.88} height={4} fill="#3A3340" />
+      {["小桌 A19-A26", "中桌 B07-B12", "大桌 C03-C05"].map((t, i) => (
+        <text key={t} x={x + w * 0.1} y={y + h * (0.6 + i * 0.15)} fontSize={h * 0.1} fill="#CFE8F2" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
+          {t}
+        </text>
+      ))}
+      <circle cx={x + w - 24} cy={y + 22} r={7} fill="#E2553A" className="story-flicker" />
+    </g>
+  );
+}
+
+/** A diner in the background: a soft silhouette, never a speaking character. */
+export function Silhouette({ x, y, s = 1, tone = "#5A3E34" }: { x: number; y: number; s?: number; tone?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} opacity={0.55}>
+      <circle cx={0} cy={-150} r={34} fill={tone} />
+      <path d="M-62 0 Q-60 -96 0 -108 Q60 -96 62 0z" fill={tone} />
+    </g>
+  );
+}
+
+function Reception() {
+  return (
+    <g>
+      <Slats x={0} y={0} w={VW} h={600} gap={40} colors={["#8C5838", "#9C6642", "#A87148", "#6A3E28"]} />
+      <rect x={0} y={0} width={VW} height={28} fill="#5A3624" />
+      <SignBoard x={672} y={52} w={320} h={92} text="前台接待" />
+      <QueueScreen x={120} y={90} w={460} h={250} />
+      <Floor y={600} color="#C99A6E" />
+      {/* the reception desk */}
+      <rect x={60} y={470} width={1000} height={36} fill="#F4EEE6" />
+      <rect x={60} y={464} width={1000} height={10} fill="#FFFFFF" />
+      <rect x={60} y={506} width={1000} height={394} fill="#B71F26" />
+      <rect x={84} y={528} width={952} height={350} fill="#C8232B" />
+      <circle cx={560} cy={700} r={96} fill="none" stroke="#E8B04B" strokeWidth={6} />
+      <text x={560} y={724} textAnchor="middle" fontSize={64} fontWeight={800} fill="#FFE7B0" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
+        捞
+      </text>
+      {/* opening hours plaque */}
+      <rect x={720} y={190} width={240} height={150} fill="#F4EEE6" stroke="#6A3E28" strokeWidth={6} />
+      <text x={840} y={240} textAnchor="middle" fontSize={30} fontWeight={700} fill="#6A3E28" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">营业时间</text>
+      <text x={840} y={292} textAnchor="middle" fontSize={34} fill="#B71F26" fontFamily="system-ui,sans-serif">10:00 – 07:00</text>
+      <Plant x={1540} y={600} s={0.9} />
+    </g>
+  );
+}
+
+function WaitingArea() {
+  return (
+    <g>
+      <Slats x={0} y={0} w={VW} h={560} gap={44} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
+      <rect x={0} y={0} width={VW} height={28} fill="#6A3E28" />
+      <SignBoard x={560} y={44} w={300} h={86} text="等位区" />
+      <QueueScreen x={70} y={70} w={380} h={200} />
+      <Lattice x={940} y={80} w={300} h={170} />
+      <Floor y={560} color="#D8B48A" />
+      {/* waiting diners in the background (they never speak) */}
+      <Silhouette x={260} y={520} s={0.9} />
+      <Silhouette x={400} y={530} s={1} tone="#6A4A3E" />
+      <Silhouette x={940} y={520} s={0.85} tone="#6A4A3E" />
+      {/* benches */}
+      {[90, 760].map((x) => (
+        <g key={x}>
+          <rect x={x} y={500} width={420} height={36} fill="#B71F26" />
+          <rect x={x} y={470} width={420} height={34} fill="#C8232B" />
+          <rect x={x + 20} y={536} width={18} height={90} fill="#4A3B36" />
+          <rect x={x + 382} y={536} width={18} height={90} fill="#4A3B36" />
+        </g>
+      ))}
+      {/* the snack table */}
+      <rect x={560} y={600} width={300} height={22} fill="#8C5838" />
+      <rect x={580} y={622} width={18} height={140} fill="#6A3E28" />
+      <rect x={822} y={622} width={18} height={140} fill="#6A3E28" />
+      <Plant x={1540} y={560} s={0.9} />
+    </g>
+  );
+}
+
 const SCENES: Partial<Record<BackgroundId, () => ReactNode>> = {
   entrance_facade: Entrance,
+  reception_desk: Reception,
+  waiting_area: WaitingArea,
   dining_booth: Booth,
   sauce_bar: SauceBarScene,
   noodle_stage: NoodleStage,
@@ -299,6 +388,8 @@ const SCENES: Partial<Record<BackgroundId, () => ReactNode>> = {
 /** Pendant lanterns that belong to each scene (the lantern hotspot slot is drawn on top). */
 const AMBIENT_LANTERNS: Partial<Record<BackgroundId, Array<[number, number, number]>>> = {
   entrance_facade: [[1300, 80, 46]],
+  reception_desk: [[1180, 70, 44]],
+  waiting_area: [[1380, 70, 42]],
   dining_booth: [[860, 70, 40]],
   sauce_bar: [[1260, 60, 40]],
   noodle_stage: [[1300, 70, 46]],

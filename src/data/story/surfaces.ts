@@ -44,6 +44,10 @@ const W = {
   parcelCounter: ["服务台", "service counter", "quầy dịch vụ", 6],
   display: ["展示架", "display stand", "kệ trưng bày", 7],
   cigarette: ["烟柜", "cigarette cabinet", "tủ thuốc lá", 7],
+  reception: ["前台", "front desk", "quầy lễ tân", 3],
+  queueScreen: ["叫号屏", "queue-number screen", "màn hình gọi số", 4],
+  bench: ["长椅", "bench", "ghế dài", 5],
+  hours: ["营业时间", "opening hours", "giờ mở cửa", 4],
 } as const satisfies Record<string, Word>;
 
 const z = (x: number, y: number, w: number, h: number, word: Word): Zone => ({ x, y, w, h, word });
@@ -58,6 +62,26 @@ const ZONES: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = 
       z(836, 570, 190, 140, W.table),
       z(1470, 420, 130, 230, W.plant),
       z(0, 696, 1600, 112, W.stool),
+    ],
+  },
+  reception_desk: {
+    floorY: 600,
+    zones: [
+      z(110, 80, 480, 270, W.queueScreen),
+      z(720, 190, 240, 150, W.hours),
+      z(60, 464, 1000, 436, W.reception),
+      z(1470, 470, 130, 230, W.plant),
+    ],
+  },
+  waiting_area: {
+    floorY: 560,
+    zones: [
+      z(60, 60, 400, 220, W.queueScreen),
+      z(940, 80, 300, 170, W.window),
+      z(90, 470, 420, 156, W.bench),
+      z(760, 470, 420, 156, W.bench),
+      z(560, 600, 300, 162, W.table),
+      z(1470, 430, 130, 230, W.plant),
     ],
   },
   dining_booth: {

@@ -559,3 +559,21 @@ vercel-live-feedback,
 @media (prefers-reduced-motion: reduce) {
   .story-steam, .story-flicker, .story-bounce, .story-noodle, .story-scanline, .story-wisp, .npc-breathe, .npc-blink, .npc-nod, .npc-wave, .npc-sparkle path, .npc-glow, .story-ring { animation: none; }
 }
+
+/* Story scene depth (src/components/story/art/Depth.tsx): pointer parallax + idle drift. */
+.story-depth-far { transform: translate(calc(var(--plx, 0) * -10px), calc(var(--ply, 0) * -5px)); transition: transform 0.45s ease-out; will-change: transform; }
+.story-depth-near { transform: translate(calc(var(--plx, 0) * 22px), calc(var(--ply, 0) * 8px)); transition: transform 0.35s ease-out; will-change: transform; }
+@keyframes story-drift-far { 0%, 100% { transform: translate(-5px, 0); } 50% { transform: translate(5px, -2px); } }
+@keyframes story-drift-near { 0%, 100% { transform: translate(8px, 0); } 50% { transform: translate(-8px, 2px); } }
+.story-drift-far { animation: story-drift-far 18s ease-in-out infinite; }
+.story-drift-near { animation: story-drift-near 14s ease-in-out infinite; }
+@keyframes story-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+.story-sway { animation: story-sway 5.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+@keyframes story-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.story-bob { animation: story-bob 6s ease-in-out infinite; transform-box: fill-box; }
+.story-bob:nth-of-type(2n) { animation-duration: 7.5s; animation-delay: -2s; }
+@keyframes story-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.85; } }
+.story-glow { animation: story-glow 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .story-depth-far, .story-depth-near, .story-drift-far, .story-drift-near, .story-sway, .story-bob, .story-glow { animation: none; transform: none; transition: none; }
+}

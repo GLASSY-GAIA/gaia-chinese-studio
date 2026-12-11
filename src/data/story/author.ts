@@ -5,10 +5,12 @@ import type {
   HskStage,
   InteractivePropConfig,
   MeiyijiaZoneId,
+  MemoryPatch,
   NpcExpression,
   MenuCategory,
   NpcId,
   PlayerChoiceOption,
+  ServiceKey,
   PropType,
   SceneHotspot,
   ServiceStatus,
@@ -17,6 +19,7 @@ import type {
   StoryEvent,
   StoryLevel,
   StoryLine,
+  ZoneId,
 } from "@/types/story";
 import { HOTSPOT_SLOTS, NPC_WORD } from "./scenes";
 
@@ -64,6 +67,16 @@ export interface EventSrc {
   rush?: boolean;
   /** Listening flavour note, [English, Vietnamese]. */
   flavor?: Duo;
+  /** Restaurant area (🗺️ explore overlay). */
+  zone?: ZoneId;
+  /** Branch perk the scene depends on (availability badge). */
+  service?: ServiceKey;
+  /** Memory written by the reply at this index of `opts`. */
+  mem?: Record<number, MemoryPatch>;
+  /** NPC opening lines that react to memory; may use {party} {allergy} {soup}. */
+  recall?: Array<{ when: string; npc: Tri }>;
+  /** HSK 7–9: Sichuan-flavoured version of the opening line (listening challenge). */
+  sichuan?: Tri;
 }
 
 export interface ArcSrc {
@@ -237,6 +250,11 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ...(e.services ? { services: e.services } : {}),
     ...(e.rush ? { rush: true } : {}),
     ...(e.flavor ? { flavorNoteByLang: { en: e.flavor[0], vi: e.flavor[1] } } : {}),
+    ...(e.zone ? { zone: e.zone } : {}),
+    ...(e.service ? { service: e.service } : {}),
+    ...(e.mem ? { memoryByOption: e.mem } : {}),
+    ...(e.recall ? { recall: e.recall.map((r) => ({ when: r.when, line: line(r.npc) })) } : {}),
+    ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
     variants,
   };
 }

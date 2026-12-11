@@ -1,35 +1,37 @@
 import type { HskStage, StoryLevel } from "@/types/story";
 import { expandLevel } from "./author";
 import { GLOSSARY } from "./glossary";
-import { HSK1 } from "./levels/hsk1";
-import { HSK2 } from "./levels/hsk2";
-import { HSK3 } from "./levels/hsk3";
-import { HSK4 } from "./levels/hsk4";
-import { HSK5 } from "./levels/hsk5";
-import { HSK6 } from "./levels/hsk6";
-import { HSK7 } from "./levels/hsk7";
-import { HSK8 } from "./levels/hsk8";
-import { HSK9 } from "./levels/hsk9";
+import { HSK1 } from "@/data/stories/haidilao/levels/hsk1";
+import { HSK2 } from "@/data/stories/haidilao/levels/hsk2";
+import { HSK3 } from "@/data/stories/haidilao/levels/hsk3";
+import { HSK4 } from "@/data/stories/haidilao/levels/hsk4";
+import { HSK5 } from "@/data/stories/haidilao/levels/hsk5";
+import { HSK6 } from "@/data/stories/haidilao/levels/hsk6";
+import { HSK7 } from "@/data/stories/haidilao/levels/hsk7";
+import { HSK8 } from "@/data/stories/haidilao/levels/hsk8";
+import { HSK9 } from "@/data/stories/haidilao/levels/hsk9";
 
 /**
- * 《火锅大冒险：海底捞的一天》 Hot Pot Adventure: A Day at Haidilao.
+ * 海底捞火锅冒险 · A Hotpot Adventure at Haidilao (海底捞真实生活体验).
  *
- * Nine levels (HSK 1–9), 2–8 arcs per level, 2–3 events per arc, three paraphrased variants per
- * event. The world stays the same restaurant; the language, the social stakes and the learner's
+ * One Chengdu branch on a busy Friday or Saturday evening, HSK 1–9: 19 arcs, 106 events. Every
+ * level walks the same loop (arrive → queue → wait → seated → explore → soup → order → sauce →
+ * cook → staff → pay → reflect); the language, the social stakes and the learner's
  * responsibilities grow level by level.
  */
-export const CAMPAIGN_TITLE = { zh: "火锅大冒险：海底捞的一天", en: "Hot Pot Adventure: A Day at Haidilao", vi: "Phiêu lưu lẩu: Một ngày ở Haidilao" } as const;
+export const CAMPAIGN_TITLE = { zh: "海底捞火锅冒险", en: "A Hotpot Adventure at Haidilao", vi: "Phiêu lưu lẩu ở Haidilao" } as const;
+export const CAMPAIGN_SUBTITLE = { zh: "海底捞真实生活体验", en: "Real life at Haidilao", vi: "Trải nghiệm đời thực ở Haidilao" } as const;
 
 const SOURCES: Array<[HskStage, readonly [string, string], typeof HSK1]> = [
-  [1, ["Basic survival communication", "Giao tiếp sinh tồn cơ bản"], HSK1],
-  [2, ["Simple dining interactions", "Giao tiếp đơn giản khi ăn uống"], HSK2],
-  [3, ["Independent ordering", "Tự gọi món"], HSK3],
-  [4, ["Managing a complete dining experience", "Tự xoay xở cả bữa ăn"], HSK4],
-  [5, ["Natural conversations and problem-solving", "Hội thoại tự nhiên và giải quyết vấn đề"], HSK5],
-  [6, ["Complex social and practical interactions", "Tình huống xã hội và thực tế phức tạp"], HSK6],
-  [7, ["Nuanced communication and cultural awareness", "Giao tiếp tinh tế và hiểu biết văn hoá"], HSK7],
-  [8, ["Advanced negotiation and interpersonal dynamics", "Thương lượng nâng cao và quan hệ giữa người với người"], HSK8],
-  [9, ["Near-native interaction and spontaneous communication", "Giao tiếp gần như bản ngữ và ứng biến"], HSK9],
+  [1, ["第一次吃火锅 · My first hotpot", "第一次吃火锅 · Lần đầu ăn lẩu"], HSK1],
+  [2, ["学会点火锅 · Learning to order hotpot", "学会点火锅 · Học gọi lẩu"], HSK2],
+  [3, ["独立吃火锅 · Hotpot on your own", "独立吃火锅 · Tự đi ăn lẩu"], HSK3],
+  [4, ["熟悉海底捞的用餐流程 · The Haidilao dining routine", "熟悉海底捞的用餐流程 · Quen quy trình ăn ở Haidilao"], HSK4],
+  [5, ["和朋友一起吃火锅 · Hotpot with friends", "和朋友一起吃火锅 · Ăn lẩu cùng bạn bè"], HSK5],
+  [6, ["成熟的火锅消费者 · An experienced hotpot customer", "成熟的火锅消费者 · Khách ăn lẩu sành sỏi"], HSK6],
+  [7, ["懂得人情世故 · Reading the room", "懂得人情世故 · Hiểu chuyện đối nhân xử thế"], HSK7],
+  [8, ["处理复杂情况 · Handling complex situations", "处理复杂情况 · Xử lý tình huống phức tạp"], HSK8],
+  [9, ["火锅达人 · Hotpot master", "火锅达人 · Cao thủ lẩu"], HSK9],
 ];
 
 let cache: StoryLevel[] | null = null;

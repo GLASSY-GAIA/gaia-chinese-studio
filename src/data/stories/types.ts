@@ -1,4 +1,4 @@
-import type { HskStage, StoryLevel } from "@/types/story";
+import type { BackgroundId, HskStage, ServiceKey, ServiceStatus, StoryLevel } from "@/types/story";
 
 /** A milestone badge: earned when every listed arc is complete. */
 export interface StoryBadge {
@@ -50,4 +50,75 @@ export interface StoryMeta {
   rewards?: StoryRewards;
   /** The HSK bands → chapters → scenes (built lazily, then cached). */
   levels(): StoryLevel[];
+  /** Explorable areas (🗺️ explore overlay). Events point at one with `zone`. */
+  zones?: StoryZone[];
+  /** Facts about the branch the story is set in (services drive the availability badges). */
+  branch?: BranchData;
+  /** Achievements shown on the hub. */
+  achievements?: StoryAchievement[];
+  /** One collectible card per arc (awarded with the arc's coins). */
+  cards?: Record<string, StoryCard>;
+}
+
+type Names = { zh: string; en: string; vi: string };
+
+/** One thing to look at in an area: a soup, a dish, a sauce, a service… */
+export interface ZoneItem {
+  zh: string;
+  en: string;
+  vi: string;
+  /** Short tag shown beside it: a spice meter, a cook time, a price note. */
+  tag?: string;
+  /** Branch service this item stands for (shows its availability badge). */
+  service?: ServiceKey;
+}
+
+export interface ZoneGroup {
+  id: string;
+  label: Names;
+  items: ZoneItem[];
+}
+
+export interface StoryZone {
+  id: string;
+  /** Chinese name first, e.g. 锅底选择区. */
+  name: Names;
+  icon: string;
+  bg: BackgroundId;
+  blurb: { en: string; vi: string };
+  groups: ZoneGroup[];
+}
+
+/**
+ * Branch facts, in the shape the spec asks for. Anything not verified against the real branch is
+ * marked as simulated (source) and verificationDate stays null: never shown as real.
+ */
+export interface BranchData {
+  brand: string;
+  city: string;
+  branch: string;
+  address: string;
+  menu: string;
+  soupBases: string[];
+  ingredients: string[];
+  portionSize: string[];
+  price: string;
+  promotions: Array<{ zh: string; en: string; vi: string }>;
+  services: Record<ServiceKey, ServiceStatus>;
+  source: string;
+  verificationDate: string | null;
+}
+
+export interface StoryAchievement {
+  id: string;
+  icon: string;
+  name: Names;
+  rule: { en: string; vi: string };
+}
+
+export interface StoryCard {
+  zh: string;
+  en: string;
+  vi: string;
+  icon: string;
 }

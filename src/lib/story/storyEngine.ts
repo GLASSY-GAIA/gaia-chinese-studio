@@ -11,6 +11,7 @@ import type {
   StoryLevel,
   StoryProgress,
 } from "@/types/story";
+import { parseMemory } from "./scenarioMemory";
 
 /*
  * The story engine: a deterministic finite state machine for one playable event, plus the
@@ -209,7 +210,8 @@ export interface Scaffolding {
 }
 
 /** Learner-friendly NPC pace: a clear 0.92× for HSK 1–3, natural 1.0× from HSK 4. */
-export const npcRateFor = (level: HskStage) => (level <= 3 ? 0.92 : 1);
+/** NPC speech rate by band: HSK 1 slow (0.85×), HSK 2–3 a little slow, HSK 4+ natural. */
+export const npcRateFor = (level: HskStage) => (level <= 1 ? 0.85 : level <= 3 ? 0.92 : 1);
 /** The one-tap 🐢 Slow replay. */
 export const SLOW_RATE = 0.75;
 
@@ -240,7 +242,7 @@ export function slotValues(sel: PropSelection | null, lang: string | null): Reco
 }
 
 /** Chinese fallback words when an option with a slot is spoken before the prop was used. */
-export const SLOT_FALLBACK_ZH: Record<string, string> = { dish: "一份精品肥牛", sauce: "芝麻酱和蒜泥", items: "这些", total: "两百" };
+export const SLOT_FALLBACK_ZH: Record<string, string> = { dish: "一份肥牛", sauce: "芝麻酱和蒜泥", items: "这些", total: "两百" };
 export const SLOT_FALLBACK: Record<string, Record<string, string>> = {
   en: { dish: "a plate of premium fatty beef", sauce: "sesame paste and garlic", items: "these", total: "200" },
   vi: { dish: "một phần bò béo thượng hạng", sauce: "sốt mè và tỏi băm", items: "mấy món này", total: "200" },
@@ -253,21 +255,36 @@ export function optionChinese(o: PlayerChoiceOption, sel: PropSelection | null):
 
 /* ------------------------------------------------------------------ progress */
 
+/** Bumped when the Haidilao scenes are rewritten: progress on the old "hsk…" event ids is dropped. */
+export const STORY_CONTENT_VERSION = 3;
+
 export function emptyProgress(): StoryProgress {
-  return { version: 1, eventCompletionCount: {}, bestScore: {}, needsPractice: {}, unlockAll: false, lastEventId: null };
+  return { version: 1, content: STORY_CONTENT_VERSION, eventCompletionCount: {}, bestScore: {}, needsPractice: {}, unlockAll: false, lastEventId: null };
 }
+
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 export function parseProgress(raw: string | null): StoryProgress {
   if (!raw) return emptyProgress();
   try {
     const v = JSON.parse(raw) as Partial<StoryProgress>;
+    const stale = v.content !== STORY_CONTENT_VERSION;
+    // Old Haidilao scenes reused the same "hsk1-arc1-e1" ids: forget them, keep other stories.
+    const keep = <T,>(o: unknown): Record<string, T> =>
+      o && typeof o === "object" ? Object.fromEntries(Object.entries(o as Record<string, T>).filter(([k]) => !stale || !/^hsk\d-/.test(k))) : {};
     return {
       version: 1,
-      eventCompletionCount: v.eventCompletionCount && typeof v.eventCompletionCount === "object" ? v.eventCompletionCount : {},
-      bestScore: v.bestScore && typeof v.bestScore === "object" ? v.bestScore : {},
-      needsPractice: v.needsPractice && typeof v.needsPractice === "object" ? v.needsPractice : {},
+      content: STORY_CONTENT_VERSION,
+      eventCompletionCount: keep<number>(v.eventCompletionCount),
+      bestScore: keep<number>(v.bestScore),
+      needsPractice: keep<true>(v.needsPractice),
       unlockAll: Boolean(v.unlockAll),
-      lastEventId: typeof v.lastEventId === "string" ? v.lastEventId : null,
+      lastEventId: typeof v.lastEventId === "string" && !(stale && /^hsk\d-/.test(v.lastEventId)) ? v.lastEventId : null,
+      exploredZones: stale ? [] : strList(v.exploredZones),
+      memory: parseMemory(stale ? null : v.memory),
+      coins: !stale && typeof v.coins === "number" ? v.coins : 0,
+      rewardedArcs: stale ? [] : strList(v.rewardedArcs),
+      achievements: stale ? [] : strList(v.achievements),
     };
   } catch {
     return emptyProgress();

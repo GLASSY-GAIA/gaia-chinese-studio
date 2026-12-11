@@ -19,7 +19,7 @@ const story = storyById(MEIYIJIA_ID);
 
 describe("美宜佳 story", () => {
   it("is registered next to Haidilao with HSK 1–6 only", () => {
-    expect(STORIES.map((s) => s.id)).toEqual(["haidilao", MEIYIJIA_ID]);
+    expect(STORIES.map((s) => s.id)).toEqual(["haidilao-adventure", MEIYIJIA_ID]);
     expect(levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(story.stage).toBe("meiyijia");
     expect(story.soundscape).toBe("meiyijia");

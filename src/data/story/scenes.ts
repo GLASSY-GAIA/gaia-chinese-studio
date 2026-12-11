@@ -22,6 +22,23 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
     drink: { x: 54, y: 50, w: 8, h: 14 },
     snack: { x: 19, y: 56, w: 10, h: 12 },
   },
+  reception_desk: {
+    screen: { x: 7, y: 9, w: 29, h: 29 },
+    sign: { x: 42, y: 5, w: 20, h: 11 },
+    hours: { x: 45, y: 20, w: 15, h: 18 },
+    tablet: { x: 10, y: 40, w: 10, h: 14 },
+    receipt: { x: 24, y: 42, w: 9, h: 12 },
+    lantern: { x: 34, y: 2, w: 6, h: 14 },
+  },
+  waiting_area: {
+    screen: { x: 4, y: 7, w: 24, h: 24 },
+    sign: { x: 35, y: 5, w: 19, h: 10 },
+    snack: { x: 36, y: 56, w: 9, h: 11 },
+    drink: { x: 46, y: 55, w: 7, h: 13 },
+    fruit: { x: 54, y: 57, w: 8, h: 10 },
+    nail: { x: 61, y: 30, w: 8, h: 12 },
+    lantern: { x: 30, y: 2, w: 6, h: 14 },
+  },
   dining_booth: {
     lantern: { x: 30, y: 1, w: 7, h: 17 },
     tablet: { x: 5, y: 30, w: 10, h: 15 },
@@ -78,10 +95,11 @@ export interface NpcInfo {
 }
 
 export const NPC_WORD: Record<NpcId, NpcInfo> = {
-  greeter_xiaolin: { name: "小林", word: "迎宾员", en: "greeter / host", vi: "nhân viên đón khách", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: 4, rateOffset: 0.02 },
+  greeter_xiaolin: { name: "小林", word: "前台接待员", en: "receptionist", vi: "nhân viên lễ tân", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: 4, rateOffset: 0.02 },
   server_xiaochen: { name: "小陈", word: "服务员", en: "server, waiter", vi: "nhân viên phục vụ", hsk: 2, voice: "yunxi", gender: "male", pitchOffset: 0, rateOffset: 0.03 },
-  noodle_master_wang: { name: "王师傅", word: "捞面师傅", en: "Kung Fu noodle master", vi: "thầy múa mì", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.04 },
-  manager_zhou: { name: "周店长", word: "店长", en: "store manager", vi: "quản lý cửa hàng", hsk: 4, voice: "xiaoyi", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
+  noodle_master_wang: { name: "王师傅", word: "蘸料台工作人员", en: "sauce station attendant", vi: "nhân viên quầy nước chấm", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.04 },
+  manager_zhou: { name: "周经理", word: "值班经理", en: "floor supervisor", vi: "quản lý ca", hsk: 6, voice: "xiaoyi", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
+  cashier_xiaoyu: { name: "小雨", word: "收银员", en: "cashier", vi: "thu ngân", hsk: 4, voice: "xiaomeng", gender: "female", pitchOffset: 6, rateOffset: 0.06 },
   local_friend_anu: { name: "阿努", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 2, rateOffset: 0.04 },
   // 美宜佳 店员: the same shop assistant, in the voice (and look) the learner picks.
   myj_clerk_f: { name: "阿欣", word: "店员", en: "shop assistant", vi: "nhân viên cửa hàng", hsk: 3, voice: "xiaoyi", gender: "female", pitchOffset: 3, rateOffset: 0 },
@@ -89,7 +107,9 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
-  entrance_facade: { zh: "门口", en: "Entrance", vi: "Cửa vào" },
+  entrance_facade: { zh: "店门口", en: "Entrance", vi: "Cửa vào" },
+  reception_desk: { zh: "前台接待处", en: "Reception desk", vi: "Quầy lễ tân" },
+  waiting_area: { zh: "等位区", en: "Waiting area", vi: "Khu chờ" },
   dining_booth: { zh: "卡座", en: "Booth", vi: "Bàn ghế dài" },
   sauce_bar: { zh: "小料台", en: "Sauce bar", vi: "Quầy nước chấm" },
   noodle_stage: { zh: "捞面表演", en: "Noodle show", vi: "Biểu diễn mì" },
