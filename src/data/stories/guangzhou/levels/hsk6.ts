@@ -160,7 +160,7 @@ export const GZM_HSK6: ArcSrc[] = [
         title: ["了解食材来源", "Ask about origin", "Tìm hiểu nguồn gốc"],
         bg: "gzm_veg",
         npc: VEG,
-        hot: G("choy_sum", "g4@lychee", "corn"),
+        hot: G("choy_sum", "water_spinach", "corn"),
         opts: [
           ["这个是哪里产的？今天到货的吗？", "Where's this from? Did it arrive today?", "Cái này sản xuất ở đâu? Hôm nay mới về à?", true, ["产 = produced. 到货 = goods arrived. Both are everyday market words.", "产 = sản xuất. 到货 = hàng về. Đều là từ dùng hằng ngày ở chợ."]],
           ["菜心是本地的还是外地运来的？", "Is the choy sum local or brought in from elsewhere?", "Cải ngồng là của địa phương hay chở từ nơi khác đến?"],
@@ -227,7 +227,7 @@ export const GZM_HSK6: ArcSrc[] = [
         title: ["询问保存方式", "Ask how to store it", "Hỏi cách bảo quản"],
         bg: "gzm_meat",
         npc: MEAT,
-        hot: G("pork", "ribs", "g11@eco_bag"),
+        hot: G("pork", "ribs", "c1@eco_bag"),
         opts: [
           ["买回去需要怎么保存？", "How should I store it once I get home?", "Mua về cần bảo quản thế nào?", true],
           ["放冰箱冷藏可以放几天？", "How many days will it keep in the fridge?", "Để ngăn mát tủ lạnh được mấy ngày?"],

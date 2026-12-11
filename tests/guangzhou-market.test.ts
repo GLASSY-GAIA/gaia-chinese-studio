@@ -220,4 +220,24 @@ describe("广州菜市场 story", () => {
     expect(credits).toMatch(/CC BY 4\.0/);
     expect(credits).toMatch(/CC0/);
   });
+
+  it("only goods for sale sit in a stall's product grid; props, freebies and the shopper's things have their own place", () => {
+    const grid = (slot: string) => /^g\d+$/.test(slot);
+    // In the catalogue: every non-product (signs, tools, containers, services) is off the grid.
+    for (const p of MARKET_CATALOG) if (p.price === 0) expect(grid(p.slot), `${p.id} on ${p.section}/${p.slot}`).toBe(false);
+    // Vegetable stalls really do sell 姜葱蒜, so those may stand in for a vegetable there.
+    const okElsewhere = new Set(["gzm_veg:ginger", "gzm_veg:scallion", "gzm_veg:garlic"]);
+    for (const level of guangzhouMarketCampaign())
+      for (const arc of level.arcs)
+        for (const e of arc.events) {
+          const slots = MARKET_SLOTS[e.backgroundId as MarketZoneId] ?? {};
+          for (const h of e.hotspots) {
+            const slot = Object.entries(slots).find(([, b]) => b === h.bounds || (b.x === h.bounds.x && b.y === h.bounds.y && b.w === h.bounds.w))?.[0];
+            const p = productForHotspot(h);
+            if (!slot || !p || !grid(slot)) continue;
+            expect(p.price > 0, `${e.id}: ${p.productName} is not for sale but sits in ${slot}`).toBe(true);
+            expect(p.section === e.backgroundId || okElsewhere.has(`${e.backgroundId}:${p.id}`), `${e.id}: ${p.productName} from ${p.section} in the ${e.backgroundId} grid`).toBe(true);
+          }
+        }
+  });
 });

@@ -36,7 +36,7 @@ export const GZM_HSK4: ArcSrc[] = [
         title: ["选择煲汤食材", "Pick the soup ingredients", "Chọn đồ nấu canh"],
         bg: "gzm_meat",
         npc: MEAT,
-        hot: G("ribs", "pork_bones", "g11@corn"),
+        hot: G("ribs", "pork_bones", "c1@corn"),
         recall: [{ when: "goal", npc: ["你要煲{goal}是吧？排骨我给你挑好的。", "You're making {goal}, right? I'll pick good ribs for you.", "Bạn nấu {goal} phải không? Sườn để tôi chọn cho."] }],
         opts: [
           ["冬瓜、玉米和排骨，这些食材适合一起煮吗？", "Winter melon, corn and ribs: do these go well together?", "Bí đao, ngô và sườn, mấy thứ này nấu chung được không?", true, ["适合 + verb = be suitable for. 适合一起煮 = good to cook together.", "适合 + động từ = phù hợp để… 适合一起煮 = hợp nấu chung."]],

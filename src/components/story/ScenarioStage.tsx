@@ -11,8 +11,8 @@ import { DepthLayer, MuteWash, Spotlight } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs as MeiyijiaWatercolorDefs } from "./art/MeiyijiaArt";
 import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
-import { isMarketZoneId, MARKET_WORD_ICON } from "@/data/stories/guangzhou/zones";
-import { MarketProduct, MarketVendor } from "./art/GuangzhouMarketArt";
+import { CONTAINER_SLOTS, isCarrySlot, isGiftSlot, isMarketZoneId, MARKET_WORD_ICON } from "@/data/stories/guangzhou/zones";
+import { MarketProduct, MarketVendor, ShopperBasket } from "./art/GuangzhouMarketArt";
 import { MarketBack, MarketFore, MarketFx, MarketLighting, MarketMid } from "./art/GuangzhouMarketScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails";
@@ -136,6 +136,17 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const panX = (view?.x ?? 0) * unit;
   const layer = (k: number) => ({ transform: `translate(${(panX * k).toFixed(1)}px, 0px)`, transition: "transform 600ms ease-out" });
   const px = (b: { x: number; y: number; w: number; h: number }) => ({ x: (b.x / 100) * VW, y: (b.y / 100) * VH, w: (b.w / 100) * VW, h: (b.h / 100) * VH });
+  // The shopper's basket, around whatever they carry (c1, c2) at the market.
+  const carried = market ? Object.keys(art).filter((k) => art[k] && isCarrySlot(k) && slots?.[k]).map((k) => px(slots[k])) : [];
+  const basket = carried.length
+    ? (() => {
+        const x0 = Math.min(...carried.map((b) => b.x)) - 8;
+        const x1 = Math.max(...carried.map((b) => b.x + b.w)) + 8;
+        const y0 = Math.min(...carried.map((b) => b.y));
+        const y1 = Math.max(...carried.map((b) => b.y + b.h)) + 10;
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      })()
+    : null;
 
   return (
     <div
@@ -157,11 +168,14 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
               <Backdrop id={backgroundId} />
             </g>
             <MarketMid id={backgroundId} />
+            {basket && <ShopperBasket {...basket} part="back" />}
             {Object.entries(art).map(([slot, icon]) => {
               const b = slots[slot];
-              if (!b || !icon || slot === "sign") return null;
-              return <MarketProduct key={slot} icon={icon} {...px(b)} />;
+              // An empty tank / tray / glass case is the stall's own container (drawn by MarketMid).
+              if (!b || !icon || slot === "sign" || CONTAINER_SLOTS.has(slot)) return null;
+              return <MarketProduct key={slot} icon={icon} priced={!isCarrySlot(slot)} gift={isGiftSlot(slot)} {...px(b)} />;
             })}
+            {basket && <ShopperBasket {...basket} part="front" />}
             <MarketFx id={backgroundId} />
             {!hideNpc && (
               <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>

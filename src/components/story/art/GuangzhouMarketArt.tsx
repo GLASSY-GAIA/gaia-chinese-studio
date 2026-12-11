@@ -130,19 +130,6 @@ function Board({ title, lines, color = RED, fg = WHITE }: { title: string; lines
   );
 }
 
-function ServiceSign({ text, icon }: { text: string; icon: ReactNode }) {
-  return (
-    <g>
-      <rect x={20} y={8} width={60} height={60} rx={6} fill="#2F6FB5" />
-      <g transform="translate(50 38)">{icon}</g>
-      <rect x={14} y={72} width={72} height={20} rx={3} fill={WHITE} stroke="#2F6FB5" strokeWidth={2} />
-      <text x={50} y={87} textAnchor="middle" fontSize={13} fontWeight={800} fill="#2F6FB5" fontFamily={ZH}>
-        {text}
-      </text>
-    </g>
-  );
-}
-
 function Slab({ meat, fat, bone = false, stripes = 0 }: { meat: string; fat: string; bone?: boolean; stripes?: number }) {
   return (
     <g>
@@ -539,9 +526,42 @@ const PRODUCT: Record<string, () => ReactNode> = {
       </text>
     </g>
   ),
-  descale: () => <ServiceSign text="去鳞" icon={<g>{[-10, 0, 10].map((x) => <path key={x} d={`M${x - 5} 6 a6 6 0 0 1 10 0`} stroke={WHITE} strokeWidth={3} fill="none" />)}</g>} />,
-  gut: () => <ServiceSign text="去内脏" icon={<path d="M-18 0 q18 -14 34 -2 l8 -6 v16 l-8 -6 q-16 12 -34 -2z" fill={WHITE} />} />,
-  rinse: () => <ServiceSign text="清洗" icon={<g fill={WHITE}>{[-10, 0, 10].map((x) => <path key={x} d={`M${x} -12 q-6 10 0 14 q6 -4 0 -14z`} />)}</g>} />,
+  // The prep bench: a fish on the board under a scaler, a fish opened up next to the knife, the sink.
+  descale: () => (
+    <g>
+      {shadow(42)}
+      <rect x={4} y={76} width={92} height={16} rx={3} fill="#E2CFA6" stroke="#A8875A" strokeWidth={2} />
+      <g transform="translate(-4 -2) scale(0.9)">
+        <Fish body="#7E8A93" belly="#DCE3E8" y={80} />
+      </g>
+      {[[22, 66], [30, 62], [40, 68], [52, 60], [60, 66]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.6} fill="#E8EEF2" stroke="#9AA6AE" strokeWidth={0.8} />)}
+      <path d="M62 56 l22 -26" stroke="#3A2A22" strokeWidth={7} strokeLinecap="round" />
+      <rect x={52} y={54} width={18} height={9} rx={2} transform="rotate(-50 61 58)" fill="#C7CED4" stroke="#7E8A93" strokeWidth={1.5} />
+    </g>
+  ),
+  gut: () => (
+    <g>
+      {shadow(42)}
+      <rect x={4} y={76} width={92} height={16} rx={3} fill="#E2CFA6" stroke="#A8875A" strokeWidth={2} />
+      <g transform="translate(-6 -2) scale(0.9)">
+        <Fish body="#8A8F7A" belly="#E6E2D0" y={80} />
+      </g>
+      <path d="M26 74 q16 -6 32 0" stroke="#C0504A" strokeWidth={3} fill="none" />
+      <path d="M60 50 h30 l-4 8 h-26z" fill="#C7CED4" stroke="#7E8A93" strokeWidth={1.5} />
+      <rect x={44} y={50} width={17} height={8} rx={2} fill="#3A2A22" />
+    </g>
+  ),
+  rinse: () => (
+    <g>
+      {shadow(44)}
+      <rect x={6} y={58} width={88} height={36} fill="#C7CED4" stroke="#7E8A93" strokeWidth={2} />
+      <rect x={14} y={58} width={72} height={10} fill="#8FA3AE" />
+      <path d="M74 58 V22 q0 -8 -8 -8 H46 v8" stroke="#8C939A" strokeWidth={6} fill="none" strokeLinejoin="round" />
+      <rect x={70} y={32} width={14} height={6} rx={2} fill="#2F6FB5" />
+      <path d="M46 26 q-2 16 0 32" stroke="#9FD3EA" strokeWidth={5} fill="none" />
+      {[36, 46, 56].map((x) => <circle key={x} cx={x} cy={63} r={2} fill={WHITE} opacity={0.8} />)}
+    </g>
+  ),
   // tofu
   tofu: () => (
     <g>
@@ -834,12 +854,12 @@ export const marketPriceLabel = (p: Pick<MarketProduct, "price" | "unit">) => `�
  * A market good on its slot: the drawing (through the watercolor ink filter), a red price card on a
  * stick for things that are sold, and a little 当季 flag when it is in season this month.
  */
-export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: string; x: number; y: number; w: number; h: number; priced?: boolean }) {
+export function MarketProduct({ icon, x, y, w, h, priced = true, gift = false }: { icon: string; x: number; y: number; w: number; h: number; priced?: boolean; gift?: boolean }) {
   const draw = PRODUCT[icon];
   if (!draw) return null;
   const s = Math.min(w, h) / 100;
   const p = productByIcon(icon);
-  const sold = priced && p && p.price > 0;
+  const sold = priced && !gift && p && p.price > 0;
   const inSeason = p && p.season !== "all" && p.season === seasonOf(new Date().getMonth() + 1);
   const label = sold ? marketPriceLabel(p) : "";
   const cw = Math.max(66, label.length * 13);
@@ -856,7 +876,15 @@ export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: strin
           </text>
         </g>
       )}
-      {inSeason && (
+      {gift && (
+        <g transform={`translate(${x + w - 40} ${y + h - 30})`}>
+          <rect width={36} height={26} rx={3} fill="#3F7F5F" />
+          <text x={18} y={19} textAnchor="middle" fontSize={17} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+            送
+          </text>
+        </g>
+      )}
+      {priced && !gift && inSeason && (
         <g transform={`translate(${x + 4} ${y + 2})`}>
           <rect width={46} height={24} rx={3} fill="#3F7F5F" />
           <text x={23} y={17} textAnchor="middle" fontSize={14} fontWeight={800} fill={WHITE} fontFamily={ZH}>
@@ -864,6 +892,20 @@ export function MarketProduct({ icon, x, y, w, h, priced = true }: { icon: strin
           </text>
         </g>
       )}
+    </g>
+  );
+}
+
+/** The shopper's own woven basket (菜篮) in front of the stall: the back first, the front over the goods. */
+export function ShopperBasket({ x, y, w, h, part }: { x: number; y: number; w: number; h: number; part: "back" | "front" }) {
+  const top = y + h * 0.68;
+  if (part === "back")
+    return <path d={`M${x + w * 0.12} ${top} q${w * 0.38} ${-h * 0.75} ${w * 0.76} 0`} stroke="#8F6B3E" strokeWidth={7} fill="none" />;
+  return (
+    <g filter="url(#myjInk)">
+      <path d={`M${x} ${top} h${w} l${-w * 0.07} ${h * 0.32} h${-w * 0.86}z`} fill="#C8442E" stroke="#8F2E1E" strokeWidth={3} />
+      {[0.1, 0.22].map((f) => <path key={f} d={`M${x + w * 0.02} ${top + h * f} h${w * 0.96}`} stroke="#F4EBDD" strokeWidth={4} />)}
+      {[1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${x + (w * i) / 6} ${top} v${h * 0.32}`} stroke="#8F2E1E" strokeWidth={1.5} opacity={0.5} />)}
     </g>
   );
 }

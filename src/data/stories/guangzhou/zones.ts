@@ -95,6 +95,31 @@ function grid(cols: number, rows: number[] = [13, 36, 59], x0 = 3, x1 = 63): Rec
   return out;
 }
 
+/**
+ * Only things for sale sit in the product grid (g1, g2, ...). Everything else has a place of its own:
+ *   - on the counter top under the shelves (prep bench, chopping block, tasting plate, free 姜葱 "gift" slots),
+ *   - "tank" / "tray" / "display": an empty container of the stall itself (no goods drawn in it),
+ *   - "floor": standing on the floor in front of the stall (the wet-floor sign),
+ *   - "c1" / "c2": things the shopper carries (their bag, something bought at another stall), shown in
+ *     their own shopping basket in front of the stall, never in the vendor's crates.
+ */
+const CARRY: Record<string, Bounds> = {
+  c1: { x: 7.5, y: 73, w: 8, h: 17 },
+  c2: { x: 15.5, y: 73, w: 8, h: 17 },
+};
+/** Slots that are an empty container of the stall itself. */
+export const CONTAINER_SLOTS = new Set(["tank", "tray", "display"]);
+/** Free extras the vendor hands over (送): drawn without a price. */
+export const isGiftSlot = (slot: string) => /^gift\d$/.test(slot);
+/** The shopper's own things. */
+export const isCarrySlot = (slot: string) => /^c\d$/.test(slot);
+
+function without(g: Record<string, Bounds>, ...keys: string[]) {
+  const out = { ...g };
+  for (const k of keys) delete out[k];
+  return out;
+}
+
 export const MARKET_SLOTS: Record<MarketZoneId, Record<string, Bounds>> = {
   gzm_entrance: {
     sign: { x: 6, y: 2, w: 54, h: 13 },
@@ -103,15 +128,46 @@ export const MARKET_SLOTS: Record<MarketZoneId, Record<string, Bounds>> = {
     g1: { x: 3, y: 58, w: 13.5, h: 19 },
     g2: { x: 18.5, y: 58, w: 13.5, h: 19 },
     g3: { x: 34, y: 58, w: 13.5, h: 19 },
-    g4: { x: 49.5, y: 58, w: 13.5, h: 19 },
+    trolley: { x: 49.5, y: 58, w: 13.5, h: 19 },
   },
-  gzm_veg: grid(4),
-  gzm_fruit: grid(4),
-  gzm_meat: grid(4),
-  gzm_seafood: grid(4),
-  gzm_tofu: grid(4, [13, 36, 59]),
-  gzm_dry: grid(6),
-  gzm_deli: grid(4),
+  gzm_veg: { ...grid(4), ...CARRY },
+  // 11 fruits; the tasting plate sits on the counter where a 12th basket would be.
+  gzm_fruit: { ...without(grid(4), "g12"), sample: grid(4).g12, ...CARRY },
+  // 10 cuts on two steel shelves; the chopping block and the prep-service board stand on the counter.
+  gzm_meat: {
+    ...grid(5, [13, 36], 5),
+    block: { x: 5, y: 60, w: 17, h: 18 },
+    prep: { x: 24, y: 56, w: 15, h: 22 },
+    ...CARRY,
+  },
+  // 7 kinds of seafood + one empty aerated tank; below them the stainless prep bench (sink, scaling,
+  // gutting) and a small free bundle of ginger and spring onion; the wet-floor sign stands on the floor.
+  gzm_seafood: {
+    ...without(grid(4, [13, 36]), "g8"),
+    tank: grid(4, [13, 36]).g8,
+    sink: { x: 3, y: 59, w: 15, h: 19 },
+    descale: { x: 19.5, y: 61, w: 12, h: 17 },
+    gut: { x: 33, y: 61, w: 12, h: 17 },
+    gift1: { x: 47, y: 63, w: 7.5, h: 15 },
+    gift2: { x: 55, y: 63, w: 7.5, h: 15 },
+    floor: { x: 5, y: 71, w: 7, h: 23 },
+  },
+  // 7 tofu goods + an empty wooden tray; extras (送) on the counter.
+  gzm_tofu: {
+    ...without(grid(4, [13, 36]), "g8"),
+    tray: grid(4, [13, 36]).g8,
+    gift1: { x: 40, y: 62, w: 10, h: 16 },
+    gift2: { x: 51, y: 62, w: 10, h: 16 },
+    ...CARRY,
+  },
+  gzm_dry: { ...grid(6), ...CARRY },
+  // 6 roast meats behind glass, an empty glass section, and the chopping block on the counter.
+  gzm_deli: {
+    ...without(grid(4, [13, 36]), "g7", "g8"),
+    display: { ...grid(4, [13, 36]).g7, w: grid(4, [13, 36]).g8.x + grid(4, [13, 36]).g8.w - grid(4, [13, 36]).g7.x },
+    chop: { x: 3, y: 60, w: 19, h: 18 },
+    ...CARRY,
+  },
   gzm_scale: {
     chart: { x: 3, y: 10, w: 21, h: 30 },
     price: { x: 26, y: 12, w: 12, h: 16 },
@@ -197,7 +253,7 @@ const ROWS: Row[] = [
   ["cheung_fun", "肠粉", "chángfěn", "rice-noodle rolls (Cantonese breakfast)", "bánh cuốn Quảng Đông (bữa sáng)", "盒", 8, "gzm_entrance", "g1", "cheung_fun", 5, ["Steamed to order at breakfast stalls, with soy sauce.", "Hấp tại chỗ ở sạp ăn sáng, rưới xì dầu."]],
   ["youtiao", "油条", "yóutiáo", "fried dough stick", "quẩy", "根", 2, "gzm_entrance", "g2", "youtiao", 4, ["Eaten with congee or soy milk.", "Ăn kèm cháo hoặc sữa đậu nành."]],
   ["congee", "白粥", "báizhōu", "plain rice congee", "cháo trắng", "个", 3, "gzm_entrance", "g3", "congee", 4, ["A light breakfast; add youtiao or pickles.", "Bữa sáng thanh đạm; ăn với quẩy hoặc dưa."]],
-  ["trolley", "买菜车", "mǎicài chē", "shopping trolley", "xe kéo đi chợ", "—", 0, "gzm_entrance", "g4", "trolley", 5],
+  ["trolley", "买菜车", "mǎicài chē", "shopping trolley", "xe kéo đi chợ", "—", 0, "gzm_entrance", "trolley", "trolley", 5],
   // 2 · vegetables
   ["choy_sum", "菜心", "càixīn", "choy sum (flowering Chinese cabbage)", "cải ngồng", "斤", 6, "gzm_veg", "g1", "choy_sum", 4, ["Stir-frying with garlic, blanching with oyster sauce.", "Xào tỏi, chần rồi rưới dầu hào."], { season: "spring" }],
   ["lettuce", "生菜", "shēngcài", "lettuce", "xà lách", "斤", 5, "gzm_veg", "g2", "lettuce", 3, ["Blanched with oyster sauce; quick stir-fry.", "Chần với dầu hào; xào nhanh."]],
@@ -223,7 +279,7 @@ const ROWS: Row[] = [
   ["longan", "龙眼", "lóngyǎn", "longan", "nhãn", "斤", 12, "gzm_fruit", "g9", "longan", 6, ["Eaten fresh; dried for soups.", "Ăn tươi; phơi khô nấu canh."], { season: "summer" }],
   ["grape", "葡萄", "pútao", "grapes", "nho", "斤", 10, "gzm_fruit", "g10", "grape", 3, ["Eaten fresh.", "Ăn tươi."]],
   ["watermelon", "西瓜", "xīguā", "watermelon", "dưa hấu", "斤", 3, "gzm_fruit", "g11", "watermelon", 2, ["Eaten fresh in summer.", "Ăn tươi mùa hè."], { season: "summer" }],
-  ["sample", "试吃", "shìchī", "free tasting sample", "đồ ăn thử", "—", 0, "gzm_fruit", "g12", "sample", 5],
+  ["sample", "试吃", "shìchī", "free tasting sample", "đồ ăn thử", "—", 0, "gzm_fruit", "sample", "sample", 5],
   // 4 · meat
   ["pork", "猪肉", "zhūròu", "pork", "thịt heo", "斤", 16, "gzm_meat", "g1", "pork", 2, ["Stir-fries, steamed minced pork, soups.", "Xào, thịt băm hấp, nấu canh."], { origin: "本地 (illustrative)" }],
   ["lean_pork", "瘦肉", "shòuròu", "lean pork", "thịt nạc", "斤", 18, "gzm_meat", "g2", "lean_pork", 4, ["Slow-cooked soups; tender slices for stir-fry.", "Canh hầm; thái mỏng để xào."]],
@@ -233,10 +289,10 @@ const ROWS: Row[] = [
   ["chicken", "鸡肉", "jīròu", "chicken", "thịt gà", "斤", 22, "gzm_meat", "g6", "chicken", 2, ["White-cut chicken (白切鸡), soups.", "Gà luộc kiểu Quảng (白切鸡), nấu canh."]],
   ["wings", "鸡翅", "jīchì", "chicken wings", "cánh gà", "斤", 24, "gzm_meat", "g7", "wings", 4, ["Braised in cola or soy sauce.", "Kho coca hoặc xì dầu."]],
   ["pork_bones", "猪骨", "zhūgǔ", "pork bones (for stock)", "xương heo (nấu nước dùng)", "斤", 12, "gzm_meat", "g8", "pork_bones", 6, ["The base of slow-simmered Cantonese soup.", "Nền của canh hầm Quảng Đông."]],
-  ["block", "砧板", "zhēnbǎn", "chopping block", "thớt", "—", 0, "gzm_meat", "g9", "block", 6],
-  ["prep", "加工服务", "jiāgōng fúwù", "prep service: 切片 slice · 切块 cube · 剁成小块 chop small · 去皮 skin · 去骨 debone", "dịch vụ sơ chế: 切片 thái lát · 切块 cắt miếng · 剁成小块 chặt nhỏ · 去皮 lạng da · 去骨 rút xương", "—", 0, "gzm_meat", "g10", "prep_meat", 6],
-  ["mince", "肉末", "ròumò", "minced pork", "thịt băm", "斤", 18, "gzm_meat", "g11", "mince", 5, ["Steamed pork patty; mapo tofu.", "Chả thịt hấp; đậu phụ Tứ Xuyên."]],
-  ["trotters", "猪蹄", "zhūtí", "pig's trotters", "giò heo", "斤", 20, "gzm_meat", "g12", "trotters", 7, ["Braised with ginger and vinegar; soups.", "Kho gừng giấm; nấu canh."]],
+  ["block", "砧板", "zhēnbǎn", "chopping block", "thớt", "—", 0, "gzm_meat", "block", "block", 6],
+  ["prep", "加工服务", "jiāgōng fúwù", "prep service: 切片 slice · 切块 cube · 剁成小块 chop small · 去皮 skin · 去骨 debone", "dịch vụ sơ chế: 切片 thái lát · 切块 cắt miếng · 剁成小块 chặt nhỏ · 去皮 lạng da · 去骨 rút xương", "—", 0, "gzm_meat", "prep", "prep_meat", 6],
+  ["mince", "肉末", "ròumò", "minced pork", "thịt băm", "斤", 18, "gzm_meat", "g9", "mince", 5, ["Steamed pork patty; mapo tofu.", "Chả thịt hấp; đậu phụ Tứ Xuyên."]],
+  ["trotters", "猪蹄", "zhūtí", "pig's trotters", "giò heo", "斤", 20, "gzm_meat", "g10", "trotters", 7, ["Braised with ginger and vinegar; soups.", "Kho gừng giấm; nấu canh."]],
   // 5 · seafood
   ["bass", "鲈鱼", "lúyú", "sea bass", "cá vược", "斤", 22, "gzm_seafood", "g1", "bass", 5, ["Steamed whole with ginger and scallion (清蒸).", "Hấp nguyên con với gừng hành (清蒸)."]],
   ["crucian", "鲫鱼", "jìyú", "crucian carp", "cá diếc", "斤", 14, "gzm_seafood", "g2", "crucian", 7, ["Milky fish soup with tofu (many small bones).", "Canh cá nấu đậu phụ, nước trắng (nhiều xương dăm)."]],
@@ -244,12 +300,12 @@ const ROWS: Row[] = [
   ["crab", "蟹", "xiè", "crab", "cua", "斤", 60, "gzm_seafood", "g4", "crab", 6, ["Steamed; ginger-scallion stir-fry.", "Hấp; xào gừng hành."], { availability: "out_of_stock" }],
   ["squid", "鱿鱼", "yóuyú", "squid", "mực", "斤", 25, "gzm_seafood", "g5", "squid", 6, ["Stir-fried with celery; grilled.", "Xào cần tây; nướng."]],
   ["clams", "花甲", "huājiǎ", "clams (Cantonese name)", "nghêu (tên Quảng Đông)", "斤", 10, "gzm_seafood", "g6", "clams", 7, ["Stir-fried with black-bean sauce; vermicelli.", "Xào sốt đậu đen; nấu miến."]],
-  ["tank", "鱼缸", "yúgāng", "aerated fish tank", "bể cá có sủi oxy", "—", 0, "gzm_seafood", "g7", "tank", 6],
-  ["wet_floor", "小心地滑", "xiǎoxīn dì huá", "caution: wet floor", "cẩn thận sàn trơn", "—", 0, "gzm_seafood", "g8", "wet_floor", 5],
-  ["scale_off", "去鳞", "qù lín", "scale (a fish)", "đánh vảy", "—", 0, "gzm_seafood", "g9", "descale", 7],
-  ["gut", "去内脏", "qù nèizàng", "gut (a fish)", "bỏ ruột", "—", 0, "gzm_seafood", "g10", "gut", 7],
-  ["rinse", "清洗", "qīngxǐ", "rinse, clean", "rửa sạch", "—", 0, "gzm_seafood", "g11", "rinse", 5],
-  ["grouper", "石斑鱼", "shíbānyú", "grouper", "cá mú", "斤", 68, "gzm_seafood", "g12", "grouper", 8, ["Banquet fish, steamed whole.", "Cá đãi tiệc, hấp nguyên con."]],
+  ["tank", "鱼缸", "yúgāng", "aerated fish tank", "bể cá có sủi oxy", "—", 0, "gzm_seafood", "tank", "tank", 6],
+  ["wet_floor", "小心地滑", "xiǎoxīn dì huá", "caution: wet floor", "cẩn thận sàn trơn", "—", 0, "gzm_seafood", "floor", "wet_floor", 5],
+  ["scale_off", "去鳞", "qù lín", "scale (a fish)", "đánh vảy", "—", 0, "gzm_seafood", "descale", "descale", 7],
+  ["gut", "去内脏", "qù nèizàng", "gut (a fish)", "bỏ ruột", "—", 0, "gzm_seafood", "gut", "gut", 7],
+  ["rinse", "清洗", "qīngxǐ", "rinse, clean", "rửa sạch", "—", 0, "gzm_seafood", "sink", "rinse", 5],
+  ["grouper", "石斑鱼", "shíbānyú", "grouper", "cá mú", "斤", 68, "gzm_seafood", "g7", "grouper", 8, ["Banquet fish, steamed whole.", "Cá đãi tiệc, hấp nguyên con."]],
   // 6 · tofu
   ["tofu", "豆腐", "dòufu", "tofu (firm, Cantonese 布包豆腐 style)", "đậu phụ", "块", 1.5, "gzm_tofu", "g1", "tofu", 2, ["Pan-fried, braised, stuffed with fish paste.", "Rán, kho, nhồi chả cá."]],
   ["silken", "嫩豆腐", "nèn dòufu", "silken tofu", "đậu phụ non", "盒", 2.5, "gzm_tofu", "g2", "silken", 4, ["Steamed with minced pork; fish soup.", "Hấp thịt băm; canh cá."]],
@@ -257,8 +313,8 @@ const ROWS: Row[] = [
   ["yuba", "腐竹", "fǔzhú", "dried yuba sticks", "tàu hũ ky que", "斤", 20, "gzm_tofu", "g4", "yuba", 7, ["Soaked, then braised or in congee with gingko.", "Ngâm rồi kho, hoặc nấu cháo bạch quả."]],
   ["tofu_puff", "豆腐泡", "dòufupào", "fried tofu puffs", "đậu phụ chiên phồng", "斤", 10, "gzm_tofu", "g5", "tofu_puff", 6, ["Braised; stuffed with meat.", "Kho; nhồi thịt."]],
   ["soy_milk", "豆浆", "dòujiāng", "fresh soy milk", "sữa đậu nành", "瓶", 3, "gzm_tofu", "g6", "soy_milk", 3, ["Breakfast drink, hot or cold.", "Đồ uống bữa sáng, nóng hoặc lạnh."]],
-  ["tofu_tray", "木盘", "mùpán", "wooden tray", "khay gỗ", "—", 0, "gzm_tofu", "g7", "tray", 7],
-  ["fried_tofu", "炸豆腐", "zhá dòufu", "deep-fried tofu cubes", "đậu phụ rán", "块", 1, "gzm_tofu", "g8", "fried_tofu", 5, ["Braised with pork; stuffed (酿豆腐).", "Kho thịt; nhồi (酿豆腐)."]],
+  ["tofu_tray", "木盘", "mùpán", "wooden tray", "khay gỗ", "—", 0, "gzm_tofu", "tray", "tray", 7],
+  ["fried_tofu", "炸豆腐", "zhá dòufu", "deep-fried tofu cubes", "đậu phụ rán", "块", 1, "gzm_tofu", "g7", "fried_tofu", 5, ["Braised with pork; stuffed (酿豆腐).", "Kho thịt; nhồi (酿豆腐)."]],
   // 7 · dry goods, mushrooms & seasonings
   ["chenpi", "陈皮", "chénpí", "aged tangerine peel", "vỏ quýt khô lâu năm", "两", 15, "gzm_dry", "g1", "chenpi", 8, ["A little in soups, red-bean sweet soup, steamed fish; aroma, not bulk.", "Chút ít cho canh, chè đậu đỏ, cá hấp; tạo hương, không làm chủ liệu."], { origin: "新会 (illustrative)" }],
   ["scallop", "瑶柱", "yáozhù", "dried scallops (conpoy)", "sò điệp khô", "两", 25, "gzm_dry", "g2", "scallop", 9, ["Umami for soups and congee; soak first.", "Tạo vị ngọt cho canh và cháo; ngâm trước."], { availability: "out_of_stock" }],
@@ -285,8 +341,8 @@ const ROWS: Row[] = [
   ["white_chicken", "白切鸡", "báiqiējī", "white-cut poached chicken", "gà luộc kiểu Quảng", "斤", 35, "gzm_deli", "g4", "white_chicken", 7, ["With ginger-scallion or sand-ginger dip.", "Chấm gừng hành hoặc địa liền."]],
   ["roast_pork", "烧肉", "shāoròu", "crispy roast pork", "heo quay da giòn", "斤", 48, "gzm_deli", "g5", "roast_pork", 7, ["Chopped; offerings; with mustard.", "Chặt miếng; cúng; chấm mù tạt."]],
   ["soy_chicken", "豉油鸡", "chǐyóujī", "soy sauce chicken", "gà xì dầu", "斤", 32, "gzm_deli", "g6", "soy_chicken", 8, ["With rice; a family favourite.", "Ăn cơm; món gia đình."]],
-  ["display", "玻璃柜", "bōlíguì", "glass display case", "tủ kính", "—", 0, "gzm_deli", "g7", "display", 6],
-  ["chop", "斩件", "zhǎnjiàn", "chopped into pieces (to order)", "chặt miếng (theo yêu cầu)", "—", 0, "gzm_deli", "g8", "chop", 8],
+  ["display", "玻璃柜", "bōlíguì", "glass display case", "tủ kính", "—", 0, "gzm_deli", "display", "display", 6],
+  ["chop", "斩件", "zhǎnjiàn", "chopped into pieces (to order)", "chặt miếng (theo yêu cầu)", "—", 0, "gzm_deli", "chop", "chop", 8],
   // 9 · scale station
   ["scale", "电子秤", "diànzǐchèng", "electronic scale", "cân điện tử", "—", 0, "gzm_scale", "scale", "scale", 5],
   ["weight", "重量", "zhòngliàng", "weight", "trọng lượng", "—", 0, "gzm_scale", "display", "scale_display", 4],

@@ -276,7 +276,7 @@ export const GZM_HSK5: ArcSrc[] = [
         bg: "gzm_veg",
         npc: VEG,
         mood: "happy_delighted",
-        hot: G("choy_sum", "g10@eco_bag", "corn"),
+        hot: G("choy_sum", "c1@eco_bag", "corn"),
         opts: [
           ["下次我再过来买。还是你比较懂这些食材。", "I'll come back next time. You really know your ingredients.", "Lần sau tôi lại đến mua. Vẫn là bạn hiểu rau củ nhất.", true, ["A compliment plus 下次再来 is the warmest way to close.", "Một lời khen cộng 下次再来 là cách chào tạm biệt ấm áp nhất."]],
           ["谢谢你！下次给我留点好菜。", "Thanks! Save me some good veg next time.", "Cảm ơn bạn! Lần sau để dành cho tôi ít rau ngon."],
