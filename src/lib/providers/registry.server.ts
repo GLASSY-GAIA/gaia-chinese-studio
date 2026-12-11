@@ -6,6 +6,7 @@ import { AzureTTSProvider, azureConfigured } from "./tts/azure";
 import { EdgeTTSProvider } from "./tts/edge";
 import { MockTTSProvider } from "./tts/mock";
 import { type ITTSProvider, type TTSRequest, type TTSResult, VOICES } from "./tts/types";
+import { AzureSpeechAssessmentProvider, azureAssessmentConfigured } from "./assessment/azure";
 import { MockSpeechAssessmentProvider } from "./assessment/mock";
 import type { ISpeechAssessmentProvider } from "./assessment/types";
 
@@ -17,6 +18,8 @@ import type { ISpeechAssessmentProvider } from "./assessment/types";
  *   AZURE_SPEECH_KEY + AZURE_SPEECH_REGION       -> Azure neural zh-CN voices (emotional styles)
  *   (default)                                    -> Edge neural zh-CN voices, no key needed
  *   TTS_PROVIDER=mock                            -> offline hummed prosody (tests only)
+ *   AZURE_SPEECH_KEY + AZURE_SPEECH_REGION       -> Azure pronunciation assessment (zh-CN) + our pitch tone check
+ *   ASSESSMENT_PROVIDER=mock                     -> force the offline estimator
  */
 
 let llm: ILLMProvider | null = null;
@@ -62,8 +65,33 @@ export function getTTSProvider(): ITTSProvider {
   return tts;
 }
 
+/**
+ * Uses the real scorer when configured. If it fails for one take (network, >30 s, odd audio), that take
+ * is scored by the offline estimator and labelled "mock-fallback" so the UI can say so.
+ */
+export class FallbackAssessmentProvider implements ISpeechAssessmentProvider {
+  constructor(
+    private readonly primary: ISpeechAssessmentProvider,
+    private readonly backup: ISpeechAssessmentProvider = new MockSpeechAssessmentProvider(),
+  ) {}
+  get id() {
+    return this.primary.id;
+  }
+  async assess(req: Parameters<ISpeechAssessmentProvider["assess"]>[0]) {
+    try {
+      return await this.primary.assess(req);
+    } catch (err) {
+      console.error(`[assess] ${this.primary.id} failed, using offline estimate`, err);
+      return { ...(await this.backup.assess(req)), provider: "mock-fallback" };
+    }
+  }
+}
+
 export function getAssessmentProvider(): ISpeechAssessmentProvider {
-  if (!assessment) assessment = new MockSpeechAssessmentProvider();
+  if (!assessment) {
+    const wantsAzure = (process.env.ASSESSMENT_PROVIDER ?? (azureAssessmentConfigured() ? "azure" : "mock")) === "azure";
+    assessment = wantsAzure ? new FallbackAssessmentProvider(new AzureSpeechAssessmentProvider()) : new MockSpeechAssessmentProvider();
+  }
   return assessment;
 }
 

@@ -104,6 +104,14 @@ export function SpeakingResultCard({
             <p className="text-[15px] font-bold leading-tight text-charcoal">
               {verdict(r.overallScore)}
               {isBest && <span className="ml-2 text-xs font-semibold text-rose-deep">★ Kỷ lục mới</span>}
+              {r.provider !== "azure" && (
+                <span
+                  className="ml-2 align-middle text-[11px] font-normal text-charcoal/55"
+                  title="Điểm này là ước lượng offline (chỉ nghe độ to và nhịp). Cấu hình Azure Speech để chấm phát âm và thanh điệu thật."
+                >
+                  · ước lượng
+                </span>
+              )}
             </p>
             <p className="flex flex-wrap gap-1">
               {gained > 0 ? (
