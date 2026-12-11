@@ -160,8 +160,8 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
       </section>
 
       {/* HSK picker: compact chips that wrap (never a sideways scroller) */}
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={L("Cấp độ", "Levels")} data-testid="hsk-strip">
-        <span className="mr-1 font-mono text-[12px] text-charcoal/60">HSK</span>
+      <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={L("Cấp độ", "Levels")} data-testid="hsk-strip">
+        <span className="mr-1 hidden font-mono text-[12px] text-charcoal/60 sm:inline">HSK</span>
         {levels.map((lv) => {
           const open = isLevelUnlocked(levels, lv.level, progress);
           const s = levelStats(lv, progress);
@@ -179,10 +179,10 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
               aria-label={open ? `HSK ${lv.level}` : `HSK ${lv.level} · ${lockTip}`}
               data-testid={`level-${lv.level}`}
               data-locked={!open || undefined}
-              className={cx(pillBase, "relative h-8 min-w-9 shrink-0 justify-center px-2 font-mono text-[13px]", on ? pillOn : pillIdle, !open && "opacity-50")}
+              className={cx(pillBase, "h-8 w-[34px] shrink-0 justify-center px-0 font-mono text-[13px]", on ? pillOn : pillIdle, !open && "border-dashed opacity-45")}
             >
               {lv.level}
-              {!open ? <Lock /> : s.complete ? <span className="text-[11px]" aria-label={L("Hoàn thành", "Complete")}>✓</span> : null}
+              {open && s.complete ? <span className="text-[11px]" aria-label={L("Hoàn thành", "Complete")}>✓</span> : null}
             </button>
           );
         })}

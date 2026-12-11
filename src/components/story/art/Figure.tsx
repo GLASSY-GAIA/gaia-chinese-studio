@@ -221,7 +221,7 @@ export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking
         </g>
       ))}
       {/* head */}
-      <path d="M120 180 Q118 104 200 102 Q282 104 280 180 Q280 280 200 290 Q120 280 120 180z" fill={`url(#${id}s)`} />
+      <path data-ink d="M120 180 Q118 104 200 102 Q282 104 280 180 Q280 280 200 290 Q120 280 120 180z" fill={`url(#${id}s)`} />
       {/* form shadow down the far cheek and under the jaw */}
       <path d="M262 140 Q286 196 270 248 Q252 282 212 290 Q258 262 264 196 Q266 166 262 140z" fill={shade} opacity={0.32} />
       <path d="M150 272 Q200 300 250 272 Q226 292 200 291 Q174 292 150 272z" fill={shade} opacity={0.6} />
