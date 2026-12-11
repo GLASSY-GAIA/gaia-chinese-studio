@@ -6,6 +6,7 @@ import { useAmbient } from "./ambient";
 import { usePlayer } from "./player";
 import { useSettings } from "./settings";
 import { useSpeaking } from "./speaking";
+import { useVideo } from "./video";
 
 /**
  * Microphone state for speaking practice. Opening the mic ducks the ambient studio first; a take
@@ -57,6 +58,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     const { autoStopOnSilence } = useSettings.getState().settings;
     // Don't record the sentence audio over the learner's own voice.
     if (usePlayer.getState().playing) usePlayer.getState().pause();
+    if (useVideo.getState().playing) useVideo.getState().pause();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
       useAmbient.getState().duck(0);

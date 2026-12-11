@@ -1,0 +1,294 @@
+"use client";
+import { create } from "zustand";
+import { getRepository } from "../storage/repository";
+import type { ContentItem, ContentSentence, SnippetContext } from "../types/domain";
+import { captureFrame, captureFrameAt } from "../video/clip";
+import { cueIndexAt } from "../video/subtitles";
+import { useSettings } from "./settings";
+
+/**
+ * VIDEO immersion player. The <video> element is the clock; this store follows it on every
+ * animation frame while playing (timeupdate's ~4 Hz is too coarse for auto-pause and A–B loops).
+ *
+ * Priority each frame: A–B loop → sentence loop → one-shot stop ("▸ Nghe" a single line) →
+ * auto-pause after each subtitle line.
+ */
+
+export interface AbLoop {
+  a: number;
+  b: number | null;
+}
+
+interface VideoState {
+  content: ContentItem | null;
+  sentences: ContentSentence[];
+  /** Index of the current subtitle line (-1 before the first line). */
+  active: number;
+  currentMs: number;
+  durationMs: number;
+  playing: boolean;
+  loopSentence: boolean;
+  ab: AbLoop | null;
+  /** Set while "▸ Nghe" plays exactly one line. */
+  stopAtMs: number | null;
+  open(content: ContentItem, sentences: ContentSentence[]): void;
+  appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
+  close(): void;
+  attach(el: HTMLVideoElement | null): void;
+  seek(ms: number): void;
+  seekToLine(i: number, play?: boolean): void;
+  play(): Promise<void>;
+  pause(): void;
+  toggle(): Promise<void>;
+  next(): void;
+  prev(): void;
+  /** Replay the current line once (R). */
+  repeatSentence(): void;
+  /** Play only line i, then stop. */
+  playLine(i: number): void;
+  setLoop(v: boolean): void;
+  /** A–B: first press marks A, second marks B (loop starts), third clears. */
+  markAb(): void;
+  clearAb(): void;
+  setRate(rate: number): void;
+  /** Snapshot for saving a clip: thumbnail at the line start (if the frame is on screen) and context lines. */
+  snippetFor(s: ContentSentence): { thumbnail: string | null; context: SnippetContext };
+  /** Thumbnail at `ms` without disturbing playback (null when no video is loaded). */
+  thumbnailAt(ms: number): Promise<string | null>;
+  /** Internal: called by the frame loop / media events. */
+  sync(): void;
+}
+
+let el: HTMLVideoElement | null = null;
+let raf = 0;
+let cursorTimer: ReturnType<typeof setTimeout> | null = null;
+/** Line index we already auto-paused at, so pressing play continues instead of re-pausing. */
+let autoPausedAt = -1;
+let detach: (() => void) | null = null;
+
+const LEAD_MS = 80; // start a hair early so the first syllable isn't clipped
+
+function saveCursor(contentId: string, i: number) {
+  if (cursorTimer) clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => void getRepository().updateProgress(contentId, i), 800);
+}
+
+function loop() {
+  useVideo.getState().sync();
+  raf = el && !el.paused ? requestAnimationFrame(loop) : 0;
+}
+
+function startLoop() {
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+
+export const useVideo = create<VideoState>((set, get) => ({
+  content: null,
+  sentences: [],
+  active: -1,
+  currentMs: 0,
+  durationMs: 0,
+  playing: false,
+  loopSentence: false,
+  ab: null,
+  stopAtMs: null,
+
+  open(content, sentences) {
+    autoPausedAt = -1;
+    const resume = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
+    set({ content, sentences, active: sentences.length ? resume : -1, currentMs: 0, playing: false, ab: null, stopAtMs: null, loopSentence: false });
+  },
+  appendSentences(content, more) {
+    if (get().content?.id !== content.id) return;
+    const map = new Map(get().sentences.map((s) => [s.seqIndex, s]));
+    for (const s of more) map.set(s.seqIndex, s);
+    set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
+  },
+  close() {
+    get().pause();
+    set({ content: null, sentences: [], active: -1, ab: null, stopAtMs: null });
+  },
+
+  attach(next) {
+    detach?.();
+    detach = null;
+    el = next;
+    if (!el) return;
+    const v = el;
+    v.playbackRate = useSettings.getState().settings.videoRate;
+    const onPlay = () => {
+      set({ playing: true });
+      startLoop();
+    };
+    const onPause = () => {
+      set({ playing: false });
+      get().sync();
+    };
+    const onMeta = () => {
+      set({ durationMs: Number.isFinite(v.duration) ? Math.round(v.duration * 1000) : 0 });
+      // Resume at the saved line.
+      const s = get().sentences[get().active];
+      if (s?.startMs && v.currentTime === 0) v.currentTime = Math.max(0, s.startMs - LEAD_MS) / 1000;
+    };
+    const onSeeked = () => get().sync();
+    v.addEventListener("play", onPlay);
+    v.addEventListener("pause", onPause);
+    v.addEventListener("loadedmetadata", onMeta);
+    v.addEventListener("seeked", onSeeked);
+    v.addEventListener("timeupdate", onSeeked);
+    detach = () => {
+      v.removeEventListener("play", onPlay);
+      v.removeEventListener("pause", onPause);
+      v.removeEventListener("loadedmetadata", onMeta);
+      v.removeEventListener("seeked", onSeeked);
+      v.removeEventListener("timeupdate", onSeeked);
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+  },
+
+  sync() {
+    if (!el) return;
+    const ms = el.currentTime * 1000;
+    const { sentences, active, ab, loopSentence, stopAtMs, content } = get();
+    const playing = !el.paused;
+    const cur = sentences[active];
+
+    if (playing && ab && ab.b !== null && ms >= ab.b) {
+      el.currentTime = ab.a / 1000;
+      return;
+    }
+    if (playing && loopSentence && cur?.endMs != null && cur.startMs != null && ms >= cur.endMs) {
+      el.currentTime = Math.max(0, cur.startMs - LEAD_MS) / 1000;
+      return;
+    }
+    if (playing && stopAtMs !== null && ms >= stopAtMs) {
+      el.pause();
+      set({ stopAtMs: null });
+      return;
+    }
+    if (
+      playing &&
+      !ab &&
+      !loopSentence &&
+      useSettings.getState().settings.videoAutoPause &&
+      cur?.endMs != null &&
+      ms >= cur.endMs - 30 &&
+      autoPausedAt !== active
+    ) {
+      autoPausedAt = active;
+      el.pause();
+      return;
+    }
+
+    // Seeks land LEAD_MS before a line; count that as the line, not the tail of the previous one.
+    let i = cueIndexAt(sentences, ms + LEAD_MS + 20);
+    // Between lines, keep the previous line highlighted; before the first, show nothing.
+    if (i < 0) i = sentences.length && (sentences[0].startMs ?? 0) - ms < 400 ? 0 : -1;
+    const patch: Partial<VideoState> = {};
+    if (Math.abs(ms - get().currentMs) >= 40) patch.currentMs = ms;
+    if (i !== active && !(loopSentence && playing)) {
+      patch.active = i;
+      if (i !== autoPausedAt) autoPausedAt = -1;
+      if (content && i >= 0) saveCursor(content.id, i);
+    }
+    if (Object.keys(patch).length) set(patch);
+  },
+
+  seek(ms) {
+    if (!el) return;
+    el.currentTime = Math.max(0, ms) / 1000;
+    set({ currentMs: ms });
+  },
+  seekToLine(i, play = false) {
+    const s = get().sentences[i];
+    if (!s || s.startMs == null) return;
+    autoPausedAt = -1;
+    set({ active: i, stopAtMs: null });
+    get().seek(Math.max(0, s.startMs - LEAD_MS));
+    if (get().content) saveCursor(get().content!.id, i);
+    if (play) void get().play();
+  },
+  async play() {
+    if (!el) return;
+    el.playbackRate = useSettings.getState().settings.videoRate;
+    try {
+      await el.play();
+    } catch {
+      /* autoplay policy: needs a user gesture; the button press provides one */
+    }
+  },
+  pause() {
+    el?.pause();
+  },
+  async toggle() {
+    if (!el) return;
+    if (el.paused) {
+      set({ stopAtMs: null });
+      await get().play();
+    } else get().pause();
+  },
+  next() {
+    const { active, sentences } = get();
+    const i = Math.min(active + 1, sentences.length - 1);
+    get().seekToLine(i, Boolean(el && !el.paused));
+  },
+  prev() {
+    const { active } = get();
+    get().seekToLine(Math.max(0, active - 1), Boolean(el && !el.paused));
+  },
+  repeatSentence() {
+    get().playLine(Math.max(0, get().active));
+  },
+  playLine(i) {
+    const s = get().sentences[i];
+    if (!s || s.startMs == null || s.endMs == null) return;
+    get().seekToLine(i);
+    autoPausedAt = i; // the one-shot stop handles the end
+    set({ stopAtMs: s.endMs + 120 });
+    void get().play();
+  },
+  setLoop(v) {
+    set({ loopSentence: v, ab: v ? null : get().ab });
+  },
+  markAb() {
+    const ms = el ? el.currentTime * 1000 : get().currentMs;
+    const ab = get().ab;
+    if (!ab) set({ ab: { a: ms, b: null }, loopSentence: false });
+    else if (ab.b === null) {
+      if (ms <= ab.a + 300) return; // B must come after A
+      set({ ab: { a: ab.a, b: ms } });
+      get().seek(ab.a);
+      void get().play();
+    } else set({ ab: null });
+  },
+  clearAb() {
+    set({ ab: null });
+  },
+  setRate(rate) {
+    const r = Math.max(0.5, Math.min(1, rate));
+    useSettings.getState().update({ videoRate: r });
+    if (el) el.playbackRate = r;
+  },
+  snippetFor(s) {
+    const { sentences } = get();
+    const i = sentences.findIndex((x) => x.id === s.id);
+    const context: SnippetContext = {
+      prev: i > 0 ? sentences[i - 1].rawText : null,
+      current: s.rawText,
+      next: i >= 0 && i + 1 < sentences.length ? sentences[i + 1].rawText : null,
+    };
+    // Only grab the frame if the picture currently shows this line (no seeking behind the learner's back).
+    const onLine = el && s.startMs != null && s.endMs != null && el.currentTime * 1000 >= s.startMs - 500 && el.currentTime * 1000 <= s.endMs + 500;
+    return { thumbnail: onLine && el ? captureFrame(el) : null, context };
+  },
+  async thumbnailAt(ms) {
+    const src = el?.currentSrc;
+    return src ? captureFrameAt(src, ms) : null;
+  },
+}));
+
+/** True when the VIDEO pane is the one keyboard shortcuts should drive. */
+export function videoHasFocus(): boolean {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/video") && Boolean(useVideo.getState().content) && Boolean(el);
+}

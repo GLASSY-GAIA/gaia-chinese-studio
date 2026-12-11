@@ -44,3 +44,6 @@ next-env.d.ts
 
 # copied from node_modules/jieba-wasm by postinstall
 /public/jieba/
+
+# copied from node_modules/@ffmpeg/core by postinstall
+/public/ffmpeg/

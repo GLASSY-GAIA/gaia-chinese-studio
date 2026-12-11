@@ -6,8 +6,8 @@ A Mandarin immersion, reading, listening and speaking workspace for Vietnamese n
 Bring your own Chinese text and GLASSY-GAIA turns it into an interactive book-podcast studio with a
 Yomitan-powered dictionary, pinyin / Hán-Việt / Vietnamese layers, sentence TTS and a cozy ambient studio.
 
-**Status: Phase 1 (Foundation & Reading Studio) and Phase 2 (Speaking engine & XP) complete.** Phases 3–5
-(video studio, SRS, Gaia World) build on the contracts defined here.
+**Status: Phases 1–3 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio). Phases 4–5
+(SRS, Gaia World) build on the contracts defined here.
 
 ## Quick start
 
@@ -125,6 +125,23 @@ Long texts are ingested in chunks (first chunk = 4 sentences) so reading/listeni
 - **Server ledger:** `supabase/migrations/20261206000001_speaking_xp.sql` adds `record_speaking_attempt`
   (security definer, `service_role` only) which writes the attempt, events and stats in one transaction.
 
+## Video Immersion Studio (Phase 3)
+
+- **Ingestion** (`src/lib/video/subtitles.ts`, `src/lib/pipeline/ingest-video.ts`): MP4/WebM/MOV + a Chinese SRT/VTT/ASS track
+  (markup, VTT cue settings, ASS override tags/drawings/comments stripped; karaoke duplicates merged). Every line runs through the
+  same pipeline as TEXT and keeps `start_ms/end_ms`. An optional Vietnamese track is aligned by time overlap; uncovered lines
+  are translated by `ILLMProvider`.
+- **Media** is stored once: IndexedDB locally, the private `media` bucket (`<uid>/<content_id>/…`) when signed in.
+- **Player** (`src/lib/state/video.ts`): the `<video>` element is the clock, followed per animation frame. Interactive subtitle
+  overlay (中 / pinyin / Việt layers toggle independently), synchronized transcript (click to seek, auto-follow), loop line,
+  A–B repeat, 0.5–1.0× speed, auto-pause after every line, and the 🎙 shadowing button on the current line.
+- **Clips are ranges, not files.** Saving a line (♡ or `S`) creates a `video_snippet` saved item with `clip_start_ms/clip_end_ms`,
+  pre/post-roll (default 1.5 s / 2 s, adjustable), prev/current/next context and a small frame thumbnail. `⬇ Tải clip .mp4`
+  encodes just that window with FFmpeg (ffmpeg.wasm, self-hosted under `/ffmpeg/` by the postinstall script; the source is read
+  in place via WORKERFS) and falls back to a real-time WebM recording if FFmpeg can't start.
+- Sample: `public/samples/video/` (original scene; rebuild with `npx -y tsx scripts/build-sample-video.ts`). Its soundtrack is the
+  offline "hummed prosody" mock voice, not real speech.
+
 ## Typography
 
 - **Be Vietnam Pro** (latin, latin-ext, vietnamese) for all UI, Vietnamese, pinyin and Hán-Việt text. It was
@@ -169,7 +186,8 @@ tests/                    vitest (incl. real-dictionary integration tests)
 ## Keyboard shortcuts
 
 `M` speaking practice (mic on/off; ambient auto-ducks) · `Space` play/pause · `S` save/unsave sentence · `R` repeat sentence ·
-`←/→` previous/next sentence · `Esc` close popover
+`←/→` previous/next sentence · `Esc` close popover. On VIDEO the same keys drive the video and its current subtitle line,
+plus `L` loop line and `A` set A / set B / clear.
 
 ## Scripts
 
@@ -189,6 +207,6 @@ tests/                    vitest (incl. real-dictionary integration tests)
 ## Roadmap
 
 - ~~**Phase 2**~~ — done: mic capture → `ISpeechAssessmentProvider`, word-level colour visualizers, tone feedback, XP ledger.
-- **Phase 3** — video + SRT/VTT/ASS, synchronized transcript, A–B repeat, auto-pause, timestamp clipping (FFmpeg on demand).
+- ~~**Phase 3**~~ — done: video + SRT/VTT/ASS, synchronized transcript, A–B repeat, auto-pause, timestamp clipping (FFmpeg on demand).
 - **Phase 4** — multi-field search (`saved_item_search`), Collection mode, speaking SRS scheduler, Anki export.
 - **Phase 5** — Auto Collections, Tone Weakness Analyzer, vocabulary intelligence, Gaia World.

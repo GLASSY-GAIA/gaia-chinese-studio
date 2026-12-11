@@ -1,7 +1,10 @@
 "use client";
 import { create } from "zustand";
 import { getRepository, newId } from "../storage/repository";
+import { DEFAULT_POST_ROLL_MS, DEFAULT_PRE_ROLL_MS } from "../video/clip";
 import type { ContentSentence, SavedItem, Token } from "../types/domain";
+import { useSettings } from "./settings";
+import { useVideo } from "./video";
 
 /**
  * Saved items with optimistic toggling: UI flips instantly, persistence
@@ -17,10 +20,14 @@ interface SavedState {
   toggleSentence(s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
   toggleVocab(t: Token, s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
   remove(id: string): Promise<void>;
+  update(id: string, patch: Partial<SavedItem>): Promise<void>;
 }
 
 const index = (items: SavedItem[]) => ({
-  bySentence: Object.fromEntries(items.filter((i) => i.itemType === "sentence" && i.sentenceId).map((i) => [i.sentenceId!, i.id])),
+  // A subtitle line saved from VIDEO is a video_snippet; it counts as "this sentence is saved".
+  bySentence: Object.fromEntries(
+    items.filter((i) => (i.itemType === "sentence" || i.itemType === "video_snippet") && i.sentenceId).map((i) => [i.sentenceId!, i.id]),
+  ),
   byHeadword: Object.fromEntries(items.filter((i) => i.itemType === "vocab" && i.headword).map((i) => [i.headword!, i.id])),
 });
 
@@ -40,23 +47,30 @@ export const useSaved = create<SavedState>((set, get) => ({
       await get().remove(existing);
       return false;
     }
+    // Timed lines (VIDEO subtitles) are saved as non-destructive clips: a range, never a file.
+    const timed = s.startMs != null && s.endMs != null;
+    const snap = timed ? useVideo.getState().snippetFor(s) : null;
+    const { clipPreRollMs, clipPostRollMs } = useSettings.getState().settings;
     const item: SavedItem = {
       id: newId(),
       userId: null,
-      itemType: "sentence",
+      itemType: timed ? "video_snippet" : "sentence",
       contentId: s.contentId,
       sentenceId: s.id,
       headword: null,
       rawText: s.rawText,
       pinyin: s.pinyinText,
       viTranslation: s.viTranslation,
-      clipStartMs: null,
-      clipEndMs: null,
-      thumbnailUrl: null,
+      clipStartMs: timed ? s.startMs : null,
+      clipEndMs: timed ? s.endMs : null,
+      thumbnailUrl: snap?.thumbnail ?? null,
       tags: [],
       notes: "",
       masteryStatus: "new",
       sourceTitle,
+      ...(timed
+        ? { preRollMs: clipPreRollMs ?? DEFAULT_PRE_ROLL_MS, postRollMs: clipPostRollMs ?? DEFAULT_POST_ROLL_MS, context: snap?.context ?? null }
+        : {}),
       createdAt: new Date().toISOString(),
     };
     const prev = get().items;
@@ -69,6 +83,13 @@ export const useSaved = create<SavedState>((set, get) => ({
       set({ items: prev, ...index(prev) });
       return false;
     }
+    if (timed && !item.thumbnailUrl && s.startMs != null)
+      void useVideo
+        .getState()
+        .thumbnailAt(s.startMs + 200)
+        .then((thumb) => {
+          if (thumb) void get().update(item.id, { thumbnailUrl: thumb });
+        });
     return true;
   },
   async toggleVocab(t, s, sourceTitle) {
@@ -106,6 +127,19 @@ export const useSaved = create<SavedState>((set, get) => ({
       return false;
     }
     return true;
+  },
+  async update(id, patch) {
+    const prev = get().items;
+    const cur = prev.find((i) => i.id === id);
+    if (!cur) return;
+    const next = { ...cur, ...patch };
+    const items = prev.map((i) => (i.id === id ? next : i));
+    set({ items, ...index(items) });
+    try {
+      await getRepository().putSaved(next);
+    } catch {
+      set({ items: prev, ...index(prev) });
+    }
   },
   async remove(id) {
     const prev = get().items;

@@ -1,0 +1,451 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRecorder } from "@/lib/state/recorder";
+import { useSaved } from "@/lib/state/saved";
+import { useSettings } from "@/lib/state/settings";
+import { useVideo } from "@/lib/state/video";
+import { getRepository } from "@/lib/storage/repository";
+import { clipWindow } from "@/lib/video/clip";
+import { formatClock } from "@/lib/video/subtitles";
+import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { cx, IconButton, Kbd, Meter, Tag, WindowCard } from "../ui/primitives";
+import { ClipExportButton } from "./ClipExportButton";
+
+/** Rolling mic level bars for the hero button (same look as TEXT's transport). */
+function LevelBars() {
+  const level = useRecorder((s) => s.level);
+  return (
+    <span className="flex h-5 items-end gap-[2px]" aria-hidden>
+      {[0.6, 1, 0.8, 1.2, 0.7].map((k, i) => (
+        <span key={i} className="w-[3px] bg-cream" style={{ height: `${Math.max(3, Math.min(20, level * 26 * k + 3))}px` }} />
+      ))}
+    </span>
+  );
+}
+
+/** The picture + interactive subtitle band. */
+function Screen() {
+  const content = useVideo((s) => s.content);
+  const attach = useVideo((s) => s.attach);
+  const sentences = useVideo((s) => s.sentences);
+  const active = useVideo((s) => s.active);
+  const playing = useVideo((s) => s.playing);
+  const toggle = useVideo((s) => s.toggle);
+  const layers = useSettings((s) => s.settings.videoLayers);
+  const [src, setSrc] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!content) return;
+    let release: (() => void) | undefined;
+    let alive = true;
+    void getRepository()
+      .mediaSource(content)
+      .then((m) => {
+        if (!alive) return m?.release();
+        if (!m) setMissing(true);
+        else {
+          release = m.release;
+          setSrc(m.url);
+        }
+      });
+    return () => {
+      alive = false;
+      release?.();
+    };
+  }, [content?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    attach(ref.current);
+    return () => attach(null);
+  }, [attach, src]);
+
+  const line = sentences[active];
+  const anyLayer = layers.zh || layers.pinyin || layers.vi;
+
+  return (
+    <div className="relative bg-charcoal">
+      <div className="relative">
+        {missing ? (
+          <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-sm text-cream">
+            <span className="font-pixel text-xs">MEDIA_NOT_FOUND</span>
+            Video gốc không có trên thiết bị này. Bản ghi phụ đề vẫn dùng được bên dưới.
+          </div>
+        ) : (
+          <video
+            ref={ref}
+            src={src ?? undefined}
+            playsInline
+            preload="auto"
+            onClick={() => void toggle()}
+            className="block aspect-video w-full cursor-pointer bg-charcoal"
+            aria-label={content?.title}
+          />
+        )}
+        {!playing && src && (
+          <button
+            type="button"
+            onClick={() => void toggle()}
+            aria-label="Phát (Space)"
+            className="press absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream text-xl text-charcoal shadow-[3px_3px_0_#37343A] hover:bg-blush"
+          >
+            ▶
+          </button>
+        )}
+      </div>
+      {line && anyLayer && (
+        <div className="border-t-[1.5px] border-charcoal bg-paper px-3 py-2" aria-live="polite">
+          {layers.zh ? (
+            <InteractiveChineseSentence
+              key={line.id}
+              sentence={line}
+              variant="subtitle"
+              showActions={false}
+              showPractice={false}
+              pinyinMode={layers.pinyin ? "always" : "hidden"}
+              translationMode={layers.vi ? "sentence" : "hidden"}
+              showHanViet={false}
+              sourceTitle={content?.title}
+            />
+          ) : (
+            // Chinese hidden (listening drill): only the helper layers that are switched on.
+            <div className="text-center">
+              {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
+              {layers.vi && (
+                <p lang="vi" className="text-base text-ink-soft">
+                  {line.viTranslation}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Scrubber: subtitle lines as ticks, the A–B window shaded, click to seek. */
+function Scrubber() {
+  const durationMs = useVideo((s) => s.durationMs || s.content?.durationMs || 0);
+  const currentMs = useVideo((s) => s.currentMs);
+  const sentences = useVideo((s) => s.sentences);
+  const ab = useVideo((s) => s.ab);
+  const seek = useVideo((s) => s.seek);
+  const pct = (ms: number) => (durationMs ? (ms / durationMs) * 100 : 0);
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5">
+      <span className="w-11 font-mono text-[11px] tabular-nums text-charcoal">{formatClock(currentMs)}</span>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Vị trí video"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(durationMs / 1000)}
+        aria-valuenow={Math.round(currentMs / 1000)}
+        className="relative h-4 flex-1 cursor-pointer border-[1.5px] border-charcoal bg-cream"
+        onPointerDown={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          seek(((e.clientX - r.left) / r.width) * durationMs);
+        }}
+      >
+        {sentences.map((s) =>
+          s.startMs != null && s.endMs != null ? (
+            <span key={s.id} className="absolute inset-y-[3px] bg-lavender" style={{ left: `${pct(s.startMs)}%`, width: `${Math.max(0.3, pct(s.endMs - s.startMs))}%` }} />
+          ) : null,
+        )}
+        {ab && (
+          <span
+            className="absolute inset-y-0 border-x-2 border-rose bg-rose/25"
+            style={{ left: `${pct(ab.a)}%`, width: ab.b === null ? 0 : `${pct(ab.b - ab.a)}%` }}
+          />
+        )}
+        <span className="absolute inset-y-0 left-0 bg-rose/70" style={{ width: `${pct(currentMs)}%` }} />
+        <span className="absolute -top-[3px] h-[18px] w-[3px] bg-charcoal" style={{ left: `calc(${pct(currentMs)}% - 1px)` }} />
+      </div>
+      <span className="w-11 text-right font-mono text-[11px] tabular-nums text-charcoal/60">{formatClock(durationMs)}</span>
+    </div>
+  );
+}
+
+const RATES = [0.5, 0.75, 0.9, 1] as const;
+
+/** ⏮ ▶ [🎙 Luyện nói] ⏭ ↻ 🔁 A–B ⏸ ½× ✂ — the mic stays the hero, like TEXT. */
+function Transport() {
+  const v = useVideo();
+  const rate = useSettings((s) => s.settings.videoRate);
+  const autoPause = useSettings((s) => s.settings.videoAutoPause);
+  const update = useSettings((s) => s.update);
+  const recording = useRecorder((s) => s.recording);
+  const toggleRec = useRecorder((s) => s.toggle);
+  const line = v.sentences[v.active];
+  const saved = useSaved((s) => (line ? Boolean(s.bySentence[line.id]) : false));
+  const toggleSave = useSaved((s) => s.toggleSentence);
+  const abLabel = !v.ab ? "A–B" : v.ab.b === null ? "B?" : "A–B ✕";
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-charcoal px-3 py-2.5">
+      <IconButton label="Câu trước (←)" onClick={v.prev}>
+        ⏮
+      </IconButton>
+      <button
+        type="button"
+        onClick={() => void v.toggle()}
+        aria-label={v.playing ? "Tạm dừng (Space)" : "Phát (Space)"}
+        className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
+      >
+        {v.playing ? "❚❚" : "▶"}
+      </button>
+      <button
+        type="button"
+        onClick={() => void toggleRec(line ?? null)}
+        disabled={!line}
+        aria-pressed={recording}
+        aria-label={recording ? "Dừng ghi âm (M)" : "Nhại theo câu này (M)"}
+        className={cx(
+          "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
+          recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+        )}
+      >
+        <span aria-hidden className="text-lg">🎙</span>
+        {recording ? <LevelBars /> : "Luyện nói"}
+        <Kbd className="border-cream text-cream">M</Kbd>
+      </button>
+      <IconButton label="Câu sau (→)" onClick={v.next}>
+        ⏭
+      </IconButton>
+      <IconButton label="Phát lại câu (R)" onClick={v.repeatSentence}>
+        ↻
+      </IconButton>
+      <IconButton label="Lặp câu hiện tại (L)" active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)}>
+        🔁
+      </IconButton>
+      <button
+        type="button"
+        onClick={v.markAb}
+        aria-pressed={Boolean(v.ab)}
+        title="Lặp A–B (phím A): bấm lần 1 đặt A, lần 2 đặt B, lần 3 xoá"
+        className={cx(
+          "press inline-flex h-9 min-w-[52px] items-center justify-center rounded-md border-[1.5px] border-charcoal px-2 font-mono text-xs font-bold shadow-[2px_2px_0_#37343A]",
+          v.ab ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-blush-soft",
+        )}
+      >
+        {abLabel}
+      </button>
+      <IconButton label="Tự dừng sau mỗi câu" active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })}>
+        ⏸
+      </IconButton>
+      <div role="radiogroup" aria-label="Tốc độ" className="inline-flex border-[1.5px] border-charcoal bg-paper">
+        {RATES.map((r, i) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={Math.abs(rate - r) < 0.01}
+            onClick={() => v.setRate(r)}
+            className={cx("h-[33px] px-2 font-mono text-[11px] font-bold", i > 0 && "border-l border-charcoal", Math.abs(rate - r) < 0.01 ? "bg-rose text-cream" : "text-charcoal hover:bg-blush-soft")}
+          >
+            {r === 1 ? "1×" : `${r}×`}
+          </button>
+        ))}
+      </div>
+      <IconButton label="Lưu câu thành clip (S)" active={saved} onClick={() => line && void toggleSave(line, v.content?.title ?? null)}>
+        {saved ? "♥" : "✂"}
+      </IconButton>
+    </div>
+  );
+}
+
+/** Previous / current / next lines with the full sentence toolset on the current one. */
+function FocusPanel() {
+  const content = useVideo((s) => s.content);
+  const sentences = useVideo((s) => s.sentences);
+  const active = useVideo((s) => s.active);
+  const stopAtMs = useVideo((s) => s.stopAtMs);
+  const playLine = useVideo((s) => s.playLine);
+  const pause = useVideo((s) => s.pause);
+  const next = useVideo((s) => s.next);
+  const seekToLine = useVideo((s) => s.seekToLine);
+  const savedId = useSaved((s) => (sentences[active] ? s.bySentence[sentences[active].id] : undefined));
+  const savedItem = useSaved((s) => s.items.find((i) => i.id === savedId));
+  const durationMs = useVideo((s) => s.durationMs);
+  const cur = sentences[active];
+  const prev = sentences[active - 1];
+  const nxt = sentences[active + 1];
+
+  if (!cur)
+    return (
+      <WindowCard title="CÂU HIỆN TẠI" tone="blush" raised>
+        <p className="p-4 text-sm text-charcoal/60">Bấm ▶ hoặc chọn một dòng trong bản ghi để bắt đầu.</p>
+      </WindowCard>
+    );
+
+  const clip = savedItem?.clipStartMs != null && savedItem.clipEndMs != null ? savedItem : null;
+  const win = clip ? clipWindow({ startMs: clip.clipStartMs!, endMs: clip.clipEndMs!, preRollMs: clip.preRollMs ?? 1500, postRollMs: clip.postRollMs ?? 2000 }, durationMs || null) : null;
+
+  return (
+    <WindowCard
+      title={`CÂU ${active + 1}/${content?.sentenceCount ?? sentences.length} · ${formatClock(cur.startMs ?? 0)}–${formatClock(cur.endMs ?? 0)}`}
+      tone="blush"
+      raised
+    >
+      <div className="space-y-2 p-3 md:p-4">
+        {prev && (
+          <button type="button" onClick={() => seekToLine(active - 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
+            ↑ {prev.rawText}
+          </button>
+        )}
+        <InteractiveChineseSentence
+          key={cur.id}
+          sentence={cur}
+          variant="subtitle"
+          active
+          sourceTitle={content?.title}
+          playing={stopAtMs !== null}
+          playLabel="▸ Xem câu"
+          onPlay={() => (stopAtMs !== null ? pause() : playLine(active))}
+          onNext={next}
+        />
+        {nxt && (
+          <button type="button" onClick={() => seekToLine(active + 1)} className="block w-full truncate text-left font-zh text-sm text-charcoal/45 hover:text-charcoal" lang="zh-Hans">
+            ↓ {nxt.rawText}
+          </button>
+        )}
+        {clip && win && content && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 text-[11px] text-charcoal/70">
+            <Tag className="bg-sage">✂ CLIP {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
+            <span>chỉ lưu mốc thời gian, không sao chép video</span>
+            <span className="ml-auto">
+              <ClipExportButton
+                contentId={content.id}
+                startMs={clip.clipStartMs!}
+                endMs={clip.clipEndMs!}
+                preRollMs={clip.preRollMs ?? 1500}
+                postRollMs={clip.postRollMs ?? 2000}
+              />
+            </span>
+          </div>
+        )}
+      </div>
+    </WindowCard>
+  );
+}
+
+function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-rose text-cream" : "bg-paper")}
+      title="Tự cuộn theo câu đang phát"
+    >
+      {on ? "⇣ Theo dõi" : "⇣ Tắt"}
+    </button>
+  );
+}
+
+/** Scrollable synchronized transcript. Click a line to seek; the current line keeps itself in view. */
+function Transcript() {
+  const content = useVideo((s) => s.content);
+  const sentences = useVideo((s) => s.sentences);
+  const active = useVideo((s) => s.active);
+  const seekToLine = useVideo((s) => s.seekToLine);
+  const bySentence = useSaved((s) => s.bySentence);
+  const box = useRef<HTMLDivElement>(null);
+  const [follow, setFollow] = useState(true);
+
+  useEffect(() => {
+    if (!follow || !box.current) return;
+    const el = box.current.querySelector<HTMLElement>(`[data-line="${active}"]`);
+    if (!el) return;
+    const b = box.current.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < b.top + 8 || r.bottom > b.bottom - 8) box.current.scrollTo({ top: box.current.scrollTop + (r.top - b.top) - b.height / 3, behavior: "smooth" });
+  }, [active, follow]);
+
+  const processing = content?.status === "processing";
+  const rows = useMemo(() => sentences.map((s, i) => ({ s, i })), [sentences]);
+
+  return (
+    <WindowCard
+      title={`TRANSCRIPT.TXT · ${sentences.length}${processing ? `/${content?.sentenceCount}` : ""} câu`}
+      tone="lavender"
+      actions={<FollowToggle on={follow} onChange={setFollow} />}
+      className="lg:sticky lg:top-[100px]"
+    >
+      <div ref={box} className="max-h-[46vh] overflow-y-auto lg:max-h-[calc(100dvh-180px)]">
+        <ol className="divide-y divide-hairline/50">
+          {rows.map(({ s, i }) => {
+            const isActive = i === active;
+            return (
+              <li key={s.id} data-line={i} className={cx("flex gap-2 px-2 py-1.5", isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep")}>
+                <button
+                  type="button"
+                  onClick={() => seekToLine(i, true)}
+                  className={cx(
+                    "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
+                    isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
+                  )}
+                  aria-label={`Phát từ ${formatClock(s.startMs ?? 0)}`}
+                >
+                  {formatClock(s.startMs ?? 0)}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <InteractiveChineseSentence
+                    sentence={s}
+                    variant="card"
+                    showActions={false}
+                    showPractice={false}
+                    sourceTitle={content?.title}
+                    onActivate={() => seekToLine(i)}
+                  />
+                </div>
+                {bySentence[s.id] && (
+                  <span className="mt-1 shrink-0 text-rose" title="Đã lưu clip">
+                    ♥
+                  </span>
+                )}
+              </li>
+            );
+          })}
+          {processing && <li className="h-8 animate-pulse bg-cream-deep" />}
+        </ol>
+      </div>
+    </WindowCard>
+  );
+}
+
+export function VideoPlayerView() {
+  const content = useVideo((s) => s.content);
+  if (!content) return null;
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
+      <div className="space-y-4">
+        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]">
+          <header className="titlebar bg-lavender">
+            <h2 className="min-w-0 flex-1 truncate">VIDEO_PLAYER.EXE</h2>
+            <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
+              {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
+              {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}
+              <span className="stamp h-4 bg-cream">VI: {content.viTrack === "file" ? "phụ đề" : "máy dịch"}</span>
+            </span>
+          </header>
+          <Screen />
+          <Scrubber />
+          <Transport />
+          <Meter
+            value={content.sentenceCount ? (content.processedSentences / content.sentenceCount) * 100 : 100}
+            className={cx("h-1 border-x-0 border-b-0", content.status !== "processing" && "hidden")}
+            color="bg-lavender-deep"
+          />
+        </section>
+        <FocusPanel />
+        <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">
+          Space phát · M luyện nói · R phát lại câu · L lặp câu · A đặt A/B · S lưu clip · ←/→ câu
+        </p>
+      </div>
+      <Transcript />
+    </div>
+  );
+}

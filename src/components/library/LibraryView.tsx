@@ -34,7 +34,7 @@ function ContentList() {
               <li key={it.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className="text-lg">{it.type === "text" ? "📖" : "🎬"}</span>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/text?c=${it.id}`} className="vi-safe block truncate font-mixed font-medium hover:text-rose">
+                  <Link href={`/${it.type === "video" ? "video" : "text"}?c=${it.id}`} className="vi-safe block truncate font-mixed font-medium hover:text-rose">
                     {it.title}
                   </Link>
                   <div className="mt-1 flex items-center gap-2 text-xs text-charcoal/45">
@@ -44,14 +44,14 @@ function ContentList() {
                   </div>
                 </div>
                 {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
-                <Button size="sm" variant="ghost" disabled={busy === it.id} onClick={async () => {
+                {it.type === "text" && <Button size="sm" variant="ghost" disabled={busy === it.id} onClick={async () => {
                   setBusy(it.id);
                   await reprocessContent(it);
                   setBusy(null);
                   refresh();
                 }}>
                   {busy === it.id ? "Đang xử lý…" : "Xử lý lại"}
-                </Button>
+                </Button>}
                 <Button size="sm" variant="ghost" onClick={async () => {
                   if (!window.confirm(`Xoá "${it.title}"?`)) return;
                   await getRepository().deleteContent(it.id);

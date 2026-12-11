@@ -16,7 +16,7 @@ import { ReadingSettings } from "./ReadingSettings";
  * It replaces the old right-hand settings column.
  */
 
-const stripBtn =
+export const stripBtn =
   "press inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft aria-expanded:bg-lavender";
 
 function SfxMixer() {

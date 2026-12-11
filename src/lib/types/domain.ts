@@ -70,6 +70,10 @@ export interface ContentItem {
   sentenceCount: number;
   /** Ingestion status for chunked async processing. */
   status: "processing" | "ready" | "error";
+  /** VIDEO only: where the Chinese / Vietnamese subtitle lines came from. */
+  subtitleFormat?: "srt" | "vtt" | "ass" | null;
+  viTrack?: "file" | "llm" | null;
+  mediaMime?: string | null;
   processedSentences: number;
   createdAt: string;
   updatedAt: string;
@@ -114,7 +118,18 @@ export interface SavedItem {
   masteryStatus: MasteryStatus;
   /** Source back-link (title for display). */
   sourceTitle: string | null;
+  /** video_snippet: lead-in/out around the subtitle line (the playable window is derived, never cut). */
+  preRollMs?: number;
+  postRollMs?: number;
+  /** video_snippet: previous / current / next subtitle lines at save time. */
+  context?: SnippetContext | null;
   createdAt: string;
+}
+
+export interface SnippetContext {
+  prev: string | null;
+  current: string;
+  next: string | null;
 }
 
 export interface AmbientPreset {
@@ -177,6 +192,15 @@ export interface UserSettings {
   assessmentWeights: ScoreWeights;
   /** Stop recording automatically after ~1.2 s of silence following speech. */
   autoStopOnSilence: boolean;
+  /** VIDEO: lead-in/out added to saved subtitle clips. */
+  clipPreRollMs: number;
+  clipPostRollMs: number;
+  /** VIDEO: pause after every subtitle line (shadowing mode). */
+  videoAutoPause: boolean;
+  /** VIDEO: playback rate, 0.5–1.0. */
+  videoRate: number;
+  /** VIDEO: which subtitle layers are drawn over the picture. */
+  videoLayers: { zh: boolean; pinyin: boolean; vi: boolean };
 }
 
 /** One graded take. Append-only, like the Supabase table. */
@@ -236,6 +260,11 @@ export const DEFAULT_SETTINGS: UserSettings = {
   dailySpeakingGoalMin: 20,
   assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
   autoStopOnSilence: true,
+  clipPreRollMs: 1500,
+  clipPostRollMs: 2000,
+  videoAutoPause: false,
+  videoRate: 1,
+  videoLayers: { zh: true, pinyin: true, vi: true },
 };
 
 export const DEFAULT_STATS: UserStats = {
