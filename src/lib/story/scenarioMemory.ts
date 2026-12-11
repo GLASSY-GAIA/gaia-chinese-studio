@@ -105,7 +105,7 @@ export function parseMemory(raw: unknown): ScenarioMemory {
 
 /**
  * Does the memory satisfy a recall condition: "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy",
- * "budget", "birthday", "party"; 广州菜市场: "goal", "buy:ribs", "bones:few", "regular".
+ * "budget", "birthday", "party", "ordered" (any dish); 广州菜市场: "goal", "buy:ribs", "bones:few", "regular".
  */
 export function memoryMatches(mem: ScenarioMemory, when: string): boolean {
   const [key, value] = when.split(":");
@@ -118,6 +118,8 @@ export function memoryMatches(mem: ScenarioMemory, when: string): boolean {
       return mem.selectedSoupBase === value;
     case "order":
       return mem.orderedDishes.some((d) => d.includes(value));
+    case "ordered":
+      return mem.orderedDishes.length > 0;
     case "allergy":
       return value ? mem.allergies.includes(value) : mem.allergies.length > 0;
     case "budget":
@@ -190,12 +192,13 @@ function fill(text: string, mem: ScenarioMemory, lang: "zh" | "en" | "vi"): stri
     .replace(/\{goal\}/g, lang === "zh" ? goal : GOAL_LABEL[goal]?.[lang === "vi" ? 1 : 0] ?? goal)
     .replace(/\{party\}/g, lang === "zh" ? (ZH_NUM[party] ?? String(party)) : String(party))
     .replace(/\{allergy\}/g, gloss(mem.allergies[mem.allergies.length - 1] ?? null))
-    .replace(/\{soup\}/g, gloss(mem.selectedSoupBase));
+    .replace(/\{soup\}/g, gloss(mem.selectedSoupBase))
+    .replace(/\{dishes\}/g, mem.orderedDishes.slice(-3).map(gloss).join(lang === "zh" ? "、" : ", "));
 }
 
 /** Fill {party} / {allergy} / {soup} in a line from memory, in every language. */
 export function fillLine(line: StoryLine, mem: ScenarioMemory): StoryLine {
-  if (!/\{(party|allergy|soup|budget|goal|drinkBudget)\}/.test(line.chinese + Object.values(line.translationsByLang).join(""))) return line;
+  if (!/\{(party|allergy|soup|budget|goal|drinkBudget|dishes)\}/.test(line.chinese + Object.values(line.translationsByLang).join(""))) return line;
   const tr: Record<string, string> = {};
   for (const [k, v] of Object.entries(line.translationsByLang)) tr[k] = fill(v, mem, k === "vi" ? "vi" : "en");
   return { chinese: fill(line.chinese, mem, "zh"), pinyin: line.pinyin, translationsByLang: tr };

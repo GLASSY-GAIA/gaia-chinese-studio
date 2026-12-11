@@ -17,9 +17,9 @@ export const HSK6: ArcSrc[] = [
         opts: [
           ["我想预订一个八人桌。", "I'd like to book a table for eight.", "Tôi muốn đặt một bàn tám người.", true],
           ["这周六晚上七点，八位，可以订吗？", "This Saturday at seven, eight people, can I book?", "Bảy giờ tối thứ Bảy này, tám người, đặt được không?", true, ["Chinese puts time first: 周六晚上七点, then the rest.", "Tiếng Trung đặt thời gian trước: 周六晚上七点, rồi mới đến phần sau."]],
-          ["周六有大桌吗？", "Do you have a big table on Saturday?", "Thứ Bảy có bàn lớn không?"],
+          ["周六有八个人的大桌吗？", "Is there a big table for eight on Saturday?", "Thứ Bảy có bàn lớn cho tám người không?"],
         ],
-        mem: { 0: { party: 8 }, 1: { party: 8 } },
+        remember: { party: 8 },
         v: [{ npc: ["您好，海底捞春熙路店，请问有什么可以帮您？", "Hello, Haidilao Chunxi Road. How can I help?", "Xin chào, Haidilao chi nhánh Xuân Hy, tôi giúp gì được ạ?"], ok: ["好的，周六晚上七点，八位，已经帮您订好了。", "Done: Saturday at seven, party of eight, you're booked.", "Vâng, bảy giờ tối thứ Bảy, tám người, đã đặt xong."] }],
       },
       {
@@ -50,7 +50,11 @@ export const HSK6: ArcSrc[] = [
           ["有一位来不了，改成七位，还能用包间吗？", "One can't come, so seven. Can we still use the private room?", "Một người không tới được, đổi thành bảy, vẫn dùng phòng riêng được không?", true],
           ["少一个人没关系吧？", "One person fewer is fine, right?", "Bớt một người chắc không sao nhỉ?"],
         ],
-        mem: { 1: { party: 7 } },
+        mem: { 1: { party: 7 }, 2: { party: 7 } },
+        replies: {
+          0: ["没关系，人数定了随时告诉我们，包间先给您留着。", "No problem. Let us know once the numbers are final; the room stays reserved.", "Không sao, chốt số người lúc nào cứ báo, phòng riêng vẫn giữ cho anh/chị."],
+          2: ["没关系，七位也能用包间，我帮您改成七位。", "That's fine, seven can still use the room. I'll change it to seven.", "Không sao, bảy người vẫn dùng phòng riêng được, tôi sửa thành bảy."],
+        },
         v: [{ npc: ["您好！包间已经帮您留好了。", "Hello! The private room is reserved for you.", "Xin chào! Phòng riêng đã giữ cho anh/chị rồi."], ok: ["没问题，七位也可以用这个包间，我帮您改一下。", "No problem, seven can still use the room. I'll update it.", "Không vấn đề, bảy người vẫn dùng phòng này được, tôi sửa giúp."] }],
       },
       {
@@ -63,8 +67,14 @@ export const HSK6: ArcSrc[] = [
         opts: [
           ["有几位客人有饮食方面的限制。", "A few guests have dietary restrictions.", "Có vài vị khách có hạn chế về ăn uống.", true],
           ["有两位不吃牛肉，一位吃素。", "Two don't eat beef and one is vegetarian.", "Hai người không ăn bò, một người ăn chay.", true],
-          ["清汤锅里能只放素菜吗？", "Could the clear broth be vegetables only?", "Nồi nước trong chỉ cho rau được không?", true, ["吃素 = to be vegetarian; 素菜 = vegetable dishes.", "吃素 = ăn chay; 素菜 = món chay."]],
+          ["能留一格清汤，只放素菜吗？", "Could we keep one section of clear broth for vegetables only?", "Có thể để riêng một ngăn nước trong, chỉ cho rau không?", true, ["吃素 = to be vegetarian; 素菜 = vegetable dishes.", "吃素 = ăn chay; 素菜 = món chay."]],
         ],
+        mem: { 2: { soup: "四宫格锅" } },
+        replies: {
+          0: ["好的，您说说具体有哪些，我都记下来。", "Sure, tell me exactly what they are and I'll note it all.", "Vâng, anh/chị nói cụ thể là gì, tôi ghi lại hết."],
+          1: ["明白，牛肉的菜单独上，素菜用干净的漏勺，我都备注上。", "Got it. Beef dishes go separately and veg gets a clean ladle; I'll note it all.", "Hiểu rồi, món bò lên riêng, rau dùng muôi sạch, tôi ghi chú hết."],
+          2: ["可以，点个四宫格，留一格清汤只放素菜，单独备注。", "Sure, get a four-grid pot and keep one clear-broth section veg-only. I'll note it separately.", "Được, gọi nồi bốn ngăn, để một ngăn nước trong chỉ cho rau, ghi chú riêng."],
+        },
         v: [{ npc: ["欢迎各位！点菜之前，有没有什么需要注意的？", "Welcome, everyone! Anything we should know before you order?", "Chào mừng mọi người! Trước khi gọi món có gì cần lưu ý không?"], ok: ["明白，清汤锅那格我们只放素菜，单独备注。", "Understood. We'll keep the clear-broth section vegetable-only and note it separately.", "Hiểu rồi, ngăn nước trong chúng tôi chỉ cho rau, ghi chú riêng."] }],
       },
       {
@@ -79,7 +89,7 @@ export const HSK6: ArcSrc[] = [
           ["荤素搭配一下，每样半份可以吗？", "A mix of meat and veg, half portions of each, OK?", "Phối món mặn và chay, mỗi món nửa phần được không?", true, ["荤素搭配 = balance meat (荤) and vegetable (素) dishes.", "荤素搭配 = cân đối món mặn (荤) và chay (素)."]],
           ["你帮我们配一个吧。", "Put together a set for us.", "Anh phối giúp chúng tôi một set nhé."],
         ],
-        v: [{ npc: ["七位的话，一般点十五到十八个菜。", "For seven, people usually order fifteen to eighteen dishes.", "Bảy người thường gọi mười lăm đến mười tám món."], ok: ["那我建议多点半份，荤素各一半，这样能多尝几样。", "Then I'd suggest more half portions, half meat and half veg. That way you taste more.", "Vậy tôi gợi ý gọi nhiều nửa phần, mặn chay mỗi loại một nửa, thử được nhiều món hơn."] }],
+        v: [{ npc: ["{party}位的话，一般点十五到十八个菜。", "For {party}, people usually order fifteen to eighteen dishes.", "{party} người thường gọi mười lăm đến mười tám món."], ok: ["那我建议多点半份，荤素各一半，这样能多尝几样。", "Then I'd suggest more half portions, half meat and half veg. That way you taste more.", "Vậy tôi gợi ý gọi nhiều nửa phần, mặn chay mỗi loại một nửa, thử được nhiều món hơn."] }],
       },
       {
         id: "e6",
@@ -94,6 +104,11 @@ export const HSK6: ArcSrc[] = [
           ["这样算下来人均多少？", "So what does that come to per person?", "Tính ra mỗi người bao nhiêu?", true, ["人均 = per head. Very common when planning group meals.", "人均 = bình quân mỗi người. Rất hay dùng khi đi ăn nhóm."]],
         ],
         mem: { 0: { budget: 150 } },
+        replies: {
+          0: ["按现在的菜单，人均一百四十左右，正好在预算里。", "With the current menu it's about 140 a head, right within budget.", "Theo thực đơn hiện tại, khoảng một trăm bốn mươi mỗi người, vừa trong ngân sách."],
+          1: ["好，和牛去掉了，人均能省三十块左右。", "OK, the Wagyu's gone; that saves about thirty a head.", "Được, bỏ Wagyu rồi, mỗi người tiết kiệm được khoảng ba mươi tệ."],
+          2: ["按现在的菜单，人均一百四十左右。", "With the current menu it's about 140 a head.", "Theo thực đơn hiện tại, khoảng một trăm bốn mươi mỗi người."],
+        },
         v: [{ npc: ["现在点的这些，加起来已经不少了。", "What you've ordered already adds up to quite a bit.", "Những món đã gọi cộng lại cũng khá nhiều rồi."], ok: ["按现在的菜单，人均一百四十左右，正好在预算里。", "With the current menu it's about 140 a head, right within budget.", "Theo thực đơn hiện tại, khoảng một trăm bốn mươi mỗi người, vừa trong ngân sách."] }],
       },
     ],
@@ -130,7 +145,7 @@ export const HSK6: ArcSrc[] = [
           ["这个“小料费”是按人算的吗？", "Is this 'sauce fee' charged per person?", "'Phí nước chấm' này tính theo người à?", true],
           ["这个我没见过。", "I haven't seen this before.", "Cái này tôi chưa thấy bao giờ."],
         ],
-        v: [{ npc: ["您是对哪一项有疑问？", "Which item do you have a question about?", "Anh/chị thắc mắc khoản nào ạ?"], ok: ["这是小料费，每位十块，七位就是七十。", "That's the sauce fee: ten yuan a head, so seventy for seven.", "Đây là phí nước chấm, mười tệ một người, bảy người là bảy mươi."] }],
+        v: [{ npc: ["您是对哪一项有疑问？", "Which item do you have a question about?", "Anh/chị thắc mắc khoản nào ạ?"], ok: ["这是小料费，每位十块，按人数算。", "That's the sauce fee: ten yuan a head, charged per guest.", "Đây là phí nước chấm, mười tệ một người, tính theo số người."] }],
       },
       {
         id: "e3",
@@ -187,7 +202,7 @@ export const HSK6: ArcSrc[] = [
           ["现在一共多少？", "What's the total now?", "Bây giờ tổng cộng bao nhiêu?"],
           ["可以开发票吗？", "Could I get an invoice (fapiao)?", "Xuất hoá đơn được không?", true, ["开发票 = issue an official invoice, often needed for work dinners.", "开发票 = xuất hoá đơn chính thức, hay cần cho bữa ăn công việc."]],
         ],
-        v: [{ npc: ["重复的那一项已经删掉了。", "The duplicate item has been removed.", "Khoản trùng đã được xoá."], ok: ["新的总金额是九百六十八元，发票扫码就能开。", "The new total is 968 yuan. Scan the code to get the invoice.", "Tổng mới là chín trăm sáu mươi tám tệ, quét mã là xuất được hoá đơn."] }],
+        v: [{ npc: ["重复的那一项已经删掉了。", "The duplicate item has been removed.", "Khoản trùng đã được xoá."], ok: ["重新算好了，少了一份毛肚的钱，新的总金额在屏幕上。发票扫码就能开。", "Recalculated: one tripe less. The new total is on the screen, and you can scan for the invoice.", "Tính lại rồi, bớt tiền một phần sách bò, tổng mới hiện trên màn hình. Quét mã là xuất được hoá đơn."] }],
       },
     ],
   },

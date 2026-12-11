@@ -5,7 +5,7 @@ import { MENU, MENU_TABS, SAUCE_FEE, SAUCES, menuById } from "@/data/story/menu"
 import { useStoryProgress } from "@/lib/story/progressStore";
 import { storyLabel, storyTr } from "@/lib/story/storyText";
 import { speakWord } from "@/lib/services/speak-word";
-import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection } from "@/types/story";
+import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection, ScenarioMemory } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { PropIcon } from "./art/PropArt";
 
@@ -277,26 +277,43 @@ export interface BillLine {
 
 /**
  * The bill shown for an event. Prices are simulated for practice (see menu.ts), never presented as
- * a real branch's prices. HSK 6 arc 2 has a duplicate tripe line to spot; HSK 5 and HSK 9 split a
- * group bill.
+ * a real branch's prices. The bill lists what the story remembers the learner ordered (broth,
+ * dishes, one sauce fee per guest); each level has a fallback table for a fresh save. HSK 6 arc 2
+ * always shows a duplicate tripe line to spot; HSK 5 and HSK 9 split a group bill.
  */
-export function billFor(eventId: string): BillLine[] {
+export function billFor(eventId: string, mem?: Pick<ScenarioMemory, "selectedSoupBase" | "orderedDishes" | "partySize"> | null): BillLine[] {
   const d = (id: string) => menuById(id)!;
   const row = (id: string, qty = 1, duplicate = false): BillLine => ({ zh: d(id).zh, qty, price: d(id).price, ...(duplicate ? { duplicate } : {}) });
-  if (eventId.startsWith("hsk6-arc2"))
-    return [row("yuanyang_pot"), row("beef_tripe"), row("beef_tripe", 1, true), row("fatty_beef", 2), row("shrimp_paste"), row("duck_intestine"), { zh: "小料费", qty: 7, price: SAUCE_FEE }];
-  if (eventId.startsWith("hsk5-arc1"))
-    return [row("yuanyang_pot"), row("fatty_beef"), row("shrimp_paste"), row("beef_tripe"), row("sour_plum", 3), { zh: "小料费", qty: 5, price: SAUCE_FEE }];
-  if (eventId.startsWith("hsk9-arc3"))
-    return [row("butter_pot"), row("beef_tripe"), row("shrimp_paste"), row("lettuce"), row("beer", 2), { zh: "小料费", qty: 2, price: SAUCE_FEE }];
-  return [row("tomato_pot"), row("fatty_beef"), row("napa_cabbage"), row("potato_slices"), row("sour_plum", 2), { zh: "小料费", qty: 2, price: SAUCE_FEE }];
+  const fee = (qty: number): BillLine => ({ zh: "小料费", qty, price: SAUCE_FEE });
+  const tripeTwice = eventId.startsWith("hsk6-arc2");
+  const fallback: { pot: string; dishes: string[]; guests: number } = tripeTwice
+    ? { pot: "yuanyang_pot", dishes: ["beef_tripe", "fatty_beef", "shrimp_paste", "duck_intestine"], guests: 7 }
+    : eventId.startsWith("hsk5-arc1")
+      ? { pot: "yuanyang_pot", dishes: ["fatty_beef", "shrimp_paste", "beef_tripe", "sour_plum"], guests: 5 }
+      : eventId.startsWith("hsk9-arc3")
+        ? { pot: "butter_pot", dishes: ["beef_tripe", "shrimp_paste", "lettuce", "beer"], guests: 2 }
+        : { pot: "tomato_pot", dishes: ["fatty_beef", "napa_cabbage", "potato_slices", "sour_plum"], guests: 2 };
+  const byZh = (zh: string) => MENU.find((m) => m.zh === zh);
+  const pot = (mem?.selectedSoupBase && byZh(mem.selectedSoupBase)?.category === "broths" ? byZh(mem.selectedSoupBase)!.id : null) ?? fallback.pot;
+  const remembered = [...new Set((mem?.orderedDishes ?? []).map((zh) => byZh(zh)).filter((m): m is MenuItem => Boolean(m) && m!.category !== "broths").map((m) => m.id))].slice(-5);
+  const dishes = remembered.length >= 2 ? remembered : [...new Set([...remembered, ...fallback.dishes])].slice(0, 4);
+  if (tripeTwice && !dishes.includes("beef_tripe")) dishes.unshift("beef_tripe");
+  const guests = mem?.partySize ?? fallback.guests;
+  const lines: BillLine[] = [row(pot)];
+  for (const id of dishes) {
+    lines.push(row(id, d(id).category === "drinks" ? Math.min(guests, 3) : 1));
+    if (tripeTwice && id === "beef_tripe") lines.push(row(id, 1, true));
+  }
+  lines.push(fee(guests));
+  return lines;
 }
 
 export const billTotal = (lines: BillLine[]) => lines.reduce((s, l) => s + l.qty * l.price, 0);
 
 export function BillScanner({ config, eventId, onConfirm }: { config: InteractivePropConfig; eventId: string; onConfirm(sel: PropSelection): void }) {
   const [scanned, setScanned] = useState(false);
-  const lines = billFor(eventId);
+  const mem = useStoryProgress((st) => st.progress.memory ?? null);
+  const lines = useMemo(() => billFor(eventId, mem), [eventId, mem]);
   const total = billTotal(lines);
   return (
     <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[66%]" data-testid="prop-bill-scanner">

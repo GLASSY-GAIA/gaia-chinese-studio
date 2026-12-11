@@ -30,12 +30,12 @@ import {
   slotValues,
   SLOW_RATE,
   storyReducer,
-  variantIndexFor,
   wrongLineFor,
 } from "@/lib/story/storyEngine";
 import { eventFeedback } from "@/lib/story/eventFeedback";
 import type { Earned } from "@/lib/story/rewards";
-import { emptyMemory, optionIndex, recallLineFor } from "@/lib/story/scenarioMemory";
+import { emptyMemory, fillLine, optionIndex, recallLineFor } from "@/lib/story/scenarioMemory";
+import { npcReplyFor, playCountFor, recordPlay, registerLabel, replayBadgeText, replayVariant } from "@/lib/story/replayParaphraseEngine";
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import { prefetchNpcLines, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
 import { DIMENSION_LABEL, facetsFor, feedbackFor } from "@/lib/story/feedbackEngine";
@@ -137,6 +137,7 @@ function ChoiceCard({
   const tr = optionTranslation(o, sel, chinese);
   const sentence = storySentence(`${eventId}:${o.id}:${chinese}`, chinese, tr);
   const note = o.pragmaticNoteByLang ? storyLabel(o.pragmaticNoteByLang) : null;
+  const reg = o.isCorrect ? registerLabel(o.register) : null;
   return (
     <div
       role="button"
@@ -178,6 +179,11 @@ function ChoiceCard({
           <button type="button" className={cx(pill, "h-7 px-2 text-[12px]")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }}>
             💡
           </button>
+        )}
+        {selected && reg && (
+          <span className={cx("whitespace-nowrap border-[1.5px] border-charcoal px-1.5 py-0.5 text-[11px] font-bold leading-none", reg.tone)} title={L("Sắc thái của cách nói này", "How this wording sounds")} data-testid="option-register" data-register={o.register}>
+            {L(reg.vi, reg.en)}
+          </span>
         )}
         {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
       </span>
@@ -230,8 +236,13 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   useEffect(() => setActiveStory(story), [story]);
   const complete = useStoryProgress((s) => s.complete);
   const setLast = useStoryProgress((s) => s.setLast);
-  const [variantIndex] = useState(() => variantIndexFor(event, useStoryProgress.getState().progress));
-  const variant = event.variants[variantIndex];
+  // Replay paraphrasing: play N of a scene gets paraphrase set N mod sets (first play = set 0).
+  const [play] = useState(() => {
+    const count = playCountFor(story.id, event.id, useStoryProgress.getState().progress);
+    return { count, ...replayVariant(event, count) };
+  });
+  const variantIndex = play.index;
+  const variant = play.variant;
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
   const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
   const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
@@ -262,9 +273,9 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const target = useMemo(() => (spokenSentence ? targetFor(spokenSentence) : null), [spokenSentence]);
 
   const wrongLine = wrongLineFor(state);
-  const npcLine =
+  const rawNpcLine =
     state.npcSays === "success"
-      ? variant.npcFollowUpSuccess
+      ? npcReplyFor(variant, option)
       : state.npcSays === "confused"
         ? variant.npcFollowUpConfused
         : state.npcSays === "auto_advance"
@@ -272,6 +283,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           : state.npcSays === "wrong"
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
             : (recallLineFor(event, memory) ?? variant.npcLine);
+  // Lines may name what the story remembers ({party}, {soup}, {dishes}…).
+  const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawNpcLine, memory]);
   const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
@@ -299,6 +312,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   useEffect(() => {
     prefetchNpcLines([variant.npcFollowUpSuccess.chinese, variant.npcFollowUpConfused.chinese], npcId, npcRate);
   }, [variant, npcId, npcRate]);
+  // The tailored reply to the picked wording is fetched while the learner speaks.
+  useEffect(() => {
+    if (option?.npcReplyOverride) prefetchNpcLines([fillLine(option.npcReplyOverride, memory).chinese], npcId, npcRate);
+  }, [option, memory, npcId, npcRate]);
   useEffect(() => {
     startSoundscape(story.soundscape);
     if (store && (event.backgroundId === "myj_storefront" || event.order === 1)) setTimeout(() => playSfx("door_chime"), 250);
@@ -351,6 +368,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     recorded.current = true;
     setTimeout(() => playSfx((store && event.backgroundId === "myj_cashier") || (market && event.backgroundId === "gzm_pay") ? "pay_chime" : "chime"), 450);
     complete(event.id, state.lastScore, state.needsPractice);
+    recordPlay(story.id, event.id);
     const st = useStoryProgress.getState();
     const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
     st.remember(event.memoryByOption?.[idx]);
@@ -954,7 +972,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         </div>
 
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
-        <div className={cx("@container flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+        <div className={cx("@container relative flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+          {play.isReplay && showChoices && !exploring && (
+            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap rounded-full border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]" data-testid="replay-badge" data-play={play.count + 1}>
+              {L(replayBadgeText(play.count).vi, replayBadgeText(play.count).en)}
+            </span>
+          )}
           {exploring && market ? (
             <MarketExploreOverlay
               mode={exploreMode}
