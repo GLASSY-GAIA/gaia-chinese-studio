@@ -86,6 +86,8 @@ export const useSaved = create<SavedState>((set, get) => ({
       viTranslation: s.viTranslation,
       // An edited subtitle translation (line or merged chunk) goes into SAVED as the learner wrote it.
       ...(s.isUserEdited && s.viTranslation ? { isUserEdited: true } : {}),
+      // A merged clip remembers every line it covers, so each of those rows shows a filled heart.
+      ...(merged && timed ? { cueIds: [...s.mergedLineIds!] } : {}),
       clipStartMs: timed ? s.startMs : null,
       clipEndMs: timed ? s.endMs : null,
       thumbnailUrl: snap?.thumbnail ?? null,
@@ -236,6 +238,29 @@ export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: Conten
     return st.items.find((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === s.contentId && i.clipStartMs === s.startMs && i.clipEndMs === s.endMs);
   const id = st.bySentence[s.id];
   return id ? st.items.find((i) => i.id === id) : undefined;
+}
+
+/**
+ * Subtitle lines covered by a clip saved from merged lines (Shift+Click), as lineId -> savedItemId.
+ * A clip lists its lines in `cueIds`; one saved before that field existed is matched by time:
+ * every line of the same video whose [startMs, endMs] lies inside the clip's [clipStartMs, clipEndMs].
+ */
+export function mergedCoverage(items: SavedItem[], contentId: string | null | undefined, lines: ContentSentence[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!contentId) return out;
+  const clips = items.filter((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === contentId);
+  if (!clips.length) return out;
+  const known = new Set(lines.map((l) => l.id));
+  for (const clip of clips) {
+    if (clip.cueIds?.length) {
+      for (const id of clip.cueIds) if (known.has(id)) out[id] ??= clip.id;
+      continue;
+    }
+    if (clip.clipStartMs == null || clip.clipEndMs == null) continue;
+    for (const l of lines)
+      if (l.startMs != null && l.endMs != null && l.startMs >= clip.clipStartMs && l.endMs <= clip.clipEndMs) out[l.id] ??= clip.id;
+  }
+  return out;
 }
 
 /** sourceType/youtubeVideoId of the video being watched, for a clip saved from it. */

@@ -230,6 +230,8 @@ export interface SavedItem {
   bilibiliBvid?: string | null;
   bilibiliCid?: number | null;
   bilibiliPage?: number | null;
+  /** video_snippet saved from merged subtitle lines (Shift+Click): the id of every line the clip covers. */
+  cueIds?: string[] | null;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
   /** Speaking SRS state. Absent until the first practice. */
