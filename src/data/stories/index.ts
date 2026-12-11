@@ -2,12 +2,13 @@ import type { StoryArc, StoryEvent, StoryLevel } from "@/types/story";
 import { HAIDILAO_STORY } from "./haidilao";
 import { GZM_STORY } from "./guangzhouMarketStory";
 import { MEIYIJIA_STORY } from "./meiyijiaStory";
+import { LUCKIN_STORY } from "./luckinCoffeeStory";
 import type { StoryMeta } from "./types";
 
 export type { StoryBadge, StoryMeta, StoryRewards } from "./types";
 
 /** Every story in the hub, in display order. */
-export const STORIES: StoryMeta[] = [HAIDILAO_STORY, MEIYIJIA_STORY, GZM_STORY];
+export const STORIES: StoryMeta[] = [HAIDILAO_STORY, MEIYIJIA_STORY, GZM_STORY, LUCKIN_STORY];
 
 export const DEFAULT_STORY_ID = STORIES[0].id;
 

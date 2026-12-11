@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { prefetchSoundscape } from "@/lib/story/soundscapeEngine";
+import { SKILL_LABEL, SKILLS, skillMeters } from "@/lib/story/skillMeters";
 import { L } from "@/i18n/messages";
 import { STORIES, type StoryMeta } from "@/data/stories";
 import { isArcDone, isArcUnlocked, isEventDone, isLevelUnlocked, levelStats, nextEventIn, scaffoldingFor } from "@/lib/story/storyEngine";
@@ -110,6 +111,25 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
                 <span className="hidden group-open:inline">{L("Ẩn", "Hide")}</span>
               </span>
             </summary>
+            {story.skillMeters && (
+              <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 sm:grid-cols-6" data-testid="skill-meters">
+                {(() => {
+                  const m = skillMeters(levels, progress);
+                  return SKILLS.map((s) => (
+                    <span key={s} className="flex min-w-0 flex-col gap-0.5 text-[12px]" data-testid="skill-meter" data-skill={s} data-value={m[s]} title={storyLabel({ en: SKILL_LABEL[s].en, vi: SKILL_LABEL[s].vi })}>
+                      <span className="flex items-baseline gap-1">
+                        <span lang="zh-Hans" className="font-zh font-bold">{SKILL_LABEL[s].zh}</span>
+                        <span className="min-w-0 truncate text-charcoal/60">{storyLabel({ en: SKILL_LABEL[s].en, vi: SKILL_LABEL[s].vi })}</span>
+                        <span className="ml-auto font-mono">{m[s]}</span>
+                      </span>
+                      <span className="h-1.5 w-full overflow-hidden rounded-full bg-charcoal/10">
+                        <span className="block h-full rounded-full bg-accent" style={{ width: `${m[s]}%` }} />
+                      </span>
+                    </span>
+                  ));
+                })()}
+              </div>
+            )}
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="story-rewards">
               {rewards &&
                 [...rewards.badges, rewards.trophy].map((b) => (

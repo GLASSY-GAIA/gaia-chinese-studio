@@ -29,10 +29,19 @@ export const MARKET_AUDIO = {
   chop: "/audio/market/cleaver-chop.mp3",
 } as const;
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop";
+/** 瑞幸咖啡 recordings (CC0 from Freesound, credited in public/audio/luckin/CREDITS.md). */
+export const LUCKIN_AUDIO = {
+  ambience: "/audio/luckin/cafe-ambience.mp3",
+  steam: "/audio/luckin/milk-steam.mp3",
+  grinder: "/audio/luckin/grinder.mp3",
+  music: "/audio/luckin/lobby-bossa.mp3",
+  order_chime: "/audio/luckin/order-chime.mp3",
+} as const;
+
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call";
 
 /** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store or the 广州 wet market. */
-export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market";
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe";
 
 /** Which recording each one-shot plays. */
 export const STORY_SFX_FILES: Record<StorySfx, string> = {
@@ -44,6 +53,8 @@ export const STORY_SFX_FILES: Record<StorySfx, string> = {
   queue: "queue.mp3",
   scale_beep: MARKET_AUDIO.scale_beep,
   chop: MARKET_AUDIO.chop,
+  order_chime: LUCKIN_AUDIO.order_chime, // 下单成功 in the 📱 app
+  pickup_call: "queue.mp3", // 请 A042 号取餐 at the pickup screen
   door_chime: "door.mp3",
   scan: "scan.mp3",
   pay_chime: "pay.mp3",
@@ -78,11 +89,21 @@ export const STORY_BEDS: Record<SoundProfile, SoundBed> = {
     ],
     music: MARKET_AUDIO.music,
   },
+  // A real coffee-shop room tone with a faint milk-steam wand and grinder under a soft bossa loop.
+  luckin_cafe: {
+    ambience: [
+      { file: LUCKIN_AUDIO.ambience, gain: 0.5 },
+      { file: LUCKIN_AUDIO.steam, gain: 0.1 },
+      { file: LUCKIN_AUDIO.grinder, gain: 0.06 },
+    ],
+    music: LUCKIN_AUDIO.music,
+  },
 };
 
 /** One-shots a profile plays with its own recording. */
 const PROFILE_SFX: Partial<Record<SoundProfile, Partial<Record<StorySfx, string>>>> = {
   guangzhou_market: { pay_chime: MARKET_AUDIO.pay_chime },
+  luckin_cafe: { pay_chime: LUCKIN_AUDIO.order_chime },
 };
 
 const MUSIC_LEVEL = 0.32;
@@ -234,7 +255,7 @@ export function prefetchSoundscape(profile: SoundProfile = "hotpot") {
   prefetched.add(profile);
   const bed = STORY_BEDS[profile];
   const files = [...bed.ambience.map((a) => a.file), ...new Set(Object.values(STORY_SFX_FILES)), bed.music];
-  const run = () => files.forEach((f) => void fetch(STORY_AUDIO_BASE + f, { priority: "low" } as RequestInit).catch(() => prefetched.delete(profile)));
+  const run = () => files.forEach((f) => void fetch(f.startsWith("/") ? f : STORY_AUDIO_BASE + f, { priority: "low" } as RequestInit).catch(() => prefetched.delete(profile)));
   if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
   else setTimeout(run, 1500);
 }

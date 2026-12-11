@@ -17,6 +17,8 @@ import { MarketProduct, MarketVendor } from "./art/GuangzhouMarketArt";
 import { MarketBack, MarketFore, MarketFx, MarketLighting, MarketMid } from "./art/GuangzhouMarketScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails";
+import { LuckinNpc, LuckinScene } from "./art/LuckinArt";
+import { isLuckinZoneId, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
 import { WORD_ICON } from "./art/wordIcons";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
 
@@ -102,6 +104,8 @@ export interface ScenarioStageProps {
 export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId }: ScenarioStageProps) {
   const store = isMeiyijiaZone(backgroundId);
   const market = isMarketZoneId(backgroundId);
+  /** 瑞幸咖啡: editorial vector scenes drawn in their own 1200×675 units, props as <g data-prop-id>. */
+  const luckin = isLuckinZoneId(backgroundId);
   /** Watercolor stories (美宜佳, 广州菜市场) share the ink filters, paper grain and pointer parallax. */
   const ink = store || market;
   const box = useRef<HTMLDivElement>(null);
@@ -149,7 +153,19 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
       data-rush={rush || undefined}
     >
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        {market ? (
+        {luckin ? (
+          <>
+            <svg x={0} y={0} width={VW} height={VH} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} data-scene-units="1200x675">
+              <LuckinScene id={backgroundId} hotspots={hotspots} rush={rush} />
+            </svg>
+            {!hideNpc && (
+              <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`} pointerEvents="none">
+                <LuckinNpc id={npcId} mood={mood} />
+              </g>
+            )}
+            <Atmosphere world="cafe" />
+          </>
+        ) : market ? (
           <>
             <SceneMotionStyle />
             <MeiyijiaWatercolorDefs />
@@ -277,7 +293,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           onClick={() => {
             setSurface(null);
             setPinned(h.id);
-            playSfx(market ? "clink" : store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
+            playSfx(market || luckin ? "clink" : store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
             onPick(h);
           }}
           onKeyDown={(e) => {
