@@ -1,11 +1,10 @@
 "use client";
 import { create } from "zustand";
-import { kv, KV_SETTINGS, KV_STATS } from "../storage/localdb";
-import { DEFAULT_SETTINGS, DEFAULT_STATS, type UserSettings, type UserStats } from "../types/domain";
+import { kv, KV_SETTINGS } from "../storage/localdb";
+import { DEFAULT_SETTINGS, type UserSettings } from "../types/domain";
 
 interface SettingsState {
   settings: UserSettings;
-  stats: UserStats;
   hydrated: boolean;
   hydrate(): Promise<void>;
   update(patch: Partial<UserSettings>): void;
@@ -18,25 +17,24 @@ const persist = (s: UserSettings) => {
   saveTimer = setTimeout(() => void kv.set(KV_SETTINGS, s), 250);
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Merge stored settings over defaults (nested objects too) so new fields appear for old users. */
+export function mergeSettings(stored: Partial<UserSettings> | undefined): UserSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(stored ?? {}),
+    voice: { ...DEFAULT_SETTINGS.voice, ...(stored?.voice ?? {}) },
+    assessmentWeights: { ...DEFAULT_SETTINGS.assessmentWeights, ...(stored?.assessmentWeights ?? {}) },
+    sfxMute: { ...DEFAULT_SETTINGS.sfxMute, ...(stored?.sfxMute ?? {}) },
+  };
+}
 
+/** Learner preferences. Progress (XP, streak, speaking time) lives in ./progress. */
 export const useSettings = create<SettingsState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
-  stats: DEFAULT_STATS,
   hydrated: false,
   async hydrate() {
     if (get().hydrated) return;
-    const [s, st] = await Promise.all([kv.get<UserSettings>(KV_SETTINGS), kv.get<UserStats>(KV_STATS)]);
-    let stats = { ...DEFAULT_STATS, ...(st ?? {}) };
-    // Daily counters reset at local midnight; XP is never deducted from lifetime.
-    if (stats.lastActiveDate !== today()) {
-      stats = { ...stats, dailyXp: 0, dailySpeakingSeconds: 0 };
-    }
-    set({
-      settings: { ...DEFAULT_SETTINGS, ...(s ?? {}), voice: { ...DEFAULT_SETTINGS.voice, ...(s?.voice ?? {}) } },
-      stats,
-      hydrated: true,
-    });
+    set({ settings: mergeSettings(await kv.get<Partial<UserSettings>>(KV_SETTINGS)), hydrated: true });
   },
   update(patch) {
     const settings = { ...get().settings, ...patch };

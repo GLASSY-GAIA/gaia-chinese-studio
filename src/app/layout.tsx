@@ -1,12 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_SC, Noto_Serif_SC, Nunito_Sans, Silkscreen } from "next/font/google";
+import { Be_Vietnam_Pro, Noto_Sans_SC, Noto_Serif_SC, Tiny5 } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
-const ui = Nunito_Sans({ variable: "--font-ui", subsets: ["latin", "vietnamese"], display: "swap" });
+/*
+ * Typography
+ *  - UI + all Vietnamese / Latin / pinyin text: Be Vietnam Pro. Designed in Vietnam, it places
+ *    stacked diacritics (ễ, ợ, ặ) and dot-below marks cleanly at every weight, and its latin-ext
+ *    subset covers pinyin tone marks (ǎ ǚ ǜ).
+ *  - Chinese: Noto Sans SC / Noto Serif SC, loaded lazily by unicode-range slices.
+ *  - Pixel accents: Tiny5, a pixel face that also ships a Vietnamese subset, so pixel labels never
+ *    fall back mid-word.
+ * Font stacks live in globals.css (@theme): font-sans, font-zh, font-zh-serif, font-mixed, font-pixel.
+ */
+const ui = Be_Vietnam_Pro({
+  variable: "--font-ui",
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  display: "swap",
+});
 const zhSans = Noto_Sans_SC({ variable: "--font-zh-sans", weight: ["400", "500", "700"], preload: false, display: "swap" });
 const zhSerif = Noto_Serif_SC({ variable: "--font-zh-serif-face", weight: ["400", "600"], preload: false, display: "swap" });
-const pixel = Silkscreen({ variable: "--font-pixel-face", weight: ["400"], subsets: ["latin"], display: "swap" });
+const pixel = Tiny5({ variable: "--font-pixel-face", weight: ["400"], subsets: ["latin", "vietnamese"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "GLASSY-GAIA — Your Content. Your Language. Your Little World.",

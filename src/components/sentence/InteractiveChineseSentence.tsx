@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
-import { memo, useCallback, useRef } from "react";
-import { hskPill } from "@/lib/design/tokens";
+import { memo, useCallback, useMemo, useRef } from "react";
+import { hskPill, statusClasses } from "@/lib/design/tokens";
+import { groupForLineBreak } from "@/lib/nlp/text";
+import type { WordStatus } from "@/lib/providers/assessment/types";
 import { usePopover } from "@/lib/state/popover";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
+import { useSpeaking } from "@/lib/state/speaking";
 import type { ContentSentence, PinyinMode, Token, TranslationMode } from "@/lib/types/domain";
+import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { cx, Pill } from "../ui/primitives";
 
 /**
@@ -16,7 +20,8 @@ import { cx, Pill } from "../ui/primitives";
  *  - hover/click Yomitan dictionary popover
  *  - pinyin Always / Hover / Hidden
  *  - Vietnamese Full / Sentence / Word / Hidden
- *  - sentence TTS, optimistic save/unsave, inline speaking, source back-link
+ *  - sentence TTS, optimistic save/unsave, source back-link
+ *  - inline speaking practice: word-status underlines + the result card (Phase 2)
  */
 
 export type SentenceVariant = "book" | "subtitle" | "card";
@@ -42,20 +47,20 @@ const VARIANT_STYLE: Record<SentenceVariant, { zh: string; py: string; gloss: st
   book: {
     zh: "font-zh-serif text-[length:var(--reading-size)] leading-[var(--reading-line)] tracking-[var(--reading-tracking)]",
     py: "text-[0.5em] leading-none",
-    gloss: "text-[0.42em] leading-tight",
-    tr: "text-[15px] leading-relaxed",
+    gloss: "text-[0.42em] leading-[1.4]",
+    tr: "text-[15px] leading-[1.7]",
   },
   subtitle: {
     zh: "font-zh text-2xl leading-snug",
     py: "text-[0.5em] leading-none",
-    gloss: "text-[0.45em] leading-tight",
-    tr: "text-base",
+    gloss: "text-[0.45em] leading-[1.4]",
+    tr: "text-base leading-[1.6]",
   },
   card: {
     zh: "font-zh text-xl leading-relaxed",
     py: "text-[0.55em] leading-none",
-    gloss: "text-[0.5em] leading-tight",
-    tr: "text-sm",
+    gloss: "text-[0.5em] leading-[1.4]",
+    tr: "text-sm leading-[1.6]",
   },
 };
 
@@ -66,6 +71,7 @@ function TokenView({
   showGloss,
   showHanViet,
   speaking,
+  status,
   styles,
   onEnter,
   onLeave,
@@ -77,13 +83,26 @@ function TokenView({
   showGloss: boolean;
   showHanViet: boolean;
   speaking: boolean;
+  /** Speaking-practice status for this word (colours the underline). */
+  status?: WordStatus;
   styles: (typeof VARIANT_STYLE)[SentenceVariant];
   onEnter: (i: number, el: HTMLElement) => void;
   onLeave: () => void;
   onClick: (i: number, el: HTMLElement) => void;
 }) {
   if (!token.isHan) {
-    return <span className="whitespace-pre-wrap">{token.text}</span>;
+    const rubyRows = pinyinMode === "always" || showGloss || showHanViet;
+    if (!rubyRows || /^\s+$/.test(token.text)) return <span className="whitespace-pre-wrap">{token.text}</span>;
+    // In ruby layouts punctuation gets the same empty rows as words, so "，" and "。" sit on the
+    // Chinese line instead of dropping to the gloss line.
+    return (
+      <span className="zh-token">
+        {pinyinMode === "always" && <span className={cx("select-none", styles.py)}> </span>}
+        <span className="whitespace-pre-wrap">{token.text}</span>
+        {showHanViet && <span className={cx("select-none", styles.gloss)}> </span>}
+        {showGloss && <span className={cx("py-[0.1em] select-none", styles.gloss)}> </span>}
+      </span>
+    );
   }
   const py = token.pinyin.join("");
   return (
@@ -105,8 +124,9 @@ function TokenView({
     >
       {pinyinMode !== "hidden" && (
         <span
+          lang="zh-Latn-pinyin"
           className={cx(
-            "font-sans text-rose-deep/90 select-none",
+            "font-sans tracking-normal text-rose-deep/90 select-none",
             styles.py,
             // Hover mode overlays pinyin so it never widens the line (no ragged spacing).
             pinyinMode === "hover" &&
@@ -116,12 +136,17 @@ function TokenView({
           {py || " "}
         </span>
       )}
-      <span>{token.text}</span>
-      {showHanViet && token.hanViet && (
-        <span className={cx("font-sans text-lavender-deep select-none", styles.gloss)}>{token.hanViet.join(" ")}</span>
+      <span className={cx(status && cx("rounded-[2px]", statusClasses[status].mark))}>{token.text}</span>
+      {showHanViet && (
+        <span lang="vi" className={cx("font-sans tracking-normal text-lavender-deep select-none", styles.gloss)}>
+          {token.hanViet?.join(" ") || " "}
+        </span>
       )}
       {showGloss && (
-        <span className={cx("max-w-[7em] truncate font-sans text-sage-deep select-none", styles.gloss)}>{token.viGloss ?? " "}</span>
+        // py keeps stacked marks (ễ) and dot-below (ạ) inside the truncation box.
+        <span lang="vi" className={cx("max-w-[7em] truncate py-[0.1em] font-sans tracking-normal text-sage-deep select-none", styles.gloss)}>
+          {token.viGloss ?? " "}
+        </span>
       )}
     </span>
   );
@@ -150,6 +175,8 @@ function InteractiveChineseSentenceImpl({
   const toggleSentence = useSaved((s) => s.toggleSentence);
   const recording = useRecorder((s) => s.recording && s.sentenceId === sentence.id);
   const toggleRec = useRecorder((s) => s.toggle);
+  const practice = useSpeaking((s) => s.bySentence[sentence.id]);
+  const dismissPractice = useSpeaking((s) => s.dismiss);
   const openPopover = usePopover((s) => s.open);
   const closePopover = usePopover((s) => s.close);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,6 +209,14 @@ function InteractiveChineseSentenceImpl({
     [openPopover, onActivate, sentence, sourceTitle],
   );
 
+  const groups = useMemo(() => groupForLineBreak(sentence.tokens), [sentence.tokens]);
+  const wordStatus = useMemo(() => {
+    const m = new Map<number, WordStatus>();
+    if (practice?.status === "done") for (const w of practice.result?.words ?? []) m.set(w.start, w.status);
+    return m;
+  }, [practice]);
+  const showResult = Boolean(practice) && (variant !== "book" || active);
+
   const showWordGloss = tm === "word" || tm === "full";
   const showSentenceTr = tm === "sentence" || tm === "full";
   const hasRuby = pm === "always" || showWordGloss || hv;
@@ -199,26 +234,38 @@ function InteractiveChineseSentenceImpl({
         active && variant === "book" && "bg-blush-soft/80",
       )}
     >
-      <p className={cx(styles.zh, "text-charcoal", hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}>
-        {sentence.tokens.map((t, i) => (
-          <TokenView
-            key={`${t.start}-${t.end}`}
-            token={t}
-            index={i}
-            pinyinMode={pm}
-            showGloss={showWordGloss}
-            showHanViet={hv}
-            speaking={speakingChar >= t.start && speakingChar < t.end}
-            styles={styles}
-            onEnter={onEnter}
-            onLeave={onLeave}
-            onClick={onClick}
-          />
+      <p
+        lang="zh-Hans"
+        className={cx(styles.zh, "text-charcoal", hasRuby ? "leading-[2.6]" : pm === "hover" && "leading-[2.3]", variant === "subtitle" && "inline")}
+      >
+        {groups.map((g) => (
+          // Closing punctuation stays on the same line as the word before it.
+          <span key={g[0]} className="whitespace-nowrap">
+            {g.map((i) => {
+              const t = sentence.tokens[i];
+              return (
+                <TokenView
+                  key={`${t.start}-${t.end}`}
+                  token={t}
+                  index={i}
+                  pinyinMode={pm}
+                  showGloss={showWordGloss}
+                  showHanViet={hv}
+                  speaking={speakingChar >= t.start && speakingChar < t.end}
+                  status={t.isHan ? wordStatus.get(t.start) : undefined}
+                  styles={styles}
+                  onEnter={onEnter}
+                  onLeave={onLeave}
+                  onClick={onClick}
+                />
+              );
+            })}
+          </span>
         ))}
       </p>
 
       {showSentenceTr && (
-        <p className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
+        <p lang="vi" className={cx("mt-0.5 font-sans text-ink-soft", styles.tr, variant === "subtitle" && "text-center")}>
           {sentence.viTranslation ?? <span className="italic text-charcoal/35">Đang dịch…</span>}
         </p>
       )}
@@ -259,7 +306,7 @@ function InteractiveChineseSentenceImpl({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              void toggleRec(sentence.id);
+              void toggleRec(sentence);
             }}
             aria-pressed={recording}
             className={cx(
@@ -287,6 +334,10 @@ function InteractiveChineseSentenceImpl({
             </span>
           )}
         </div>
+      )}
+
+      {showResult && practice && (
+        <SpeakingResultCard practice={practice} onRetry={() => void toggleRec(sentence)} onDismiss={() => dismissPractice(sentence.id)} />
       )}
     </div>
   );

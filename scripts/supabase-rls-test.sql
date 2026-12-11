@@ -20,6 +20,32 @@ do $$ begin
     raise exception 'RLS FAILED: client wrote XP';
   exception when insufficient_privilege then raise notice 'OK: client cannot write XP ledger';
   end;
+  begin
+    perform public.record_speaking_attempt('22222222-2222-2222-2222-222222222222', null, '{"overall":90,"pronunciation":90,"tone":90,"fluency":90,"completeness":90}',
+      '[]', 1000, 'mock', '[{"source":"adjustment","xp":9999}]', true, current_date, 1, 5);
+    raise exception 'RLS FAILED: client executed record_speaking_attempt';
+  exception when insufficient_privilege then raise notice 'OK: client cannot call the XP writer';
+  end;
 end $$;
 select 'B settings rows: ' || count(*) from public.user_settings;
 reset role;
+
+-- Server path (service role): attempt + events + stats in one call; XP never goes negative.
+set role service_role;
+select public.record_speaking_attempt('11111111-1111-1111-1111-111111111111', null,
+  '{"overall":92,"pronunciation":90,"tone":95,"fluency":88,"completeness":100}', '[]', 2400, 'mock',
+  '[{"source":"sentence_practiced","xp":5},{"source":"score_90_100","xp":8},{"source":"adjustment","xp":-50}]',
+  true, '2026-12-06', 1, 2);
+select public.record_speaking_attempt('11111111-1111-1111-1111-111111111111', null,
+  '{"overall":40,"pronunciation":40,"tone":40,"fluency":40,"completeness":30}', '[]', 500, 'mock', '[]',
+  false, '2026-12-06', 1, 0);
+reset role;
+do $$ declare st public.user_stats; n int; begin
+  select * into st from public.user_stats where user_id = '11111111-1111-1111-1111-111111111111';
+  select count(*) into n from public.user_xp_events where user_id = '11111111-1111-1111-1111-111111111111';
+  if st.lifetime_xp <> 13 or st.daily_xp <> 13 or n <> 2 then raise exception 'XP writer FAILED: lifetime %, daily %, events %', st.lifetime_xp, st.daily_xp, n; end if;
+  if st.current_streak <> 1 or st.daily_speaking_seconds <> 2 or st.last_active_date <> '2026-12-06' then raise exception 'XP writer stats FAILED: %', st; end if;
+  select count(*) into n from public.speaking_attempts where user_id = '11111111-1111-1111-1111-111111111111';
+  if n <> 2 then raise exception 'XP writer FAILED: % attempts', n; end if;
+  raise notice 'OK: server XP writer (13 XP, negative award dropped, uncounted take kept streak)';
+end $$;

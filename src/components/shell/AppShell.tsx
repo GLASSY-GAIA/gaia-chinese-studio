@@ -3,11 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { useGlobalShortcuts } from "@/lib/hooks/useShortcuts";
+import { useProgress } from "@/lib/state/progress";
 import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPopover } from "../sentence/DictionaryPopover";
+import { XpToasts } from "../speaking/XpToasts";
 import { cx } from "../ui/primitives";
 import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
@@ -27,7 +29,7 @@ function RecordingBadge() {
   if (!recording && !error) return null;
   return (
     <button
-      onClick={stop}
+      onClick={() => void stop()}
       className={cx(
         "fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-lg md:bottom-6",
         recording ? "animate-pulse-rec bg-rose text-white" : "bg-white text-rose",
@@ -35,7 +37,7 @@ function RecordingBadge() {
     >
       {recording ? (
         <>
-          ● Đang ghi âm · nhạc nền đã giảm
+          ● Đang nghe… · nhạc nền đã giảm
           <span className="h-2 w-16 overflow-hidden rounded-full bg-white/30">
             <span className="block h-full bg-white" style={{ width: `${Math.round(level * 100)}%` }} />
           </span>
@@ -52,14 +54,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hydrate = useSettings((s) => s.hydrate);
   const loadSaved = useSaved((s) => s.load);
+  const hydrateProgress = useProgress((s) => s.hydrate);
   const settings = useSettings((s) => s.settings);
   useGlobalShortcuts();
   useCloudRepository();
 
   useEffect(() => {
     void hydrate();
+    void hydrateProgress();
     void loadSaved();
-  }, [hydrate, loadSaved]);
+  }, [hydrate, hydrateProgress, loadSaved]);
 
   return (
     <div
@@ -102,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
         <div className="mt-auto rounded-2xl bg-sage/50 p-3 text-[11px] leading-relaxed text-charcoal/70">
-          <div className="mb-1 font-pixel text-[10px] text-charcoal/80">PHÍM TẮT</div>
+          <div className="mb-1 text-[11px] font-bold text-charcoal/80">Phím tắt</div>
           Space phát · S lưu · R lặp
           <br />M micro · ←/→ câu · Esc đóng
         </div>
@@ -134,6 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <DictionaryPopover />
       <RecordingBadge />
+      <XpToasts />
     </div>
   );
 }

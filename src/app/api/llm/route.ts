@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeVi } from "@/lib/dictionary/gloss";
 import { withLLMFallback } from "@/lib/providers/registry.server";
 
 const tokenHint = z.object({ text: z.string(), pinyin: z.string(), gloss: z.string().optional() });
@@ -32,8 +33,11 @@ export async function POST(req: Request) {
   const b = parsed.data;
   try {
     switch (b.op) {
-      case "translate":
-        return Response.json(await withLLMFallback((p) => p.translate({ items: b.items, context: b.context })));
+      case "translate": {
+        const out = await withLLMFallback((p) => p.translate({ items: b.items, context: b.context }));
+        // Precomposed (NFC) Vietnamese renders tone marks in the right place in every font.
+        return Response.json({ ...out, translations: out.translations.map((t) => ({ ...t, vi: normalizeVi(t.vi) })) });
+      }
       case "disambiguate":
         return Response.json(await withLLMFallback((p) => p.disambiguate({ items: b.items })));
       case "grammar":

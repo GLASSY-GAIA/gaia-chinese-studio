@@ -1,0 +1,153 @@
+"use client";
+import { blockLevel } from "./features";
+import { encodeWav, resample } from "./wav";
+
+/**
+ * Web Audio microphone capture for speaking practice.
+ *
+ *   getUserMedia (echo cancel / noise suppress / AGC)
+ *     └─ MediaStreamSource ─ AudioWorklet "gaia-capture" ─► Float32 blocks on the main thread
+ *                                                           ├─ level meter (0–1)
+ *                                                           ├─ silence auto-stop (energy VAD)
+ *                                                           └─ 16 kHz mono 16-bit WAV on stop
+ *
+ * WAV/16 kHz is what speech-assessment APIs expect, so the take can go to any provider untouched.
+ * Falls back to a ScriptProcessorNode where AudioWorklet isn't available.
+ */
+
+export const ASSESSMENT_SAMPLE_RATE = 16_000;
+
+const WORKLET = `
+class GaiaCapture extends AudioWorkletProcessor {
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch && ch.length) this.port.postMessage(ch.slice(0));
+    return true;
+  }
+}
+registerProcessor("gaia-capture", GaiaCapture);
+`;
+
+export interface MicTake {
+  wav: Blob;
+  samples: Float32Array; // 16 kHz mono
+  durationMs: number;
+}
+
+export interface MicOptions {
+  onLevel?: (level: number) => void;
+  /** Called once when speech was heard and then ~silenceMs of quiet followed. */
+  onSilence?: () => void;
+  silenceMs?: number;
+  maxMs?: number;
+  onMaxDuration?: () => void;
+}
+
+export class MicCapture {
+  private ctx: AudioContext | null = null;
+  private stream: MediaStream | null = null;
+  private node: AudioNode | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private blocks: Float32Array[] = [];
+  private startedAt = 0;
+  private heardSpeech = false;
+  private quietMs = 0;
+  private noiseFloor = 0.01;
+  private fired = false;
+
+  constructor(private opts: MicOptions = {}) {}
+
+  async start(): Promise<void> {
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    const Ctor: typeof AudioContext =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.ctx = new Ctor({ latencyHint: "interactive" });
+    if (this.ctx.state !== "running") await this.ctx.resume();
+    this.source = this.ctx.createMediaStreamSource(this.stream);
+    const onBlock = (block: Float32Array) => this.onBlock(block);
+    if (this.ctx.audioWorklet) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+      try {
+        await this.ctx.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      const node = new AudioWorkletNode(this.ctx, "gaia-capture", { numberOfInputs: 1, numberOfOutputs: 0 });
+      node.port.onmessage = (ev: MessageEvent<Float32Array>) => onBlock(ev.data);
+      this.source.connect(node);
+      this.node = node;
+    } else {
+      const sp = this.ctx.createScriptProcessor(2048, 1, 1);
+      sp.onaudioprocess = (ev) => onBlock(new Float32Array(ev.inputBuffer.getChannelData(0)));
+      this.source.connect(sp);
+      sp.connect(this.ctx.destination); // ScriptProcessor only runs when connected
+      this.node = sp;
+    }
+    this.startedAt = performance.now();
+  }
+
+  private onBlock(block: Float32Array) {
+    if (!this.ctx) return;
+    this.blocks.push(block);
+    const level = blockLevel(block);
+    this.opts.onLevel?.(level);
+    let sum = 0;
+    for (let i = 0; i < block.length; i++) sum += block[i] * block[i];
+    const rms = Math.sqrt(sum / block.length);
+    const blockMs = (block.length / this.ctx.sampleRate) * 1000;
+    // Track the noise floor slowly while quiet; speech = 3× floor.
+    const speaking = rms > Math.max(0.012, this.noiseFloor * 3);
+    if (!speaking) this.noiseFloor = this.noiseFloor * 0.95 + rms * 0.05;
+    if (speaking) {
+      this.heardSpeech = true;
+      this.quietMs = 0;
+    } else if (this.heardSpeech) {
+      this.quietMs += blockMs;
+    }
+    const elapsed = performance.now() - this.startedAt;
+    if (!this.fired && this.heardSpeech && this.quietMs >= (this.opts.silenceMs ?? 1200)) {
+      this.fired = true;
+      this.opts.onSilence?.();
+    }
+    if (!this.fired && this.opts.maxMs && elapsed >= this.opts.maxMs) {
+      this.fired = true;
+      this.opts.onMaxDuration?.();
+    }
+  }
+
+  /** Stop capturing and return the take as 16 kHz mono WAV. */
+  async stop(): Promise<MicTake> {
+    const rate = this.ctx?.sampleRate ?? ASSESSMENT_SAMPLE_RATE;
+    this.source?.disconnect();
+    this.node?.disconnect();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    await this.ctx?.close().catch(() => undefined);
+    this.ctx = null;
+    const length = this.blocks.reduce((a, b) => a + b.length, 0);
+    const all = new Float32Array(length);
+    let o = 0;
+    for (const b of this.blocks) {
+      all.set(b, o);
+      o += b.length;
+    }
+    this.blocks = [];
+    const samples = resample(all, rate, ASSESSMENT_SAMPLE_RATE);
+    return {
+      samples,
+      wav: new Blob([encodeWav(samples, ASSESSMENT_SAMPLE_RATE)], { type: "audio/wav" }),
+      durationMs: (samples.length / ASSESSMENT_SAMPLE_RATE) * 1000,
+    };
+  }
+
+  /** Abort without producing a take (e.g. permission revoked, navigation). */
+  cancel() {
+    this.source?.disconnect();
+    this.node?.disconnect();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    void this.ctx?.close().catch(() => undefined);
+    this.ctx = null;
+    this.blocks = [];
+  }
+}
