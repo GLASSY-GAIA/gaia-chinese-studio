@@ -186,8 +186,19 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
   );
 }
 
-/** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream or a briefcase. */
-export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" }) {
+/** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream, a briefcase or a metro train. */
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" | "metro" }) {
+  if (icon === "metro")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <rect x={20} y={8} width={60} height={72} rx={14} fill="#FFF0EB" stroke="#37343A" strokeWidth={4} />
+        <rect x={28} y={18} width={44} height={26} rx={4} fill="#8FD0E8" stroke="#37343A" strokeWidth={3} />
+        <path d="M20 52 h60" stroke="#FF3737" strokeWidth={6} />
+        <circle cx={34} cy={66} r={5} fill="#FFC193" stroke="#37343A" strokeWidth={3} />
+        <circle cx={66} cy={66} r={5} fill="#FFC193" stroke="#37343A" strokeWidth={3} />
+        <path d="M32 80 L22 94 M68 80 L78 94" stroke="#37343A" strokeWidth={5} strokeLinecap="round" />
+      </svg>
+    );
   if (icon === "career")
     return (
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>

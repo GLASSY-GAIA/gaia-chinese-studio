@@ -65,6 +65,7 @@ import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots 
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
 import { RetailCareerStage } from "./RetailCareerStage";
+import { MetroDidiStage } from "./MetroDidiStage";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
@@ -241,6 +242,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const luckin = story.stage === "luckin";
   /** 蜜雪冰城: its own SVG stage (tight prop hit targets, the 雪王 standee), the 🍦 order counter and the five-facet scorecard. */
   const mixue = story.stage === "mixue";
+  /** 城市出行记: twelve vector city scenes, phone-call cards, multi-turn exchanges and the five mobility widgets. */
+  const metro = story.stage === "metro";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -256,7 +259,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { count, ...replayVariant(event, count) };
   });
   const variantIndex = play.index;
-  const variant = play.variant;
+  // Multi-turn scenes: the variant's follow-up exchanges play in the same scene, one after another.
+  const turnList = useMemo(() => [play.variant, ...(play.variant.turns ?? [])], [play.variant]);
+  const [turn, setTurn] = useState(0);
+  const lastTurn = turn >= turnList.length - 1;
+  const variant = turnList[Math.min(turn, turnList.length - 1)];
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
   const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
   const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
@@ -302,13 +309,13 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           ? { chinese: AUTO_ADVANCE_LINE.chinese, pinyin: "", translationsByLang: { en: AUTO_ADVANCE_LINE.en, vi: AUTO_ADVANCE_LINE.vi } }
           : state.npcSays === "wrong"
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
-            : (recallLineFor(event, memory) ?? variant.npcLine);
+            : ((turn === 0 ? recallLineFor(event, memory) : null) ?? variant.npcLine);
   // Lines may name what the story remembers ({party}, {soup}, {dishes}…).
   // Keyed by the line's text, not its identity: the auto-advance and wrong-pick lines are rebuilt each render.
   const rawKey = `${rawNpcLine.chinese}|${JSON.stringify(rawNpcLine.translationsByLang)}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawKey, memory]);
-  const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
+  const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${turn}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
   const [replays, setReplays] = useState(0);
@@ -391,12 +398,23 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   // Scene finished: record progress (+ Needs Practice), a one-off story XP bonus, a service chime.
   const recorded = useRef(false);
+  /** A turn before the last one that went to Needs Practice keeps the whole scene tagged. */
+  const turnPractice = useRef(false);
   const xpPerEvent = story.rewards?.xpPerEvent ?? 10;
   useEffect(() => {
     if (!state.completed || recorded.current) return;
     recorded.current = true;
+    if (!lastTurn) {
+      // An earlier exchange of a multi-turn scene: the scene is only recorded after its last turn.
+      if (state.needsPractice) {
+        turnPractice.current = true;
+        if (spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
+      }
+      setTimeout(() => playSfx("chime"), 450);
+      return;
+    }
     setTimeout(() => playSfx((store && event.backgroundId === "myj_cashier") || (market && event.backgroundId === "gzm_pay") ? "pay_chime" : "chime"), 450);
-    complete(event.id, state.lastScore, state.needsPractice);
+    complete(event.id, state.lastScore, state.needsPractice || turnPractice.current);
     recordPlay(story.id, event.id);
     const st = useStoryProgress.getState();
     const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
@@ -453,7 +471,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         })
         .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels]);
+  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels, lastTurn]);
 
   const next = eventAfter(levels, event.id);
   const nextOpen = next ? isLevelUnlocked(levels, findStoryEvent(next.id)!.level.level, useStoryProgress.getState().progress) : false;
@@ -467,9 +485,17 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     else onExit();
   }, [next, nextOpen, onPlay, onExit]);
   const goNext = useCallback(() => {
+    if (!lastTurn) {
+      // Next exchange of the same scene: the NPC answers on, the learner replies again.
+      stopNpc();
+      recorded.current = false;
+      setTurn((t) => t + 1);
+      dispatch({ type: "START", eventId: event.id, variantIndex, hasProp: false, expression: "welcoming" });
+      return;
+    }
     if (arcEnds) setArcDone(true);
     else playNext();
-  }, [arcEnds, playNext]);
+  }, [lastTurn, event.id, variantIndex, arcEnds, playNext]);
 
   const speak = useCallback(() => {
     if (!target) return;
@@ -742,7 +768,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           </button>
         )}
         <button type="button" onClick={goNext} className={cx(primaryPill, "h-10")} data-testid="next-event">
-          {arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
+          {!lastTurn ? L(`Lượt tiếp ${turn + 2}/${turnList.length} →`, `Next turn ${turn + 2}/${turnList.length} →`) : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
           <Kbd className="max-sm:hidden">D</Kbd>
         </button>
       </>
@@ -791,6 +817,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       data-event={event.id}
       data-phase={state.phase}
       data-variant={variantIndex}
+      data-turn={turn}
+      data-turns={turnList.length}
       data-fails={state.consecutiveFails}
       role="dialog"
       aria-label={storyTr(event.titleByLang, event.titleByLang.zh) ?? event.titleByLang.zh}
@@ -803,6 +831,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
               {exploring ? (
                 <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : metro ? (
+                <MetroDidiStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} rush={event.rush} />
               ) : retail ? (
                 <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (

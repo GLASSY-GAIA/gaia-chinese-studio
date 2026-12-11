@@ -57,6 +57,19 @@ Object.assign(NPC_ZONES, {
   rjob_liu: ["rj_boardroom", "rj_case_room", "rj_hr_room", "rj_reception"],
   rjob_friend: [...RJ_ONLINE, "rj_home"],
 } satisfies Partial<Record<NpcId, BackgroundId[]>>);
+/* 城市出行记: station staff in stations, the driver at the kerb or in the car; 客服 only ever on the phone. */
+const MD_STATIONS: BackgroundId[] = ["shanghai_metro_entrance", "metro_ticket_hall", "metro_platform_train", "beijing_transfer_hub", "night_concert_station", "metro_lost_and_found"];
+const MD_STREET: BackgroundId[] = ["shenzhen_office_exit", "chengdu_didi_pickup", "rainy_hangzhou_street", "didi_car_interior"];
+Object.assign(NPC_ZONES, {
+  metro_staff: MD_STATIONS,
+  driver_wang: ["chengdu_didi_pickup", "didi_car_interior", "rainy_hangzhou_street"],
+  airport_staff: ["guangzhou_airport_terminal"],
+  panel_speaker: ["tech_conference_stage"],
+  didi_support: MD_STREET,
+  auntie_chen: [...MD_STATIONS, ...MD_STREET],
+  colleague_xiaoli: [...MD_STATIONS, ...MD_STREET],
+  friend_xiaozhang: [...MD_STATIONS, ...MD_STREET, "guangzhou_airport_terminal"],
+} satisfies Partial<Record<NpcId, BackgroundId[]>>);
 const SHARED_MARKET: BackgroundId[] = ["gzm_entrance", "gzm_scale", "gzm_pay"];
 
 /** Textbook phrasing nobody says at a counter, with what people actually say. */
@@ -140,7 +153,7 @@ export function auditStory(story: StoryMeta, opts: { minVariants?: number } = {}
     if (e.variants.length < minVariants) add(e.id, "replay", "error", `only ${e.variants.length} variant(s); replays need ${minVariants}`);
 
     // ---- choices: every variant is a valid multiple-choice turn
-    for (const v of e.variants) {
+    for (const v of [...e.variants, ...e.variants.flatMap((x) => x.turns ?? [])]) {
       const list: StoryChoice[] = choicesFor(e, v, levels);
       for (const i of choiceIssues(v.variantId, list)) add(e.id, "choices", "error", `${v.variantId}: ${i.problem}`);
       for (const o of v.options) {

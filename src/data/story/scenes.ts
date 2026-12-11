@@ -3,6 +3,7 @@ import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
 import { RETAIL_SCENES, RETAIL_SLOTS } from "@/data/stories/retail/world";
 import { LUCKIN_SLOTS, LUCKIN_ZONES } from "@/data/stories/luckin/catalog";
 import { MIXUE_SLOTS, MIXUE_ZONES } from "@/data/stories/mixue/catalog";
+import { MOBILITY_SCENES, MOBILITY_SLOTS } from "@/data/stories/metro/world";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -83,6 +84,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   ...RETAIL_SLOTS,
   ...LUCKIN_SLOTS,
   ...MIXUE_SLOTS,
+  ...MOBILITY_SLOTS,
 };
 
 export interface NpcInfo {
@@ -149,6 +151,15 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   rjob_zhao: { name: "赵先生", word: "招聘顾问", en: "recruitment consultant", vi: "chuyên viên tư vấn tuyển dụng", hsk: 7, voice: "yunxi", gender: "male", pitchOffset: 3, rateOffset: 0.02 },
   rjob_liu: { name: "刘女士", word: "高级人力资源经理", en: "senior HR business partner", vi: "quản lý nhân sự cấp cao", hsk: 8, voice: "xiaorui", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
   rjob_friend: { name: "小雅", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
+  // 城市出行记: four recurring characters and four situational roles, each with their own voice colour.
+  colleague_xiaoli: { name: "小李", word: "同事", en: "colleague", vi: "đồng nghiệp", hsk: 3, voice: "xiaoxiao", gender: "female", pitchOffset: 2, rateOffset: 0.03 },
+  driver_wang: { name: "王师傅", word: "师傅", en: "driver (master)", vi: "bác tài", hsk: 3, voice: "yunjian", gender: "male", pitchOffset: -3, rateOffset: 0.04 },
+  auntie_chen: { name: "陈阿姨", word: "阿姨", en: "auntie", vi: "cô, dì", hsk: 3, voice: "xiaorui", gender: "female", pitchOffset: -4, rateOffset: -0.06 },
+  friend_xiaozhang: { name: "小张", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "yunxi", gender: "male", pitchOffset: 4, rateOffset: 0.06 },
+  metro_staff: { name: "地铁工作人员", word: "工作人员", en: "staff member", vi: "nhân viên", hsk: 4, voice: "xiaoyi", gender: "female", pitchOffset: 0, rateOffset: 0.02 },
+  airport_staff: { name: "机场地勤", word: "地勤", en: "ground staff", vi: "nhân viên mặt đất", hsk: 6, voice: "xiaomeng", gender: "female", pitchOffset: 1, rateOffset: 0 },
+  didi_support: { name: "滴滴客服", word: "客服", en: "customer service agent", vi: "nhân viên chăm sóc khách hàng", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: -2, rateOffset: -0.02 },
+  panel_speaker: { name: "交通专家", word: "专家", en: "expert", vi: "chuyên gia", hsk: 5, voice: "yunyang", gender: "male", pitchOffset: -5, rateOffset: -0.03 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -161,6 +172,7 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
   ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(RETAIL_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof RETAIL_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(MOBILITY_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MOBILITY_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MIXUE_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MIXUE_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),

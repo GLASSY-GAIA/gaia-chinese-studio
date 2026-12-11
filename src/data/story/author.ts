@@ -60,6 +60,17 @@ export interface VariantSrc {
    * event's `opts` when the event writes memory (`mem`), so reply N always means the same choice.
    */
   say?: ParaSrc[];
+  /** Multi-turn events: the exchanges that follow this one in the same scene. */
+  more?: TurnSrc[];
+}
+
+/** One further exchange of a multi-turn event: NPC line, fitting replies (first = optimal), one wrong reply. */
+export interface TurnSrc {
+  npc: Tri;
+  ok: Tri;
+  huh?: Tri;
+  say: ParaSrc[];
+  wrong?: Tri;
 }
 
 export interface EventSrc {
@@ -69,7 +80,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number } };
+  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number }; ctx?: Record<string, unknown> };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -100,6 +111,8 @@ export interface EventSrc {
   yue?: readonly [string, string, string, string, string];
   /** Memory written when the scene ends, whatever the reply. */
   remember?: MemoryPatch;
+  /** Target vocabulary the feedback checks for (defaults to the hotspot words). */
+  keys?: string[];
 }
 
 /**
@@ -167,6 +180,12 @@ const JOIN: Array<[RegExp, string]> = [
   [/mìxuě bīngchéng/gi, "Mìxuě Bīngchéng"],
   [/xuě wáng/gi, "Xuě Wáng"],
   [/tián tǒng/g, "tiántǒng"],
+  [/dī dī/gi, "Dīdī"],
+  [/gāo dé/gi, "Gāodé"],
+  [/xì hǎo ānquán dài/gi, "jì hǎo ānquándài"],
+  [/rénmín guǎngchǎng/g, "Rénmín Guǎngchǎng"],
+  [/tàigǔ lǐ/g, "Tàigǔlǐ"],
+  [/sānlǐ tún/g, "Sānlǐtún"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -300,6 +319,20 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ],
     npcFollowUpSuccess: line(v.ok),
     npcFollowUpConfused: line(v.huh ?? pool[(index + vi) % pool.length]),
+    ...(v.more?.length
+      ? {
+          turns: v.more.map((t, ti) => {
+            const tid = `${id}-v${vi + 1}-t${ti + 2}`;
+            return {
+              variantId: tid,
+              npcLine: line(t.npc),
+              options: [...t.say.map((p, oi) => paraphrase(p, oi, `${tid}-o${oi + 1}`)), ...(t.wrong ? [{ ...option(t.wrong, `${tid}-w`), isCorrect: false }] : [])],
+              npcFollowUpSuccess: line(t.ok),
+              npcFollowUpConfused: line(t.huh ?? pool[(index + vi + ti + 1) % pool.length]),
+            };
+          }),
+        }
+      : {}),
   }));
   const hotspots: SceneHotspot[] = e.hot.map((h) => hotspot(h, e.bg, glossary, id));
   const npcWord = NPC_WORD[e.npc];
@@ -325,6 +358,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.start ? { startLiang: e.prop.start } : {}),
         ...(e.prop.luckin ? { luckin: e.prop.luckin } : {}),
         ...(e.prop.mixue ? { mixue: e.prop.mixue } : {}),
+        ...(e.prop.ctx ? { contextData: e.prop.ctx } : {}),
       }
     : undefined;
   return {
@@ -347,6 +381,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
     ...(e.yue ? { cantonese: { yue: e.yue[0], jyutping: e.yue[1], mandarin: e.yue[2], meaningByLang: { en: e.yue[3], vi: e.yue[4] } } } : {}),
     ...(e.remember ? { memoryOnDone: e.remember } : {}),
+    ...(e.keys ? { keyWords: e.keys } : {}),
     variants,
   };
 }
