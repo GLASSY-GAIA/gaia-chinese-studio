@@ -100,3 +100,110 @@ export async function getSentenceAudio(req: TTSRequest): Promise<SentenceAudio> 
     inflight.delete(hash);
   }
 }
+// ── Decoded sentences, ready to start in the same task ─────────────────────────────────────────
+// Sentences are decoded once (decodeAudioData on the shared engine's context, at the device's own
+// rate, so there is no forced low sample rate and no second resample) and kept as AudioBuffers:
+// ▶ / R / Space on a prefetched sentence starts an AudioBufferSourceNode with no await at all.
+
+export interface DecodedSentence {
+  audio: SentenceAudio;
+  buffer: AudioBuffer;
+}
+
+/** At most 250 sentences, and at most ~6 minutes of decoded audio (about 70 MB at 48 kHz). */
+const DECODED_MAX = 250;
+const DECODED_MAX_SECONDS = 360;
+const decoded = new Map<string, DecodedSentence>();
+const decoding = new Map<string, Promise<DecodedSentence>>();
+let decodedSeconds = 0;
+
+export const sentenceKey = (req: TTSRequest) => voiceConfigHash(req.text, req.voice, CACHE_NS);
+
+function keepDecoded(hash: string, d: DecodedSentence) {
+  const old = decoded.get(hash);
+  if (old) {
+    decoded.delete(hash);
+    decodedSeconds -= old.buffer.duration;
+  }
+  decoded.set(hash, d);
+  decodedSeconds += d.buffer.duration;
+  while (decoded.size > DECODED_MAX || (decodedSeconds > DECODED_MAX_SECONDS && decoded.size > 1)) {
+    const [k, v] = decoded.entries().next().value!;
+    decoded.delete(k);
+    decodedSeconds -= v.buffer.duration;
+  }
+}
+
+/** A decoded sentence that can start right now (synchronous; refreshes its LRU place). */
+export function peekDecodedSentence(req: TTSRequest): DecodedSentence | undefined {
+  if (!sanitizeForTts(req.text)) return undefined;
+  const hash = sentenceKey(req);
+  const hit = decoded.get(hash);
+  if (hit) {
+    decoded.delete(hash);
+    decoded.set(hash, hit);
+  }
+  return hit;
+}
+
+/** True while this sentence is being fetched or decoded (a prefetch already asked for it). */
+export function sentenceInFlight(req: TTSRequest): boolean {
+  const hash = sentenceKey(req);
+  return decoding.has(hash) || inflight.has(hash);
+}
+
+/** Fetch (memory → IndexedDB → /api/tts) and decode a sentence on `ctx`, once. */
+export function getDecodedSentence(req: TTSRequest, ctx: BaseAudioContext): Promise<DecodedSentence> {
+  const hot = peekDecodedSentence(req);
+  if (hot) return Promise.resolve(hot);
+  const hash = sentenceKey(req);
+  const pending = decoding.get(hash);
+  if (pending) return pending;
+  const p = (async () => {
+    const audio = await getSentenceAudio(req);
+    const buffer = await ctx.decodeAudioData(await audio.blob.arrayBuffer());
+    if (!buffer.duration) throw new TtsUnavailableError("empty audio");
+    const d = { audio, buffer };
+    keepDecoded(hash, d);
+    return d;
+  })();
+  decoding.set(hash, p);
+  void p.finally(() => decoding.delete(hash)).catch(() => undefined);
+  return p;
+}
+
+// Background prefetch: the newest request list replaces the queue; two downloads at a time.
+const PREFETCH_CONCURRENCY = 2;
+let prefetchQueue: TTSRequest[] = [];
+let prefetchRunning = 0;
+let prefetchCtx: BaseAudioContext | null = null;
+
+function pumpPrefetch() {
+  while (prefetchRunning < PREFETCH_CONCURRENCY && prefetchQueue.length && prefetchCtx) {
+    const req = prefetchQueue.shift()!;
+    if (peekDecodedSentence(req)) continue;
+    prefetchRunning++;
+    void getDecodedSentence(req, prefetchCtx)
+      .catch(() => undefined)
+      .finally(() => {
+        prefetchRunning--;
+        pumpPrefetch();
+      });
+  }
+}
+
+/** Fetch and decode these sentences in the background, in order (current first), two at a time. */
+export function prefetchSentences(reqs: TTSRequest[], ctx: BaseAudioContext) {
+  prefetchCtx = ctx;
+  prefetchQueue = reqs.filter((r) => sanitizeForTts(r.text) && !decoded.has(sentenceKey(r)));
+  pumpPrefetch();
+}
+
+/** Test hook. */
+export function _resetDecodedSentences() {
+  decoded.clear();
+  decoding.clear();
+  decodedSeconds = 0;
+  prefetchQueue = [];
+  prefetchRunning = 0;
+}

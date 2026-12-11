@@ -68,3 +68,56 @@ export const devicePitch = (pitch: number | undefined, cfg?: Pick<VoiceConfig, "
 
 /** Web Speech rate with the persona's own pace folded in. */
 export const deviceRate = (speed: number, cfg?: Pick<VoiceConfig, "personality">) => Math.max(0.5, Math.min(2, speed * (1 + (cfg ? personaOf(cfg).base.ratePct : 0) / 100)));
+// ── Device voice chosen ahead of time ──────────────────────────────────────────────────────────
+// getVoices() and the scoring above run at startup, on `voiceschanged` and when the voice setting
+// changes — never inside a Play or word click, so a cold start never waits on the voice list.
+
+let preparedKey = "";
+let prepared: SpeechSynthesisVoice | undefined;
+let listening = false;
+let voicesKnown = false;
+
+const keyOf = (cfg: Pick<VoiceConfig, "personality">) => `${cfg.personality}|${(cfg as { accent?: string }).accent ?? ""}`;
+
+function prepare(cfg: Pick<VoiceConfig, "personality">) {
+  voicesKnown = window.speechSynthesis.getVoices().length > 0;
+  prepared = deviceVoiceFor(cfg);
+  preparedKey = keyOf(cfg);
+}
+
+/** The best device voice for `cfg`, from the cache (re-chosen only when the voice list or setting changes). */
+export function preparedDeviceVoice(cfg: Pick<VoiceConfig, "personality">): SpeechSynthesisVoice | undefined {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return undefined;
+  if (!listening) {
+    listening = true;
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => {
+      preparedKey = "";
+    });
+  }
+  if (preparedKey !== keyOf(cfg) || !voicesKnown) prepare(cfg);
+  return prepared;
+}
+
+/**
+ * Whether an utterance may start without an explicit voice. Vietnamese: no — the browser's default vi-VN
+ * voice is often the robotic "Microsoft An", so without a clean voice the device stays silent.
+ */
+export const deviceDefaultVoiceOk = () => String(EDITION.target) !== "vi";
+
+/**
+ * A device voice good enough to bridge a cold start (Play on a sentence whose HD audio isn't cached
+ * yet): neural / natural / online / Google / Apple premium-enhanced voices that fit the persona.
+ */
+export function bridgeDeviceVoice(cfg: Pick<VoiceConfig, "personality">): SpeechSynthesisVoice | undefined {
+  const v = preparedDeviceVoice(cfg);
+  if (!v) return undefined;
+  const neural = /natural|neural|online|premium|enhanced|google|siri/i.test(`${v.name} ${v.voiceURI ?? ""}`);
+  return neural ? v : undefined;
+}
+
+/** Test hook. */
+export function _resetPreparedDeviceVoice() {
+  preparedKey = "";
+  prepared = undefined;
+  voicesKnown = false;
+}

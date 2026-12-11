@@ -1,12 +1,12 @@
 "use client";
 import { EDITION } from "@/config/appEdition";
 import { sanitizeForTts } from "../nlp/text";
-import { devicePitch, deviceRate, deviceVoiceFor } from "../services/device-voice";
+import { deviceDefaultVoiceOk, devicePitch, deviceRate, preparedDeviceVoice } from "../services/device-voice";
 import { stopSpeaking } from "../services/speak-word";
 import { loadWordAudio, warmWordAudioDisk, wordAudioHot, wordAudioKey, wordAudioOnDisk } from "../services/word-audio";
 import { useSettings } from "../state/settings";
 import type { UserSettings, VoiceConfig } from "../types/domain";
-import { peekAudioEngine } from "./engine";
+import { getAudioEngine, peekAudioEngine } from "./engine";
 
 /**
  * Instant word pronunciation (click a word → hear it in well under 20 ms).
@@ -74,7 +74,7 @@ function voiceCacheKey(v: VoiceConfig) {
 function pickDeviceVoice(v: VoiceConfig) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   voicesLoaded = window.speechSynthesis.getVoices().length > 0;
-  bestVoice = deviceVoiceFor(v);
+  bestVoice = preparedDeviceVoice(v);
   voiceFor = voiceCacheKey(v);
 }
 function cachedDeviceVoice(v: VoiceConfig) {
@@ -92,7 +92,7 @@ function speakDevice(text: string, settings: UserSettings, myGen: number): boole
   if (myGen !== generation || typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   const v = cachedDeviceVoice(settings.voice);
   // Voices are known and none speaks the language: the device would read it with a wrong accent.
-  if (!v && voicesLoaded) return false;
+  if (!v && (voicesLoaded || !deviceDefaultVoiceOk())) return false;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = utteranceLang(settings.voice);
   u.rate = Math.min(1, deviceRate(settings.voice.speed, settings.voice));
@@ -119,6 +119,25 @@ export function primeWordAudio() {
   const unlock = () => {
     const c = ctx();
     if (c && c.state !== "running") void c.resume().catch(() => undefined);
+    // The shared engine (sentences, previews) too, so the first ▶ after any tap starts at once.
+    try {
+      const e = getAudioEngine();
+      if (e.ctx.state !== "running") void e.resume().catch(() => undefined);
+    } catch {
+      /* no Web Audio */
+    }
+    if ("speechSynthesis" in window) {
+      const synth = window.speechSynthesis;
+      pickDeviceVoice(useSettings.getState().settings.voice);
+      // A silent utterance inside the gesture wakes the speech engine (and unlocks it on iOS), so a
+      // device-voice bridge later starts without the engine's own cold start.
+      if (!synth.speaking && !synth.pending && bestVoice) {
+        const u = new SpeechSynthesisUtterance(" ");
+        u.volume = 0;
+        u.voice = bestVoice;
+        synth.speak(u);
+      }
+    }
   };
   window.addEventListener("pointerdown", unlock, { once: true, capture: true });
   window.addEventListener("keydown", unlock, { once: true, capture: true });

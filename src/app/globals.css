@@ -471,6 +471,11 @@ vercel-live-feedback,
   content-visibility: auto;
   contain-intrinsic-size: auto 84px;
 }
+/* Saved cards: a long grid lays out and paints only the cards near the viewport. */
+.card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
 
 /* Arabic workspace (html[dir=rtl]): Chinese text, pinyin and ruby keep left-to-right order. */
 [dir="rtl"] [lang^="zh"] {

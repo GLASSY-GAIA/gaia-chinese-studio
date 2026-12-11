@@ -5,7 +5,7 @@ import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { itemSentence, itemSourceSentences } from "@/lib/video/merge";
 import { sentenceFromItem } from "@/lib/nlp/ensure";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
 import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
@@ -143,6 +143,8 @@ export function SaveView() {
     setActivePracticeId(id);
   };
 
+  // Typing stays instant; the saved-card search re-runs a beat later.
+  const deferredQuery = useDeferredValue(query);
   const hits = useMemo(
     () =>
       searchSaved(
@@ -152,10 +154,10 @@ export function SaveView() {
             (mastery === "any" || i.masteryStatus === mastery) &&
             matchesHsk(itemHskLevels(i, itemSentence(i, sentences)), hsk),
         ),
-        query,
+        deferredQuery,
         sentences,
       ),
-    [items, filter, mastery, hsk, query, sentences],
+    [items, filter, mastery, hsk, deferredQuery, sentences],
   );
   const shown = useMemo(() => hits.map((h) => h.item), [hits]);
   const matchField = useMemo(() => Object.fromEntries(hits.map((h) => [h.item.id, h.field])), [hits]);
@@ -300,6 +302,7 @@ export function SaveView() {
               }
               tone={isVocab ? "lavender" : "blush"}
               raised={isActiveTarget}
+              className="card-cv"
               actions={
                 <>
                   {query && matchField[it.id] && <span className="text-charcoal/60">{L("khớp", "match")}: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
