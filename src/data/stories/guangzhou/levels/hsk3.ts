@@ -87,7 +87,7 @@ export const GZM_HSK3: ArcSrc[] = [
         title: ["买豆腐和配料", "Tofu and seasonings", "Mua đậu phụ và gia vị"],
         bg: "gzm_tofu",
         npc: TOFU,
-        hot: G("tofu", "g11@ginger", "g12@scallion"),
+        hot: G("tofu", "gift1@ginger", "gift2@scallion"),
         remember: { buy: ["tofu", "ginger", "scallion"] },
         opts: [
           ["我要一块豆腐，再来一点姜和葱。", "A block of tofu, and a bit of ginger and spring onion.", "Cho một miếng đậu phụ, thêm ít gừng và hành.", true, ["再来一点 + thing = and a bit of … too.", "再来一点 + món = thêm một ít…"]],
@@ -168,7 +168,7 @@ export const GZM_HSK3: ArcSrc[] = [
         title: ["询问怎么做", "Ask how to cook it", "Hỏi cách nấu"],
         bg: "gzm_seafood",
         npc: SEA,
-        hot: G("bass", "g9@ginger", "g10@scallion"),
+        hot: G("bass", "gift1@ginger", "gift2@scallion"),
         recall: [{ when: "bones:few", npc: ["知道你怕刺，这条鲈鱼刺少。", "I know you don't like bones; this sea bass has few.", "Biết bạn sợ xương, con cá vược này ít xương."] }],
         opts: [
           ["这个适合清蒸吗？", "Is this good for steaming?", "Con này hợp để hấp không?", true, ["清蒸 (plain steaming) is the Cantonese way to show off a fresh fish.", "清蒸 (hấp) là cách người Quảng tôn vị cá tươi."]],
