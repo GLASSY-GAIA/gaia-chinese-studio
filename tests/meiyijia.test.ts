@@ -9,7 +9,8 @@ import { parseStoryAudio } from "@/lib/story/audioSettings";
 import { choicesFor, validateStory } from "@/lib/story/choiceValidator";
 import { feedbackFor } from "@/lib/story/feedbackEngine";
 import { storyRewards } from "@/lib/story/rewards";
-import { SCAN_HZ } from "@/lib/story/soundscapeEngine";
+import { STORY_BEDS, STORY_SFX_FILES } from "@/lib/story/soundscapeEngine";
+import { existsSync, readFileSync } from "node:fs";
 import { emptyProgress, recordCompletion } from "@/lib/story/storyEngine";
 import type { MeiyijiaZoneId } from "@/types/story";
 
@@ -153,7 +154,14 @@ describe("美宜佳 story", () => {
     expect(r.trophy.zh).toBe("美宜佳生活达人");
   });
 
-  it("beeps the scanner at 2.6 kHz", () => {
-    expect(SCAN_HZ).toBe(2600);
+  it("plays recorded sounds that ship with the app and are credited", () => {
+    const credits = readFileSync("public/audio/story/CREDITS.md", "utf8");
+    const files = [...Object.values(STORY_SFX_FILES), ...Object.values(STORY_BEDS).flatMap((b) => [b.music, ...b.ambience.map((a) => a.file)])];
+    for (const f of new Set(files)) {
+      expect(existsSync(`public/audio/story/${f}`), f).toBe(true);
+      expect(credits, f).toContain(f);
+    }
+    expect(STORY_SFX_FILES.scan).toBe("scan.mp3");
+    expect(STORY_SFX_FILES.door_chime).toBe("door.mp3");
   });
 });
