@@ -15,7 +15,7 @@ export const VH = 900;
 const RED = "#E1251B";
 const RED_D = "#B81A12";
 const WHITE = "#FFFFFF";
-const INK = "#2B2438";
+const INK = "#4A3428";
 const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
 
 /* ------------------------------------------------------------------ products (100×100 box) */
@@ -389,7 +389,12 @@ export function MeiyijiaProduct({ icon, x, y, w, h }: { icon: string; x: number;
   const draw = PRODUCT[icon];
   if (!draw) return null;
   const s = Math.min(w, h) / 100;
-  return <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>{draw()}</g>;
+  // Drawn through the watercolor ink filter (defined by WatercolorDefs in the stage).
+  return (
+    <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>
+      <g filter="url(#myjInk)">{draw()}</g>
+    </g>
+  );
 }
 
 export function MeiyijiaProductIcon({ icon, size = 40 }: { icon: string; size?: number }) {
@@ -403,7 +408,7 @@ export function MeiyijiaProductIcon({ icon, size = 40 }: { icon: string; size?: 
 
 /* ------------------------------------------------------------------ zones (see MeiyijiaScenes.tsx) */
 
-export { MeiyijiaBack, MeiyijiaFore, MeiyijiaLighting, MeiyijiaMid, Queue, SceneMotionStyle } from "./MeiyijiaScenes";
+export { MeiyijiaBack, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, PAPER_GRAIN, Queue, SceneMotionStyle, WatercolorDefs } from "./MeiyijiaScenes";
 
 /** Back + mid layers in one group (no parallax), e.g. for thumbnails. */
 export function MeiyijiaBackground({ id, rush }: { id: MeiyijiaZoneId; rush?: boolean }) {
@@ -505,19 +510,25 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
         {/* arms */}
         {mood === "welcoming" ? (
           <g>
+            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
             <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
+            <path d="M304 392 Q350 330 330 240" stroke="#5B3B2A" strokeWidth={52} fill="none" strokeLinecap="round" />
             <path d="M304 392 Q350 330 330 240" stroke={WHITE} strokeWidth={46} fill="none" strokeLinecap="round" />
             <ellipse cx={330} cy={226} rx={24} ry={28} fill={skin} className="npc-wave" />
           </g>
         ) : mood === "thoughtful" ? (
           <g>
+            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
             <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
+            <path d="M304 392 Q330 330 250 300" stroke="#5B3B2A" strokeWidth={52} fill="none" strokeLinecap="round" />
             <path d="M304 392 Q330 330 250 300" stroke={WHITE} strokeWidth={46} fill="none" strokeLinecap="round" />
             <ellipse cx={246} cy={292} rx={22} ry={24} fill={skin} />
           </g>
         ) : (
           <g>
+            <path d="M96 392 Q74 500 118 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
             <path d="M96 392 Q74 500 118 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
+            <path d="M304 392 Q326 500 282 610" stroke="#5B3B2A" strokeWidth={56} fill="none" strokeLinecap="round" />
             <path d="M304 392 Q326 500 282 610" stroke={WHITE} strokeWidth={50} fill="none" strokeLinecap="round" />
           </g>
         )}

@@ -7,7 +7,7 @@ import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/s
 import { BROTH, Lantern, PropArt } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
-import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, SceneMotionStyle } from "./art/MeiyijiaArt";
+import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs } from "./art/MeiyijiaArt";
 import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
 import type { MeiyijiaZoneId } from "@/types/story";
 import { WORD_ICON } from "./art/wordIcons";
@@ -147,6 +147,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         {store ? (
           <>
             <SceneMotionStyle />
+            <WatercolorDefs />
             <g style={layer(0.06, 8)}>
               <MeiyijiaBack id={backgroundId} rush={rush} />
             </g>
@@ -164,6 +165,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           if (icon === "lantern") return <Lantern key={slot} cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />;
           return <PropArt key={slot} icon={icon} {...r} />;
         })}
+        {store && <MeiyijiaFx id={backgroundId} />}
         {!hideNpc && (
           <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
             {store ? <MeiyijiaClerk gender={npcId === "myj_clerk_m" ? "male" : "female"} mood={mood} /> : <NpcCharacter id={npcId} mood={mood} expression={expression} />}
@@ -176,6 +178,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         )}
         {store ? <MeiyijiaLighting rush={rush} /> : <SceneLighting />}
       </svg>
+      {store && <div className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN, backgroundSize: "240px 240px" }} aria-hidden data-testid="paper-grain" />}
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
       <div
         className="absolute inset-0 cursor-pointer"
