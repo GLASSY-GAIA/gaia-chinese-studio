@@ -25,7 +25,7 @@ export function scoreTier(score: number): { fill: string; bar: string; label: st
   if (score >= 90) return { fill: "#E5F1E3", bar: "#7DB87A", label: L("Xuất sắc!", "Excellent!") };
   if (score >= 75) return { fill: "#E4EEF9", bar: "#7FA8D9", label: L("Tốt lắm!", "Great job!") };
   if (score >= 60) return { fill: "#FAF0D1", bar: "#E3BE52", label: L("Khá ổn", "Good effort") };
-  return { fill: "#F9E3E8", bar: "#E08AA0", label: L("Thử lại nhé", "Try again") };
+  return { fill: "var(--brand-tint-bg)", bar: "var(--brand-soft)", label: L("Thử lại nhé", "Try again") };
 }
 
 /**

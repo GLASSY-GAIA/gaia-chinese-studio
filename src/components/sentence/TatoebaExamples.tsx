@@ -9,6 +9,7 @@ import { annotateRaw } from "@/lib/nlp/ensure";
 import { speakWord } from "@/lib/services/speak-word";
 import { usePopover } from "@/lib/state/popover";
 import type { ContentSentence } from "@/lib/types/domain";
+import { activeWorkspace, isRtl, WORKSPACE_LABEL } from "@/lib/workspace/workspace";
 import { cx } from "../ui/primitives";
 
 /**
@@ -79,14 +80,57 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
       <p lang="zh-Latn-pinyin" className="text-[10.5px] text-rose-deep/90">
         {e.pinyin}
       </p>
-      <p className="vi-safe text-[11.5px] leading-snug text-charcoal/80">{e.vi}</p>
+      <ExampleTranslation e={e} />
       <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] text-charcoal/45">
         <a href={tatoebaUrl(e)} target="_blank" rel="noreferrer" className="border border-charcoal/40 bg-paper px-1 font-bold text-charcoal/70 hover:bg-sage" title={L("Câu từ Tatoeba · CC BY 2.0 FR", "Sentence from Tatoeba · CC BY 2.0 FR")}>
           [Tatoeba]
         </a>
-        {e.viFrom === "mt" && <span title={L("Tatoeba chỉ có bản tiếng Anh; bản tiếng Việt do máy dịch", "Tatoeba only had another language; this translation is machine-made")}>{L("dịch máy", "machine translated")}</span>}
       </p>
     </li>
+  );
+}
+
+/**
+ * The translation line, always in the workspace language. A machine translation (Tatoeba only had
+ * English) carries the workspace's code — VI, JA, KO, AR… — which opens the original English on click.
+ */
+function ExampleTranslation({ e }: { e: ExampleSentence }) {
+  const [peek, setPeek] = useState(false);
+  const ws = activeWorkspace();
+  const label = WORKSPACE_LABEL[ws];
+  const dir = isRtl(ws) ? "rtl" : undefined;
+  if (!e.vi) return null;
+  if (e.viFrom !== "mt") {
+    return (
+      <p dir={dir} lang={label.lang} className="vi-safe text-[11.5px] leading-snug text-charcoal/80" data-testid="example-translation">
+        {e.vi}
+      </p>
+    );
+  }
+  const pivotLang = (e.pivot?.lang ?? "en").toUpperCase();
+  return (
+    <div className="text-[11.5px] leading-snug text-charcoal/80" data-testid="example-translation" data-tx="translated">
+      <p dir={dir} lang={label.lang} className="vi-safe flex items-start gap-1">
+        <button
+          type="button"
+          onClick={() => setPeek((v) => !v)}
+          aria-pressed={peek}
+          disabled={!e.pivot}
+          className="shrink-0 border border-charcoal/40 bg-cream px-1 font-mono text-[9px] font-bold uppercase text-charcoal/70 hover:bg-lavender disabled:hover:bg-cream"
+          title={e.pivot ? L(`Máy dịch sang ${label.short} · bấm để xem bản ${pivotLang} gốc của Tatoeba`, `Machine-translated into ${label.short} · click to see Tatoeba's original ${pivotLang}`) : L(`Máy dịch sang ${label.short}`, `Machine-translated into ${label.short}`)}
+          data-testid="example-lang-badge"
+        >
+          {label.short}
+        </button>
+        <span>{e.vi}</span>
+      </p>
+      {peek && e.pivot && (
+        <p dir="ltr" lang={e.pivot.lang} className="mt-0.5 flex items-start gap-1 text-[10.5px] text-charcoal/55" data-testid="example-pivot">
+          <span className="shrink-0 border border-charcoal/30 bg-paper px-1 font-mono text-[9px] font-bold">{pivotLang}</span>
+          <span>{e.pivot.text}</span>
+        </p>
+      )}
+    </div>
   );
 }
 

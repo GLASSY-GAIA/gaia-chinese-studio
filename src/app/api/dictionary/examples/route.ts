@@ -76,7 +76,7 @@ export async function GET(req: Request) {
         const vi = new Map(res.translations.map((t) => [t.id, t.vi]));
         const mt: ExampleSentence[] = eng.flatMap((r, i) => {
           const v = vi.get(String(i))?.trim();
-          return v ? [{ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: v, source: "tatoeba" as const, viFrom: "mt" as const }] : [];
+          return v ? [{ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: v, source: "tatoeba" as const, viFrom: "mt" as const, pivot: { text: r.tr, lang: "en" } }] : [];
         });
         if (mt.length) source = source === "none" ? "tatoeba:eng+mt" : `${source}+eng+mt`;
         examples = dedupeExamples([...examples, ...mt]);

@@ -21,6 +21,8 @@ export interface ExampleSentence {
   source: "tatoeba";
   /** Vietnamese is a machine translation (Tatoeba had only an English translation). */
   viFrom?: "mt";
+  /** The human translation a machine one was made from (usually English), shown on request. */
+  pivot?: { text: string; lang: string };
 }
 
 export interface ExamplesManifest {
