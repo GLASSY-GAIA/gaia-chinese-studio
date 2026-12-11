@@ -58,7 +58,7 @@ export const BUILTIN_SOUNDTRACKS: YtSoundtrack[] = [
   {
     id: "yt_musicbox",
     videoId: "8GLzz0m-c10",
-    title: () => L("Hộp nhạc & Mưa nhẹ (19 bài)", "Music Box & Soft Rain (19 tracks)"),
+    title: () => L("Hộp nhạc & Mưa nhẹ · Nhạc ru (19 bài)", "Music Box & Soft Rain · Lullabies (19 tracks)"),
     short: "MUSIC BOX",
     chapters: ch([[0, "Sweden"], [123, "Taswell"], [210, "Wet Hands"], [326, "Subwoofer Lullaby"], [414, "Haunt Muskie"], [503, "Equinoxe"], [594, "Dry Hands"], [659, "Minecraft"], [841, "Strad"], [960, "Infinite Amethyst"], [1108, "Living Mice"], [1304, "Mice on Venus"], [1421, "Biome Fest"], [1497, "Aria Math"], [1645, "Door"], [1759, "Moog City"], [1864, "Relic"], [1951, "Otherside"], [2062, "Looped"]]),
   },
@@ -72,7 +72,7 @@ export const BUILTIN_SOUNDTRACKS: YtSoundtrack[] = [
   {
     id: "yt_guitar",
     videoId: "dby9Er6c2hc",
-    title: () => L("Guitar lofi buổi tối (8 bài)", "Evening Lofi Guitar (8 tracks)"),
+    title: () => L("Guitar lofi buổi tối · Thư giãn (8 bài)", "Evening Lofi Guitar · Wind-down (8 tracks)"),
     short: "LOFI GUITAR",
     chapters: ch([[0, "Good Night, My Friend"], [190, "Dim the Lights"], [295, "Settle In"], [479, "Hush Now"], [634, "You're Not Alone Tonight"], [796, "Let It All Go"], [1034, "While You Sleep"], [1163, "See You in the Morning"]]),
   },

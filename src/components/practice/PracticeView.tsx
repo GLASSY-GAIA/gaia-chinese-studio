@@ -276,7 +276,16 @@ export function PracticeView() {
   );
 
   if (!loaded || (pool.length > 0 && !sentences)) return <div className="mx-auto h-60 max-w-3xl animate-pulse border-[1.5px] border-charcoal bg-paper" />;
-  if (pool.length === 0) return <EmptyState />;
+  if (pool.length === 0)
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col gap-2.5">
+        {/* The pane header (same pixel icon as the nav tab) stays up while the queue is empty. */}
+        <div className="flex h-10 shrink-0 items-center gap-2">
+          <h1 className="flex shrink-0 items-center gap-2 font-pixel text-lg tracking-wide" data-testid="pane-title"><SectionIcon section="speaking" />{L("LUYỆN NÓI", "SPEAKING")}</h1>
+        </div>
+        <EmptyState />
+      </div>
+    );
 
   const total = session?.queue.length ?? 0;
   const collectionTitle = collection ? buildAutoCollections([], []).find((c) => c.id === collection)?.title : null;

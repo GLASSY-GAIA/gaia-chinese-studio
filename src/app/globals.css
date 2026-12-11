@@ -157,6 +157,41 @@ html[data-edition="ja"] {
   --accent-alt: #e4d0ff;
   --accent-alt-deep: #a98be0;
 }
+/*
+ * Semantic 4-band brand scale (the same token names as the Latin-script apps), bound to this
+ * edition's accents: tint (active rows, notices) · soft · mid · strong (nav, CTAs) · deep ink (ruby,
+ * links) · text on strong. Stationery rules: 1.5px ink borders, hard 3px offset shadows.
+ */
+html[data-edition="zh"] {
+  --brand-tint-bg: #ffe5d0;
+  --brand-soft: #ffc193;
+  --brand-mid: #ff8383;
+  --brand-strong: #ff3737;
+  --brand-deep-ink: #c92a2a;
+  --brand-on-strong: #fffdf9;
+  --border-ink: 1.5px solid #37343a;
+  --shadow-hard: 3px 3px 0 #37343a;
+}
+html[data-edition="ja"] {
+  --brand-tint-bg: #f4ebfb;
+  --brand-soft: #e4d0ff;
+  --brand-mid: #c7a3f5;
+  --brand-strong: #8c56d4;
+  --brand-deep-ink: #7442ba;
+  --brand-on-strong: #fffdf9;
+  --border-ink: 1.5px solid #37343a;
+  --shadow-hard: 3px 3px 0 #37343a;
+}
+html[data-edition="ko"] {
+  --brand-tint-bg: #fbedee;
+  --brand-soft: #f5d5dd;
+  --brand-mid: #d77992;
+  --brand-strong: #b85a74;
+  --brand-deep-ink: #b85a74;
+  --brand-on-strong: #fff9f1;
+  --border-ink: 1.5px solid #37343a;
+  --shadow-hard: 3px 3px 0 #37343a;
+}
 
 :root {
   color-scheme: light;
@@ -476,4 +511,17 @@ vercel-live-feedback,
 [dir="rtl"] [lang^="zh"] {
   direction: ltr;
   unicode-bidi: isolate;
+}
+/*
+ * Every other language the apps show (Japanese, Korean, Cantonese, English, Spanish, Vietnamese,
+ * German, Italian, … and their IPA / romanization) is written left to right too: target-language
+ * sentences, ruby and word boxes keep LTR inside the Arabic workspace, and Arabic nested in them
+ * flips back.
+ */
+[dir="rtl"] [lang]:not([lang^="ar"]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] [lang]:not([lang^="ar"]) [lang^="ar"] {
+  direction: rtl;
 }

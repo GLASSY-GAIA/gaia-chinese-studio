@@ -60,3 +60,6 @@ public/audio/*.local.mp3
 /.wrangler/
 .dev.vars*
 !.dev.vars.example
+
+# QA E2E output
+/test-results

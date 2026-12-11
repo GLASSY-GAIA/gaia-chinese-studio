@@ -26,7 +26,18 @@ const COMPAT = /[⺀-⻿⼀-⿟豈-﫿０-９Ａ-Ｚａ-ｚ]|[\u{2F800}-\u{2FA1F
 const HAN_CHAR = /^\p{Script=Han}$/u;
 const ALNUM = /^[0-9A-Za-z]$/;
 
+/**
+ * CJK Radicals Supplement forms that NFKC leaves alone (only ⺟ and ⻳ have a decomposition), mapped
+ * to the character they stand in for in PDF / OCR text: ⺠ → 民, ⻔ → 门, ⻅ → 见…
+ */
+const RADICAL_SUPPLEMENT: Record<string, string> = {
+  "⺠": "民", "⻄": "西", "⻅": "见", "⻆": "角", "⻉": "贝", "⻋": "车", "⻓": "长", "⻔": "门", "⻘": "青", "⻙": "韦",
+  "⻚": "页", "⻛": "风", "⻜": "飞", "⻝": "食", "⻢": "马", "⻣": "骨", "⻤": "鬼", "⻥": "鱼", "⻦": "鸟", "⻨": "麦",
+  "⻩": "黄", "⻬": "齐", "⻮": "齿", "⻰": "龙",
+};
+
 function fixChar(c: string): string {
+  if (RADICAL_SUPPLEMENT[c]) return RADICAL_SUPPLEMENT[c];
   const n = c.normalize("NFKC");
   return n !== c && (HAN_CHAR.test(n) || ALNUM.test(n)) ? n : c;
 }

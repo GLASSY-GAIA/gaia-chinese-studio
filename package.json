@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:verify": "bash scripts/verify-migrations.sh",
     "e2e:smoke": "node scripts/e2e-smoke.mjs",
+    "test:qa": "vitest run tests/qa",
+    "e2e:qa": "playwright test",
     "postinstall": "node scripts/copy-wasm.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
@@ -48,6 +50,7 @@
   },
   "devDependencies": {
     "@johnmorrisdotca/jisho": "^2.12.0",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
