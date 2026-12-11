@@ -3,6 +3,7 @@ import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
 import { RETAIL_SCENES, RETAIL_SLOTS } from "@/data/stories/retail/world";
 import { LUCKIN_SLOTS, LUCKIN_ZONES } from "@/data/stories/luckin/catalog";
 import { MIXUE_SLOTS, MIXUE_ZONES } from "@/data/stories/mixue/catalog";
+import { PKU_SCENES, PKU_SLOTS } from "@/data/stories/pku/world";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -83,6 +84,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   ...RETAIL_SLOTS,
   ...LUCKIN_SLOTS,
   ...MIXUE_SLOTS,
+  ...PKU_SLOTS,
 };
 
 export interface NpcInfo {
@@ -149,6 +151,16 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   rjob_zhao: { name: "赵先生", word: "招聘顾问", en: "recruitment consultant", vi: "chuyên viên tư vấn tuyển dụng", hsk: 7, voice: "yunxi", gender: "male", pitchOffset: 3, rateOffset: 0.02 },
   rjob_liu: { name: "刘女士", word: "高级人力资源经理", en: "senior HR business partner", vi: "quản lý nhân sự cấp cao", hsk: 8, voice: "xiaorui", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
   rjob_friend: { name: "小雅", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
+  // 北京大学租房记: nine roles, each with their own voice colour (five women, four men).
+  pku_wang: { name: "小王", word: "学长", en: "senior student", vi: "đàn anh", hsk: 6, voice: "yunxi", gender: "male", pitchOffset: 2, rateOffset: 0.03 },
+  pku_li: { name: "李阿姨", word: "房东", en: "landlord", vi: "chủ nhà", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: -4, rateOffset: 0.02 },
+  pku_zhang: { name: "张先生", word: "房产中介", en: "real-estate agent", vi: "môi giới nhà đất", hsk: 6, voice: "yunyang", gender: "male", pitchOffset: 0, rateOffset: 0.06 },
+  pku_chen: { name: "小陈", word: "室友", en: "roommate", vi: "bạn cùng phòng", hsk: 5, voice: "yunxia", gender: "male", pitchOffset: 4, rateOffset: 0.05 },
+  pku_anna: { name: "安娜", word: "留学生", en: "international student", vi: "du học sinh", hsk: 4, voice: "xiaomeng", gender: "female", pitchOffset: 4, rateOffset: 0.02 },
+  pku_wuye: { name: "物业经理", word: "物业经理", en: "property manager", vi: "quản lý tòa nhà", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -5, rateOffset: -0.02 },
+  pku_neighbor: { name: "刘叔叔", word: "邻居", en: "neighbour", vi: "hàng xóm", hsk: 3, voice: "yunyang", gender: "male", pitchOffset: -7, rateOffset: -0.04 },
+  pku_legal: { name: "周老师", word: "法律援助顾问", en: "legal-aid adviser", vi: "cố vấn trợ giúp pháp lý", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
+  pku_office: { name: "孙老师", word: "留学生办公室老师", en: "international student office coordinator", vi: "cán bộ văn phòng du học sinh", hsk: 6, voice: "xiaoyi", gender: "female", pitchOffset: 1, rateOffset: 0 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -164,4 +176,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MIXUE_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MIXUE_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(PKU_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof PKU_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
 };
