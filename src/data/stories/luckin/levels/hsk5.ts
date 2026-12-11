@@ -232,6 +232,11 @@ export const LK_HSK5: ArcSrc[] = [
           ["桂花味挺明显的，跟咖啡搭配得很好。", "The osmanthus is quite noticeable and goes well with the coffee.", "Vị hoa quế khá rõ, kết hợp với cà phê rất hợp."],
           ["说实话，我觉得有点腻，可能下次要少糖。", "Honestly, it's a bit cloying for me, maybe less sugar next time.", "Nói thật, tôi thấy hơi ngấy, có lẽ lần sau ít đường."],
         ],
+        replies: {
+          0: ["你说得好专业，像个咖啡师。", "You sound so professional, like a barista.", "Bạn nói chuyên nghiệp thật, như barista vậy."],
+          1: ["桂花配咖啡，听着就香。", "Osmanthus with coffee, sounds fragrant.", "Hoa quế với cà phê, nghe đã thấy thơm."],
+          2: ["有点腻啊？那下次点少糖。", "A bit cloying? Then order less sugar next time.", "Hơi ngấy à? Vậy lần sau gọi ít đường."],
+        },
         wrong: [
           ["我把公交卡弄丢了。", "I lost my bus card.", "Tôi làm mất thẻ xe buýt."],
           ["这次旅行花了不少钱。", "This trip cost quite a lot.", "Chuyến đi này tốn khá nhiều tiền."],
@@ -256,6 +261,11 @@ export const LK_HSK5: ArcSrc[] = [
           ["不是不好喝，就是不太适合我，我喜欢清淡一点的。", "It's not bad, just not for me. I like lighter drinks.", "Không phải không ngon, chỉ là không hợp tôi, tôi thích nhẹ hơn."],
           ["下次可以试试少糖或者换燕麦奶，可能会好一点。", "Next time I could try less sugar or oat milk, it might be better.", "Lần sau có thể thử ít đường hoặc đổi sữa yến mạch, có lẽ sẽ ổn hơn."],
         ],
+        replies: {
+          0: ["那下次就点美式吧，你还是喜欢纯一点的咖啡。", "Then Americano next time; you like your coffee plain.", "Vậy lần sau gọi Americano, bạn vẫn thích cà phê nguyên vị."],
+          1: ["没关系，每个人口味不一样。", "No worries, everyone's taste is different.", "Không sao, mỗi người một khẩu vị."],
+          2: ["好主意，少糖加燕麦奶应该清爽一点。", "Good idea; less sugar and oat milk should be lighter.", "Ý hay, ít đường thêm sữa yến mạch chắc sẽ thanh hơn."],
+        },
         wrong: [
           ["这家银行的利息比较高。", "This bank's interest rate is higher.", "Lãi suất ngân hàng này cao hơn."],
           ["他们正在讨论下个季度的计划。", "They're discussing next quarter's plan.", "Họ đang thảo luận kế hoạch quý sau."],

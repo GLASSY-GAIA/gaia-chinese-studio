@@ -205,7 +205,7 @@ function fill(text: string, mem: ScenarioMemory, lang: "zh" | "en" | "vi"): stri
 
 /** Fill {party} / {allergy} / {soup} in a line from memory, in every language. */
 export function fillLine(line: StoryLine, mem: ScenarioMemory): StoryLine {
-  if (!/\{(party|allergy|soup|budget|goal|drinkBudget|dishes)\}/.test(line.chinese + Object.values(line.translationsByLang).join(""))) return line;
+  if (!/\{(party|allergy|soup|budget|goal|dishes|drinkBudget)\}/.test(line.chinese + Object.values(line.translationsByLang).join(""))) return line;
   const tr: Record<string, string> = {};
   for (const [k, v] of Object.entries(line.translationsByLang)) tr[k] = fill(v, mem, k === "vi" ? "vi" : "en");
   return { chinese: fill(line.chinese, mem, "zh"), pinyin: line.pinyin, translationsByLang: tr };

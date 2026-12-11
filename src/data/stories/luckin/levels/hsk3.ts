@@ -19,6 +19,11 @@ export const LK_HSK3: ArcSrc[] = [
           ["今天我想喝茶，咖啡喝多了睡不着。", "I'd like tea today, too much coffee and I can't sleep.", "Hôm nay tôi muốn uống trà, uống nhiều cà phê không ngủ được."],
           ["我喜欢喝有牛奶的，比如拿铁。", "I like drinks with milk, like a latte.", "Tôi thích đồ uống có sữa, ví dụ latte."],
         ],
+        replies: {
+          0: ["我跟你一样，不喝咖啡上班没精神。", "Same as you; no coffee, no energy for work.", "Mình cũng vậy, không uống cà phê là không có sức đi làm."],
+          1: ["喝茶也好，瑞幸的茉莉花茶不错。", "Tea's good too; Luckin's jasmine tea is nice.", "Uống trà cũng tốt, trà hoa nhài của Luckin ngon."],
+          2: ["拿铁啊，我也喜欢有牛奶的。", "A latte, nice. I like milky ones too.", "Latte à, mình cũng thích loại có sữa."],
+        },
         wrong: [
           ["我的护照找不到了。", "I can't find my passport.", "Tôi không tìm thấy hộ chiếu."],
           ["这个电影太长了。", "This film is too long.", "Bộ phim này dài quá."],
@@ -90,6 +95,11 @@ export const LK_HSK3: ArcSrc[] = [
           ["可以少冰吗？太冰了我牙疼。", "Can I have less ice? Too cold hurts my teeth.", "Ít đá được không? Lạnh quá tôi ê răng."],
           ["请帮我换成燕麦奶，少糖。", "Please switch it to oat milk, less sugar.", "Đổi giúp tôi sang sữa yến mạch, ít đường."],
         ],
+        replies: {
+          0: ["没问题，给你换燕麦奶。", "No problem, I'll switch it to oat milk.", "Không vấn đề, đổi sang sữa yến mạch cho bạn."],
+          1: ["好的，少冰，我备注好了。", "OK, less ice, I've noted it.", "Vâng, ít đá, tôi ghi chú rồi."],
+          2: ["好，燕麦奶加少糖，换奶多两块。", "OK, oat milk and less sugar; the milk swap is two kuai extra.", "Vâng, sữa yến mạch, ít đường; đổi sữa thêm hai tệ."],
+        },
         wrong: [
           ["我要一张地图。", "I want a map.", "Tôi muốn một tấm bản đồ."],
           ["你的生日是几月几号？", "When's your birthday?", "Sinh nhật bạn ngày mấy tháng mấy?"],

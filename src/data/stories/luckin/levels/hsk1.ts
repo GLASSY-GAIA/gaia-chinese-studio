@@ -63,6 +63,11 @@ export const LK_HSK1: ArcSrc[] = [
           ["我要那个。", "I want that one.", "Tôi lấy cái kia."],
           ["我想喝茶。", "I'd like tea.", "Tôi muốn uống trà."],
         ],
+        replies: {
+          0: ["好！我也喝拿铁。", "Great! I'll have a latte too.", "Hay! Mình cũng uống latte."],
+          1: ["那个？好，我们去点。", "That one? OK, let's go order.", "Cái kia à? Được, mình đi gọi."],
+          2: ["喝茶？好啊，瑞幸也有茶。", "Tea? Sure, Luckin has tea too.", "Uống trà à? Được, Luckin cũng có trà."],
+        },
         wrong: [
           ["他是我老师。", "He's my teacher.", "Ông ấy là thầy tôi."],
           ["我去医院。", "I'm going to the hospital.", "Tôi đi bệnh viện."],
@@ -117,6 +122,11 @@ export const LK_HSK1: ArcSrc[] = [
           ["热的，谢谢。", "Hot, thanks.", "Nóng, cảm ơn."],
           ["不要冰的，要热的。", "Not iced, hot.", "Không đá, nóng."],
         ],
+        replies: {
+          0: ["好的，冰的。", "OK, iced.", "Vâng, đá."],
+          1: ["好的，热的。", "OK, hot.", "Vâng, nóng."],
+          2: ["好，热的，不要冰。", "OK, hot, no ice.", "Vâng, nóng, không đá."],
+        },
         wrong: [
           ["我叫大卫。", "My name is David.", "Tôi tên là David."],
           ["我很忙。", "I'm busy.", "Tôi bận lắm."],
@@ -148,7 +158,7 @@ export const LK_HSK1: ArcSrc[] = [
         recall: [{ when: "coffee:temp:冰", npc: ["你的冰拿铁好了，请拿好！", "Your iced latte is ready, here you go!", "Latte đá của bạn xong rồi, cầm lấy nhé!"] }],
         v: [
           { npc: ["你的咖啡好了，请拿好。", "Your coffee's ready, here you go.", "Cà phê của bạn xong rồi, cầm lấy nhé."], ok: ["不客气，再见！", "You're welcome, bye!", "Không có gì, tạm biệt!"] },
-          { npc: ["这是你的拿铁。", "This is your latte.", "Đây là latte của bạn."], ok: ["不客气！欢迎再来。", "You're welcome! Come again.", "Không có gì! Lần sau lại đến nhé."] },
+          { npc: ["这杯是你的。", "This one's yours.", "Ly này của bạn."], ok: ["不客气！欢迎再来。", "You're welcome! Come again.", "Không có gì! Lần sau lại đến nhé."] },
           { npc: ["请拿好，小心热！", "Here you go, careful, it's hot!", "Cầm lấy nhé, cẩn thận nóng!"], ok: ["不客气，慢走！", "You're welcome, take care!", "Không có gì, đi cẩn thận!"] },
         ],
       },
