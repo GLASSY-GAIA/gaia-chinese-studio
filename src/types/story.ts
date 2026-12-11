@@ -44,7 +44,17 @@ export type NpcId =
   | "lk_friend"
   | "lk_manager"
   | "lk_supervisor"
-  | "lk_rider";
+  | "lk_rider"
+  // 蜜雪冰城: nine roles, one speaking per scene.
+  | "mx_staff"
+  | "mx_maker"
+  | "mx_friend"
+  | "mx_classmate"
+  | "mx_coworker"
+  | "mx_manager"
+  | "mx_rider"
+  | "mx_club_lead"
+  | "mx_club_member";
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -76,6 +86,28 @@ export interface ScenarioMemory {
   bonePreference?: "few" | "any" | null;
   /** 瑞幸咖啡: the learner's coffee profile. */
   coffee?: CoffeeProfile;
+  /** 蜜雪冰城: the learner's ice cream & drink profile. */
+  mixue?: MixueProfile;
+}
+
+/** 蜜雪冰城 player profile (scenario memory). */
+export interface MixueProfile {
+  favoriteCategory: "icecream" | "fruittea" | "milktea" | "lemonade" | null;
+  favoriteIceCreamFlavor: string | null;
+  preferredDrinkCategory: "lemonade" | "fruittea" | "milktea" | null;
+  sweetnessPreference: "少糖" | "正常糖" | "不加糖" | null;
+  icePreference: "冰的" | "少冰" | "去冰" | "常温" | null;
+  preferredToppings: string[];
+  typicalBudget: number | null;
+  favoriteBranch: string | null;
+  /** Product ids ordered (latest last). */
+  frequentlyOrdered: string[];
+  /** The last order problem the learner ran into (e.g. "拿错饮料"). */
+  pastOrderIssue: string | null;
+  /** The learner said they don't like milk tea. */
+  dislikesMilkTea: boolean;
+  /** Orders paid in the 🍦 simulator. */
+  orders: number;
 }
 
 /** 瑞幸咖啡 player coffee profile (scenario memory). */
@@ -113,6 +145,8 @@ export interface MemoryPatch {
   bones?: "few" | "any";
   /** 瑞幸咖啡 coffee profile changes. */
   coffee?: Partial<Omit<CoffeeProfile, "tried" | "orders">> & { tried?: string[]; order?: boolean };
+  /** 蜜雪冰城 profile changes. */
+  mixue?: Partial<Omit<MixueProfile, "frequentlyOrdered" | "orders" | "preferredToppings">> & { ordered?: string[]; toppings?: string[]; order?: boolean };
 }
 
 /** An NPC line used instead of the usual one when the memory matches, e.g. "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy", "budget", "birthday". */
@@ -141,10 +175,16 @@ export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
 /** The four 瑞幸咖啡 environments (src/data/stories/luckin/catalog.ts); the 📱 ordering app overlays them. */
 export type LuckinZoneId = "lk_outside" | "lk_inside" | "lk_pickup" | "lk_office";
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId;
+/** The four 蜜雪冰城 environments (src/data/stories/mixue/catalog.ts): A outside, B inside, C ordering counter, D pickup. */
+export type MixueZoneId = "mx_outside" | "mx_inside" | "mx_counter" | "mx_pickup";
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order";
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order";
+
+/** 蜜雪冰城 order simulator: how far the learner has to go before the dialogue continues. */
+export type MixueOrderStep = "product" | "cart" | "paid";
 
 /** 瑞幸 ordering simulator: how far the learner has to go before the dialogue continues. */
 export type LuckinOrderStep = "drink" | "cart" | "paid";
@@ -183,6 +223,8 @@ export interface InteractivePropConfig {
   targets?: string[];
   /** luckin_order: the step that completes the prop, the coupons on offer, the drink opened first, cups needed. */
   luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number };
+  /** mixue_order: the step that completes the prop, the promotions on offer, the product opened first, items needed. */
+  mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
 }
 
 export interface PlayerChoiceOption {

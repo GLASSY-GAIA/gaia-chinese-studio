@@ -44,12 +44,15 @@ import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, pct } from "@/data
 
 const DRINK_CATEGORY: Record<string, CoffeeProfile["favoriteCategory"]> = Object.fromEntries(DRINKS.map((d) => [d.id, d.category]));
 import { LuckinOrderSimulator } from "./LuckinOrderSimulator";
+import { MixueOrderSimulator } from "./MixueOrderSimulator";
+import { MixueStage, SnowKingCard } from "./MixueStage";
+import { MIXUE_ZONES } from "@/data/stories/mixue/catalog";
 import { toPinyin } from "@/data/story/author";
 import { itemById } from "@/data/stories/meiyijiaStory";
 import { productById, seasonOf, type MarketProduct, type Season } from "@/data/stories/guangzhou/zones";
 import { jinGloss, jinLabel, priceFor, weightAccuracy } from "@/lib/story/jin";
 import { speakCantonese } from "@/lib/story/cantonese";
-import type { CoffeeProfile, LuckinZoneId, MarketZoneId, MeiyijiaZoneId, PlayerChoiceOption, WalkZoneId, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
+import type { CoffeeProfile, LuckinZoneId, MixueProfile, MixueZoneId, MarketZoneId, MeiyijiaZoneId, PlayerChoiceOption, WalkZoneId, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
@@ -228,6 +231,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const market = story.stage === "market";
   /** 瑞幸咖啡: the 📱 ordering app (prop + HUD sandbox), the four environments and the five-facet scorecard. */
   const luckin = story.stage === "luckin";
+  /** 蜜雪冰城: its own SVG stage (tight prop hit targets, the 雪王 standee), the 🍦 order counter and the five-facet scorecard. */
+  const mixue = story.stage === "mixue";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -323,6 +328,9 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     if (market && event.backgroundId === "gzm_meat") setTimeout(() => playSfx("chop"), 700);
     if (luckin && event.backgroundId === "lk_pickup") setTimeout(() => playSfx("pickup_call"), 700);
     if (luckin && event.backgroundId === "lk_outside" && event.order === 1) setTimeout(() => playSfx("door_chime"), 250);
+    if (mixue && event.backgroundId === "mx_outside" && event.order === 1) setTimeout(() => playSfx("door_chime"), 250);
+    if (mixue && event.backgroundId === "mx_inside") setTimeout(() => playSfx("shaker"), 700);
+    if (mixue && event.backgroundId === "mx_pickup") setTimeout(() => playSfx("pickup_bell"), 700);
     return () => {
       stopNpc();
       stopSoundscape();
@@ -391,6 +399,19 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           ...(v("sweet")[0] ? { preferredSweetness: v("sweet")[0] as CoffeeProfile["preferredSweetness"] } : {}),
           ...(v("milk")[0] ? { preferredMilk: v("milk")[0] as CoffeeProfile["preferredMilk"] } : {}),
           ...(v("strength")[0] ? { coffeeStrength: v("strength")[0] as CoffeeProfile["coffeeStrength"] } : {}),
+        },
+      });
+    }
+    // 蜜雪冰城: what was ordered at the 🍦 counter becomes the learner's Mixue profile.
+    if (event.interactiveProp?.type === "mixue_order" && state.propSelection) {
+      const v = (k: string) => state.propSelection!.ids.filter((x) => x.startsWith(`${k}:`)).map((x) => x.slice(k.length + 1));
+      st.remember({
+        mixue: {
+          ordered: v("product"),
+          order: event.interactiveProp.mixue?.step === "paid",
+          ...(v("ice")[0] ? { icePreference: v("ice")[0] as MixueProfile["icePreference"] } : {}),
+          ...(v("sweet")[0] ? { sweetnessPreference: v("sweet")[0] as MixueProfile["sweetnessPreference"] } : {}),
+          ...(v("top").length ? { toppings: v("top") } : {}),
         },
       });
     }
@@ -509,6 +530,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const lkPropOpen = Boolean(luckin && inProp && event.interactiveProp?.type === "luckin_order");
   const [simOpen, setSimOpen] = useState(false);
   const [lkZone, setLkZone] = useState<LuckinZoneId | null>(null);
+  const mxPropOpen = Boolean(mixue && inProp && event.interactiveProp?.type === "mixue_order");
+  const [mxZone, setMxZone] = useState<MixueZoneId | null>(null);
+  /** The 雪王 card in the dictionary column (the standee was clicked). */
+  const [snowCard, setSnowCard] = useState(false);
 
   // 逛便利店: the store walk. "discover" is the pre-dialogue phase of product-finding scenes; "overlay" is
   // the HUD pill during any turn (the dialogue state is untouched underneath).
@@ -608,6 +633,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     const s = storySentence(`hotspot:${h.word}`, h.word, null);
     const token = { ...s.tokens[0], text: h.word, start: 0, end: h.word.length, isHan: true, pinyin: s.tokens.flatMap((t) => t.pinyin), hsk: (Math.min(h.hskLevel, 7) as 1 | 2 | 3 | 4 | 5 | 6 | 7) };
     sawWord(h.word);
+    setSnowCard(false);
     usePopover.getState().open({ sentence: { ...s, tokens: [token] }, token, tokenIndex: 0, sourceTitle: storySource() });
   };
 
@@ -616,11 +642,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   const scorecard = useMemo(
     () =>
-      (walk || luckin) && done
-        ? (luckin ? facetsFor : feedbackFor)({ level, wrongPicks: state.wrongPicks.length, replays, score: state.lastScore, needsPractice: state.needsPractice, chosen: option, optimal: optimal ?? null, wordsSeen, event })
+      (walk || luckin || mixue) && done
+        ? (luckin || mixue ? facetsFor : feedbackFor)({ level, wrongPicks: state.wrongPicks.length, replays, score: state.lastScore, needsPractice: state.needsPractice, chosen: option, optimal: optimal ?? null, wordsSeen, event })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [walk, luckin, done],
+    [walk, luckin, mixue, done],
   );
   const weightCheck = scaleProp ? weightAccuracy(state.propSelection?.liang, scaleProp.targetLiang) : null;
 
@@ -707,9 +733,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         <span className="min-w-0 flex-1 text-[13.5px] text-charcoal/65">{L("Chọn câu trả lời phù hợp", "Choose the reply that fits")}</span>
       );
 
-  const dictOpen = dict || Boolean(dictTarget);
+  const dictOpen = dict || snowCard || Boolean(dictTarget);
   const closeDictionary = () => {
     setDict(false);
+    setSnowCard(false);
     closeDict();
   };
 
@@ -753,6 +780,25 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   hotspots={event.hotspots}
                   onPick={pick}
                   view={stageBox.view}
+                />
+              ) : mixue ? (
+                <MixueStage
+                  backgroundId={(mxZone ?? event.backgroundId) as MixueZoneId}
+                  npcId={event.npcId}
+                  expression={mxZone ? "welcoming" : state.expression}
+                  intro={!mxZone && state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={mxZone ? [] : event.hotspots}
+                  onPick={pick}
+                  onSnowKing={() => {
+                    sawWord("雪王");
+                    closeDict();
+                    setDict(true);
+                    setSnowCard(true);
+                    stopNpc();
+                    void speakWord("雪王");
+                  }}
+                  view={stageBox.view}
+                  hideNpc={Boolean(mxZone)}
                 />
               ) : luckin && lkZone ? (
                 <ScenarioStage backgroundId={lkZone} npcId={npcId} expression="welcoming" hotspots={luckinZoneHotspots(lkZone)} onPick={pick} view={stageBox.view} hideNpc />
@@ -853,7 +899,33 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     </button>
                   </>
                 )}
-                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : market ? L("Nhạc nền & âm thanh chợ", "Music & market sound") : luckin ? L("Nhạc nền & âm thanh quán cà phê", "Music & café sound") : undefined} />
+                {mixue && (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={simOpen}
+                      title={L("Mô phỏng gọi món ở quầy", "Simulated counter ordering")}
+                      onClick={() => (setSimOpen((v) => !v), setMxZone(null))}
+                      data-testid="simulator-toggle"
+                      className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", simOpen || mxPropOpen ? pillWarm : pillIdle)}
+                    >
+                      <span aria-hidden>🍦</span>
+                      <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">点单模拟</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(mxZone)}
+                      title={L("Khám phá cửa hàng", "Explore the shop")}
+                      onClick={() => (setMxZone((z) => (z ? null : (event.backgroundId as MixueZoneId))), setSimOpen(false))}
+                      data-testid="explore-toggle"
+                      className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", mxZone ? pillWarm : pillIdle)}
+                    >
+                      <span aria-hidden>🗺️</span>
+                      <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">探索门店</span>
+                    </button>
+                  </>
+                )}
+                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : market ? L("Nhạc nền & âm thanh chợ", "Music & market sound") : luckin ? L("Nhạc nền & âm thanh quán cà phê", "Music & café sound") : mixue ? L("Nhạc nền & âm thanh tiệm kem", "Music & ice-cream shop sound") : undefined} />
               </span>
             </div>
 
@@ -887,6 +959,36 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   </button>
                 </div>
               )}
+              {mixue && mxZone && (
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap gap-1.5 sm:left-3" data-testid="mixue-zones">
+                  {MIXUE_ZONES.map((z) => (
+                    <button key={z.id} type="button" onClick={() => (playSfx("clink"), setMxZone(z.id))} aria-pressed={mxZone === z.id} data-testid="mixue-zone" data-zone={z.id} className={cx(pillBase, "h-8 gap-1 px-2 text-[12.5px]", mxZone === z.id ? pillWarm : pillIdle)}>
+                      <span aria-hidden>{z.emoji}</span>
+                      <span lang="zh-Hans" className="font-zh">{z.zh}</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setMxZone(null)} className={cx(pillBase, pillIdle, "h-8 px-2 text-[12.5px]")} data-testid="mixue-zones-close">
+                    {L("Quay lại cuộc trò chuyện", "Back to the conversation")}
+                  </button>
+                </div>
+              )}
+              {mixue && (mxPropOpen || simOpen) && (() => {
+                const sim = (
+                  <MixueOrderSimulator
+                    key={mxPropOpen ? `prop-${event.id}` : "free"}
+                    config={mxPropOpen ? event.interactiveProp : null}
+                    level={level}
+                    profile={memory.mixue}
+                    onConfirm={mxPropOpen ? (sel) => { playSfx("clink"); setSimOpen(false); dispatch({ type: "PROP_CONFIRM", selection: sel }); } : undefined}
+                    onClose={mxPropOpen ? undefined : () => setSimOpen(false)}
+                  />
+                );
+                return wideSim ? (
+                  <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center" data-testid="mixue-sim-slot">{sim}</div>
+                ) : (
+                  createPortal(<div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/40 p-3" style={{ height: "100dvh" }} data-testid="mixue-sim-slot">{sim}</div>, document.body)
+                );
+              })()}
               {luckin && (lkPropOpen || simOpen) && (() => {
                 // On phones the scene strip is too short for the app, so it covers the whole screen instead.
                 const sim = (
@@ -905,7 +1007,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   createPortal(<div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/40 p-3" style={{ height: "100dvh" }} data-testid="luckin-sim-slot">{sim}</div>, document.body)
                 );
               })()}
-              {inProp && !storeProp && !scaleProp && !luckin && (
+              {inProp && !storeProp && !scaleProp && !luckin && !mixue && (
                 <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
                   <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
                 </div>
@@ -1061,7 +1163,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           )}
 
           {scorecard && (
-            <div className={cx(softCard, "grid w-full grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5", luckin ? "grid-cols-3 sm:grid-cols-5" : "sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
+            <div className={cx(softCard, "grid w-full grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5", luckin || mixue ? "grid-cols-3 sm:grid-cols-5" : "sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
               {weightCheck && (
                 <span className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]" data-testid="weight-check" data-accuracy={weightCheck}>
                   <span lang="zh-Hans" className="shrink-0 font-zh font-bold">斤两</span>
@@ -1095,7 +1197,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
-          {done && !store && !luckin && (!market || (earned && (earned.coins > 0 || earned.achievements.length > 0))) && (
+          {done && !store && !luckin && !mixue && (!market || (earned && (earned.coins > 0 || earned.achievements.length > 0))) && (
             <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="event-feedback">
               {!market && eventFeedback(state, option).map((d) => (
                 <span key={d.dim} className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 text-[11.5px]" data-testid="feedback-dim" data-dim={d.dim} data-stars={d.stars} title={storyLabel({ en: d.en, vi: d.vi })}>
@@ -1145,7 +1247,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         >
           <TitleBar title={L("Từ điển", "Dictionary")} icon="📖" onClose={closeDictionary} />
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <DictionaryPanel />
+            {snowCard ? <SnowKingCard onSpeak={(t) => void speakWord(t)} onClose={() => setSnowCard(false)} /> : <DictionaryPanel />}
           </div>
         </aside>
       )}

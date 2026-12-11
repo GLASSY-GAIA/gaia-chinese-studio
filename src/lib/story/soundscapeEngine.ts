@@ -38,10 +38,20 @@ export const LUCKIN_AUDIO = {
   order_chime: "/audio/luckin/order-chime.mp3",
 } as const;
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call";
+/** 蜜雪冰城 recordings (CC0 from Freesound, credited in public/audio/mixue/CREDITS.md). */
+export const MIXUE_AUDIO = {
+  ambience: "/audio/mixue/parlor-ambience.mp3",
+  hum: "/audio/mixue/softserve-hum.mp3",
+  music: "/audio/mixue/summer-guitar.mp3",
+  ice: "/audio/mixue/ice-clink.mp3",
+  shaker: "/audio/mixue/shaker.mp3",
+  pickup_bell: "/audio/mixue/pickup-bell.mp3",
+} as const;
+
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call" | "ice_clink" | "shaker" | "pickup_bell";
 
 /** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store or the 广州 wet market. */
-export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe";
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe" | "mixue_shop";
 
 /** Which recording each one-shot plays. */
 export const STORY_SFX_FILES: Record<StorySfx, string> = {
@@ -58,6 +68,9 @@ export const STORY_SFX_FILES: Record<StorySfx, string> = {
   door_chime: "door.mp3",
   scan: "scan.mp3",
   pay_chime: "pay.mp3",
+  ice_clink: MIXUE_AUDIO.ice,
+  shaker: MIXUE_AUDIO.shaker,
+  pickup_bell: MIXUE_AUDIO.pickup_bell,
 };
 
 export interface SoundBed {
@@ -98,12 +111,21 @@ export const STORY_BEDS: Record<SoundProfile, SoundBed> = {
     ],
     music: LUCKIN_AUDIO.music,
   },
+  // An ice-cream parlour room tone with the soft-serve machine's hum under a light summer guitar loop.
+  mixue_shop: {
+    ambience: [
+      { file: MIXUE_AUDIO.ambience, gain: 0.5 },
+      { file: MIXUE_AUDIO.hum, gain: 0.12 },
+    ],
+    music: MIXUE_AUDIO.music,
+  },
 };
 
 /** One-shots a profile plays with its own recording. */
 const PROFILE_SFX: Partial<Record<SoundProfile, Partial<Record<StorySfx, string>>>> = {
   guangzhou_market: { pay_chime: MARKET_AUDIO.pay_chime },
   luckin_cafe: { pay_chime: LUCKIN_AUDIO.order_chime },
+  mixue_shop: { pickup_call: MIXUE_AUDIO.pickup_bell },
 };
 
 const MUSIC_LEVEL = 0.32;

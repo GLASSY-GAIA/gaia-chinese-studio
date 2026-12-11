@@ -4,6 +4,7 @@ import type { StoryMeta } from "@/data/stories/types";
 import type { BackgroundId, MemoryPatch, NpcId, ServiceStatus, StoryChoice, StoryEvent, StoryLevel, StoryLine } from "@/types/story";
 import { choiceIssues, choicesFor } from "./choiceValidator";
 import { fittingTexts, paraphraseCoverage } from "./replayParaphraseEngine";
+import { mixueWriterKeys } from "./mixueMemory";
 
 /*
  * Story logic auditor. Walks every event of every story in play order and reports what would
@@ -78,10 +79,11 @@ function writerKeys(p: MemoryPatch | undefined): string[] {
   if (p.goal) out.push("goal");
   for (const b of p.buy ?? []) out.push(`buy:${b}`, "buy");
   if (p.bones) out.push(`bones:${p.bones}`);
+  out.push(...mixueWriterKeys(p.mixue));
   return out;
 }
 
-const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular"]);
+const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular", "mixue"]);
 
 /** Every event of a story, in play order. */
 export function eventsInOrder(levels: StoryLevel[]): Array<{ level: StoryLevel; event: StoryEvent }> {
@@ -135,7 +137,7 @@ export function auditStory(story: StoryMeta, opts: { minVariants?: number } = {}
         add(e.id, "memory", "error", `unknown recall key "${r.when}"`);
         continue;
       }
-      const ok = key === "regular" ? buys >= 4 : written.has(value ? `${key}:${value}` : key);
+      const ok = key === "regular" ? buys >= 4 : key === "mixue" ? written.has(r.when) : written.has(value ? `${key}:${value}` : key);
       if (!ok) add(e.id, "memory", "error", `recall "${r.when}" is read before any scene writes it`);
     }
     if (e.memoryByOption) {

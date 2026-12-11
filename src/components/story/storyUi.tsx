@@ -185,7 +185,16 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
 }
 
 /** The story switcher icon: a hot pot, a little red-and-white corner store, or a market basket of greens. */
-export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" }) {
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" }) {
+  if (icon === "icecream")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <path d="M30 50 L50 96 L70 50z" fill="#E9B872" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M38 62 L60 54 M42 74 L57 68" stroke="#B9803E" strokeWidth={3} />
+        <path d="M26 50 Q24 34 38 32 Q40 16 54 20 Q60 6 68 18 Q78 26 72 36 Q80 44 74 50z" fill="#FAFAF7" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M44 30 L48 18 L54 26 L60 16 L62 30z" fill="#F2C230" stroke="#2B2438" strokeWidth={3} strokeLinejoin="round" />
+      </svg>
+    );
   if (icon === "cafe")
     return (
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
