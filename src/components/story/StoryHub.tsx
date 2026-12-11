@@ -122,8 +122,8 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
                         <span className="min-w-0 truncate text-charcoal/60">{storyLabel({ en: SKILL_LABEL[s].en, vi: SKILL_LABEL[s].vi })}</span>
                         <span className="ml-auto font-mono">{m[s]}</span>
                       </span>
-                      <span className="h-1.5 w-full overflow-hidden rounded-full bg-charcoal/10">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${m[s]}%` }} />
+                      <span className="h-1.5 w-full overflow-hidden bg-charcoal/10">
+                        <span className="block h-full bg-accent" style={{ width: `${m[s]}%` }} />
                       </span>
                     </span>
                   ));

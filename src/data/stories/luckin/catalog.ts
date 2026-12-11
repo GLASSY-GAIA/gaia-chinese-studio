@@ -416,6 +416,9 @@ export const LUCKIN_GLOSSARY: Glossary = {
   ...Object.fromEntries(DRINKS.map((d) => [d.zh, [d.en, d.vi, d.hsk, d.pinyin] as const])),
   冰美式: ["iced Americano", "Americano đá", 3, "bīng měishì"],
   热拿铁: ["hot latte", "latte nóng", 3, "rè nátiě"],
+  燕麦奶: ["oat milk", "sữa yến mạch", 5, "yànmàinǎi"],
+  牛奶: ["milk", "sữa", 1, "niúnǎi"],
+  厚乳: ["thick milk (extra-creamy)", "sữa béo đặc", 6, "hòurǔ"],
 };
 
 /** Which drink a cup hotspot draws ("冰美式" is an iced Americano). */

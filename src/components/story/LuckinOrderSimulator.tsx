@@ -98,7 +98,8 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
   const [pickup, setPickup] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  const offered = useMemo(() => (lk?.coupons ? lk.coupons.map(couponById).filter((c): c is Coupon => Boolean(c)) : COUPONS.filter((c) => c.hsk <= Math.max(2, level))), [lk?.coupons, level]);
+  const lkCoupons = lk?.coupons;
+  const offered = useMemo(() => (lkCoupons ? lkCoupons.map(couponById).filter((c): c is Coupon => Boolean(c)) : COUPONS.filter((c) => c.hsk <= Math.max(2, level))), [lkCoupons, level]);
   const coupon = couponId ? couponById(couponId) : null;
   const check = coupon ? checkCoupon(coupon, cart) : null;
   const total = cartTotal(cart);
@@ -143,15 +144,15 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
   const confirmCart = () => onConfirm?.(orderSelection(cart, payable));
 
   return (
-    <div className="flex h-full max-h-full w-[min(100%,380px)] flex-col overflow-hidden rounded-[28px] border-[1.5px] border-charcoal bg-[#1C2540] p-1.5 shadow-[3px_3px_0_#37343A]" data-testid="luckin-simulator" data-view={view} data-step={step ?? "free"}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-[#F6F7FA]">
+    <div className="flex h-full max-h-full w-[min(100%,380px)] flex-col overflow-hidden] border-[1.5px] border-charcoal bg-[#1C2540] p-1.5 shadow-[3px_3px_0_#37343A]" data-testid="luckin-simulator" data-view={view} data-step={step ?? "free"}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden] bg-[#F6F7FA]">
         {/* app bar: store + 自取 / 外卖 */}
         <div className="flex shrink-0 items-center gap-2 bg-[#2E4E9E] px-3 py-1.5 text-white">
           <span className="min-w-0 flex-1 leading-tight">
             <span lang="zh-Hans" className="block truncate font-zh text-[13px] font-bold">瑞幸咖啡 · 静安写字楼店</span>
             <span className="block truncate text-[10.5px] opacity-80">{L("Cửa hàng mô phỏng · không phải dữ liệu thật", "Simulated branch · not real data")}</span>
           </span>
-          <span className="flex shrink-0 overflow-hidden rounded-full border border-white/70 text-[11.5px]" role="group" aria-label={L("Cách nhận", "Pickup method")}>
+          <span className="flex shrink-0 overflow-hidden border border-white/70 text-[11.5px]" role="group" aria-label={L("Cách nhận", "Pickup method")}>
             {(["自取", "外卖"] as const).map((m) => (
               <button key={m} type="button" onClick={() => (setMode(m), say(m))} aria-pressed={mode === m} data-testid={`mode-${m}`} className={cx("press px-2 py-0.5 font-zh", mode === m ? "bg-white text-[#2E4E9E]" : "text-white")}>
                 {m}
@@ -182,11 +183,11 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                     <button type="button" onClick={() => open(d)} data-testid="sim-drink" data-drink={d.id} className="press flex w-full items-center gap-2 rounded-xl border border-[#D7DCE6] bg-white px-2 py-1.5 text-left">
                       <span className="min-w-0 flex-1 leading-tight">
                         <span lang="zh-Hans" className="font-zh text-[14px] font-bold text-charcoal">{d.zh}</span>
-                        {d.isNew && <span className="ml-1 rounded bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">新品</span>}
+                        {d.isNew && <span className="ml-1 bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">新品</span>}
                         <span className="block whitespace-normal break-words text-[11px] text-charcoal/60">{d.pinyin} · {storyLabel({ en: d.en, vi: d.vi })}</span>
                       </span>
                       <span className="shrink-0 font-mono text-[12.5px] font-bold text-[#2E4E9E]">{yuan(d.price)}</span>
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2E4E9E] text-[15px] font-bold text-white" aria-hidden>+</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center bg-[#2E4E9E] text-[15px] font-bold text-white" aria-hidden>+</span>
                     </button>
                   </li>
                 ))}
@@ -226,7 +227,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               </div>
               <p className="min-h-[18px] shrink-0 whitespace-normal break-words text-[11.5px] leading-snug text-[#1F3772]" data-testid="sim-hint" aria-live="polite">{hint}</p>
               <div className="mt-1 flex shrink-0 items-center gap-2">
-                <span className="flex items-center overflow-hidden rounded-full border border-[#B9C3D9] bg-white text-[13px]">
+                <span className="flex items-center overflow-hidden border border-[#B9C3D9] bg-white text-[13px]">
                   <button type="button" className="press h-8 w-8" onClick={() => setDraft({ ...draft, qty: Math.max(1, draft.qty - 1) })} aria-label="−">−</button>
                   <span className="w-6 text-center font-mono" data-testid="sim-qty">{draft.qty}</span>
                   <button type="button" className="press h-8 w-8" onClick={() => setDraft({ ...draft, qty: Math.min(9, draft.qty + 1) })} aria-label="+">+</button>
@@ -257,7 +258,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                 {cart.length > 4 && <li className="text-[11.5px] text-charcoal/60">+{cart.length - 4} …</li>}
               </ul>
               {/* coupons drawer */}
-              <div className="mt-1.5 min-h-0 flex-1 overflow-hidden rounded-xl border border-[#D7DCE6] bg-white p-1.5" data-testid="sim-coupons">
+              <div className="mt-1.5 min-h-0 flex-1 overflow-hidden border border-[#D7DCE6] bg-white p-1.5" data-testid="sim-coupons">
                 {terms ? (
                   <TermsPanel coupon={couponById(terms)!} onBack={() => setTerms(null)} />
                 ) : (
@@ -270,7 +271,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                         return (
                           <li key={c.id} className="flex items-center gap-1" data-testid="sim-coupon" data-coupon={c.id} data-ok={r.ok || undefined}>
                             <button type="button" onClick={() => (setCouponId(on ? null : c.id), say(c.kind))} aria-pressed={on} className={cx("press flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 py-1 text-left", on ? "border-[#2E4E9E] bg-[#DCE4F4]" : "border-[#E3E6ED]", !r.ok && "opacity-60")}>
-                              <span lang="zh-Hans" className="shrink-0 rounded bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">{c.kind}</span>
+                              <span lang="zh-Hans" className="shrink-0 bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">{c.kind}</span>
                               <span lang="zh-Hans" className="min-w-0 flex-1 whitespace-normal break-words font-zh text-[11.5px] leading-snug">{c.zh}</span>
                               <span className="shrink-0 font-mono text-[11px]">{r.ok ? `−${yuan(r.saving)}` : "✕"}</span>
                             </button>
@@ -296,7 +297,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                 <div><dt lang="zh-Hans" className="font-zh font-bold text-[#1F3772]">实付金额</dt><dd className="font-mono text-[14px] font-bold text-[#2E4E9E]" data-testid="sim-payable">{yuan(payable)}</dd></div>
               </dl>
               {needsCheck && step !== "drink" && (
-                <label className="mt-1 flex shrink-0 items-start gap-1.5 rounded-lg bg-[#FFF1CC] px-2 py-1 text-[11.5px] leading-snug" data-testid="sim-verify">
+                <label className="mt-1 flex shrink-0 items-start gap-1.5 bg-[#FFF1CC] px-2 py-1 text-[11.5px] leading-snug" data-testid="sim-verify">
                   <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5" />
                   <span className="whitespace-normal break-words">
                     <span lang="zh-Hans" className="font-zh font-bold">上次出过错，请核对：杯型、温度、甜度、奶。</span> {L("Lần trước có sai sót: kiểm tra kỹ trước khi trả tiền.", "Last time something went wrong: check before paying.")}
@@ -319,14 +320,14 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
 
           {view === "paid" && pickup && (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center" data-testid="sim-paid">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2E9E6A] text-[26px] text-white" aria-hidden>✓</span>
+              <span className="flex h-12 w-12 items-center justify-center bg-[#2E9E6A] text-[26px] text-white" aria-hidden>✓</span>
               <p lang="zh-Hans" className="font-zh text-[16px] font-bold">支付成功（模拟）</p>
               <p className="text-[11.5px] text-charcoal/60">{L("Không dùng tiền thật hay tài khoản thật.", "No real money or accounts involved.")}</p>
               <p lang="zh-Hans" className="font-zh text-[12px] text-charcoal/70">取餐号</p>
               <button type="button" onClick={() => say(pickup.split("").join(" "))} className="press font-mono text-[34px] font-bold tracking-wider text-[#2E4E9E]" data-testid="sim-pickup">
                 {pickup}
               </button>
-              <p lang="zh-Hans" className={cx("rounded-full px-3 py-0.5 font-zh text-[12.5px] font-bold", ready ? "bg-[#DFF2E1] text-[#1E6B2E]" : "bg-[#FFF1CC] text-[#7A5A00]")} data-testid="sim-status" data-ready={ready || undefined}>
+              <p lang="zh-Hans" className={cx(" px-3 py-0.5 font-zh text-[12.5px] font-bold", ready ? "bg-[#DFF2E1] text-[#1E6B2E]" : "bg-[#FFF1CC] text-[#7A5A00]")} data-testid="sim-status" data-ready={ready || undefined}>
                 {ready ? `请 ${pickup} 号取餐` : "准备中…"}
               </p>
               <p className="text-[11.5px] text-charcoal/60">{mode === "外卖" ? L("Giao đến văn phòng (mô phỏng, +¥5)", "Delivered to the office (simulated, +¥5)") : L("Tự đến quầy lấy đồ", "Collect at the pickup counter")}</p>
