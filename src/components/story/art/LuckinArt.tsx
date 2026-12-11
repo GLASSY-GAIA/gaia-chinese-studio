@@ -36,20 +36,29 @@ const LINE = { stroke: LK.ink, strokeWidth: 2, strokeLinejoin: "round" as const 
 
 /* ------------------------------------------------------------------ cups */
 
-const LIQUID: Record<Drink["look"], { body: string; top?: string; fleck?: string }> = {
-  black: { body: "#3B2518" },
-  milky: { body: "#C9A27E", top: "#E6D2B8" },
-  coconut: { body: "#EDE3D2", top: "#7A4E2E" },
-  thick: { body: "#D7B08A", top: "#EAD6BC" },
-  tea: { body: "#E1C063" },
-  milk: { body: "#F4F1EA" },
-  orange: { body: "#F0A13C", top: "#4A2E1C" },
-  osmanthus: { body: "#E4C07E", fleck: "#C98E1E" },
+/**
+ * Iced drinks are layered and marbled: a bright syrup or espresso layer on top that runs down into a
+ * creamy base in soft streaks, with a little of the colour spilling over the rim.
+ */
+const LIQUID: Record<Drink["look"], { top: string; base: string; swirl: string; fleck?: string }> = {
+  black: { top: "#4A2A18", base: "#B07A4E", swirl: "#2E180C" },
+  milky: { top: "#B8692E", base: "#F5EDE0", swirl: "#C98A52" },
+  coconut: { top: "#6E3A1E", base: "#FBF7EE", swirl: "#9A5E36" },
+  thick: { top: "#E3A21F", base: "#FBF2DC", swirl: "#D98E12" },
+  tea: { top: "#2FB3AE", base: "#E8F7F4", swirl: "#55C9C1" },
+  milk: { top: "#8FB8EA", base: "#FBFCFF", swirl: "#B7D1F2" },
+  orange: { top: "#F05A28", base: "#FFC94D", swirl: "#FF8A1F" },
+  osmanthus: { top: "#F2B024", base: "#FFF4DA", swirl: "#E79A12", fleck: "#C9700E" },
+  berry: { top: "#C2238E", base: "#FBEAF4", swirl: "#E05DB4", fleck: "#3B2A5C" },
+  strawberry: { top: "#E0263F", base: "#FDECEF", swirl: "#F2667A" },
 };
 
-/** A cup filling its rectangle: an iced clear cup with a dome lid, or a hot paper cup with a sleeve. */
-export function Cup({ r, word, label }: { r: Rect; word: string; label?: boolean }) {
-  const { look, iced } = cupLook(word);
+/** A cup filling its rectangle: a marbled iced drink in a clear cup, or a hot paper cup with a sleeve. */
+export function Cup({ r, word, label, hot }: { r: Rect; word: string; label?: boolean; hot?: boolean }) {
+  const look0 = cupLook(word);
+  const look = look0.look;
+  const iced = hot === undefined ? look0.iced : !hot;
+  const id = useSvgId("cup");
   const liq = LIQUID[look];
   const { x, y, w, h } = r;
   const top = y + h * 0.16;
@@ -57,21 +66,42 @@ export function Cup({ r, word, label }: { r: Rect; word: string; label?: boolean
   const inset = w * 0.14;
   const body = `M${x + w * 0.06} ${top} L${x + w * 0.94} ${top} L${x + w * 0.94 - inset} ${bottom} L${x + w * 0.06 + inset} ${bottom}z`;
   if (iced) {
-    const lvl = top + h * 0.12;
+    const X = (f: number) => x + w * f;
+    const Y = (f: number) => top + (bottom - top) * f;
+    // The coloured layer: a wavy lower edge with two drips running into the cream.
+    const layer = `M${X(0)} ${Y(-0.02)} L${X(1)} ${Y(-0.02)} L${X(1)} ${Y(0.3)} C${X(0.86)} ${Y(0.36)} ${X(0.8)} ${Y(0.27)} ${X(0.72)} ${Y(0.33)} C${X(0.68)} ${Y(0.36)} ${X(0.7)} ${Y(0.6)} ${X(0.64)} ${Y(0.6)} C${X(0.58)} ${Y(0.6)} ${X(0.6)} ${Y(0.38)} ${X(0.5)} ${Y(0.36)} C${X(0.4)} ${Y(0.34)} ${X(0.36)} ${Y(0.44)} ${X(0.3)} ${Y(0.46)} C${X(0.24)} ${Y(0.48)} ${X(0.22)} ${Y(0.34)} ${X(0)} ${Y(0.38)}z`;
     return (
       <g>
-        <path d={`M${x + w * 0.62} ${y - h * 0.08} L${x + w * 0.52} ${top + h * 0.2}`} stroke={LK.cobalt} strokeWidth={w * 0.07} strokeLinecap="round" />
-        <path d={`M${x + w * 0.06 + 1} ${lvl} L${x + w * 0.94 - 1} ${lvl} L${x + w * 0.94 - inset} ${bottom} L${x + w * 0.06 + inset} ${bottom}z`} fill={liq.body} />
-        {liq.top && <path d={`M${x + w * 0.07} ${lvl} L${x + w * 0.93} ${lvl} L${x + w * 0.915} ${lvl + h * 0.16} L${x + w * 0.085} ${lvl + h * 0.16}z`} fill={liq.top} opacity={0.85} />}
-        {[0.3, 0.55, 0.42].map((fx, i) => (
-          <rect key={i} x={x + w * fx - w * 0.09} y={lvl + h * (0.05 + i * 0.16)} width={w * 0.18} height={w * 0.16} rx={2} fill="#FFFFFF" opacity={0.55} stroke="#FFFFFF" strokeOpacity={0.8} />
-        ))}
-        {liq.fleck && [0.25, 0.6, 0.45, 0.7].map((fx, i) => <circle key={i} cx={x + w * fx} cy={lvl + h * (0.25 + i * 0.12)} r={1.6} fill={liq.fleck} />)}
-        <path d={body} fill="#FFFFFF" fillOpacity={0.18} {...LINE} />
-        <path d={`M${x} ${top} Q${x + w / 2} ${y - h * 0.02} ${x + w} ${top}z`} fill="#FFFFFF" fillOpacity={0.5} {...LINE} />
-        <rect x={x + w * 0.02} y={top - 3} width={w * 0.96} height={6} rx={3} fill="#FFFFFF" {...LINE} strokeWidth={1.5} />
-        {label && <CupLabel x={x + w * 0.2} y={top + h * 0.34} w={w * 0.6} />}
-        <path d={`M${x + w * 0.16} ${top + 8} L${x + w * 0.24} ${bottom - 8}`} stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={3} strokeLinecap="round" />
+        <defs>
+          <clipPath id={`${id}c`}>
+            <path d={body} />
+          </clipPath>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={liq.top} />
+            <stop offset="1" stopColor={liq.swirl} />
+          </linearGradient>
+        </defs>
+        <path d={`M${X(0.62)} ${y - h * 0.1} L${X(0.54)} ${Y(0.18)}`} stroke={LK.cobalt} strokeWidth={w * 0.07} strokeLinecap="round" />
+        <g clipPath={`url(#${id}c)`}>
+          <rect x={x} y={top} width={w} height={bottom - top} fill={liq.base} />
+          <path d={layer} fill={`url(#${id}g)`} />
+          {/* marbling: soft streaks of the top colour running down through the cream */}
+          <path d={`M${X(0.18)} ${Y(0.4)} C${X(0.3)} ${Y(0.55)} ${X(0.12)} ${Y(0.7)} ${X(0.26)} ${Y(0.9)}`} fill="none" stroke={liq.swirl} strokeWidth={w * 0.05} strokeLinecap="round" opacity={0.45} />
+          <path d={`M${X(0.46)} ${Y(0.38)} C${X(0.4)} ${Y(0.56)} ${X(0.56)} ${Y(0.66)} ${X(0.46)} ${Y(0.84)}`} fill="none" stroke={liq.swirl} strokeWidth={w * 0.035} strokeLinecap="round" opacity={0.35} />
+          <path d={`M${X(0.82)} ${Y(0.32)} C${X(0.9)} ${Y(0.5)} ${X(0.76)} ${Y(0.62)} ${X(0.84)} ${Y(0.8)}`} fill="none" stroke={liq.swirl} strokeWidth={w * 0.045} strokeLinecap="round" opacity={0.4} />
+          <path d={`M${X(0.08)} ${Y(0.2)} C${X(0.3)} ${Y(0.12)} ${X(0.5)} ${Y(0.26)} ${X(0.92)} ${Y(0.14)}`} fill="none" stroke="#FFFFFF" strokeWidth={w * 0.03} strokeLinecap="round" opacity={0.3} />
+          {[0.3, 0.6].map((fx, i) => (
+            <rect key={i} x={X(fx) - w * 0.08} y={Y(0.08 + i * 0.12)} width={w * 0.16} height={w * 0.14} rx={2} fill="#FFFFFF" opacity={0.35} />
+          ))}
+          {liq.fleck && [0.25, 0.6, 0.45, 0.72].map((fx, i) => <circle key={i} cx={X(fx)} cy={Y(0.1 + i * 0.07)} r={1.5} fill={liq.fleck} />)}
+        </g>
+        <path d={body} fill="#FFFFFF" fillOpacity={0.12} {...LINE} />
+        {/* a little of the drink spills over the rim */}
+        <path d={`M${x} ${top} Q${x + w / 2} ${y - h * 0.02} ${x + w} ${top}z`} fill={liq.top} fillOpacity={0.55} {...LINE} />
+        <path d={`M${X(0.08)} ${top + 2} Q${X(0.12)} ${top + h * 0.07} ${X(0.16)} ${top + 2}`} fill={liq.top} />
+        <rect x={X(0.02)} y={top - 3} width={w * 0.96} height={6} rx={3} fill="#FFFFFF" {...LINE} strokeWidth={1.5} />
+        {label ? <CupLabel x={X(0.2)} y={Y(0.5)} w={w * 0.6} /> : <CupBadge cx={X(0.5)} cy={Y(0.62)} r={w * 0.15} />}
+        <path d={`M${X(0.16)} ${top + 8} L${X(0.24)} ${bottom - 8}`} stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={3} strokeLinecap="round" />
       </g>
     );
   }
@@ -83,6 +113,26 @@ export function Cup({ r, word, label }: { r: Rect; word: string; label?: boolean
       <rect x={x + w * 0.16} y={y + h * 0.02} width={w * 0.68} height={h * 0.06} rx={3} fill={LK.white} {...LINE} strokeWidth={1.5} />
       <circle cx={x + w * 0.5} cy={top + h * 0.46} r={w * 0.09} fill="none" stroke={LK.white} strokeWidth={2} />
       {label && <CupLabel x={x + w * 0.2} y={top + h * 0.64} w={w * 0.6} />}
+    </g>
+  );
+}
+
+/** A small standalone cup picture for menus (the simulator's drink list and detail). */
+export function CupThumb({ word, hot, size = 34 }: { word: string; hot?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size * 1.4} viewBox="0 0 40 56" aria-hidden className="shrink-0" data-cup={word}>
+      <Cup r={{ x: 4, y: 9, w: 32, h: 45 }} word={word} hot={hot} />
+    </svg>
+  );
+}
+
+/** An original café mark: a white roundel with a cobalt coffee bean (no real brand logo). */
+function CupBadge({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" opacity={0.92} />
+      <ellipse cx={cx} cy={cy} rx={r * 0.42} ry={r * 0.6} transform={`rotate(-28 ${cx} ${cy})`} fill={LK.cobalt} />
+      <path d={`M${cx - r * 0.12} ${cy - r * 0.48} Q${cx + r * 0.16} ${cy} ${cx + r * 0.1} ${cy + r * 0.5}`} transform={`rotate(-28 ${cx} ${cy})`} fill="none" stroke="#FFFFFF" strokeWidth={Math.max(1, r * 0.12)} strokeLinecap="round" />
     </g>
   );
 }

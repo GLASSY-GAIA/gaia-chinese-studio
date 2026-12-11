@@ -25,6 +25,7 @@ import { playSfx } from "@/lib/story/soundscapeEngine";
 import { storyLabel } from "@/lib/story/storyText";
 import type { CoffeeProfile, HskStage, InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
+import { CupThumb } from "./art/LuckinArt";
 
 /*
  * 📱 瑞幸手机点单 — the simulated Luckin ordering app (环境 C).
@@ -180,7 +181,8 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
               <ul className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
                 {DRINKS.filter((d) => d.category === cat).map((d) => (
                   <li key={d.id}>
-                    <button type="button" onClick={() => open(d)} data-testid="sim-drink" data-drink={d.id} className="press flex w-full items-center gap-2 rounded-xl border border-[#D7DCE6] bg-white px-2 py-1.5 text-left">
+                    <button type="button" onClick={() => open(d)} data-testid="sim-drink" data-drink={d.id} className="press flex w-full items-center gap-2 rounded-xl border border-[#D7DCE6] bg-white px-2 py-1 text-left">
+                      <CupThumb word={d.zh} size={24} />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span lang="zh-Hans" className="font-zh text-[14px] font-bold text-charcoal">{d.zh}</span>
                         {d.isNew && <span className="ml-1 bg-[#F3C56B] px-1 font-zh text-[10px] font-bold">新品</span>}
@@ -206,6 +208,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
                 <button type="button" onClick={() => setView("menu")} className="press h-7 shrink-0 rounded-full border border-[#B9C3D9] bg-white px-2 text-[12px]" data-testid="sim-back">
                   ‹ <span lang="zh-Hans" className="font-zh">菜单</span>
                 </button>
+                <CupThumb word={drink.zh} hot={draft.temp === "热"} size={30} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <button type="button" onClick={() => say(drink.zh)} className="press text-left">
                     <span lang="zh-Hans" className="font-zh text-[15px] font-bold">{drink.zh}</span>
