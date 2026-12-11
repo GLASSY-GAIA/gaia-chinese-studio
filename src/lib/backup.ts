@@ -95,7 +95,11 @@ export interface RestoreSummary {
 }
 
 export async function restoreBackup(text: string): Promise<RestoreSummary> {
-  const b = parseBackup(text);
+  return mergeBackupIntoDevice(parseBackup(text));
+}
+
+/** Merges a backup (or a cloud progress snapshot) into this device: unions by id, counters keep the larger value. */
+export async function mergeBackupIntoDevice(b: Partial<Backup>): Promise<RestoreSummary> {
   const repo = getRepository();
   const db = await userDb();
 

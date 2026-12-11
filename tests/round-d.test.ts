@@ -1,24 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { profileFromTokenInfo } from "@/lib/auth/google-token";
 import { readPublicAuthEnv } from "@/lib/auth/public-env";
 import { itemHskLevels, matchesHsk } from "@/lib/save/hsk";
-
-const CID = "123.apps.googleusercontent.com";
-const base = { aud: CID, iss: "https://accounts.google.com", exp: "2000000000", sub: "1099", email: "lan@example.com", email_verified: "true", name: "Nguyễn Lan", picture: "https://x/p.png" };
-
-describe("Google Identity Services token check", () => {
-  it("accepts a token for this client and returns the profile", () => {
-    expect(profileFromTokenInfo(base, CID, 1_900_000_000)).toEqual({ sub: "1099", email: "lan@example.com", name: "Nguyễn Lan", picture: "https://x/p.png" });
-  });
-  it("rejects another audience, issuer or an expired token", () => {
-    expect(profileFromTokenInfo({ ...base, aud: "other" }, CID, 1_900_000_000)).toBeNull();
-    expect(profileFromTokenInfo({ ...base, iss: "evil.example" }, CID, 1_900_000_000)).toBeNull();
-    expect(profileFromTokenInfo(base, CID, 2_100_000_000)).toBeNull();
-  });
-  it("drops an unverified email", () => {
-    expect(profileFromTokenInfo({ ...base, email_verified: "false" }, CID, 1_900_000_000)?.email).toBeNull();
-  });
-});
 
 describe("public auth config at runtime", () => {
   const keep = { ...process.env };
@@ -29,8 +11,7 @@ describe("public auth config at runtime", () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_URL = "https://abc.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
-    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID = CID;
-    expect(readPublicAuthEnv()).toEqual({ supabaseUrl: "https://abc.supabase.co", supabaseAnonKey: "anon", googleClientId: CID });
+    expect(readPublicAuthEnv()).toEqual({ supabaseUrl: "https://abc.supabase.co", supabaseAnonKey: "anon" });
   });
 });
 

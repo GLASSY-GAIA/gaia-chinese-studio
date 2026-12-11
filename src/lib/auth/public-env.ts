@@ -9,7 +9,6 @@
 export interface PublicAuthConfig {
   supabaseUrl: string | null;
   supabaseAnonKey: string | null;
-  googleClientId: string | null;
 }
 
 function read(...names: string[]): string | null {
@@ -26,6 +25,5 @@ export function readPublicAuthEnv(): PublicAuthConfig {
   return {
     supabaseUrl: read(`${P}SUPABASE_URL`, "SUPABASE_URL"),
     supabaseAnonKey: read(`${P}SUPABASE_ANON_KEY`, "SUPABASE_ANON_KEY"),
-    googleClientId: read(`${P}GOOGLE_CLIENT_ID`, "GOOGLE_CLIENT_ID"),
   };
 }
