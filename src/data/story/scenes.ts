@@ -1,5 +1,6 @@
 import { MARKET_SLOTS, MARKET_ZONES } from "@/data/stories/guangzhou/zones";
 import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
+import { LUCKIN_SLOTS, LUCKIN_ZONES } from "@/data/stories/luckin/catalog";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -77,6 +78,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   },
   ...MEIYIJIA_SLOTS,
   ...MARKET_SLOTS,
+  ...LUCKIN_SLOTS,
 };
 
 export interface NpcInfo {
@@ -114,6 +116,14 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   gzm_seafood: { name: "海叔", word: "海鲜摊老板", en: "seafood stall owner", vi: "chủ sạp hải sản", hsk: 5, voice: "yunyang", gender: "male", pitchOffset: -2, rateOffset: 0.02 },
   gzm_tofu: { name: "李姨", word: "豆腐摊老板", en: "tofu stall owner", vi: "chủ sạp đậu phụ", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: -2, rateOffset: -0.04 },
   gzm_dry: { name: "黄伯", word: "干货摊老板", en: "dry goods seller", vi: "chủ sạp đồ khô", hsk: 6, voice: "yunxi", gender: "male", pitchOffset: -8, rateOffset: -0.07 },
+  // 瑞幸咖啡: seven roles with their own voices (female 店员 / 同事 / 店长, male 咖啡师 / 朋友 / 主管 / 骑手).
+  lk_clerk: { name: "小雨", word: "店员", en: "store employee", vi: "nhân viên cửa hàng", hsk: 3, voice: "xiaoyi", gender: "female", pitchOffset: 4, rateOffset: 0.02 },
+  lk_barista: { name: "阿哲", word: "咖啡师", en: "barista", vi: "nhân viên pha chế", hsk: 5, voice: "yunxi", gender: "male", pitchOffset: 0, rateOffset: -0.02 },
+  lk_coworker: { name: "思思", word: "同事", en: "coworker", vi: "đồng nghiệp", hsk: 4, voice: "xiaomeng", gender: "female", pitchOffset: 3, rateOffset: 0.06 },
+  lk_friend: { name: "大伟", word: "朋友", en: "friend", vi: "bạn bè", hsk: 1, voice: "yunxia", gender: "male", pitchOffset: 2, rateOffset: 0.03 },
+  lk_manager: { name: "林店长", word: "店长", en: "store manager", vi: "cửa hàng trưởng", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: -3, rateOffset: -0.05 },
+  lk_supervisor: { name: "周经理", word: "主管", en: "team manager", vi: "quản lý nhóm", hsk: 5, voice: "yunjian", gender: "male", pitchOffset: -4, rateOffset: -0.02 },
+  lk_rider: { name: "小马", word: "外卖骑手", en: "delivery rider", vi: "shipper giao đồ ăn", hsk: 6, voice: "yunyang", gender: "male", pitchOffset: 1, rateOffset: 0.09 },
   gzm_deli: { name: "阿明", word: "熟食摊老板", en: "roast meat seller", vi: "chủ sạp đồ quay", hsk: 6, voice: "yunxia", gender: "male", pitchOffset: 3, rateOffset: 0.08 },
 };
 
@@ -127,4 +137,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
   ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
 };

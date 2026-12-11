@@ -66,6 +66,19 @@ const W = {
   archway: ["牌坊", "memorial archway (market gate)", "cổng chào", 7],
   plasticStool: ["塑料凳", "plastic stool", "ghế nhựa", 6],
   board: ["价目牌", "price board", "bảng giá", 6],
+  // 瑞幸咖啡
+  officeTower: ["写字楼", "office building", "toà nhà văn phòng", 6],
+  pavement: ["人行道", "pavement, sidewalk", "vỉa hè", 6],
+  commuter: ["上班族", "commuter, office worker", "dân công sở", 6],
+  shopWindow: ["橱窗", "shop window", "tủ kính trưng bày", 6],
+  planter: ["花坛", "flower bed", "bồn hoa", 6],
+  bar: ["吧台", "bar counter", "quầy bar", 6],
+  pendant: ["吊灯", "pendant lamp", "đèn thả", 6],
+  cupStack: ["纸杯", "paper cups", "cốc giấy", 5],
+  pickupCounter: ["取餐台", "pickup counter", "quầy lấy đồ", 5],
+  desk: ["办公桌", "office desk", "bàn làm việc", 4],
+  chair: ["椅子", "chair", "cái ghế", 1],
+  skyline: ["高楼", "high-rise buildings", "nhà cao tầng", 4],
 } as const satisfies Record<string, Word>;
 
 const z = (x: number, y: number, w: number, h: number, word: Word): Zone => ({ x, y, w, h, word });
@@ -242,11 +255,35 @@ const MARKET: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> =
   gzm_pay: marketZone(W.counter),
 };
 
+/**
+ * 瑞幸咖啡 environments, authored in their own scene units (1200 × 675, the LuckinArt viewBox) and
+ * scaled to 1600 × 900 here, so they line up with the art (src/components/story/art/LuckinArt.tsx).
+ */
+const lz = (x: number, y: number, w: number, h: number, word: Word): Zone => z(x * (4 / 3), y * (4 / 3), w * (4 / 3), h * (4 / 3), word);
+const LUCKIN: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = {
+  lk_outside: {
+    floorY: 470 * (4 / 3),
+    zones: [lz(40, 40, 740, 100, W.shopSign), lz(40, 140, 740, 330, W.shopWindow), lz(40, 470, 1160, 70, W.planter), lz(780, 0, 420, 470, W.officeTower), lz(0, 470, 1200, 205, W.pavement), lz(0, 0, 40, 470, W.officeTower), lz(0, 0, 1200, 40, W.sky)],
+  },
+  lk_inside: {
+    floorY: 478 * (4 / 3),
+    zones: [lz(0, 0, 1200, 30, W.pendant), lz(400, 60, 360, 140, W.shelf), lz(40, 216, 360, 80, W.cupStack), lz(0, 380, 790, 98, W.bar), lz(820, 60, 360, 300, W.window), lz(0, 478, 1200, 197, W.floor)],
+  },
+  lk_pickup: {
+    floorY: 478 * (4 / 3),
+    zones: [lz(0, 0, 1200, 30, W.pendant), lz(440, 60, 340, 200, W.shelf), lz(0, 408, 790, 70, W.pickupCounter), lz(0, 478, 1200, 197, W.floor)],
+  },
+  lk_office: {
+    floorY: 480 * (4 / 3),
+    zones: [lz(560, 40, 640, 330, W.skyline), lz(0, 420, 790, 60, W.desk), lz(680, 380, 120, 100, W.chair), lz(0, 480, 1200, 195, W.floor)],
+  },
+};
+
 const DEFAULT = { floorY: 600, zones: [] as Zone[] };
 
 /** The word under a click on the scene, as a hotspot anchored on the click point (x, y in % of the stage). */
 export function surfaceAt(bg: BackgroundId, xPct: number, yPct: number): SceneHotspot {
-  const { floorY, zones } = ZONES[bg] ?? MARKET[bg] ?? DEFAULT;
+  const { floorY, zones } = ZONES[bg] ?? MARKET[bg] ?? LUCKIN[bg] ?? DEFAULT;
   const sx = (xPct / 100) * 1600;
   const sy = (yPct / 100) * 900;
   const hit = zones.find((r) => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h);
