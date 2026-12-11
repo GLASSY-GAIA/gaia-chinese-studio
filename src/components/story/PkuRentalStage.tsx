@@ -13,7 +13,7 @@ import { ScenePropTooltip } from "./ScenePropTooltip";
  *
  *   room      walls, floor, sky, willows (pointer-events: none; a click on a bare spot is resolved
  *             by position into 墙 / 地板 / 窗户 / 天空 / 地面 / 柳树 / 桌子 on the backing layer)
- *   props     each prop is a <g class="pku-sil"> hit-tested on its painted shapes only, so the
+ *   props     each prop is a <g class="story-sil"> hit-tested on its painted shapes only, so the
  *             pointer has to be over the drawing itself. Hover or focus lights up the silhouette
  *             (contour glow, ink lines +0.8px, scale 1.035, livelier colour); there is never a box.
  *   NPC       the speaking character is hoverable the same way and opens their name in the badge
@@ -68,24 +68,12 @@ const NPC_SCALE = 0.8625;
 const NPC_X = 796;
 const NPC_Y = STAGE_H - 640 * NPC_SCALE;
 
-/** Silhouette-only hover. Ink lines are drawn with stroke-width 1.6–7; each gets +0.8px. */
-const SIL_CSS = `
-.pku-sil { transform-box: fill-box; transform-origin: 50% 60%; transition: transform 160ms ease, filter 160ms ease; }
-.pku-sil[data-active="true"] {
-  transform: scale(1.035);
-  filter: drop-shadow(1.6px 0 0 #FFF7EC) drop-shadow(-1.6px 0 0 #FFF7EC) drop-shadow(0 1.6px 0 #FFF7EC) drop-shadow(0 -1.6px 0 #FFF7EC)
-          drop-shadow(0 0 5px rgba(240,122,94,0.95)) saturate(1.3) brightness(1.06);
-}
-.pku-sil[data-active="true"] [data-ink][stroke-width="1.6"] { stroke-width: 2.4px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="1.8"] { stroke-width: 2.6px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="2"] { stroke-width: 2.8px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="3"] { stroke-width: 3.8px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="4"] { stroke-width: 4.8px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="5"] { stroke-width: 5.8px; }
-.pku-sil[data-active="true"] [data-ink][stroke-width="7"] { stroke-width: 7.8px; }
-.pku-sil:focus-visible { outline: none; }
-@media (prefers-reduced-motion: reduce) { .pku-sil, .pku-sil[data-active="true"] { transition: none; transform: none; } }
-`;
+/**
+ * Silhouette-only hover uses the shared .story-sil / .story-silhouette look (globals.css: ink contour,
+ * red rim, scale 1.035, livelier colour). On top of it the PKU art's own ink lines (data-ink, drawn at
+ * stroke-width 1.6–7) get +0.8px while lit.
+ */
+const INK_CSS = [1.6, 1.8, 2, 3, 4, 5, 7].map((w) => `.story-silhouette [data-ink][stroke-width="${w}"] { stroke-width: ${Math.round((w + 0.8) * 10) / 10}px; }`).join("\n");
 
 export function PkuRentalStage({ event, backgroundId, npcId, expression, intro = false, hotspots, onPick, view, className }: ScenarioStageProps & { event?: StoryEvent }) {
   const bg = backgroundId as PkuBackgroundId;
@@ -148,7 +136,7 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
     "aria-label": `${h.word} · ${h.pinyin}`,
     "data-word": h.word,
     "data-active": lit(h.id) ? "true" : "false",
-    className: "pku-sil cursor-pointer outline-none",
+    className: `${lit(h.id) ? "story-sil story-silhouette" : "story-sil"} cursor-pointer outline-none`,
     onMouseEnter: () => setHover(h.id),
     onMouseLeave: () => setHover((v) => (v === h.id ? null : v)),
     onFocus: () => setHover(h.id),
@@ -166,7 +154,7 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
       data-background={bg}
       data-expression={expression}
     >
-      <style>{SIL_CSS}</style>
+      <style>{INK_CSS}</style>
       <svg ref={svg} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" data-testid="pku-svg">
         {/* Backing layer: bare spots (wall, floor, sky, willow…) still teach a word on click. */}
         <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="transparent" data-testid="scene-surface" className="cursor-pointer" onClick={pickSurface} />
