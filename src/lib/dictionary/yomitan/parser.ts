@@ -1,3 +1,5 @@
+import { L } from "@/i18n/messages";
+import { activeWorkspace } from "@/lib/workspace/workspace";
 import JSZip from "jszip";
 import type {
   DictionaryInfo,
@@ -94,6 +96,23 @@ export function detectGlossLanguage(samples: string[]): GlossLanguage {
   if (samples.length === 0) return "other";
   const vi = samples.filter((s) => VI_DIACRITICS.test(s)).length;
   if (vi / samples.length > 0.3) return "vi";
+  const share = (re: RegExp) => samples.filter((s) => re.test(s)).length / samples.length;
+  if (share(/[\u3040-\u30ff]/) > 0.3) return "ja";
+  if (share(/[\uac00-\ud7af]/) > 0.3) return "ko";
+  if (share(/[\u0e00-\u0e7f]/) > 0.3) return "th";
+  if (share(/[\u0400-\u04ff]/) > 0.3) return "ru";
+  if (share(/[\u0600-\u06ff]/) > 0.3) return "ar";
+  if (share(/[\u0900-\u097f]/) > 0.3) return "hi";
+  // Monolingual Chinese dictionaries: definitions written in Han characters.
+  if (share(/^[\s\p{P}\d]*\p{Script=Han}/u) > 0.6) return "zh";
+  if (share(/[æøå]|\b(og|ikke|noget|nogen|eller|af|til|med|være)\b/i) > 0.25) return "da";
+  if (share(/\b(ang|ng|mga|sa|na|isang|pag|ay)\b/i) > 0.3) return "tl";
+  if (share(/[ãõç]|\b(uma?|não|para|algo|alguém|ser|estar)\b/i) > 0.25) return "pt";
+  if (share(/[ñ¿¡]|\b(una?|algo|alguien|para|ser|estar|del)\b/i) > 0.25) return "es";
+  if (share(/[äöüß]|\b(der|die|das|ein|eine|und|von|sich|etwas)\b/i) > 0.25) return "de";
+  if (share(/\b(il|lo|gli|di|della|una?|qualcosa|qualcuno|essere)\b/i) > 0.25) return "it";
+  if (share(/\b(yang|dan|untuk|dengan|tidak|orang|sesuatu|seseorang|kata)\b/i) > 0.2) return activeWorkspace() === "ms" ? "ms" : "id";
+  if (share(/[àâçéèêëîïôûùüÿœ]|\b(le|la|les|une?|des|du)\b/i) > 0.3) return "fr";
   const latin = samples.filter((s) => /^[\x20-\x7E\s]+$/.test(s.slice(0, 80))).length;
   if (latin / samples.length > 0.5) return "en";
   return "other";
@@ -189,12 +208,12 @@ export async function openYomitanZip(
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new YomitanImportError("Không đọc được file ZIP (not a valid ZIP archive).");
+    throw new YomitanImportError(L("Không đọc được file ZIP (not a valid ZIP archive).", "Not a valid ZIP archive."));
   }
 
   const files = Object.values(zip.files).filter((f) => !f.dir);
   const indexFile = files.find((f) => baseName(f.name) === "index.json");
-  if (!indexFile) throw new YomitanImportError("Thiếu index.json — not a Yomitan dictionary.");
+  if (!indexFile) throw new YomitanImportError(L("Thiếu index.json — not a Yomitan dictionary.", "Missing index.json: not a Yomitan dictionary."));
 
   let indexJson: unknown;
   try {

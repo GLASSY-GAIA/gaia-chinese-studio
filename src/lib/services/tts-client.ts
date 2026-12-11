@@ -17,6 +17,15 @@ export interface SentenceAudio {
 }
 
 const inflight = new Map<string, Promise<SentenceAudio>>();
+/** In-memory LRU in front of IndexedDB: replaying or stepping back to a sentence costs no disk read. */
+const MEMORY_MAX = 60;
+const memory = new Map<string, SentenceAudio>();
+function remember(a: SentenceAudio): SentenceAudio {
+  memory.delete(a.hash);
+  memory.set(a.hash, a);
+  while (memory.size > MEMORY_MAX) memory.delete(memory.keys().next().value!);
+  return a;
+}
 /** Bumped when providers change so old cached audio (e.g. the Phase 1 hummed mock) is not reused. */
 const CACHE_NS = "zh-neural-v2";
 
@@ -63,15 +72,26 @@ export async function getSentenceAudio(req: TTSRequest): Promise<SentenceAudio> 
   const hash = voiceConfigHash(req.text, req.voice, CACHE_NS);
   const existing = inflight.get(hash);
   if (existing) return existing;
+  const hot = memory.get(hash);
+  if (hot) {
+    // Most recently used goes to the end of the Map (the eviction order).
+    memory.delete(hash);
+    memory.set(hash, hot);
+    return hot;
+  }
   const p = (async () => {
     const db = await userDb();
     const cached = await db.get("tts_assets", hash);
-    if (cached && cached.audio.byteLength > 0 && cached.provider !== "mock") return toAudio(cached);
+    if (cached && cached.audio.byteLength > 0 && cached.provider !== "mock") {
+      // Least-recently-used pruning: a replayed sentence counts as fresh.
+      void db.put("tts_assets", { ...cached, createdAt: Date.now() }).catch(() => undefined);
+      return remember(toAudio(cached));
+    }
     const out = await synthesizeRemote(req);
     const rec: TTSAssetRecord = { ...out, hash, createdAt: Date.now() };
     await db.put("tts_assets", rec);
     void pruneTtsCache();
-    return toAudio(rec);
+    return remember(toAudio(rec));
   })();
   inflight.set(hash, p);
   try {

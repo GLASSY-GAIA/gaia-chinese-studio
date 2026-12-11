@@ -1,0 +1,23 @@
+1
+00:00:01,000 --> 00:00:07,011
+Quand il pleut, j'aime aller au petit café à côté de mon école.
+
+2
+00:00:07,911 --> 00:00:13,740
+C'est très calme, et le bruit de la pluie derrière la vitre est si apaisant.
+
+3
+00:00:14,640 --> 00:00:21,264
+Je commande souvent un latte chaud, puis j'ouvre un roman chinois.
+
+4
+00:00:22,164 --> 00:00:30,542
+Il y a beaucoup de mots nouveaux, mais je les cherche tranquillement dans le dictionnaire et je lis caractère par caractère.
+
+5
+00:00:31,442 --> 00:00:35,044
+Le patron est quelqu'un de très sympathique.
+
+6
+00:00:35,944 --> 00:00:43,331
+Il sait que j'apprends le chinois, alors il me parle toujours avec des mots simples.

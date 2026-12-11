@@ -1,3 +1,4 @@
+import { decodeBilibiliMedia, encodeBilibiliMedia } from "../video/bilibili";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GardenProject } from "../garden/engine";
 import { type GardenStage, stageFor } from "../garden/catalog";
@@ -12,7 +13,7 @@ import { type DataRepository, localMedia } from "./repository";
 
 type Row = Record<string, unknown>;
 
-const toContentRow = (c: ContentItem, userId: string): Row => ({
+export const toContentRow = (c: ContentItem, userId: string): Row => ({
   id: c.id,
   user_id: userId,
   type: c.type,
@@ -28,11 +29,24 @@ const toContentRow = (c: ContentItem, userId: string): Row => ({
   subtitle_format: c.subtitleFormat ?? null,
   vi_track: c.viTrack ?? null,
   media_mime: c.mediaMime ?? null,
+  // Bilibili rows ride on existing columns (no schema change): source_type "upload" + a "bilibili:" media_url.
+  source_type: c.sourceType === "bilibili" ? "upload" : (c.sourceType ?? "upload"),
+  youtube_video_id: c.youtubeVideoId ?? null,
+  ...(c.sourceType === "bilibili" && c.bilibiliBvid ? { media_url: encodeBilibiliMedia({ bvid: c.bilibiliBvid, cid: c.bilibiliCid ?? null, page: c.bilibiliPage ?? 1, cover: c.coverUrl }) } : {}),
   folder: c.folder ?? null,
+  folder_id: c.folderId ?? null,
   archived_at: c.archivedAt ?? null,
+  ...(c.createdAt ? { created_at: c.createdAt } : {}),
+  ...(c.updatedAt ? { updated_at: c.updatedAt } : {}),
 });
 
-const fromContentRow = (r: Row): ContentItem => ({
+export const fromContentRow = (r: Row): ContentItem => {
+  const item = fromContentRowBase(r);
+  const b = decodeBilibiliMedia(item.mediaUrl);
+  return b ? { ...item, mediaUrl: null, sourceType: "bilibili", bilibiliBvid: b.bvid, bilibiliCid: b.cid, bilibiliPage: b.page, coverUrl: b.cover } : item;
+};
+
+const fromContentRowBase = (r: Row): ContentItem => ({
   id: r.id as string,
   userId: r.user_id as string,
   type: r.type as ContentItem["type"],
@@ -48,13 +62,16 @@ const fromContentRow = (r: Row): ContentItem => ({
   subtitleFormat: (r.subtitle_format as ContentItem["subtitleFormat"]) ?? null,
   viTrack: (r.vi_track as ContentItem["viTrack"]) ?? null,
   mediaMime: (r.media_mime as string) ?? null,
+  sourceType: (r.source_type as ContentItem["sourceType"]) ?? "upload",
+  youtubeVideoId: (r.youtube_video_id as string) ?? null,
   folder: (r.folder as string) ?? null,
+  folderId: (r.folder_id as string) ?? null,
   archivedAt: (r.archived_at as string) ?? null,
   createdAt: r.created_at as string,
   updatedAt: r.updated_at as string,
 });
 
-const toSentenceRow = (s: ContentSentence): Row => ({
+export const toSentenceRow = (s: ContentSentence): Row => ({
   id: s.id,
   content_id: s.contentId,
   seq_index: s.seqIndex,
@@ -68,9 +85,11 @@ const toSentenceRow = (s: ContentSentence): Row => ({
   pinyin_text: s.pinyinText,
   vi_translation: s.viTranslation,
   vi_translation_source: s.viTranslationSource ?? null,
+  // Shared across workspaces (migration 20261222000001): every language's translation.
+  ...(s.translationsByLang ? { translations_by_lang: s.translationsByLang, translation_sources_by_lang: s.translationSourcesByLang ?? {}, gloss_lang: s.glossLang ?? null } : {}),
 });
 
-const fromSentenceRow = (r: Row): ContentSentence => ({
+export const fromSentenceRow = (r: Row): ContentSentence => ({
   id: r.id as string,
   contentId: r.content_id as string,
   seqIndex: r.seq_index as number,
@@ -84,9 +103,12 @@ const fromSentenceRow = (r: Row): ContentSentence => ({
   pinyinText: (r.pinyin_text as string) ?? "",
   viTranslation: (r.vi_translation as string) ?? null,
   viTranslationSource: (r.vi_translation_source as string) ?? undefined,
+  ...(r.translations_by_lang ? { translationsByLang: r.translations_by_lang as ContentSentence["translationsByLang"] } : {}),
+  ...(r.translation_sources_by_lang ? { translationSourcesByLang: r.translation_sources_by_lang as ContentSentence["translationSourcesByLang"] } : {}),
+  ...(r.gloss_lang ? { glossLang: r.gloss_lang as ContentSentence["glossLang"] } : {}),
 });
 
-const toSavedRow = (s: SavedItem, userId: string): Row => ({
+export const toSavedRow = (s: SavedItem, userId: string): Row => ({
   id: s.id,
   user_id: userId,
   item_type: s.itemType,
@@ -96,6 +118,7 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   raw_text: s.rawText,
   pinyin: s.pinyin,
   vi_translation: s.viTranslation,
+  ...(s.translationsByLang ? { translations_by_lang: s.translationsByLang, user_edited_langs: s.userEditedLangs ?? [] } : {}),
   clip_start_ms: s.clipStartMs,
   clip_end_ms: s.clipEndMs,
   thumbnail_url: s.thumbnailUrl,
@@ -104,12 +127,24 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   mastery_status: s.masteryStatus,
   pre_roll_ms: s.preRollMs ?? 1500,
   post_roll_ms: s.postRollMs ?? 2000,
-  context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}) },
+  context_json: {
+    sourceTitle: s.sourceTitle,
+    ...(s.context ? { subtitles: s.context } : {}),
+    ...(s.youtubeVideoId ? { youtubeVideoId: s.youtubeVideoId } : {}),
+    ...(s.frameImageUrl ? { frameImageUrl: s.frameImageUrl } : {}),
+    ...(s.sourceType === "bilibili" && s.bilibiliBvid ? { bilibili: { bvid: s.bilibiliBvid, cid: s.bilibiliCid ?? null, page: s.bilibiliPage ?? 1 } } : {}),
+  },
   srs_schedule: s.srs ?? null,
   next_review_at: s.srs?.nextReviewAt ?? null,
+  source_type: s.sourceType === "bilibili" ? "upload" : (s.sourceType ?? (s.itemType === "video_snippet" ? "upload" : "text")),
+  youtube_video_id: s.youtubeVideoId ?? null,
+  source_title: s.sourceTitle ?? null,
+  tokens_json: s.search?.tokens ?? null,
+  created_at: s.createdAt,
+  updated_at: s.updatedAt ?? s.createdAt,
 });
 
-const fromSavedRow = (r: Row): SavedItem => ({
+export const fromSavedRow = (r: Row): SavedItem => ({
   id: r.id as string,
   userId: r.user_id as string,
   itemType: r.item_type as SavedItem["itemType"],
@@ -119,22 +154,36 @@ const fromSavedRow = (r: Row): SavedItem => ({
   rawText: r.raw_text as string,
   pinyin: (r.pinyin as string) ?? "",
   viTranslation: (r.vi_translation as string) ?? null,
+  ...(r.translations_by_lang ? { translationsByLang: r.translations_by_lang as SavedItem["translationsByLang"] } : {}),
+  ...(Array.isArray(r.user_edited_langs) && r.user_edited_langs.length ? { userEditedLangs: r.user_edited_langs as SavedItem["userEditedLangs"] } : {}),
   clipStartMs: (r.clip_start_ms as number) ?? null,
   clipEndMs: (r.clip_end_ms as number) ?? null,
   thumbnailUrl: (r.thumbnail_url as string) ?? null,
+  frameImageUrl: (r.context_json as { frameImageUrl?: string } | null)?.frameImageUrl ?? null,
   tags: (r.tags as string[]) ?? [],
   notes: (r.notes as string) ?? "",
   masteryStatus: r.mastery_status as SavedItem["masteryStatus"],
-  sourceTitle: ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
+  sourceTitle: (r.source_title as string) ?? ((r.context_json as { sourceTitle?: string } | null)?.sourceTitle as string) ?? null,
   preRollMs: (r.pre_roll_ms as number) ?? undefined,
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
+  ...((r.context_json as { bilibili?: { bvid?: string } } | null)?.bilibili?.bvid
+    ? (() => {
+        const b = (r.context_json as { bilibili: { bvid: string; cid?: number | null; page?: number | null } }).bilibili;
+        return { sourceType: "bilibili" as const, bilibiliBvid: b.bvid, bilibiliCid: b.cid ?? null, bilibiliPage: b.page ?? 1 };
+      })()
+    : ((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId?: string } | null)?.youtubeVideoId)
+    ? { sourceType: "youtube" as const, youtubeVideoId: ((r.youtube_video_id as string | null) ?? (r.context_json as { youtubeVideoId: string }).youtubeVideoId) }
+    : r.source_type === "upload"
+      ? { sourceType: "upload" as const }
+      : {}),
   srs: (r.srs_schedule as SavedItem["srs"]) ?? null,
   search: fromSearchRow(Array.isArray(r.saved_item_search) ? (r.saved_item_search[0] as Row) : (r.saved_item_search as Row | null)),
   createdAt: r.created_at as string,
+  updatedAt: (r.updated_at as string) ?? undefined,
 });
 
-const toSearchRow = (s: SavedItem, userId: string): Row | null =>
+export const toSearchRow = (s: SavedItem, userId: string): Row | null =>
   s.search
     ? {
         saved_item_id: s.id,
@@ -334,7 +383,7 @@ export class SupabaseRepository implements DataRepository {
       entity_type: p.type,
       nickname: p.nickname,
       current_xp: Math.max(0, Math.round(p.xp)),
-      current_stage: stageFor(p.xp),
+      current_stage: stageFor(p.xp, p.type),
       seen_stage: p.seenStage,
       is_active: p.isActive,
       started_at: p.startedAt,

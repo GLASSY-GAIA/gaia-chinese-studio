@@ -1,3 +1,5 @@
+import { dropPinyinLines } from "./cleanSubtitles";
+import { normalizeChineseText } from "../chinese/normalizeChineseText";
 /**
  * Subtitle ingestion: SRT, WebVTT and ASS/SSA → timed cues.
  *
@@ -38,7 +40,8 @@ const HAN = /\p{Script=Han}/u;
 /** Join the lines of one cue: no space between CJK runs, one space between Latin words. */
 function joinLines(lines: string[]): string {
   let out = "";
-  for (const raw of lines) {
+  // A pinyin reading under the Chinese line goes before the lines are glued together.
+  for (const raw of dropPinyinLines(lines.map((l) => l.trim()).filter(Boolean))) {
     const line = raw.trim();
     if (!line) continue;
     if (!out) out = line;
@@ -69,6 +72,7 @@ function stripMarkup(s: string): string {
 
 function finalize(cues: SubtitleCue[]): SubtitleCue[] {
   return cues
+    .map((c) => ({ ...c, text: normalizeChineseText(c.text, { simplify: false }) }))
     .filter((c) => c.text && Number.isFinite(c.startMs) && Number.isFinite(c.endMs) && c.endMs > c.startMs)
     .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
 }
@@ -194,6 +198,46 @@ export function alignTranslations(zh: SubtitleCue[], vi: SubtitleCue[]): Array<s
     }
     return best && bestOverlap >= Math.min(300, (z.endMs - z.startMs) / 3) ? best.text : null;
   });
+}
+
+/**
+ * Pair a translation track with the Chinese lines by time, for link videos whose two tracks were
+ * timed separately. Each translation cue goes to the Chinese line it overlaps most, provided the
+ * overlap covers ≥ 50% of either cue; a cue with no such line goes to the nearest Chinese line
+ * (by midpoint, within 1.5 s). Cues sharing a line are joined in order, so no text is duplicated
+ * across lines and nothing drifts.
+ */
+export function alignByOverlap(zh: SubtitleCue[], tr: SubtitleCue[]): Array<string | null> {
+  const out: string[][] = zh.map(() => []);
+  const mid = (c: SubtitleCue) => (c.startMs + c.endMs) / 2;
+  for (const t of tr) {
+    let best = -1;
+    let bestOverlap = 0;
+    for (let i = 0; i < zh.length; i++) {
+      const z = zh[i];
+      if (z.startMs > t.endMs) break;
+      const o = Math.min(z.endMs, t.endMs) - Math.max(z.startMs, t.startMs);
+      if (o > bestOverlap) {
+        bestOverlap = o;
+        best = i;
+      }
+    }
+    const tDur = Math.max(1, t.endMs - t.startMs);
+    const ok = best >= 0 && (bestOverlap / tDur >= 0.5 || bestOverlap / Math.max(1, zh[best].endMs - zh[best].startMs) >= 0.5);
+    if (!ok) {
+      best = -1;
+      let dist = 1500;
+      zh.forEach((z, i) => {
+        const d = Math.abs(mid(z) - mid(t));
+        if (d <= dist) {
+          dist = d;
+          best = i;
+        }
+      });
+    }
+    if (best >= 0 && t.text.trim()) out[best].push(t.text.trim());
+  }
+  return out.map((xs) => (xs.length ? xs.join(" ") : null));
 }
 
 export function formatClock(ms: number, withMs = false): string {

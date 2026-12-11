@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { readPublicAuthEnv } from "@/lib/auth/public-env";
 import { getAssessmentProvider, getLLMProvider, getTTSProvider } from "@/lib/providers/registry.server";
 
 export async function GET() {
@@ -8,6 +9,6 @@ export async function GET() {
     tts: getTTSProvider().id,
     assessment: getAssessmentProvider().id,
     segmenter: "node-rs-jieba",
-    supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+    supabase: Boolean(readPublicAuthEnv().supabaseUrl && readPublicAuthEnv().supabaseAnonKey),
   });
 }

@@ -3,7 +3,8 @@ import { buildAutoCollections } from "@/lib/analytics/collections";
 import { buildStats, countSessions } from "@/lib/analytics/stats";
 import { analyzeTones } from "@/lib/analytics/tones";
 import { analyzeVocab } from "@/lib/analytics/vocab";
-import { GARDEN_CATALOG, stageBand, stageFor } from "@/lib/garden/catalog";
+import { GARDEN_CATALOG, STAGE_NAME_VI, stageBand, stageFor, stageSteps } from "@/lib/garden/catalog";
+import { sprite64 } from "@/lib/garden/art64";
 import { markSeen, pendingMilestones, resumeProject, settle, startProject, unallocatedXp, viewGarden } from "@/lib/garden/engine";
 import { GARDEN_PALETTE, gardenSprite } from "@/lib/garden/sprites";
 import type { SyllableResult, WordResult } from "@/lib/providers/assessment/types";
@@ -12,49 +13,79 @@ import { DEFAULT_STATS, type ContentSentence, type SavedItem, type SpeakingAttem
 const NOW = new Date("2026-12-06T10:00:00Z");
 
 describe("Gaia World growth engine", () => {
-  it("stages follow the 100/300/600/1000 milestones", () => {
-    expect([0, 99, 100, 299, 300, 600, 999, 1000, 5000].map(stageFor)).toEqual([0, 0, 1, 1, 2, 3, 3, 4, 4]);
-    expect(stageBand(450)).toMatchObject({ stage: 2, from: 300, to: 600, pct: 50 });
+  it("stages follow the 40/120/250 milestones (full evolution at 250 XP)", () => {
+    expect([0, 39, 40, 119, 120, 249, 250, 5000].map((x) => stageFor(x))).toEqual([0, 0, 1, 1, 2, 2, 4, 4]);
+    expect(stageBand(185)).toMatchObject({ stage: 2, next: 4, from: 120, to: 250, pct: 50 });
+    expect(STAGE_NAME_VI.tree[stageFor(250)]).toBe("Trưởng thành rực rỡ");
+  });
+
+  it("animals start as Trứng (0–39 XP) with no Tổ ấm stage, then hatch at 40", () => {
+    expect([0, 39, 40, 120, 250].map((x) => stageFor(x, "animal"))).toEqual([0, 0, 2, 3, 4]);
+    expect(STAGE_NAME_VI.animal[stageFor(20, "animal")]).toBe("Trứng");
+    expect(Object.values(STAGE_NAME_VI.animal)).not.toContain("Tổ ấm");
+    expect(stageBand(20, "animal")).toMatchObject({ stage: 0, next: 2, from: 0, to: 40, pct: 50 });
+    expect(stageSteps("animal").map((s) => s.xp)).toEqual([40, 120, 250]);
+  });
+
+  it("draws every animal's egg on the 64×64 grid with a shell, its pattern and a grass tuft", () => {
+    for (const c of GARDEN_CATALOG.filter((x) => x.type === "animal")) {
+      const g = sprite64(c.id, 0);
+      expect(g).toHaveLength(64);
+      expect(g.every((r) => r.length === 64)).toBe(true);
+      const flat = g.join("");
+      expect(flat.includes("E") || flat.includes("I"), c.id).toBe(true);
+      expect(g.slice(56, 59).join("")).toMatch(/[gs]/);
+      // ~26–27 wide and 32 tall, standing on the ground strip.
+      const shellRows = g.map((r, y) => (/[EFZIJK]/.test(r) ? y : -1)).filter((y) => y >= 0);
+      expect(shellRows[0]).toBeGreaterThanOrEqual(23);
+      expect(shellRows.at(-1)).toBeLessThanOrEqual(55);
+      expect(sprite64(c.id, 1)).toEqual(g);
+    }
+    expect(sprite64("luna_unicorn", 0).join("")).toMatch(/[lv]/);
+    expect(sprite64("pipi_duck", 0).join("")).toMatch(/J/);
   });
 
   it("derives the active project's XP from lifetime XP, one active at a time", () => {
     let g = startProject([], "sakura", 40, { id: "a", now: NOW });
-    expect(viewGarden(g, 40)[0]).toMatchObject({ liveXp: 40, stage: 0, isActive: true });
+    expect(viewGarden(g, 40)[0]).toMatchObject({ liveXp: 40, stage: 1, isActive: true });
     // XP earned later flows in without any write from the UI.
-    expect(viewGarden(g, 350)[0]).toMatchObject({ liveXp: 350, stage: 2 });
-    // Switching freezes the old project at 350; the new one starts from unallocated XP (0).
-    g = startProject(g, "mochi_cat", 350, { id: "b", now: NOW });
+    expect(viewGarden(g, 150)[0]).toMatchObject({ liveXp: 150, stage: 2 });
+    // Switching freezes the old project at 150; the new one starts from unallocated XP (0).
+    g = startProject(g, "mochi_cat", 150, { id: "b", now: NOW });
     expect(g.filter((p) => p.isActive).map((p) => p.id)).toEqual(["b"]);
-    let v = viewGarden(g, 420);
-    expect(v.find((p) => p.id === "a")).toMatchObject({ liveXp: 350, isActive: false });
+    let v = viewGarden(g, 220);
+    expect(v.find((p) => p.id === "a")).toMatchObject({ liveXp: 150, isActive: false });
     expect(v.find((p) => p.id === "b")).toMatchObject({ liveXp: 70, type: "animal" });
     // Resuming A carries B's frozen 70 out and gives A everything else.
-    g = resumeProject(g, "a", 420);
-    v = viewGarden(g, 500);
+    g = resumeProject(g, "a", 220);
+    v = viewGarden(g, 260);
     expect(v.find((p) => p.id === "b")!.liveXp).toBe(70);
-    expect(v.find((p) => p.id === "a")!.liveXp).toBe(430);
+    expect(v.find((p) => p.id === "a")!.liveXp).toBe(190);
   });
 
-  it("XP earned with no active project carries into the next one; completion caps at 1000", () => {
-    expect(unallocatedXp([], 250)).toBe(250);
-    let g = startProject([], "oak", 250, { id: "a", now: NOW });
-    expect(viewGarden(g, 250)[0].liveXp).toBe(250);
-    g = settle(g, 1180, NOW);
-    expect(g[0]).toMatchObject({ xp: 1000, isActive: false, completedAt: NOW.toISOString() });
-    expect(unallocatedXp(g, 1180)).toBe(180);
-    g = startProject(g, "pipi_duck", 1180, { id: "b", now: NOW });
-    expect(viewGarden(g, 1180).find((p) => p.id === "b")!.liveXp).toBe(180);
+  it("XP earned with no active project carries into the next one; completion caps at 250", () => {
+    expect(unallocatedXp([], 100)).toBe(100);
+    let g = startProject([], "oak", 100, { id: "a", now: NOW });
+    expect(viewGarden(g, 100)[0].liveXp).toBe(100);
+    g = settle(g, 330, NOW);
+    expect(g[0]).toMatchObject({ xp: 250, isActive: false, completedAt: NOW.toISOString() });
+    expect(unallocatedXp(g, 330)).toBe(80);
+    g = startProject(g, "pipi_duck", 330, { id: "b", now: NOW });
+    expect(viewGarden(g, 330).find((p) => p.id === "b")!.liveXp).toBe(80);
     // A completed project can't be resumed.
-    expect(resumeProject(g, "a", 1180)).toBe(g);
+    expect(resumeProject(g, "a", 330)).toBe(g);
+    // Projects completed under the old 1000 XP curve hold only 250; the rest flows back.
+    const old = [{ ...g[0], xp: 1000 }];
+    expect(unallocatedXp(old, 1180)).toBe(930);
   });
 
   it("reports each unseen stage-up once", () => {
     let g = startProject([], "pine", 0, { id: "a", now: NOW });
-    expect(pendingMilestones(viewGarden(g, 90))).toEqual([]);
-    expect(pendingMilestones(viewGarden(g, 320))).toEqual([{ projectId: "a", stage: 2 }]);
+    expect(pendingMilestones(viewGarden(g, 30))).toEqual([]);
+    expect(pendingMilestones(viewGarden(g, 130))).toEqual([{ projectId: "a", stage: 2 }]);
     g = markSeen(g, "a", 2);
-    expect(pendingMilestones(viewGarden(g, 320))).toEqual([]);
-    expect(settle(g, 320)).not.toBe(g); // snapshot moved
+    expect(pendingMilestones(viewGarden(g, 130))).toEqual([]);
+    expect(settle(g, 130)).not.toBe(g); // snapshot moved
   });
 
   it("every catalog entry has original sprites for stages 0–4 using only palette colours", () => {

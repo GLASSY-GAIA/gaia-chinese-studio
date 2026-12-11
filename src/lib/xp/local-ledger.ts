@@ -1,5 +1,6 @@
 import { kv, KV_STATS, userDb } from "../storage/localdb";
 import { newId } from "../storage/repository";
+import { markDirty } from "../sync/hooks";
 import { DEFAULT_STATS, type SpeakingAttempt, type UserStats, type XpEventRecord } from "../types/domain";
 import { dayKey, evaluateAttempt, nextStreak, totalXp, type XpAward, type XpEvaluation } from "./rules";
 
@@ -90,6 +91,8 @@ export async function recordAttemptLocally(
   for (const e of events) void tx.objectStore("xp_events").put(e);
   void tx.objectStore("kv").put(persisted, KV_STATS);
   await tx.done;
+  markDirty({ kind: "attempts" });
+  markDirty({ kind: "stats" });
   return { awards: evaluation.awards, evaluation, stats: statsForToday(persisted, today), attempt };
 }
 
@@ -103,4 +106,47 @@ export async function bestScores(sentenceKeys: string[]): Promise<Record<string,
     }),
   );
   return out;
+}
+
+/**
+ * Bonus XP outside a take (combo hits, claimed daily quests). With `once`, the same source +
+ * reference can only pay once per day, so a quest can't be claimed twice. Bonuses never touch the
+ * streak: lastActiveDate only moves when the learner actually speaks.
+ */
+export async function awardBonusLocally(source: "combo" | "quest", xp: number, referenceId: string, opts: { once?: boolean; now?: Date } = {}): Promise<{ awarded: boolean; stats: UserStats }> {
+  const now = opts.now ?? new Date();
+  const today = dayKey(now);
+  const db = await userDb();
+  const stored = await loadStats();
+  if (opts.once) {
+    const todayEvents = await db.getAllFromIndex("xp_events", "dayKey", today);
+    if (todayEvents.some((e) => e.source === source && e.referenceId === referenceId)) return { awarded: false, stats: statsForToday(stored, today) };
+  }
+  const gain = Math.max(0, Math.round(xp));
+  const event: XpEventRecord = { id: newId(), source, xp: gain, referenceId, dayKey: today, createdAt: now.toISOString() };
+  const stats: UserStats = {
+    ...stored,
+    lifetimeXp: stored.lifetimeXp + gain,
+    dailyXp: stored.lastActiveDate === today ? stored.dailyXp + gain : stored.dailyXp,
+  };
+  const tx = db.transaction(["xp_events", "kv"], "readwrite");
+  void tx.objectStore("xp_events").put(event);
+  void tx.objectStore("kv").put(stats, KV_STATS);
+  await tx.done;
+  markDirty({ kind: "attempts" });
+  markDirty({ kind: "stats" });
+  return { awarded: true, stats: statsForToday(stats, today) };
+}
+
+/** Today's quest inputs from the local ledger: distinct sentences, best score, claimed quest ids. */
+export async function questLedgerToday(now = new Date()): Promise<{ sentences: number; bestToday: number; claimed: string[] }> {
+  const today = dayKey(now);
+  const db = await userDb();
+  const [attempts, events] = await Promise.all([db.getAllFromIndex("speaking_attempts", "dayKey", today), db.getAllFromIndex("xp_events", "dayKey", today)]);
+  const counted = attempts.filter((a) => a.completenessScore >= 50 && a.durationMs >= 800);
+  return {
+    sentences: new Set(counted.map((a) => a.sentenceKey)).size,
+    bestToday: counted.reduce((m, a) => Math.max(m, a.overallScore), 0),
+    claimed: events.filter((e) => e.source === "quest" && e.referenceId).map((e) => e.referenceId!.split(":")[0]),
+  };
 }

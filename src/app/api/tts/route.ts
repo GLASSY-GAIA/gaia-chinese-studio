@@ -1,13 +1,16 @@
 import { z } from "zod";
 import { sanitizeForTts } from "@/lib/nlp/text";
 import { getTTSProvider } from "@/lib/providers/registry.server";
+import { clampSpeed, normalizePersonality } from "@/lib/providers/tts/types";
 
 const body = z.object({
   text: z.string().min(1).max(1000),
   syllables: z.array(z.string()).optional(),
   voice: z.object({
-    personality: z.enum(["warm_female", "calm_male", "cheerful_narrator", "storyteller"]),
-    speed: z.number().min(0.6).max(1.5),
+    // Old persona ids (cached clients) are mapped to the new roster.
+    personality: z.string().transform((p) => normalizePersonality(p)),
+    speed: z.number().min(0.5).max(2).transform(clampSpeed),
+    pitch: z.number().min(-30).max(30).optional(),
     emotion: z.enum(["neutral", "happy", "curious", "sad", "excited", "soothing"]),
     style: z.enum(["audiobook", "podcast", "conversational", "news"]),
   }),

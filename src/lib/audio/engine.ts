@@ -4,12 +4,12 @@
  *   music bus ─┐
  *   sfx bus   ─┼─ ambient (duck gain) ─┐
  *              │                       ├─ master ─ destination
- *   voice bus ─┴───────────────────────┤      (TTS never ducks)
+ *   voice bus ─ low-shelf warmth ─ soft limiter ─┤      (TTS never ducks)
  *   ui bus    ─────────────────────────┘
  *
- * Ambient channels pass through a dedicated duck gain so that whenever the
- * microphone opens we can fade them out smoothly without touching the user's
- * own volume settings, then fade them back when recording stops.
+ * Ambient channels pass through a dedicated duck gain so that whenever Mandarin
+ * TTS speaks or the microphone records they glide down to 25% without touching
+ * the user's own volume settings, then swell back when speech ends.
  */
 
 type Listener = () => void;
@@ -39,7 +39,21 @@ export class AudioEngine {
     this.music.connect(this.ambient);
     this.sfx.connect(this.ambient);
     this.voice = this.ctx.createGain();
-    this.voice.connect(this.master);
+    // TTS mastering: a gentle low-shelf warmth and a soft limiter, so neural voices sound full and
+    // never clip at any playback speed.
+    const warmth = this.ctx.createBiquadFilter();
+    warmth.type = "lowshelf";
+    warmth.frequency.value = 220;
+    warmth.gain.value = 1.5;
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -4;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.12;
+    this.voice.connect(warmth);
+    warmth.connect(limiter);
+    limiter.connect(this.master);
     this.ui = this.ctx.createGain();
     this.ui.connect(this.master);
     this.music.gain.value = 0.5;
@@ -60,26 +74,52 @@ export class AudioEngine {
     g.linearRampToValueAtTime(Math.pow(Math.max(0, Math.min(1, value)), 1.6), now + rampMs / 1000);
   }
 
-  /** Mic opened: fade all ambient music + every SFX channel to `level` (default silent) in 200 ms. */
-  duck(level = 0, fadeMs = 200) {
+  /**
+   * Study-aware ducking: while Mandarin TTS speaks or the microphone records, the whole ambient
+   * stage (music + SFX) glides down to `level` (0.25 = 25% of the learner's own volume) on a
+   * 220 ms exponential ramp; per-channel volumes are untouched.
+   */
+  duck(level = 0.25, fadeMs = 220) {
     this.ducked = true;
-    const g = this.ambient.gain;
-    const now = this.ctx.currentTime;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(Math.max(0, level), now + fadeMs / 1000);
+    this.rampAmbient(level, fadeMs);
     this.emit();
   }
 
-  /** Mic closed: restore the learner's own levels in 400 ms (per-channel volumes are untouched). */
-  unduck(fadeMs = 400) {
+  /** Speech finished: swell back to the learner's own levels in 550 ms. */
+  unduck(fadeMs = 550) {
     this.ducked = false;
+    this.rampAmbient(1, fadeMs);
+    this.emit();
+  }
+
+  private rampAmbient(target: number, ms: number) {
     const g = this.ambient.gain;
     const now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(1, now + fadeMs / 1000);
-    this.emit();
+    // Exponential ramps can't start from or reach 0: clamp to -80 dB, then settle at exactly 0 if asked.
+    g.setValueAtTime(Math.max(0.0001, g.value), now);
+    g.exponentialRampToValueAtTime(Math.max(0.0001, target), now + ms / 1000);
+    if (target <= 0) g.setValueAtTime(0, now + ms / 1000 + 0.01);
+  }
+
+  private analyser: AnalyserNode | null = null;
+  private levelBuf: Float32Array<ArrayBuffer> | null = null;
+  /** RMS of everything on the voice bus right now (TTS sentences, word audio). */
+  voiceLevel(): number {
+    if (!this.analyser) {
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 512;
+      this.voice.connect(this.analyser);
+      // Keep the analyser pulled by the graph without making a sound.
+      const sink = this.ctx.createGain();
+      sink.gain.value = 0;
+      this.analyser.connect(sink).connect(this.ctx.destination);
+      this.levelBuf = new Float32Array(this.analyser.fftSize);
+    }
+    this.analyser.getFloatTimeDomainData(this.levelBuf!);
+    let sum = 0;
+    for (const v of this.levelBuf!) sum += v * v;
+    return Math.sqrt(sum / this.levelBuf!.length);
   }
 
   get isDucked() {

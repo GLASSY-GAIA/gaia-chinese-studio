@@ -1,8 +1,9 @@
+import { L } from "@/i18n/messages";
 import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../../types/domain";
 
 /**
  * ITTSProvider — expressive Mandarin TTS.
- * speed 0.6–1.5, emotion, reading style, and voice personality.
+ * speed 0.5–2.0, pitch ±20%, emotion, reading style, and voice persona.
  */
 
 export interface TTSRequest {
@@ -32,6 +33,7 @@ export interface VoiceInfo {
   id: VoicePersonality;
   labelVi: string;
   labelEn: string;
+  gender: "female" | "male";
 }
 
 export interface ITTSProvider {
@@ -41,20 +43,51 @@ export interface ITTSProvider {
 }
 
 export const VOICES: VoiceInfo[] = [
-  { id: "warm_female", labelVi: "Nữ ấm áp", labelEn: "Warm Female" },
-  { id: "calm_male", labelVi: "Nam điềm tĩnh", labelEn: "Calm Male" },
-  { id: "cheerful_narrator", labelVi: "Người kể vui tươi", labelEn: "Cheerful Narrator" },
-  { id: "storyteller", labelVi: "Người kể chuyện", labelEn: "Storyteller" },
+  { id: "xiaoxiao", labelVi: L("Hiểu Hiểu · Nữ ấm áp kể chuyện", "Warm Storyteller"), labelEn: "Warm Storyteller", gender: "female" },
+  { id: "xiaoyi", labelVi: L("Hiểu Nghệ · Nữ trẻ trung tự nhiên", "Bright Conversational Youth"), labelEn: "Bright Conversational Youth", gender: "female" },
+  { id: "xiaomeng", labelVi: L("Hiểu Mộng · Nữ dịu dàng podcast", "Soft Late-Night Podcast Host"), labelEn: "Soft Late-Night Podcast Host", gender: "female" },
+  { id: "xiaorui", labelVi: L("Hiểu Duệ · Nữ trầm tĩnh sách nói", "Mature Calm Audiobook Narrator"), labelEn: "Mature Calm Audiobook Narrator", gender: "female" },
+  { id: "yunxi", labelVi: L("Vân Hy · Nam thanh niên truyền cảm", "Expressive Young Male"), labelEn: "Expressive Young Male", gender: "male" },
+  { id: "yunjian", labelVi: L("Vân Kiện · Nam trầm ấm điềm đạm", "Deep Calm Male Narrator"), labelEn: "Deep Calm Male Narrator", gender: "male" },
+  { id: "yunyang", labelVi: L("Vân Dương · Nam phát thanh viên chuẩn mực", "Crisp Broadcast Male"), labelEn: "Crisp Broadcast Male", gender: "male" },
+  { id: "yunxia", labelVi: L("Vân Hạ · Thiếu niên trong trẻo", "Clear Youthful Voice"), labelEn: "Clear Youthful Voice", gender: "male" },
 ];
+
+export const VOICE_IDS = VOICES.map((v) => v.id) as [VoicePersonality, ...VoicePersonality[]];
+
+const LEGACY: Record<string, VoicePersonality> = {
+  warm_female: "xiaoxiao",
+  calm_male: "yunjian",
+  cheerful_narrator: "xiaoyi",
+  storyteller: "yunxi",
+  f_storyteller: "xiaoxiao",
+  f_gentle: "xiaomeng",
+  f_refined: "xiaorui",
+  f_bright: "xiaoyi",
+  m_narrator: "yunxi",
+  m_calm: "yunjian",
+  m_casual: "yunyang",
+};
+
+/** Any stored persona id (old or new) → a current one. */
+export function normalizePersonality(id: string | undefined): VoicePersonality {
+  if (id && (VOICE_IDS as string[]).includes(id)) return id as VoicePersonality;
+  return LEGACY[id ?? ""] ?? "xiaoxiao";
+}
+
+export const SPEED_MIN = 0.5;
+export const SPEED_MAX = 2;
+export const PITCH_RANGE = 20;
 
 export const EMOTIONS: Emotion[] = ["neutral", "happy", "curious", "sad", "excited", "soothing"];
 export const STYLES: ReadingStyle[] = ["audiobook", "podcast", "conversational", "news"];
 
-export const clampSpeed = (s: number) => Math.min(1.5, Math.max(0.6, s));
+export const clampSpeed = (s: number) => Math.min(SPEED_MAX, Math.max(SPEED_MIN, s));
+export const clampPitch = (p: number | undefined) => Math.min(PITCH_RANGE, Math.max(-PITCH_RANGE, Math.round(p ?? 0)));
 
 /** Stable hash for the tts_assets cache key (sentence text + voice config). */
 export function voiceConfigHash(text: string, v: VoiceConfig, provider: string): string {
-  const s = `${provider}|${v.personality}|${v.speed.toFixed(2)}|${v.emotion}|${v.style}|${text}`;
+  const s = `${provider}|${v.personality}|${v.speed.toFixed(2)}|${clampPitch(v.pitch)}|${v.emotion}|${v.style}|${text}`;
   // FNV-1a 32-bit ×2 (different seeds) -> 16 hex chars; fine for a cache key.
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193 ^ 0x5bd1e995;

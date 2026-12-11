@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import type { GardenCatalogId, GardenStage } from "../garden/catalog";
+import { catalogEntry, type GardenCatalogId, type GardenStage, isUnlocked } from "../garden/catalog";
 import { type GardenProject, type GardenView, markSeen, pendingMilestones, resumeProject, settle, startProject, viewGarden } from "../garden/engine";
 import { getRepository, newId } from "../storage/repository";
 import { useProgress } from "./progress";
@@ -46,6 +46,9 @@ export const useGarden = create<GardenState>((set, get) => ({
     if (projects !== stored) await persist(projects);
   },
   async start(catalogId, nickname) {
+    // Rarer species unlock with lifetime speaking XP.
+    const entry = catalogEntry(catalogId);
+    if (entry && !isUnlocked(entry, lifetime())) return;
     const projects = startProject(get().projects, catalogId, lifetime(), { id: newId(), nickname });
     set({ projects });
     await persist(projects);

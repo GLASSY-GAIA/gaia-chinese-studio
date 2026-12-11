@@ -1,9 +1,9 @@
-# GLASSY-GAIA 🌱
+# GAIA STUDIO 🌱
 
 *"Your Content. Your Language. Your Little World."*
 
 A Mandarin immersion, reading, listening and speaking workspace for Vietnamese native speakers.
-Bring your own Chinese text and GLASSY-GAIA turns it into an interactive book-podcast studio with a
+Bring your own Chinese text and GAIA STUDIO turns it into an interactive book-podcast studio with a
 Yomitan-powered dictionary, pinyin / Hán-Việt / Vietnamese layers, sentence TTS and a cozy ambient studio.
 
 **Status: Phases 1–5 complete** (Reading Studio, Speaking engine & XP, Video Immersion Studio, Save Center & Speaking SRS,
@@ -25,6 +25,7 @@ speech assessment, and data lives in the browser (IndexedDB). Copy `.env.example
 | `ANTHROPIC_API_KEY` | Claude for natural Vietnamese translation, reading tie-breaks, grammar notes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side XP ledger for signed-in learners (`/api/assess` records attempts + XP; clients can't write XP). Without it, XP is kept in the browser. |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | One Azure AI Speech resource turns on two things: **real pronunciation scoring** (zh-CN pronunciation assessment + our pitch-based tone detector) and Azure neural zh-CN voices with emotional styles. Without them, scores come from the offline estimator (marked "ước lượng" on the result card) and TTS uses the free Edge voices. |
+| `SUPADATA_API_KEY` | YouTube walls data-centre servers (Cloudflare Workers, Vercel): the player answers "confirm you're not a bot" and caption files come back empty without a browser token. With a free [Supadata](https://supadata.ai) key the VIDEO tab reads the video's own captions through Supadata instead (native captions only, 1 credit per track; the free plan has 100 credits a month). Without it, such videos show a notice and you can load an .SRT/.VTT file. |
 | `AZURE_SPEECH_STT_ENDPOINT` | Optional: full speech-to-text URL for a custom-domain Azure resource. |
 | `ASSESSMENT_PROVIDER=mock` | Optional: keep the offline estimator even when Azure is configured. |
 
@@ -236,3 +237,17 @@ plus `L` loop line and `A` set A / set B / clear.
 - ~~**Phase 3**~~ — done: video + SRT/VTT/ASS, synchronized transcript, A–B repeat, auto-pause, timestamp clipping (FFmpeg on demand).
 - ~~**Phase 4**~~ — done: multi-field search, Collection mode, speaking SRS scheduler, Anki export.
 - ~~**Phase 5**~~ — done: Auto Collections, folders/archive, STAT, Tone Weakness Analyzer, vocabulary intelligence, Gaia World.
+
+
+## Gaia browser extension (YouTube / Bilibili subtitles)
+
+YouTube and Bilibili wall data-centre servers, so the server can't always read a video's caption
+tracks. `extension/` is a small Chrome/Edge (MV3) and Firefox extension that reads them through the
+learner's own browser, the way asbplayer does. The VIDEO tab detects it (window.postMessage
+handshake), runs the same caption handlers in the page with every request relayed through the
+extension, and only falls back to the server (and Supadata, if `SUPADATA_API_KEY` is set) when it
+finds nothing. The extension only fetches an allow-list of public subtitle endpoints and sends
+cookies only to caption files and Bilibili's subtitle list.
+
+Install: open `/extension` on the site (download `gaia-extension.zip`, then Load unpacked).
+After editing `extension/`, run `node scripts/pack-extension.mjs` to rebuild the zip.

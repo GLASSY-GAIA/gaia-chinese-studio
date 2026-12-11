@@ -1,3 +1,5 @@
+import { L } from "@/i18n/messages";
+import { normalizeSameLength } from "../chinese/normalizeChineseText";
 /**
  * Offset-preserving normalization and sentence splitting.
  *
@@ -18,7 +20,8 @@ export function normalizeForLookup(raw: string): string {
     else if (c === 0x3000) out += " "; // ideographic space
     else out += raw[i];
   }
-  return out;
+  // Kangxi radicals / compatibility ideographs → standard characters (1:1, offsets kept).
+  return normalizeSameLength(out);
 }
 
 export interface SentenceSpan {
@@ -30,6 +33,43 @@ export interface SentenceSpan {
 
 const TERMINATORS = new Set(["。", "！", "？", "!", "?", "；", ";", "…"]);
 const CLOSERS = new Set(["”", "’", "」", "』", "）", ")", "】", "》", '"', "'", "…", "。", "！", "？", "!", "?"]);
+
+const HAN_CHAR = /\p{Script=Han}/u;
+const MID_SENTENCE_END = /[，、：,:—]$/u;
+const visible = (l: string) => [...l.replace(/\s+/g, "")].length;
+
+/**
+ * Line breaks that only come from layout (a PDF, an OCR'd page, a narrow chat window) cut a
+ * sentence — even a word — in two: "希望我\n们答应…". Such a break is removed before splitting:
+ *   - a line ending in a comma-like mark (，、：) always continues, and
+ *   - a line ending in a Chinese character (no 。！？; …) continues into a line that starts with one
+ *     when it is a long, "full" line (14+ characters and at least 80% of the block's longest line).
+ * Blank lines (paragraphs) and short lines (verse, lyrics, lists, dialogue) are kept as they are.
+ */
+export function joinSoftWraps(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, "\n")
+    .split(/(\n[ \t\u3000]*\n\s*)/)
+    .map((block) => {
+      if (/^\n/.test(block)) return block; // a paragraph separator
+      const lines = block.split("\n");
+      if (lines.length < 2) return block;
+      const longest = Math.max(...lines.map(visible));
+      let out = lines[0];
+      for (let i = 1; i < lines.length; i++) {
+        const prev = lines[i - 1].trimEnd();
+        const next = lines[i].trimStart();
+        const last = prev.slice(-1);
+        const soft =
+          Boolean(next) &&
+          (MID_SENTENCE_END.test(prev) ||
+            (HAN_CHAR.test(last) && HAN_CHAR.test(next[0] ?? "") && visible(prev) >= 14 && visible(prev) >= longest * 0.8));
+        out = soft ? out.trimEnd() + next : `${out}\n${lines[i]}`;
+      }
+      return out;
+    })
+    .join("");
+}
 
 /**
  * Split raw text into sentences with offsets. Paragraphs are separated by
@@ -133,7 +173,11 @@ export function groupForLineBreak(tokens: ReadonlyArray<{ text: string; isHan: b
  * Vietnamese (any Latin run), so the voice never spells out romanisation or translations.
  */
 export function sanitizeForTts(input: string): string {
-  return input
+  // Kangxi radicals / compatibility ideographs → standard characters, zero-width marks → spaces.
+  return normalizeSameLength(input)
+    // Natural breath phrasing: …… → …, —— (and a lone dash) → ，
+    .replace(/…{2,}|\.{3,}/g, "…")
+    .replace(/—{1,}|－{2,}/g, "，")
     .replace(/<[^>]*>/g, " ")
     .replace(/&[a-z]+;|&#\d+;/gi, " ")
     .replace(/[*_`#>~|[\]{}\\]/g, " ")
@@ -150,14 +194,25 @@ export function sanitizeForTts(input: string): string {
 }
 
 /** Shown instead of a sentence translation when only the offline word-gloss fallback exists. */
-export const UNTRANSLATED_VI = "Chưa có bản dịch câu — nhấn vào từng từ để tra nghĩa";
+export const UNTRANSLATED_VI = L("Chưa có bản dịch câu — nhấn vào từng từ để tra nghĩa", "No sentence translation yet. Tap any word to look it up");
 
 /**
  * A natural Vietnamese sentence translation, or null. The offline mock "translation" is a
  * word-by-word gloss dump ("lượng mưa 10mm tron…"), so it is never shown as a sentence.
  */
+/**
+ * zh (monolingual) workspace: an everyday sentence needs no plain-Chinese paraphrase. This invisible
+ * marker (word joiner) records "looked at, nothing to add", so it is not requested again.
+ */
+export const NO_PARAPHRASE = "\u2060";
+
 export function sentenceTranslation(s: { viTranslation: string | null; viTranslationSource?: string }): string | null {
   const vi = s.viTranslation?.trim();
-  if (!vi || s.viTranslationSource === "mock") return null;
+  if (!vi || vi === NO_PARAPHRASE || s.viTranslationSource === "mock") return null;
   return vi;
+}
+
+/** The sentence has its translation (or, in zh, its paraphrase decision): nothing left to request. */
+export function hasTranslationEntry(s: { viTranslation: string | null; viTranslationSource?: string }): boolean {
+  return Boolean(s.viTranslation?.trim()) && s.viTranslationSource !== "mock";
 }

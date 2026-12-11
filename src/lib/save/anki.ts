@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { itemSentence } from "../video/merge";
 import type { SqlJsStatic } from "sql.js";
 import { sentenceTranslation } from "../nlp/text";
 import { MASTERY_LABEL } from "../srs/speaking";
@@ -8,7 +9,7 @@ import type { ContentSentence, SavedItem } from "../types/domain";
  * Anki export for the SAVE collection.
  *  - .tsv: plain text with Anki's import headers (#separator, #html, #tags column).
  *  - .apkg: a real Anki package (collection.anki2 SQLite, schema v11, + numbered media files),
- *    one "GLASSY-GAIA" note type, optional sentence audio, the context sentence and the source.
+ *    one "GAIA STUDIO" note type, optional sentence audio, the context sentence and the source.
  * Note guids are the saved item ids, so re-importing an updated export updates notes instead
  * of duplicating them.
  */
@@ -42,7 +43,7 @@ function wordGlosses(s: ContentSentence | undefined): string {
 
 export function toAnkiRows(items: SavedItem[], sentences: Record<string, ContentSentence> = {}): AnkiRow[] {
   return items.map((it) => {
-    const s = it.sentenceId ? sentences[it.sentenceId] : undefined;
+    const s = itemSentence(it, sentences);
     const isVocab = it.itemType === "vocab";
     const natural = isVocab ? it.viTranslation?.trim() || "" : (s && sentenceTranslation(s)) || sentenceTranslation({ viTranslation: it.viTranslation, viTranslationSource: s?.viTranslationSource }) || "";
     const vietnamese = natural || (isVocab ? "" : wordGlosses(s));
@@ -62,7 +63,7 @@ export function toAnkiRows(items: SavedItem[], sentences: Record<string, Content
       source: it.sourceTitle ?? "",
       notes: it.notes,
       tags: [
-        "glassy-gaia",
+        "gaia-studio",
         TYPE_TAG[it.itemType],
         `muc-do::${MASTERY_LABEL[it.masteryStatus].toLowerCase().replace(/\s+/g, "-")}`,
         ...it.tags.map((t) => t.trim().replace(/\s+/g, "_")).filter(Boolean),
@@ -166,12 +167,12 @@ export interface ApkgOptions {
 export async function buildApkg(rows: AnkiRow[], opts: ApkgOptions): Promise<Uint8Array> {
   const nowMs = (opts.now ?? new Date()).getTime();
   const nowS = Math.floor(nowMs / 1000);
-  const deckName = opts.deckName ?? "GLASSY-GAIA";
+  const deckName = opts.deckName ?? "Gaia Chinese Studio";
   const db = new opts.SQL.Database();
   try {
     db.run(SCHEMA);
     const model = {
-      id: MODEL_ID, name: "GLASSY-GAIA · Nghe & nói", type: 0, mod: nowS, usn: -1, sortf: 0, did: DECK_ID,
+      id: MODEL_ID, name: "Gaia Chinese Studio · Nghe & nói", type: 0, mod: nowS, usn: -1, sortf: 0, did: DECK_ID,
       tmpls: [{ name: "Nghe & nói", ord: 0, qfmt: QFMT, afmt: AFMT, did: null, bqfmt: "", bafmt: "" }],
       flds: FIELDS.map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [] })),
       css: CSS, latexPre: "", latexPost: "", latexsvg: false, req: [[0, "any", [0]]], tags: [], vers: [],
@@ -222,5 +223,5 @@ export function audioExt(mime: string): string {
 }
 
 export function exportFileName(ext: "apkg" | "tsv", now = new Date()): string {
-  return `glassy-gaia-${now.toISOString().slice(0, 10)}.${ext}`;
+  return `gaia-chinese-studio-${now.toISOString().slice(0, 10)}.${ext}`;
 }

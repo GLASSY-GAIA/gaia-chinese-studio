@@ -1,6 +1,7 @@
 "use client";
+import { finalizeAssessment } from "@/lib/speech/assess";
+import { L } from "@/i18n/messages";
 import type { AssessmentResult } from "../providers/assessment/types";
-import { getSupabase } from "../supabase/client";
 import type { ContentSentence, UserSettings, UserStats } from "../types/domain";
 import type { XpAward } from "../xp/rules";
 
@@ -30,11 +31,11 @@ export async function requestAssessment(
       tzOffsetMinutes: -new Date().getTimezoneOffset(),
     }),
   );
-  const headers: Record<string, string> = {};
-  const session = await getSupabase()?.auth.getSession();
-  const token = session?.data.session?.access_token;
-  if (token) headers.authorization = `Bearer ${token}`;
-  const res = await fetch("/api/assess", { method: "POST", body: form, headers });
-  if (!res.ok) throw new Error(`Chấm điểm thất bại (${res.status})`);
-  return res.json();
+  // XP is always recorded by the on-device ledger (guest-first); signed-in learners sync it to the cloud.
+  const res = await fetch("/api/assess", { method: "POST", body: form });
+  if (!res.ok) throw new Error(L(`Chấm điểm thất bại (${res.status})`, `Scoring failed (${res.status})`));
+  const out = (await res.json()) as AssessResponse;
+  // The server writes coaching tips in Vietnamese; re-derive them here in the workspace language
+  // (finalizeAssessment is idempotent, so the scores are unchanged).
+  return out.result ? { ...out, result: finalizeAssessment(out.result, out.result.weights) } : out;
 }

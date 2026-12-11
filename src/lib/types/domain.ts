@@ -1,36 +1,92 @@
 /**
- * Core domain types for GLASSY-GAIA.
+ * Core domain types for GAIA STUDIO.
  *
  * Invariant: raw user text is never mutated. Every derived layer
  * (tokens, pinyin, translations, dictionary matches) references the
  * original text through UTF-16 character offsets [start, end).
  */
 
+import type { WorkspaceId } from "../workspace/workspace";
+
 export type ContentType = "text" | "video";
 
+/**
+ * Translations per workspace language. Content is shared by every workspace; each one reads its own
+ * language from here (projected into viTranslation by the repository) and fills it in lazily.
+ */
+export type TranslationsByLang = Partial<Record<WorkspaceId, string>>;
+
 export type HskLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = HSK 3.0 bands 7–9
-export type HskTarget = `hsk${HskLevel}` | "hsk3.0";
 
 export type PinyinMode = "always" | "hover" | "hidden";
 export type TranslationMode = "full" | "sentence" | "word" | "hidden";
 
-export type VoicePersonality =
+/** Curated Mandarin voice personas (see lib/providers/tts/voices.ts). */
+export type VoicePersonality = "xiaoxiao" | "xiaoyi" | "xiaomeng" | "xiaorui" | "yunxi" | "yunjian" | "yunyang" | "yunxia";
+/** Persona ids from earlier rosters; mapped on load. */
+export type LegacyVoicePersonality =
   | "warm_female"
   | "calm_male"
   | "cheerful_narrator"
-  | "storyteller";
+  | "storyteller"
+  | "f_storyteller"
+  | "f_gentle"
+  | "f_refined"
+  | "f_bright"
+  | "m_narrator"
+  | "m_calm"
+  | "m_casual";
 export type Emotion = "neutral" | "happy" | "curious" | "sad" | "excited" | "soothing";
 export type ReadingStyle = "audiobook" | "podcast" | "conversational" | "news";
 
-/** Synthesized, original ambient music (no film melodies, no audio files). */
-export type MusicTrackId = "ghibli_piano" | "ghibli_musicbox" | "rainy_lofi" | "kyoto_lofi";
+/** Synthesized, original ambient music (no film melodies, no audio files). The built-in default. */
+export type SynthTrackId =
+  | "ghibli_piano"
+  | "ghibli_musicbox"
+  | "teahouse_rhodes"
+  | "kyoto_lofi"
+  | "rainy_lofi"
+  | "kyoto_rain"
+  | "lakeside_dusk"
+  | "morning_meadow"
+  | "fireplace_vinyl"
+  | "starlight_kalimba"
+  | "wind_chimes"
+  | "quiet_library";
+/** Built-in YouTube soundtracks (lib/audio/bgm-catalog): Ghibli piano + six reading soundtracks. */
+export const BUILTIN_MUSIC_IDS = ["ghibli_yt", "yt_moon", "yt_daydream", "yt_quietnight", "yt_musicbox", "yt_paris", "yt_guitar"] as const;
+export type BuiltinMusicId = (typeof BUILTIN_MUSIC_IDS)[number];
+/** Background music: a built-in soundtrack, the learner's YouTube link (`yt:<id>`) or audio file (`mp3:<id>`). */
+export type MusicTrackId = BuiltinMusicId | `yt:${string}` | `mp3:${string}`;
+/** Every built-in soundscape id (settings validation; the engine lives in lib/audio/ambientEngine). */
+export const SYNTH_TRACK_IDS: readonly SynthTrackId[] = [
+  "ghibli_piano",
+  "ghibli_musicbox",
+  "teahouse_rhodes",
+  "kyoto_lofi",
+  "rainy_lofi",
+  "kyoto_rain",
+  "lakeside_dusk",
+  "morning_meadow",
+  "fireplace_vinyl",
+  "starlight_kalimba",
+  "wind_chimes",
+  "quiet_library",
+];
 /** Sound-effect layers; any number can play at once, each with its own volume. */
-export type SfxTrackId = "rain" | "cafe" | "fireplace" | "forest" | "ocean" | "pages";
+export type BuiltinSfxId = "rain" | "fireplace" | "cafe" | "pour" | "garden" | "forest" | "crickets" | "ocean" | "pages";
+/** A sound effect the learner uploaded ("+ Thêm hiệu ứng"): `u:<id>`, file kept in IndexedDB. */
+export type CustomSfxId = `u:${string}`;
+export type SfxTrackId = BuiltinSfxId | CustomSfxId;
 
 export interface AmbientMix {
   music: MusicTrackId | null;
+  /** The chapter last chosen in the current YouTube soundtrack. */
+  ytTrack?: number;
   musicVolume: number; // 0–100
-  sfx: Record<SfxTrackId, { on: boolean; volume: number }>;
+  sfx: Record<BuiltinSfxId, { on: boolean; volume: number }> & Partial<Record<CustomSfxId, { on: boolean; volume: number }>>;
+  /** Learner-uploaded effects, in the order they were added. */
+  custom: Array<{ id: CustomSfxId; name: string }>;
 }
 
 /** A deterministic segmentation token with offsets into the sentence's raw text. */
@@ -74,9 +130,21 @@ export interface ContentItem {
   subtitleFormat?: "srt" | "vtt" | "ass" | null;
   viTrack?: "file" | "llm" | null;
   mediaMime?: string | null;
+  /** VIDEO only: an uploaded file (default), a YouTube link (IFrame player) or a Bilibili link (embed player). */
+  sourceType?: "upload" | "youtube" | "bilibili";
+  youtubeVideoId?: string | null;
+  bilibiliBvid?: string | null;
+  bilibiliCid?: number | null;
+  bilibiliPage?: number | null;
+  /** TEXT: the pasted Traditional-script original when it was converted to Simplified (繁 → 简). */
+  originalText?: string | null;
+  /** Link videos: the cover image (Bilibili; YouTube covers are derived from the id). */
+  coverUrl?: string | null;
   processedSentences: number;
-  /** LIBRARY: optional folder name (null = no folder). */
+  /** LIBRARY: legacy folder NAME (migrated to folderId on first load of THƯ VIỆN). */
   folder?: string | null;
+  /** LIBRARY: the ContentFolder it belongs to (null = Chưa phân loại). */
+  folderId?: string | null;
   /** LIBRARY: archived items are hidden from TEXT / VIDEO recents but kept with their progress. */
   archivedAt?: string | null;
   createdAt: string;
@@ -99,6 +167,20 @@ export interface ContentSentence {
   viTranslation: string | null;
   /** Which provider produced the translation (mock, anthropic, …). */
   viTranslationSource?: string;
+  /**
+   * Stored shape (shared across workspaces): every language's translation and its source. The
+   * repository projects the active workspace's entry into viTranslation / viTranslationSource.
+   */
+  translationsByLang?: TranslationsByLang;
+  translationSourcesByLang?: Partial<Record<WorkspaceId, string>>;
+  /** True when the learner wrote the active language's translation (never overwritten). */
+  isUserEdited?: boolean;
+  /** Language of the token glosses (tokens[].viGloss); glosses in another language are hidden. */
+  glossLang?: WorkspaceId;
+  /** In memory only: the workspace whose translation viTranslation holds (set when read). */
+  viewLang?: WorkspaceId;
+  /** Set only on an in-memory merge of consecutive VIDEO lines (see lib/video/merge.ts). */
+  mergedLineIds?: string[];
 }
 
 export type SavedItemType = "vocab" | "sentence" | "video_snippet";
@@ -114,9 +196,19 @@ export interface SavedItem {
   rawText: string;
   pinyin: string;
   viTranslation: string | null;
+  /** Every language's translation (shared across workspaces); viTranslation is the active one. */
+  translationsByLang?: TranslationsByLang;
+  /** True when the learner edited the active language's translation before saving. */
+  isUserEdited?: boolean;
+  /** Stored: the languages whose translation the learner wrote. */
+  userEditedLangs?: WorkspaceId[];
+  /** In memory only: the workspace whose translation viTranslation holds (set when read). */
+  viewLang?: WorkspaceId;
   clipStartMs: number | null;
   clipEndMs: number | null;
   thumbnailUrl: string | null;
+  /** video_snippet: the scene at the middle of the clip (JPEG data URL), shown on its card. */
+  frameImageUrl?: string | null;
   tags: string[];
   notes: string;
   masteryStatus: MasteryStatus;
@@ -125,6 +217,12 @@ export interface SavedItem {
   /** video_snippet: lead-in/out around the subtitle line (the playable window is derived, never cut). */
   preRollMs?: number;
   postRollMs?: number;
+  /** video_snippet: where the clip plays from (a YouTube clip plays start→end in the IFrame player). */
+  sourceType?: "upload" | "youtube" | "bilibili";
+  youtubeVideoId?: string | null;
+  bilibiliBvid?: string | null;
+  bilibiliCid?: number | null;
+  bilibiliPage?: number | null;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
   /** Speaking SRS state. Absent until the first practice. */
@@ -132,6 +230,8 @@ export interface SavedItem {
   /** Multi-field search document (Phase 4), derived from the item + its source sentence. */
   search?: SavedSearchDoc | null;
   createdAt: string;
+  /** Last local edit (cloud sync: newer copy wins). */
+  updatedAt?: string;
 }
 
 /** Speaking spaced-repetition record for one saved snippet (see lib/srs/speaking.ts). */
@@ -189,21 +289,27 @@ export interface AmbientPreset {
 }
 
 export const DEFAULT_AMBIENT: AmbientMix = {
-  music: "ghibli_piano",
-  musicVolume: 40,
+  music: "ghibli_yt",
+  musicVolume: 35,
   sfx: {
     rain: { on: false, volume: 55 },
-    cafe: { on: false, volume: 45 },
     fireplace: { on: false, volume: 50 },
+    cafe: { on: false, volume: 45 },
+    pour: { on: false, volume: 45 },
+    garden: { on: false, volume: 50 },
     forest: { on: false, volume: 50 },
+    crickets: { on: false, volume: 45 },
     ocean: { on: false, volume: 45 },
     pages: { on: false, volume: 40 },
   },
+  custom: [],
 };
 
 export interface VoiceConfig {
   personality: VoicePersonality;
-  speed: number; // 0.6–1.5
+  speed: number; // 0.6–1.4
+  /** Pitch shift in percent, −20…+20 (0 = the voice's natural pitch). */
+  pitch?: number;
   emotion: Emotion;
   style: ReadingStyle;
 }
@@ -218,7 +324,6 @@ export interface ScoreWeights {
 
 export interface UserSettings {
   uiLanguage: "vi" | "en";
-  hskTarget: HskTarget;
   voice: VoiceConfig;
   /** "provider" uses ITTSProvider audio; "device" uses the browser's Web Speech voices. */
   ttsEngine: "provider" | "device";
@@ -228,6 +333,10 @@ export interface UserSettings {
   showHanViet: boolean;
   readingFontSize: number; // px
   readingLineHeight: number;
+  /** Gap (px) between the pinyin line and the Hán characters below it. */
+  pinyinGapPx: number;
+  /** Gap (px) between a Chinese line and its Vietnamese translation. */
+  translationGapPx: number;
   readingLetterSpacing: number; // em
   ambientPresets: AmbientPreset[];
   /** Last ambient mix (restored on load; playback still needs a click). */
@@ -236,6 +345,8 @@ export interface UserSettings {
   ambientDuckLevel: number;
   sfxMute: { ui: boolean; chimes: boolean; garden: boolean };
   dailySpeakingGoalMin: number;
+  /** Schema revision of stored settings (2 = daily goal default moved from 20 to 2 minutes). */
+  settingsRev?: number;
   assessmentWeights: ScoreWeights;
   /** Stop recording automatically after ~1.2 s of silence following speech. */
   autoStopOnSilence: boolean;
@@ -248,6 +359,9 @@ export interface UserSettings {
   videoRate: number;
   /** VIDEO: which subtitle layers are drawn over the picture. */
   videoLayers: { zh: boolean; pinyin: boolean; vi: boolean };
+  /** HỒ SƠ HỌC TẬP: nickname and personal motto ("" = not set). */
+  profileName?: string;
+  profileMotto?: string;
 }
 
 /** One graded take. Append-only, like the Supabase table. */
@@ -290,21 +404,23 @@ export interface UserStats {
 
 export const DEFAULT_SETTINGS: UserSettings = {
   uiLanguage: "vi",
-  hskTarget: "hsk3",
-  voice: { personality: "warm_female", speed: 1, emotion: "neutral", style: "audiobook" },
+  voice: { personality: "xiaoxiao", speed: 1, pitch: 0, emotion: "neutral", style: "audiobook" },
   ttsEngine: "provider",
-  sentencePauseMs: 600,
+  sentencePauseMs: 0,
   pinyinMode: "hover",
   translationMode: "sentence",
   showHanViet: false,
-  readingFontSize: 22,
-  readingLineHeight: 1.9,
+  readingFontSize: 18,
+  readingLineHeight: 1.55,
+  pinyinGapPx: 1,
+  translationGapPx: 4,
   readingLetterSpacing: 0.02,
   ambientPresets: [],
   ambient: DEFAULT_AMBIENT,
   ambientDuckLevel: 0,
   sfxMute: { ui: false, chimes: false, garden: false },
-  dailySpeakingGoalMin: 20,
+  dailySpeakingGoalMin: 5,
+  settingsRev: 5,
   assessmentWeights: { pronunciation: 40, tone: 30, fluency: 20, completeness: 10 },
   autoStopOnSilence: true,
   clipPreRollMs: 1500,

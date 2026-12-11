@@ -1,0 +1,75 @@
+{
+  "id": "tatoeba-zh-ja",
+  "version": "f7a05c21a141",
+  "builtAt": "2026-12-07T14:34:03.334Z",
+  "shardCount": 16,
+  "count": 4096,
+  "license": "CC BY 2.0 FR",
+  "attribution": "Example sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR.",
+  "files": [
+    {
+      "name": "shard_00.json",
+      "entries": 578
+    },
+    {
+      "name": "shard_01.json",
+      "entries": 764
+    },
+    {
+      "name": "shard_02.json",
+      "entries": 557
+    },
+    {
+      "name": "shard_03.json",
+      "entries": 554
+    },
+    {
+      "name": "shard_04.json",
+      "entries": 566
+    },
+    {
+      "name": "shard_05.json",
+      "entries": 574
+    },
+    {
+      "name": "shard_06.json",
+      "entries": 637
+    },
+    {
+      "name": "shard_07.json",
+      "entries": 619
+    },
+    {
+      "name": "shard_08.json",
+      "entries": 649
+    },
+    {
+      "name": "shard_09.json",
+      "entries": 661
+    },
+    {
+      "name": "shard_10.json",
+      "entries": 534
+    },
+    {
+      "name": "shard_11.json",
+      "entries": 710
+    },
+    {
+      "name": "shard_12.json",
+      "entries": 550
+    },
+    {
+      "name": "shard_13.json",
+      "entries": 611
+    },
+    {
+      "name": "shard_14.json",
+      "entries": 615
+    },
+    {
+      "name": "shard_15.json",
+      "entries": 722
+    }
+  ]
+}

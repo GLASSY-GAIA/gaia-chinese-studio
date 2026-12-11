@@ -4,6 +4,7 @@ import { MockLLMProvider } from "./llm/mock";
 import type { ILLMProvider } from "./llm/types";
 import { AzureTTSProvider, azureConfigured } from "./tts/azure";
 import { EdgeTTSProvider } from "./tts/edge";
+import { GeminiTTSProvider, geminiConfigured } from "./tts/gemini";
 import { MockTTSProvider } from "./tts/mock";
 import { type ITTSProvider, type TTSRequest, type TTSResult, VOICES } from "./tts/types";
 import { AzureSpeechAssessmentProvider, azureAssessmentConfigured } from "./assessment/azure";
@@ -17,6 +18,7 @@ import type { ISpeechAssessmentProvider } from "./assessment/types";
  *   LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY   -> Claude
  *   AZURE_SPEECH_KEY + AZURE_SPEECH_REGION       -> Azure neural zh-CN voices (emotional styles)
  *   (default)                                    -> Edge neural zh-CN voices, no key needed
+ *   GEMINI_API_KEY [+ GEMINI_TTS_MODEL]           -> Gemini TTS voices, after Azure/Edge in the chain
  *   TTS_PROVIDER=mock                            -> offline hummed prosody (tests only)
  *   AZURE_SPEECH_KEY + AZURE_SPEECH_REGION       -> Azure pronunciation assessment (zh-CN) + our pitch tone check
  *   ASSESSMENT_PROVIDER=mock                     -> force the offline estimator
@@ -25,6 +27,23 @@ import type { ISpeechAssessmentProvider } from "./assessment/types";
 let llm: ILLMProvider | null = null;
 let tts: ITTSProvider | null = null;
 let assessment: ISpeechAssessmentProvider | null = null;
+
+/** Which translator the server is configured for (safe to expose: no secret values). */
+export function llmConfig() {
+  const hasKey = Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  const provider = process.env.LLM_PROVIDER ?? (hasKey ? "anthropic" : "mock");
+  return {
+    provider,
+    anthropicKeyPresent: hasKey,
+    model: process.env.ANTHROPIC_FAST_MODEL ?? "claude-sonnet-5-5",
+    hint:
+      provider === "anthropic"
+        ? hasKey
+          ? null
+          : "LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty"
+        : "Add ANTHROPIC_API_KEY in Vercel → Project → Settings → Environment Variables (Production + Preview), then redeploy.",
+  };
+}
 
 export function getLLMProvider(): ILLMProvider {
   if (!llm) {
@@ -60,7 +79,12 @@ export class FallbackTTSProvider implements ITTSProvider {
 export function getTTSProvider(): ITTSProvider {
   if (!tts) {
     if (process.env.TTS_PROVIDER === "mock") tts = new MockTTSProvider();
-    else tts = new FallbackTTSProvider([...(azureConfigured() ? [new AzureTTSProvider()] : []), new EdgeTTSProvider()]);
+    else
+      tts = new FallbackTTSProvider([
+        ...(azureConfigured() ? [new AzureTTSProvider()] : []),
+        new EdgeTTSProvider(),
+        ...(geminiConfigured() ? [new GeminiTTSProvider()] : []),
+      ]);
   }
   return tts;
 }

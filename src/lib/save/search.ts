@@ -1,4 +1,6 @@
+import { L } from "@/i18n/messages";
 import { numberedToMarked, stripTones } from "../nlp/pinyin-utils";
+import { itemSentence } from "../video/merge";
 import { HAN_RE } from "../nlp/text";
 import type { ContentSentence, SavedItem, SavedSearchDoc } from "../types/domain";
 
@@ -65,14 +67,14 @@ export function refreshSearchDoc(item: SavedItem, sentence?: ContentSentence | n
 export type SearchField = "hanzi" | "word" | "pinyin" | "vi" | "hanViet" | "tag" | "source" | "notes";
 
 export const SEARCH_FIELD_LABEL: Record<SearchField, string> = {
-  hanzi: "Chữ Hán",
-  word: "Từ",
+  hanzi: L("Chữ Hán", "Characters"),
+  word: L("Từ", "Word"),
   pinyin: "Pinyin",
-  vi: "Tiếng Việt",
-  hanViet: "Hán Việt",
-  tag: "Thẻ",
-  source: "Nguồn",
-  notes: "Ghi chú",
+  vi: L("Tiếng Việt", "English"),
+  hanViet: L("Hán Việt", "Hán Việt"),
+  tag: L("Thẻ", "Tag"),
+  source: L("Nguồn", "Source"),
+  notes: L("Ghi chú", "Notes"),
 };
 
 export interface ParsedQuery {
@@ -150,7 +152,7 @@ export function searchSaved(items: SavedItem[], query: string, sentences: Record
   const { text, tags, hsk } = parseQuery(query);
   const out: SearchHit[] = [];
   for (const item of items) {
-    const doc = item.search ?? buildSearchDoc(item, item.sentenceId ? sentences[item.sentenceId] : null);
+    const doc = item.search ?? buildSearchDoc(item, itemSentence(item, sentences) ?? null);
     if (tags.length && !tags.every((t) => doc.tags.includes(t))) continue;
     if (hsk.length && !hsk.some((h) => doc.hskLevels.includes(h))) continue;
     const { score, field } = matchDoc(doc, text);

@@ -18,10 +18,14 @@ import { clampSpeed, type ITTSProvider, type TTSMark, type TTSRequest, type TTSR
 const SAMPLE_RATE = 22050;
 
 const BASE_F0: Record<VoicePersonality, number> = {
-  warm_female: 215,
-  calm_male: 115,
-  cheerful_narrator: 245,
-  storyteller: 165,
+  xiaoxiao: 215,
+  xiaoyi: 238,
+  xiaomeng: 210,
+  xiaorui: 195,
+  yunxi: 125,
+  yunjian: 108,
+  yunyang: 118,
+  yunxia: 165,
 };
 
 const EMOTION: Record<Emotion, { range: number; tempo: number; energy: number }> = {
@@ -71,7 +75,7 @@ export class MockTTSProvider implements ITTSProvider {
     const speed = clampSpeed(voice.speed);
     const emo = EMOTION[voice.emotion] ?? EMOTION.neutral;
     const style = STYLE[voice.style] ?? STYLE.audiobook;
-    const f0 = BASE_F0[voice.personality] ?? 200;
+    const f0 = (BASE_F0[voice.personality] ?? 200) * (1 + (voice.pitch ?? 0) / 100);
     const tempo = speed * emo.tempo;
 
     // Build segments from text (pinyin-pro for tones when syllables not supplied).

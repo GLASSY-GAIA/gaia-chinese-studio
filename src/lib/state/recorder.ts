@@ -1,4 +1,5 @@
 "use client";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { MicCapture } from "../audio/mic";
 import type { ContentSentence } from "../types/domain";
@@ -6,7 +7,7 @@ import { useAmbient } from "./ambient";
 import { usePlayer } from "./player";
 import { useSettings } from "./settings";
 import { useSpeaking } from "./speaking";
-import { useVideo } from "./video";
+import { setPracticeLock, useVideo } from "./video";
 
 /**
  * Microphone state for speaking practice. There is exactly ONE MicCapture at a time, bound to one
@@ -32,6 +33,8 @@ export interface Take {
   blob: Blob; // 16 kHz mono WAV
   url: string;
   durationMs: number;
+  snrDb?: number;
+  noisy?: boolean;
   targetKey: string | null;
   createdAt: number;
 }
@@ -51,7 +54,12 @@ interface RecorderState {
   toggle(target: PracticeTarget | null): Promise<void>;
 }
 
-const MAX_TAKE_MS = 30_000;
+/** Hard cap for one take (a safety net, far beyond any sentence). */
+const MAX_TAKE_MS = 60_000;
+/** Auto-stop only after this much continuous silence following real speech. */
+export const TRAILING_SILENCE_MS = 3000;
+/** Time to read the sentence and take a breath before the first word. */
+export const INITIAL_WAIT_MS = 6000;
 let mic: MicCapture | null = null;
 let target: PracticeTarget | null = null;
 let levelRaf = 0;
@@ -59,9 +67,9 @@ let pendingLevel = 0;
 
 function micError(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError") return "Bạn chưa cho phép dùng micro";
-  if (name === "NotFoundError") return "Không tìm thấy micro";
-  return err instanceof Error ? err.message : "Không truy cập được micro";
+  if (name === "NotAllowedError") return L("Bạn chưa cho phép dùng micro", "Microphone permission wasn't granted");
+  if (name === "NotFoundError") return L("Không tìm thấy micro", "No microphone found");
+  return err instanceof Error ? err.message : L("Không truy cập được micro", "Couldn't access the microphone");
 }
 
 export const useRecorder = create<RecorderState>((set, get) => ({
@@ -79,7 +87,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     if (useVideo.getState().playing) useVideo.getState().pause();
     // Duck FIRST so ambient is already fading while the permission prompt/mic opens.
     try {
-      useAmbient.getState().duck(0);
+      useAmbient.getState().setDuckReason("mic", true);
     } catch {
       /* audio engine not yet created – nothing to duck */
     }
@@ -95,6 +103,14 @@ export const useRecorder = create<RecorderState>((set, get) => ({
           });
       },
       onSilence: autoStopOnSilence ? () => void get().stop() : undefined,
+      silenceMs: TRAILING_SILENCE_MS,
+      initialWaitMs: INITIAL_WAIT_MS,
+      onNoSpeech: autoStopOnSilence
+        ? () => {
+            get().cancel();
+            set({ error: L("Chưa nghe thấy giọng nói — bấm Luyện nói để thử lại.", "No voice heard. Press Speak to try again.") });
+          }
+        : undefined,
       maxMs: MAX_TAKE_MS,
       onMaxDuration: () => void get().stop(),
     });
@@ -109,7 +125,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
         mic = null;
         target = null;
       }
-      useAmbient.getState().unduck();
+      useAmbient.getState().setDuckReason("mic", false);
       set({ recording: false, targetKey: null, error: micError(err) });
     }
   },
@@ -120,14 +136,14 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     const t = target;
     target = null;
     set({ recording: false, targetKey: null, level: 0 });
-    useAmbient.getState().unduck();
+    useAmbient.getState().setDuckReason("mic", false);
     const take = await capture.stop();
     const prev = get().lastTake;
     // Takes attached to a target are owned (and revoked) by the speaking store.
     if (prev && !prev.targetKey) URL.revokeObjectURL(prev.url);
-    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, targetKey: t?.key ?? null, createdAt: Date.now() };
+    const next: Take = { blob: take.wav, url: URL.createObjectURL(take.wav), durationMs: take.durationMs, snrDb: take.snrDb, noisy: take.noisy, targetKey: t?.key ?? null, createdAt: Date.now() };
     set({ lastTake: next });
-    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs });
+    if (t) await useSpeaking.getState().assessTake(t, { blob: next.blob, url: next.url, durationMs: next.durationMs, snrDb: take.snrDb, noisy: take.noisy });
   },
   cancel() {
     const capture = mic;
@@ -135,7 +151,7 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     mic = null;
     target = null;
     capture.cancel();
-    useAmbient.getState().unduck();
+    useAmbient.getState().setDuckReason("mic", false);
     set({ recording: false, targetKey: null, level: 0 });
   },
   async toggle(t) {
@@ -148,3 +164,6 @@ export const useRecorder = create<RecorderState>((set, get) => ({
     await get().start(t);
   },
 }));
+
+// While a take is being recorded the merged video chunk is locked in place.
+useRecorder.subscribe((s) => setPracticeLock(s.recording));

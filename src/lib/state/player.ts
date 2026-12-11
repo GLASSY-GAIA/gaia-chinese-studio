@@ -1,10 +1,15 @@
 "use client";
+import { deviceUnitMs, SpokenWordTracker } from "../audio/spokenWordTracker";
+import { alignOffsets } from "../providers/tts/align";
+import { L } from "@/i18n/messages";
 import { create } from "zustand";
 import { getAudioEngine } from "../audio/engine";
 import { sanitizeForTts } from "../nlp/text";
 import { getSentenceAudio } from "../services/tts-client";
 import { getRepository } from "../storage/repository";
 import type { ContentItem, ContentSentence } from "../types/domain";
+import { mergeSentences } from "../video/merge";
+import { devicePitch, deviceRate, deviceVoiceFor } from "../services/device-voice";
 import { useSettings } from "./settings";
 
 /**
@@ -13,7 +18,7 @@ import { useSettings } from "./settings";
  * highlighting from TTS marks, and auto-resume from the saved cursor.
  */
 
-export type PlayMode = "sentence" | "paragraph" | "article";
+export type PlayMode = "sentence" | "paragraph" | "article" | "range";
 
 interface PlayerState {
   content: ContentItem | null;
@@ -27,6 +32,15 @@ interface PlayerState {
   speakingChar: number;
   /** Non-blocking status, e.g. "server TTS unavailable → device voice". */
   ttsNotice: string | null;
+  /** Merged chunk [start..end] (TRÌNH PHÁT +/−); null = just the active sentence. */
+  range: { start: number; end: number } | null;
+  /** Click on a reader row: that sentence alone becomes the chunk. */
+  selectLine(i: number): void;
+  extendStart(): void;
+  shrinkStart(): void;
+  extendEnd(): void;
+  shrinkEnd(): void;
+  clearRange(): void;
   open(content: ContentItem, sentences: ContentSentence[]): void;
   appendSentences(content: ContentItem, sentences: ContentSentence[]): void;
   setActive(i: number): void;
@@ -42,6 +56,24 @@ interface PlayerState {
 }
 
 let current: { stop(): void } | null = null;
+
+/** Set the merged chunk (a single line collapses back to "no chunk"); the cursor goes to its start. */
+function setChunk(start: number, end: number) {
+  const st = usePlayer.getState();
+  if (st.playing) st.pause();
+  usePlayer.setState({ range: start === end ? null : { start, end }, active: start, speakingChar: -1 });
+}
+
+/** The sentence or merged passage TRÌNH PHÁT acts on (▶, 🎙 M, ♥ S). */
+export function playerLines(st: Pick<PlayerState, "sentences" | "active" | "range"> = usePlayer.getState()): ContentSentence[] {
+  const { sentences, active, range } = st;
+  if (!range) return sentences[active] ? [sentences[active]] : [];
+  return sentences.slice(range.start, range.end + 1);
+}
+export function playerUnit(st?: Pick<PlayerState, "sentences" | "active" | "range">): ContentSentence | undefined {
+  const lines = playerLines(st);
+  return lines.length ? mergeSentences(lines) : undefined;
+}
 let token = 0; // invalidates stale async playback chains
 let pauseTimer: ReturnType<typeof setTimeout> | null = null;
 let cursorTimer: ReturnType<typeof setTimeout> | null = null;
@@ -59,16 +91,6 @@ function stopCurrent() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-/** Pick the best zh-CN voice the device has (Mainland Mandarin first, then any zh). */
-function deviceZhVoice(): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis.getVoices();
-  return (
-    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn" && /natural|neural|online/i.test(v.name)) ??
-    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === "zh-cn") ??
-    voices.find((v) => v.lang.toLowerCase().startsWith("zh"))
-  );
-}
-
 /** Device voice ("Giọng của thiết bị"), always locked to zh-CN and fed sanitized Mandarin only. */
 function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<void> {
   const { settings } = useSettings.getState();
@@ -78,28 +100,53 @@ function speakDevice(s: ContentSentence, onChar: (c: number) => void): Promise<v
     if (!text) return resolve();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
-    u.rate = settings.voice.speed;
-    const zh = deviceZhVoice();
+    u.rate = deviceRate(settings.voice.speed, settings.voice);
+    u.pitch = devicePitch(settings.voice.pitch, settings.voice);
+    const zh = deviceVoiceFor(settings.voice);
     if (zh) u.voice = zh;
-    // Boundary offsets refer to the sanitized text; map back to the raw sentence by character.
-    u.onboundary = (ev) => {
-      const ch = text[ev.charIndex];
-      onChar(ch ? s.rawText.indexOf(ch) : -1);
+    // Boundary offsets refer to the sanitized text: map them back position by position (never by
+    // searching for the character, which always found the first 一 of a sentence).
+    const map = alignOffsets(s.rawText, text);
+    const tracker = new SpokenWordTracker(s.tokens);
+    const unitMs = deviceUnitMs(u.rate);
+    // Between (or without) boundary events a weighted timer walks the words; each boundary re-anchors it.
+    let anchor = { at: 0, unit: 0 };
+    let raf = 0;
+    const tick = () => {
+      if (anchor.at) onChar(tracker.atUnit(anchor.unit + (performance.now() - anchor.at) / unitMs));
+      raf = requestAnimationFrame(tick);
     };
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    current = { stop: () => window.speechSynthesis.cancel() };
+    u.onstart = () => {
+      anchor = { at: performance.now(), unit: 0 };
+      onChar(tracker.atUnit(0));
+    };
+    u.onboundary = (ev) => {
+      if (ev.name && ev.name !== "word") return;
+      const raw = map[ev.charIndex];
+      if (raw === undefined) return;
+      const c = tracker.atChar(raw);
+      const i = tracker.cursor;
+      if (i >= 0) anchor = { at: performance.now(), unit: tracker.startUnit(i) };
+      onChar(c);
+    };
+    const done = () => {
+      cancelAnimationFrame(raf);
+      onChar(-1);
+      resolve();
+    };
+    u.onend = done;
+    u.onerror = done;
+    current = {
+      stop: () => {
+        cancelAnimationFrame(raf);
+        window.speechSynthesis.cancel();
+      },
+    };
     window.speechSynthesis.speak(u);
+    raf = requestAnimationFrame(tick);
   });
 }
 
-/** Evenly spread highlight marks over the Han characters when the provider gave none. */
-function estimatedMarks(raw: string, durationMs: number) {
-  const idx: number[] = [];
-  for (let i = 0; i < raw.length; i++) if (/\p{Script=Han}/u.test(raw[i])) idx.push(i);
-  const usable = Math.max(1, durationMs - 300);
-  return idx.map((charIndex, k) => ({ charIndex, timeMs: 150 + (usable * k) / Math.max(1, idx.length) }));
-}
 
 /** Play one sentence; resolves when it ends (or rejects if superseded). */
 async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) => void): Promise<void> {
@@ -119,12 +166,15 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
   } catch (err) {
     if (myToken !== token) throw err;
     // Server TTS down / blocked: keep reading with the device's Mandarin voice, say so quietly.
-    usePlayer.setState({ ttsNotice: "Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị" });
+    usePlayer.setState({ ttsNotice: L("Máy chủ TTS không phản hồi — đang dùng giọng zh-CN của thiết bị", "The TTS server didn't respond; using your device's zh-CN voice") });
     return speakDevice(s, onChar);
   }
   if (myToken !== token) throw new Error("superseded");
   if (usePlayer.getState().ttsNotice) usePlayer.setState({ ttsNotice: null });
-  const marks = audio.marks.length ? audio.marks : estimatedMarks(s.rawText, buffer.duration * 1000);
+  // Provider word marks when there are any, else Mandarin-weighted timing; both forward-only.
+  const marks = audio.marks;
+  const tracker = new SpokenWordTracker(s.tokens);
+  const durationMs = buffer.duration * 1000;
   return new Promise((resolve) => {
     const src = e.ctx.createBufferSource();
     src.buffer = buffer;
@@ -133,13 +183,18 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
     let raf = 0;
     const tick = () => {
       const ms = (e.ctx.currentTime - startAt) * 1000;
-      let c = -1;
-      for (const m of marks) if (m.timeMs <= ms) c = m.charIndex;
-      onChar(c);
+      if (ms >= 0) {
+        if (marks.length) {
+          let c = -1;
+          for (const m of marks) if (m.timeMs <= ms) c = m.charIndex;
+          onChar(c < 0 ? -1 : tracker.atChar(c));
+        } else onChar(tracker.atTime(ms, durationMs));
+      }
       raf = requestAnimationFrame(tick);
     };
     src.onended = () => {
       cancelAnimationFrame(raf);
+      onChar(-1);
       resolve();
     };
     current = {
@@ -159,6 +214,10 @@ async function playOne(s: ContentSentence, myToken: number, onChar: (c: number) 
   });
 }
 
+/** Natural breath between two sentences of a continuous read. */
+export const BREATH_MS = 180;
+
+/** Fetch sentence[from] and sentence[from + 1] concurrently (i + 1 and i + 2 while i plays). */
 function prefetch(sentences: ContentSentence[], from: number) {
   const { settings } = useSettings.getState();
   if (settings.ttsEngine === "device") return;
@@ -178,12 +237,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   loopSentence: false,
   speakingChar: -1,
   ttsNotice: null,
+  range: null,
 
   open(content, sentences) {
     stopCurrent();
     token++;
     const active = Math.min(content.progressCursor, Math.max(0, sentences.length - 1));
-    set({ content, sentences, active, playing: false, speakingChar: -1 });
+    set({ content, sentences, active, playing: false, speakingChar: -1, range: null });
     // Warm the audio for where the learner is, so the first ▸ starts without a network wait.
     prefetch(sentences, active);
   },
@@ -199,9 +259,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
   },
   setActive(i) {
-    const { sentences, content } = get();
+    const { sentences, content, range } = get();
     if (i < 0 || i >= sentences.length) return;
-    set({ active: i, speakingChar: -1 });
+    // Moving outside the merged chunk (⏮ ⏭, playback) drops it.
+    set({ active: i, speakingChar: -1, ...(range && (i < range.start || i > range.end) ? { range: null } : {}) });
     if (content) saveCursor(content.id, i);
     if (!get().playing) prefetch(sentences, i);
   },
@@ -211,8 +272,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!st.sentences.length) return;
     stopCurrent();
     const myToken = ++token;
-    const start = index ?? st.active;
-    const playMode = mode ?? st.mode;
+    // ▶ on a merged chunk reads the whole passage, start to end.
+    const chunk = index === undefined && !mode && st.range ? st.range : null;
+    const start = chunk ? chunk.start : (index ?? st.active);
+    const playMode = chunk ? "range" : (mode ?? (st.mode === "range" ? "article" : st.mode));
     set({ playing: true, mode: playMode });
     const startParagraph = st.sentences[start]?.paragraphIndex;
 
@@ -233,7 +296,11 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       }
       if (myToken !== token) return;
       set({ speakingChar: -1, loading: false });
-      if (loopSentence) {
+      if (playMode === "range" && chunk) {
+        if (i < chunk.end) i++;
+        else if (loopSentence) i = chunk.start;
+        else break;
+      } else if (loopSentence) {
         /* replay same index */
       } else if (playMode === "sentence") break;
       else {
@@ -249,10 +316,15 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         if (playMode === "paragraph" && nextS.paragraphIndex !== startParagraph) break;
         i++;
       }
-      const pause = useSettings.getState().settings.sentencePauseMs;
-      await new Promise<void>((r) => {
-        pauseTimer = setTimeout(r, pause);
-      });
+      // The learner's pause setting; at 0 a natural 180 ms breath separates two different sentences
+      // (the next one is already prefetched, so there is never a network stutter on top of it).
+      const set0 = useSettings.getState().settings.sentencePauseMs;
+      const pause = set0 > 0 ? set0 : loopSentence ? 0 : BREATH_MS;
+      if (pause > 0) {
+        await new Promise<void>((r) => {
+          pauseTimer = setTimeout(r, pause);
+        });
+      }
     }
     if (myToken === token) set({ playing: false, loading: false, speakingChar: -1 });
   },
@@ -286,11 +358,43 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const first = sentences.findIndex((s) => s.paragraphIndex === p);
     await get().play(first >= 0 ? first : active, "paragraph");
   },
+  selectLine(i) {
+    set({ range: null });
+    get().setActive(i);
+  },
+  extendStart() {
+    const { range, active } = get();
+    const first = range?.start ?? active;
+    const last = range?.end ?? active;
+    if (first <= 0) return;
+    setChunk(first - 1, last);
+  },
+  shrinkStart() {
+    const { range } = get();
+    if (!range || range.start >= range.end) return;
+    setChunk(range.start + 1, range.end);
+  },
+  extendEnd() {
+    const { range, active, sentences } = get();
+    const first = range?.start ?? active;
+    const last = range?.end ?? active;
+    if (last >= sentences.length - 1) return;
+    setChunk(first, last + 1);
+  },
+  shrinkEnd() {
+    const { range } = get();
+    if (!range || range.start >= range.end) return;
+    setChunk(range.start, range.end - 1);
+  },
+  clearRange() {
+    const { range, active } = get();
+    set({ range: null, active: range ? range.start : active });
+  },
   setLoop(v) {
     set({ loopSentence: v });
   },
   close() {
     get().pause();
-    set({ content: null, sentences: [], active: 0 });
+    set({ content: null, sentences: [], active: 0, range: null });
   },
 }));

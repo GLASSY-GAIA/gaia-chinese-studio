@@ -84,3 +84,63 @@ export function playChime(kind: ChimeKind) {
     // Audio is a nicety; never break the UI over it.
   }
 }
+
+/**
+ * Garden click sounds (garden mute applies):
+ *   plant  — airy chime + a soft high-passed rustle (~180ms)
+ *   animal — the companion's two-note chirp (~200ms)
+ *   egg    — a crystal tap E6 → B6 (~140ms)
+ */
+export function playGardenSfx(kind: "plant" | "animal" | "egg", chirp?: { notes: [number, number]; wave: OscillatorType }) {
+  if (typeof window === "undefined" || isChimeMuted("pet")) return;
+  if (useRecorder.getState().recording) return;
+  try {
+    const eng = getAudioEngine();
+    void eng.resume();
+    const ctx = eng.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    const tone = (freq: number, at: number, dur: number, gain: number, wave: OscillatorType = "sine") => {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0.0001, t0 + at);
+      env.gain.exponentialRampToValueAtTime(gain, t0 + at + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      osc.connect(env).connect(eng.ui);
+      osc.start(t0 + at);
+      osc.stop(t0 + at + dur + 0.03);
+    };
+    if (kind === "egg") {
+      tone(1318.5, 0, 0.07, 0.1); // E6
+      tone(1975.5, 0.06, 0.08, 0.08); // B6
+      tone(1975.5 * 2.76, 0.06, 0.05, 0.012);
+    } else if (kind === "animal") {
+      const c = chirp ?? { notes: [783.99, 1046.5] as [number, number], wave: "triangle" as OscillatorType };
+      tone(c.notes[0], 0, 0.09, 0.09, c.wave);
+      tone(c.notes[1], 0.085, 0.115, 0.08, c.wave);
+    } else {
+      tone(1568, 0, 0.18, 0.05); // G6, airy
+      tone(2349.3, 0.04, 0.14, 0.025); // D7 shimmer
+      // Rustle: 180ms of white noise through a high-pass, quick fade in and out.
+      const len = Math.floor(ctx.sampleRate * 0.18);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 3200;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.exponentialRampToValueAtTime(0.035, t0 + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      src.connect(hp).connect(env).connect(eng.ui);
+      src.start(t0);
+      src.stop(t0 + 0.2);
+    }
+  } catch {
+    // Audio is a nicety; never break the UI over it.
+  }
+}

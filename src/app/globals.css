@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * GLASSY-GAIA design tokens — 1990s/2000s stationery, print dictionary and cozy pixel desktop.
+ * GAIA STUDIO design tokens — 1990s/2000s stationery, print dictionary and cozy pixel desktop.
  *  - Flat, solid surfaces. 1–1.5px charcoal ink borders, #9C8B93 hairlines, hard offset shadows.
  *  - SHARP CORNERS on every element. Only <button> may be rounded (rounded-md / rounded-full).
  *  - Window title bars (26px) on every popup and card; pixel/mono titles.
@@ -42,12 +42,13 @@
    *   font-zh-serif book-mode Chinese
    *   font-mixed    user text that may be Chinese OR Vietnamese (titles, the paste box)
    */
-  --font-sans: var(--font-ui), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-ui), var(--font-th-face), var(--font-cyr-face), var(--font-ar-face), var(--font-hi-face), "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-vi: var(--font-vi-face), var(--font-ui), var(--font-th-face), var(--font-cyr-face), var(--font-ar-face), var(--font-hi-face), "Noto Sans", system-ui, sans-serif;
   --font-zh: var(--font-zh-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui), sans-serif;
   --font-zh-serif: var(--font-zh-serif-face), "Songti SC", "Noto Serif CJK SC", "SimSun", var(--font-ui), serif;
-  --font-mixed: var(--font-ui), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mixed: var(--font-ui), var(--font-th-face), var(--font-cyr-face), var(--font-ar-face), var(--font-hi-face), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-mixed-serif: var(--font-ui), var(--font-zh-serif-face), "Songti SC", "SimSun", serif;
-  --font-pixel: var(--font-pixel-face), var(--font-ui), ui-monospace, monospace;
+  --font-pixel: var(--font-pixel-face), var(--font-ui), var(--font-th-face), var(--font-cyr-face), var(--font-ar-face), var(--font-hi-face), ui-monospace, monospace;
 
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, var(--font-ui), monospace;
 
@@ -72,6 +73,19 @@
     50% { outline: 2px solid rgba(215, 121, 146, 0); outline-offset: 5px; }
   }
 
+  --animate-hop: hop 0.5s steps(4, jump-none) 1;
+  @keyframes hop {
+    0%, 100% { transform: none; }
+    50% { transform: translateY(-4px); }
+  }
+  /* Trứng: a gentle wobble every few seconds, pivoting on the egg's base. */
+  --animate-egg-wobble: egg-wobble 2.8s steps(1, end) infinite;
+  @keyframes egg-wobble {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    70% { transform: rotate(-3deg); }
+    80% { transform: rotate(3deg); }
+    90% { transform: rotate(0deg); }
+  }
   --animate-blink: blink 1s steps(2, jump-none) infinite;
   @keyframes blink {
     50% { opacity: 0; }
@@ -80,9 +94,11 @@
 
 :root {
   color-scheme: light;
-  --reading-size: 22px;
-  --reading-line: 1.9;
+  --reading-size: 18px;
+  --reading-line: 1.55;
   --reading-tracking: 0.02em;
+  --gaia-pinyin-gap: 1px;
+  --gaia-translation-gap: 4px;
 }
 
 html, body {
@@ -275,7 +291,77 @@ input[type="checkbox"].gaia-check:checked::after {
   outline-offset: 2px;
 }
 
+/*
+ * Khu vườn sống động. Idle motion moves in whole pixels (steps, never tweens) so the pixel art stays
+ * crisp: plants sway 1px sideways, companions breathe 1px up. Click reactions: hop / wiggle / rustle
+ * on the sprite, plus hearts, sparkles or leaves that float off and fade.
+ */
+.gaia-sway { animation: gaia-sway 2.6s steps(1, end) infinite; }
+@keyframes gaia-sway {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(1px); }
+}
+.gaia-bob { animation: gaia-bob 1.8s steps(1, end) infinite; }
+@keyframes gaia-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+.gaia-react-hop { animation: gaia-hop 0.56s steps(1, end) 1; }
+@keyframes gaia-hop {
+  0%, 50%, 100% { transform: translateY(0); }
+  12%, 37%, 62%, 87% { transform: translateY(-2px); }
+  25%, 75% { transform: translateY(-4px); }
+}
+.gaia-react-wiggle { transform-origin: 50% 90%; animation: gaia-wiggle 0.5s steps(1, end) 1; }
+@keyframes gaia-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(3deg); }
+}
+.gaia-react-rustle { transform-origin: 50% 100%; animation: gaia-rustle 0.48s steps(1, end) 1; }
+@keyframes gaia-rustle {
+  0%, 100% { transform: translateX(0); }
+  16%, 50% { transform: translateX(-1px) rotate(-1deg); }
+  33%, 66% { transform: translateX(1px) rotate(1deg); }
+  83% { transform: translateX(-1px); }
+}
+/* Particles: --dx sets the sideways drift. */
+.gaia-fx-rise { animation: gaia-fx-rise 0.75s steps(8, end) both; }
+@keyframes gaia-fx-rise {
+  from { opacity: 1; transform: translate(0, 0); }
+  to { opacity: 0; transform: translate(var(--dx, 0px), -20px); }
+}
+.gaia-fx-fall { animation: gaia-fx-fall 0.9s steps(9, end) both; }
+@keyframes gaia-fx-fall {
+  from { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  to { opacity: 0; transform: translate(var(--dx, 0px), 22px) rotate(90deg); }
+}
+.gaia-bubble { animation: gaia-bubble 1.6s steps(1, end) both; }
+@keyframes gaia-bubble {
+  0% { opacity: 0; transform: translate(-50%, 2px); }
+  6% { opacity: 1; transform: translate(-50%, 0); }
+  90% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+/* Stage 3–4 plants: a petal or a sparkle drifts down / twinkles now and then. */
+.gaia-petal { animation: gaia-petal 4.2s steps(14, end) infinite; }
+@keyframes gaia-petal {
+  0%, 30% { opacity: 0; transform: translate(0, 0); }
+  35% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 6px), 26px); }
+}
+.gaia-twinkle { animation: gaia-twinkle 2.4s steps(1, end) infinite; }
+@keyframes gaia-twinkle {
+  0%, 55%, 100% { opacity: 0; }
+  60%, 75% { opacity: 1; }
+  67% { opacity: 0.4; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .gaia-sway, .gaia-bob, .gaia-petal, .gaia-twinkle { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
@@ -286,4 +372,42 @@ input[type="checkbox"].gaia-check:checked::after {
 vercel-live-feedback,
 #vercel-live-feedback {
   display: none !important;
+}
+
+/* Phụ đề search: matched text in the visible subtitle rows. */
+::highlight(sub-search) {
+  background-color: #F5D5DD;
+  color: #B85A74;
+}
+
+/* "Translating…" placeholder while a sentence translation is in flight: a soft light sweep. */
+.tx-shimmer {
+  background: linear-gradient(90deg, rgba(232, 222, 245, 0.35) 0%, rgba(232, 222, 245, 0.95) 50%, rgba(232, 222, 245, 0.35) 100%);
+  background-size: 200% 100%;
+  animation: tx-shimmer 1.3s linear infinite;
+}
+@keyframes tx-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-shimmer {
+    animation: none;
+  }
+}
+
+/* Long readings and transcripts: rows off screen skip layout and paint until scrolled near. */
+.row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}
+
+/* Arabic workspace (html[dir=rtl]): Chinese text, pinyin and ruby keep left-to-right order. */
+[dir="rtl"] [lang^="zh"] {
+  direction: ltr;
+  unicode-bidi: isolate;
 }

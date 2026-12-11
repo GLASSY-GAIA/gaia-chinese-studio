@@ -1,8 +1,15 @@
 "use client";
+import { L } from "@/i18n/messages";
 import Link from "next/link";
+import { itemSentence, itemSourceSentences } from "@/lib/video/merge";
+import { sentenceFromItem } from "@/lib/nlp/ensure";
 import { useEffect, useMemo, useState } from "react";
+import { hydrateSavedItems, hydrateSavedSentences } from "@/lib/pipeline/run";
+import { getLLMClient } from "@/lib/services/llm-client";
 import { speakWord } from "@/lib/services/speak-word";
+import { type HskFilter, hskLabel, itemHskLevels, matchesHsk } from "@/lib/save/hsk";
 import { SEARCH_FIELD_LABEL, searchSaved } from "@/lib/save/search";
+import { hskPill } from "@/lib/design/tokens";
 import { buildQueue, MASTERY_LABEL } from "@/lib/srs/speaking";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
@@ -13,36 +20,45 @@ import type { ContentSentence, MasteryStatus, SavedItem, SavedItemType } from "@
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
 import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { PinyinToggle } from "../ui/PinyinToggle";
+import { PixelHeartIcon, savedPillClass } from "../ui/SaveHeart";
 import { cx, inputClass, Segmented, Select, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "../video/ClipExportButton";
 import { AnkiExport } from "./AnkiExport";
+import { ClipPlayer } from "./ClipPlayer";
+import { saveFrame } from "./saveFrame";
+import { useSnippetFrame } from "@/lib/video/snippetFrame";
 import { ItemMeta, MasteryBadge } from "./ItemMeta";
+import { SectionIcon } from "@/components/icons/SectionPixelIcons";
 
-/** Saved video snippet: thumbnail, range (incl. pre/post-roll), context lines, on-demand export. */
-function SnippetHeader({ item }: { item: SavedItem }) {
+/** Saved video snippet, left column: embedded cut-scene player, then the clip range and the .mp4 export. */
+function SnippetMedia({ item }: { item: SavedItem }) {
+  const frame = useSnippetFrame(item, saveFrame);
   if (item.clipStartMs == null || item.clipEndMs == null || !item.contentId) return null;
   const pre = item.preRollMs ?? 1500;
   const post = item.postRollMs ?? 2000;
   const win = clipWindow({ startMs: item.clipStartMs, endMs: item.clipEndMs, preRollMs: pre, postRollMs: post }, null);
   return (
-    <div className="flex flex-wrap items-start gap-3">
-      <a href={`/video?c=${item.contentId}&t=${item.clipStartMs}`} className="block shrink-0 border-[1.5px] border-charcoal bg-charcoal" title="Mở trong phòng video">
-        {item.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumbnailUrl} alt="" width={160} height={90} className="block h-[90px] w-[160px] object-cover" />
-        ) : (
-          <span className="flex h-[90px] w-[160px] items-center justify-center font-pixel text-[10px] text-cream">▶ CLIP</span>
-        )}
-      </a>
-      <div className="min-w-0 flex-1 space-y-1 text-xs text-charcoal/70">
+    <div className="min-w-0">
+      <ClipPlayer
+        contentId={item.contentId}
+        youtubeVideoId={item.youtubeVideoId}
+        bilibili={item.sourceType === "bilibili" && item.bilibiliBvid ? { bvid: item.bilibiliBvid, cid: item.bilibiliCid ?? null, page: item.bilibiliPage ?? 1 } : null}
+        startMs={item.clipStartMs}
+        endMs={item.clipEndMs}
+        thumbnail={item.thumbnailUrl ?? null}
+        frame={frame}
+        title={item.sourceTitle ?? "Video"}
+      />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-        {item.context?.prev && (
-          <p lang="zh-Hans" className="truncate font-zh text-charcoal/45">↑ {item.context.prev}</p>
+        {item.sourceType === "bilibili" && item.bilibiliBvid ? (
+          <Tag className="bg-lavender">▶ Bilibili</Tag>
+        ) : item.youtubeVideoId ? (
+          <Tag className="bg-blush">▶ YouTube</Tag>
+        ) : (
+          <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
         )}
-        {item.context?.next && (
-          <p lang="zh-Hans" className="truncate font-zh text-charcoal/45">↓ {item.context.next}</p>
-        )}
-        <ClipExportButton contentId={item.contentId} startMs={item.clipStartMs} endMs={item.clipEndMs} preRollMs={pre} postRollMs={post} />
       </div>
     </div>
   );
@@ -54,8 +70,9 @@ const smallBtn = "press inline-flex h-8 items-center gap-1 rounded-md border-[1.
 function SavedToggle({ id }: { id: string }) {
   const remove = useSaved((s) => s.remove);
   return (
-    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "bg-blush text-rose-deep")} title="Bấm để bỏ lưu">
-      ♥ Đã lưu
+    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "gap-1.5", savedPillClass)} title={L("Bấm để bỏ lưu", "Click to unsave")}>
+      <PixelHeartIcon />
+      {L("Đã lưu", "Saved")}
     </button>
   );
 }
@@ -72,7 +89,9 @@ export function SaveView() {
   const [filter, setFilter] = useState<Filter>("all");
   const [mastery, setMastery] = useState<MasteryFilter>("any");
   const [query, setQuery] = useState("");
+  const [hsk, setHsk] = useState<HskFilter>("any");
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
+  const [loadedSentences, setLoadedSentences] = useState(false);
   /** The single card that may record; `M` acts on it alone. */
   const [activePracticeId, setActivePracticeId] = useState<string | null>(null);
   const focus = usePracticeFocus((s) => s.focus);
@@ -83,6 +102,13 @@ export function SaveView() {
     void Promise.all(contentIds.map((id) => getRepository().getSentences(id))).then((all) => {
       const map = Object.fromEntries(all.flat().map((s) => [s.id, s]));
       setSentences(map);
+      setLoadedSentences(true);
+      // Saved snippets whose source sentence never got a translation are translated in the background.
+      void hydrateSavedSentences(itemSourceSentences(items, map), getLLMClient()).then((done) => {
+        if (done.length) setSentences((cur) => ({ ...cur, ...Object.fromEntries(done.map((d) => [d.id, d])) }));
+      });
+      // Shared across workspaces: items saved in another language get this language's translation.
+      void hydrateSavedItems(items, getLLMClient()).then((done) => useSaved.getState().absorb(done));
       // Items saved before Phase 4 get their search document once their sentences are known.
       void useSaved.getState().indexMissing(map);
     });
@@ -90,7 +116,7 @@ export function SaveView() {
 
   // Make the chosen card the keyboard target; leaving SAVE releases it.
   const activeItem = items.find((i) => i.id === activePracticeId);
-  const activeSentence = activeItem?.sentenceId ? sentences[activeItem.sentenceId] : undefined;
+  const activeSentence = activeItem ? itemSentence(activeItem, sentences) : undefined;
   useEffect(() => {
     if (activeItem && activeSentence) focus(targetFor(activeSentence, activeItem.id), { onPlay: () => void speakWord(activeSentence.rawText) });
     else focus(null);
@@ -117,14 +143,26 @@ export function SaveView() {
   const hits = useMemo(
     () =>
       searchSaved(
-        items.filter((i) => (filter === "all" || i.itemType === filter) && (mastery === "any" || i.masteryStatus === mastery)),
+        items.filter(
+          (i) =>
+            (filter === "all" || i.itemType === filter) &&
+            (mastery === "any" || i.masteryStatus === mastery) &&
+            matchesHsk(itemHskLevels(i, itemSentence(i, sentences)), hsk),
+        ),
         query,
         sentences,
       ),
-    [items, filter, mastery, query, sentences],
+    [items, filter, mastery, hsk, query, sentences],
   );
   const shown = useMemo(() => hits.map((h) => h.item), [hits]);
   const matchField = useMemo(() => Object.fromEntries(hits.map((h) => [h.item.id, h.field])), [hits]);
+  const filtered = Boolean(query) || filter !== "all" || mastery !== "any" || hsk !== "any";
+  const resetFilters = () => {
+    setQuery("");
+    setFilter("all");
+    setMastery("any");
+    setHsk("any");
+  };
   const count = (t: SavedItemType) => items.filter((i) => i.itemType === t).length;
   const dueCount = useMemo(() => buildQueue(items, "due").length, [items]);
   const practiceable = useMemo(() => buildQueue(items, "all").length, [items]);
@@ -132,15 +170,16 @@ export function SaveView() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
+        <h1 className="flex items-center gap-2 font-pixel text-xl tracking-wide" data-testid="pane-title"><SectionIcon section="saved" />{L("ĐÃ LƯU", "SAVED")}</h1>
+        <PinyinToggle className="ml-auto" />
         {practiceable > 0 && (
           <Link
             href="/practice"
             role="button"
-            className="press ml-auto inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
+            className="press inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
           >
-            🎙 Luyện tập ngay
-            {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} đến hạn</span>}
+            {L("🎙 Luyện tập ngay", "🎙 Practise now")}
+            {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} {L("đến hạn", "due")}</span>}
           </Link>
         )}
       </div>
@@ -149,14 +188,14 @@ export function SaveView() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[220px] flex-1">
-              <span className="sr-only">Tìm trong mục đã lưu</span>
+              <span className="sr-only">{L("Tìm trong mục đã lưu", "Search saved items")}</span>
               <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-charcoal/50">⌕</span>
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-                placeholder="Tìm: 安静, ānjìng, anjing, yên tĩnh, #thẻ, hsk3…"
+                placeholder={L("Tìm: 安静, ānjìng, anjing, yên tĩnh, #thẻ, hsk3…", "Search: 安静, ānjìng, anjing, quiet, #tag, hsk3…")}
                 className={cx(inputClass, "pl-7")}
               />
             </label>
@@ -164,40 +203,42 @@ export function SaveView() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Segmented<Filter>
-              label="Loại"
+              label={L("Loại", "Type")}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: "all", label: `Tất cả (${items.length})` },
-                { value: "sentence", label: `Câu (${count("sentence")})` },
+                { value: "all", label: L(`Tất cả (${items.length})`, `All (${items.length})`) },
+                { value: "sentence", label: L(`Câu (${count("sentence")})`, `Sentences (${count("sentence")})`) },
                 { value: "video_snippet", label: `Video (${count("video_snippet")})` },
-                { value: "vocab", label: `Từ vựng (${count("vocab")})` },
+                { value: "vocab", label: L(`Từ vựng (${count("vocab")})`, `Vocabulary (${count("vocab")})`) },
               ]}
             />
             <Select<MasteryFilter>
-              label="Mức độ"
+              label={L("Mức độ", "Level")}
               value={mastery}
               onChange={setMastery}
               options={[
-                { value: "any", label: "Mọi mức độ" },
+                { value: "any", label: L("Mọi mức độ", "Any level") },
                 { value: "new", label: MASTERY_LABEL.new },
                 { value: "needs_practice", label: MASTERY_LABEL.needs_practice },
                 { value: "strong", label: `${MASTERY_LABEL.strong} ★` },
               ]}
             />
-            {(query || filter !== "all" || mastery !== "any") && (
+            <Select<HskFilter>
+              label={L("Cấp HSK", "HSK level")}
+              value={hsk}
+              onChange={setHsk}
+              options={[
+                { value: "any", label: L("Mọi HSK", "Any HSK") },
+                ...(["1", "2", "3", "4", "5", "6"] as const).map((h) => ({ value: h, label: `HSK ${h}` })),
+                { value: "none", label: L("Chưa gắn HSK", "No HSK tag") },
+              ]}
+            />
+            {filtered && (
               <span className="text-xs text-charcoal/60">
-                {shown.length} kết quả ·{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setFilter("all");
-                    setMastery("any");
-                  }}
-                  className="underline decoration-dotted hover:text-charcoal"
-                >
-                  xoá bộ lọc
+                {shown.length} {L("kết quả", "results")} ·{" "}
+                <button type="button" onClick={resetFilters} className="underline decoration-dotted hover:text-charcoal">
+                  {L("xoá bộ lọc", "clear filters")}
                 </button>
               </span>
             )}
@@ -206,17 +247,28 @@ export function SaveView() {
       )}
 
       {items.length > 0 && shown.length === 0 && (
-        <p className="border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65">
-          Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ.
-        </p>
+        <div className="space-y-3 border-[1.5px] border-dashed border-charcoal/40 p-5 text-center text-sm text-charcoal/65" data-testid="saved-empty-filter">
+          <p>
+            {hsk !== "any" && !query
+              ? L(`Chưa có mục nào ${hsk === "none" ? "chưa gắn HSK" : `cấp HSK ${hsk}`} khớp bộ lọc này.`, `No ${hsk === "none" ? "untagged" : `HSK ${hsk}`} items match these filters.`)
+              : L("Không tìm thấy mục nào. Thử chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, hoặc #thẻ.", "Nothing found. Try characters, pinyin (with or without tones), the English meaning, or #tag.")}
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+          >
+            {L("Xóa bộ lọc", "Clear filters")}
+          </button>
+        </div>
       )}
 
       {items.length === 0 && (
-        <WindowCard title="Chưa có gì" tone="cream">
+        <WindowCard title={L("Chưa có gì", "Nothing yet")} tone="cream">
           <div className="space-y-3 p-5 text-sm text-charcoal/70">
-            <p>Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.</p>
+            <p>{L("Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.", "While reading or watching, press ♡ Save on a sentence (or the S key) to add it here.")}</p>
             <Link href="/text" role="button" className="press inline-flex h-9 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-4 font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
-              Đi tới Đọc &amp; Nghe
+              {L("Đi tới Đọc & Nghe", "Go to READ")}
             </Link>
           </div>
         </WindowCard>
@@ -224,24 +276,35 @@ export function SaveView() {
 
       <div className="space-y-3">
         {shown.map((it) => {
-          const s = it.sentenceId ? sentences[it.sentenceId] : undefined;
+          // A snippet whose source lines are gone still renders through the same pinyin path.
+          const s = itemSentence(it, sentences) ?? (loadedSentences && it.itemType !== "vocab" ? sentenceFromItem(it) : undefined);
           const isVocab = it.itemType === "vocab";
+          const isVideo = it.itemType === "video_snippet" && it.clipStartMs != null && it.clipEndMs != null && !!it.contentId;
           const isActiveTarget = activePracticeId === it.id;
+          const levels = itemHskLevels(it, s);
           return (
             <WindowCard
               key={it.id}
-              title={isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
+              title={
+                <span className="flex items-center gap-1.5">
+                  {isVocab ? L("Từ vựng", "Vocabulary") : it.itemType === "sentence" ? L("Câu", "Sentence") : "Video"}
+                  {levels.map((h) => (
+                    <Tag key={h} className={cx("font-sans tracking-normal", hskPill[h as keyof typeof hskPill] ?? "bg-lavender")}>
+                      [{hskLabel(h)}]
+                    </Tag>
+                  ))}
+                </span>
+              }
               tone={isVocab ? "lavender" : "blush"}
               raised={isActiveTarget}
               actions={
                 <>
-                  {query && matchField[it.id] && <span className="text-charcoal/60">khớp: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
+                  {query && matchField[it.id] && <span className="text-charcoal/60">{L("khớp", "match")}: {SEARCH_FIELD_LABEL[matchField[it.id]!]}</span>}
                   <MasteryBadge status={it.masteryStatus} />
                 </>
               }
             >
               <div className="space-y-2 p-4" onClickCapture={() => !isVocab && s && choose(it.id)}>
-                {it.itemType === "video_snippet" && <SnippetHeader item={it} />}
                 {isVocab && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
@@ -253,7 +316,34 @@ export function SaveView() {
                     <SavedToggle id={it.id} />
                   </div>
                 )}
-                {s ? (
+                {isVideo ? (
+                  <div className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+                    <SnippetMedia item={it} />
+                    <div className="min-w-0 space-y-2">
+                      {s ? (
+                        <div>
+                          <InteractiveChineseSentence
+                            sentence={s}
+                            variant="card"
+                            sourceTitle={it.sourceTitle}
+                            sourceHref={`/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}`}
+                            showActions
+                            showHsk={false}
+                            showPractice
+                            practiceTarget={targetFor(s, it.id)}
+                            onPracticeFocus={() => choose(it.id)}
+                            onPlay={() => void speakWord(s.rawText)}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p lang="zh-Hans" className="min-w-0 flex-1 font-zh-serif text-[20px] text-charcoal/60">{it.rawText}</p>
+                          <SavedToggle id={it.id} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : s ? (
                   <InteractiveChineseSentence
                     sentence={s}
                     variant="card"
@@ -262,6 +352,7 @@ export function SaveView() {
                     translationMode={isVocab ? "hidden" : undefined}
                     // Vocab cards show their sentence as context only; the word row above has the actions.
                     showActions={!isVocab}
+                    showHsk={false}
                     showPractice={!isVocab}
                     practiceTarget={isVocab ? undefined : targetFor(s, it.id)}
                     onPracticeFocus={() => choose(it.id)}

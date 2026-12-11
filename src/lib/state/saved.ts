@@ -1,4 +1,5 @@
 "use client";
+import { withPinyin } from "../nlp/ensure";
 import { create } from "zustand";
 import { getRepository, newId } from "../storage/repository";
 import { DEFAULT_POST_ROLL_MS, DEFAULT_PRE_ROLL_MS } from "../video/clip";
@@ -24,6 +25,8 @@ interface SavedState {
   toggleVocab(t: Token, s: ContentSentence, sourceTitle: string | null): Promise<boolean>;
   remove(id: string): Promise<void>;
   update(id: string, patch: Partial<SavedItem>): Promise<void>;
+  /** Items already stored elsewhere (background translation): replace them in memory only. */
+  absorb(updated: SavedItem[]): void;
   /**
    * Commit a speaking score to the item's SRS schedule. `base` is the schedule before this
    * study visit, so "Thử lại" replaces the visit's score instead of stacking attempts.
@@ -58,7 +61,9 @@ export const useSaved = create<SavedState>((set, get) => ({
     set({ items, ...index(items), loaded: true });
   },
   async toggleSentence(s, sourceTitle) {
-    const existing = get().bySentence[s.id];
+    // A merged range has no row of its own: it is found by its clip range and stored without a sentence id.
+    const merged = Boolean(s.mergedLineIds?.length);
+    const existing = savedFor(get(), s)?.id;
     if (existing) {
       await get().remove(existing);
       return false;
@@ -72,11 +77,15 @@ export const useSaved = create<SavedState>((set, get) => ({
       userId: null,
       itemType: timed ? "video_snippet" : "sentence",
       contentId: s.contentId,
-      sentenceId: s.id,
+      // Merged ĐỌC passages keep their stable merged id (no clip range to find them by).
+      sentenceId: merged && timed ? null : s.id,
       headword: null,
       rawText: s.rawText,
-      pinyin: s.pinyinText,
+      // Every saved line keeps its pinyin, even a cue that reached the screen before annotation.
+      pinyin: withPinyin(s).pinyinText,
       viTranslation: s.viTranslation,
+      // An edited subtitle translation (line or merged chunk) goes into SAVED as the learner wrote it.
+      ...(s.isUserEdited && s.viTranslation ? { isUserEdited: true } : {}),
       clipStartMs: timed ? s.startMs : null,
       clipEndMs: timed ? s.endMs : null,
       thumbnailUrl: snap?.thumbnail ?? null,
@@ -85,7 +94,12 @@ export const useSaved = create<SavedState>((set, get) => ({
       masteryStatus: "new",
       sourceTitle,
       ...(timed
-        ? { preRollMs: clipPreRollMs ?? DEFAULT_PRE_ROLL_MS, postRollMs: clipPostRollMs ?? DEFAULT_POST_ROLL_MS, context: snap?.context ?? null }
+        ? {
+            preRollMs: clipPreRollMs ?? DEFAULT_PRE_ROLL_MS,
+            postRollMs: clipPostRollMs ?? DEFAULT_POST_ROLL_MS,
+            context: snap?.context ?? null,
+            ...youTubeSource(s.contentId),
+          }
         : {}),
       createdAt: new Date().toISOString(),
     };
@@ -146,6 +160,12 @@ export const useSaved = create<SavedState>((set, get) => ({
     }
     return true;
   },
+  absorb(updated) {
+    if (!updated.length) return;
+    const byId = new Map(updated.map((u) => [u.id, u]));
+    const items = get().items.map((i) => byId.get(i.id) ?? i);
+    set({ items, ...index(items) });
+  },
   async update(id, patch) {
     const prev = get().items;
     const cur = prev.find((i) => i.id === id);
@@ -203,4 +223,20 @@ async function indexMissingNow(sentences: Record<string, ContentSentence>) {
   set({ items, ...index(items) });
   const repo = getRepository();
   await Promise.all(items.filter((i) => docs.has(i.id)).map((i) => repo.putSaved(i).catch(() => undefined)));
+}
+
+/** The saved item for a sentence — a line by its id, a merged VIDEO range by its clip range. */
+export function savedFor(st: Pick<SavedState, "items" | "bySentence">, s: ContentSentence): SavedItem | undefined {
+  if (s.mergedLineIds?.length && s.startMs != null && s.endMs != null)
+    return st.items.find((i) => i.itemType === "video_snippet" && !i.sentenceId && i.contentId === s.contentId && i.clipStartMs === s.startMs && i.clipEndMs === s.endMs);
+  const id = st.bySentence[s.id];
+  return id ? st.items.find((i) => i.id === id) : undefined;
+}
+
+/** sourceType/youtubeVideoId of the video being watched, for a clip saved from it. */
+function youTubeSource(contentId: string): Pick<SavedItem, "sourceType" | "youtubeVideoId" | "bilibiliBvid" | "bilibiliCid" | "bilibiliPage"> {
+  const c = useVideo.getState().content;
+  if (c?.id === contentId && c.sourceType === "bilibili" && c.bilibiliBvid)
+    return { sourceType: "bilibili", bilibiliBvid: c.bilibiliBvid, bilibiliCid: c.bilibiliCid ?? null, bilibiliPage: c.bilibiliPage ?? 1 };
+  return c?.id === contentId && c.sourceType === "youtube" && c.youtubeVideoId ? { sourceType: "youtube", youtubeVideoId: c.youtubeVideoId } : { sourceType: "upload" };
 }

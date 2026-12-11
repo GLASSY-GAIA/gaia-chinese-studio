@@ -11,35 +11,45 @@
       "title": "Lạc Việt Hoa–Việt",
       "role": "lexicon",
       "glossLanguage": "vi",
-      "license": "Lạc Việt (proprietary; private use)"
+      "license": "Lạc Việt (proprietary; private use)",
+      "lang": "vi",
+      "isFallbackEnglish": false
     },
     {
       "id": "hanviet",
       "title": "Hán Việt Tự Điển (Thiều Chửu)",
       "role": "character",
       "glossLanguage": "vi",
-      "license": "Thiều Chửu, community digitisation"
+      "license": "Thiều Chửu, community digitisation",
+      "lang": "vi",
+      "isFallbackEnglish": false
     },
     {
       "id": "vietphrase",
       "title": "VietPhrase",
       "role": "phrase",
       "glossLanguage": "vi",
-      "license": "community phrase table"
+      "license": "community phrase table",
+      "lang": "vi",
+      "isFallbackEnglish": false
     },
     {
       "id": "names",
       "title": "Tên riêng",
       "role": "phrase",
       "glossLanguage": "vi",
-      "license": "community name list"
+      "license": "community name list",
+      "lang": "vi",
+      "isFallbackEnglish": false
     },
     {
       "id": "cedict",
       "title": "CC-CEDICT (English)",
       "role": "lexicon",
       "glossLanguage": "en",
-      "license": "CC BY-SA 4.0, MDBG"
+      "license": "CC BY-SA 4.0, MDBG",
+      "lang": "en",
+      "isFallbackEnglish": true
     }
   ],
   "counts": {

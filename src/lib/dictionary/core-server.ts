@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { CoreManifest, CoreTermMeta } from "./core";
+import type { WorkspaceId } from "../workspace/workspace";
 
 /**
  * Server side of zh-vi-core: answers "which of these terms exist?" from the same shard files the
@@ -16,33 +17,39 @@ interface RawShard {
 /** [canonical term, rows, meta] — or 0 when no source lists the key. */
 export type RemoteTerm = [string, Array<[number, string, string]>, CoreTermMeta | undefined] | 0;
 
-const DIR = path.join(process.cwd(), "public", "dictionaries", "zh-vi-core");
-let manifestP: Promise<CoreManifest> | null = null;
-const shards = new Map<number, Promise<RawShard>>();
+/** zh-vi-core (vi workspace) or the zh-{en,ja,ko,fr}-yomitan build of the other workspaces. */
+export type CoreId = "zh-vi-core" | `zh-${Exclude<WorkspaceId, "vi">}-yomitan`;
+const dir = (id: CoreId) => path.join(process.cwd(), "public", "dictionaries", id);
+const manifests = new Map<CoreId, Promise<CoreManifest>>();
+const shards = new Map<string, Promise<RawShard>>();
 
-const readJson = async <T>(name: string): Promise<T> => JSON.parse(await fs.readFile(path.join(DIR, name), "utf8")) as T;
+const readJson = async <T>(id: CoreId, name: string): Promise<T> => JSON.parse(await fs.readFile(path.join(dir(id), name), "utf8")) as T;
 
-function manifest() {
-  manifestP ??= readJson<CoreManifest>("manifest.json").catch((err) => {
-    manifestP = null;
-    throw err;
-  });
-  return manifestP;
-}
-
-async function shard(m: CoreManifest, term: string): Promise<RawShard> {
-  const i = (term.codePointAt(0) ?? 0) % m.shardCount;
-  let p = shards.get(i);
+function manifest(id: CoreId) {
+  let p = manifests.get(id);
   if (!p) {
-    p = readJson<RawShard>(m.files[i]?.name ?? `shard_${String(i).padStart(2, "0")}.json`);
-    p.catch(() => shards.delete(i));
-    shards.set(i, p);
+    p = readJson<CoreManifest>(id, "manifest.json");
+    p.catch(() => manifests.delete(id));
+    manifests.set(id, p);
   }
   return p;
 }
 
-export async function lookupCoreTerms(keys: readonly string[]): Promise<{ version: string; terms: Record<string, RemoteTerm> }> {
-  const m = await manifest();
+async function shardFor(id: CoreId, m: CoreManifest, term: string): Promise<RawShard> {
+  const i = (term.codePointAt(0) ?? 0) % m.shardCount;
+  const key = `${id}:${i}`;
+  let p = shards.get(key);
+  if (!p) {
+    p = readJson<RawShard>(id, m.files[i]?.name ?? `shard_${String(i).padStart(2, "0")}.json`);
+    p.catch(() => shards.delete(key));
+    shards.set(key, p);
+  }
+  return p;
+}
+
+export async function lookupCoreTerms(keys: readonly string[], id: CoreId = "zh-vi-core"): Promise<{ version: string; terms: Record<string, RemoteTerm> }> {
+  const m = await manifest(id);
+  const shard = (mm: CoreManifest, t: string) => shardFor(id, mm, t);
   const terms: Record<string, RemoteTerm> = {};
   await Promise.all(
     [...new Set(keys)].filter(Boolean).map(async (k) => {
