@@ -6,7 +6,7 @@
 import { useSvgId } from "./PropArt";
 import { VH, VW } from "./SceneArt";
 
-export type StoryWorld = "hotpot" | "store" | "market";
+export type StoryWorld = "hotpot" | "store" | "market" | "cafe";
 
 const VIGNETTE = "rgb(28,22,36)";
 
@@ -21,6 +21,8 @@ const MOODS: Record<StoryWorld, Mood> = {
   hotpot: { cone: { x: 620, top: 120, bottom: 980, color: "#FFC77A", opacity: 0.2 }, pool: { x: 620, y: 640, rx: 520, ry: 150 } },
   store: { cone: { x: 560, top: 260, bottom: 1100, color: "#FFF3D8", opacity: 0.16 }, pool: { x: 560, y: 620, rx: 560, ry: 140 } },
   market: { cone: { x: 560, top: 200, bottom: 1080, color: "#FFD58A", opacity: 0.17 }, pool: { x: 560, y: 600, rx: 560, ry: 150 } },
+  // 瑞幸: cool morning daylight from the window over the oak counter.
+  cafe: { cone: { x: 600, top: 240, bottom: 1080, color: "#EEF3FF", opacity: 0.15 }, pool: { x: 540, y: 560, rx: 560, ry: 130 } },
 };
 
 /** Warm evening bokeh: out-of-focus lantern light, kept off the upper-left (tooltips + HUD). */
@@ -102,6 +104,7 @@ export function Atmosphere({ world }: { world: StoryWorld }) {
       {world === "hotpot" && <Bokeh />}
       {world === "store" && <SunShafts color="#FFF1CF" />}
       {world === "market" && <SunShafts color="#FFD98F" from="left" />}
+      {world === "cafe" && <SunShafts color="#F4F7FF" />}
       {/* light cone: a tall soft ellipse, so it never draws a hard edge across a face */}
       <ellipse cx={cone.x} cy={VH * 0.32} rx={(cone.top + cone.bottom) / 3} ry={VH * 0.72} fill={`url(#${id})`} />
       <ellipse cx={pool.x} cy={pool.y} rx={pool.rx} ry={pool.ry} fill={`url(#${pl})`} />

@@ -1,4 +1,5 @@
 import type { BackgroundId, HskStage, ServiceKey, ServiceStatus, StoryEvent, StoryLevel } from "@/types/story";
+import type { SoundProfile } from "@/lib/story/soundscapeEngine";
 
 /** A milestone badge: earned when every listed arc is complete. */
 export interface StoryBadge {
@@ -35,7 +36,7 @@ export interface StoryMeta {
   /** "How it works" text on the hub. */
   aboutByLang?: Record<string, string>;
   /** Icon id for the story switcher (see StoryIcon). */
-  icon: "hotpot" | "store" | "market" | "career";
+  icon: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career";
   /** Source label on saved snippets ("Story · Haidilao") and the tag added to them. */
   source: string;
   tag: string;
@@ -43,13 +44,17 @@ export interface StoryMeta {
   translationContext: string;
   /** NPC speech rate per level (defaults to the engine's npcRateFor). */
   npcRate?(level: HskStage): number;
+  /** Whether pinyin shows by default at a level (defaults to the engine's scaffolding). */
+  pinyinFor?(level: HskStage): boolean;
   /** Story-specific stage (store exploration, service badges); default is the plain scene. */
-  stage?: "meiyijia" | "market" | "retail";
+  stage?: "meiyijia" | "market" | "luckin" | "mixue" | "retail";
   /** Story-specific soundscape profile. */
-  soundscape?: "hotpot" | "meiyijia" | "guangzhou_market" | "retail_hq" | "retail_store";
+  soundscape?: SoundProfile;
   /** Per-scene soundscape (e.g. HQ offices vs the shop floor); falls back to `soundscape`. */
-  soundscapeFor?(event: StoryEvent): "hotpot" | "meiyijia" | "guangzhou_market" | "retail_hq" | "retail_store";
+  soundscapeFor?(event: StoryEvent): SoundProfile;
   rewards?: StoryRewards;
+  /** Show the six skill meters (listening, speaking, reading, vocabulary, pragmatics, problem-solving) on the hub. */
+  skillMeters?: boolean;
   /** The HSK bands → chapters → scenes (built lazily, then cached). */
   levels(): StoryLevel[];
   /** Explorable areas (🗺️ explore overlay). Events point at one with `zone`. */

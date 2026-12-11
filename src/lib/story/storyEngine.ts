@@ -243,14 +243,14 @@ export function slotValues(sel: PropSelection | null, lang: string | null): Reco
   if (!sel) return {};
   const text = lang ? (sel.byLang[lang] ?? sel.byLang.en) : sel.zh;
   const total = sel.total != null ? String(sel.total) : undefined;
-  return { dish: text, sauce: text, items: text, qty: text, total };
+  return { dish: text, sauce: text, items: text, qty: text, drink: text, total, ...(sel.pickup ? { pickup: sel.pickup } : {}) };
 }
 
 /** Chinese fallback words when an option with a slot is spoken before the prop was used. */
-export const SLOT_FALLBACK_ZH: Record<string, string> = { dish: "一份肥牛", sauce: "芝麻酱和蒜泥", items: "这些", qty: "一斤", total: "两百" };
+export const SLOT_FALLBACK_ZH: Record<string, string> = { dish: "一份肥牛", sauce: "芝麻酱和蒜泥", items: "这些", qty: "一斤", drink: "一杯拿铁", pickup: "A042", total: "两百" };
 export const SLOT_FALLBACK: Record<string, Record<string, string>> = {
-  en: { dish: "a plate of premium fatty beef", sauce: "sesame paste and garlic", items: "these", qty: "one jin", total: "200" },
-  vi: { dish: "một phần bò béo thượng hạng", sauce: "sốt mè và tỏi băm", items: "mấy món này", qty: "một cân", total: "200" },
+  en: { dish: "a plate of premium fatty beef", sauce: "sesame paste and garlic", items: "these", qty: "one jin", drink: "a latte", pickup: "A042", total: "200" },
+  vi: { dish: "một phần bò béo thượng hạng", sauce: "sốt mè và tỏi băm", items: "mấy món này", qty: "một cân", drink: "một ly latte", pickup: "A042", total: "200" },
 };
 
 /** The option's spoken Chinese, with the prop's picks in place. */

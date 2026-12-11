@@ -184,8 +184,8 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
   );
 }
 
-/** The story switcher icon: a hot pot, a corner store, a market basket of greens, or a briefcase. */
-export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "career" }) {
+/** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream or a briefcase. */
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" }) {
   if (icon === "career")
     return (
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
@@ -193,6 +193,25 @@ export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?
         <rect x={10} y={30} width={80} height={56} rx={8} fill="#2F5D8C" stroke="#2B2438" strokeWidth={4} />
         <path d="M10 52 h80" stroke="#1F3F62" strokeWidth={4} />
         <rect x={42} y={46} width={16} height={12} rx={2} fill="#F2C14E" stroke="#2B2438" strokeWidth={3} />
+      </svg>
+    );
+  if (icon === "icecream")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <path d="M30 50 L50 96 L70 50z" fill="#E9B872" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M38 62 L60 54 M42 74 L57 68" stroke="#B9803E" strokeWidth={3} />
+        <path d="M26 50 Q24 34 38 32 Q40 16 54 20 Q60 6 68 18 Q78 26 72 36 Q80 44 74 50z" fill="#FAFAF7" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M44 30 L48 18 L54 26 L60 16 L62 30z" fill="#F2C230" stroke="#2B2438" strokeWidth={3} strokeLinejoin="round" />
+      </svg>
+    );
+  if (icon === "cafe")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <path d="M58 6 L50 34" stroke="#2E4E9E" strokeWidth={6} strokeLinecap="round" />
+        <path d="M22 30 Q50 14 78 30z" fill="#FAFAF7" stroke="#2B2438" strokeWidth={4} />
+        <path d="M20 32 H80 L72 94 H28z" fill="#FAFAF7" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M24 52 H76 L73 74 H27z" fill="#2E4E9E" />
+        <circle cx={50} cy={63} r={6} fill="none" stroke="#FAFAF7" strokeWidth={3} />
       </svg>
     );
   if (icon === "market")

@@ -29,6 +29,29 @@ export const MARKET_AUDIO = {
   chop: "/audio/market/cleaver-chop.mp3",
 } as const;
 
+/** 瑞幸咖啡 recordings (CC0 from Freesound, credited in public/audio/luckin/CREDITS.md). */
+export const LUCKIN_AUDIO = {
+  ambience: "/audio/luckin/cafe-ambience.mp3",
+  steam: "/audio/luckin/milk-steam.mp3",
+  grinder: "/audio/luckin/grinder.mp3",
+  music: "/audio/luckin/lobby-bossa.mp3",
+  order_chime: "/audio/luckin/order-chime.mp3",
+} as const;
+
+/** 蜜雪冰城 recordings (CC0 from Freesound, credited in public/audio/mixue/CREDITS.md). */
+export const MIXUE_AUDIO = {
+  ambience: "/audio/mixue/parlor-ambience.mp3",
+  hum: "/audio/mixue/softserve-hum.mp3",
+  music: "/audio/mixue/summer-guitar.mp3",
+  ice: "/audio/mixue/ice-clink.mp3",
+  shaker: "/audio/mixue/shaker.mp3",
+  pickup_bell: "/audio/mixue/pickup-bell.mp3",
+} as const;
+
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call" | "ice_clink" | "shaker" | "pickup_bell" | "message" | "slide" | "paper";
+
+/** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store, the 广州 wet market, 瑞幸, 蜜雪冰城, or the retail job story's head office (retail_hq) and store floor (retail_store). */
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe" | "mixue_shop" | "retail_hq" | "retail_store";
 /** 零售求职冒险 recordings (Oculus CC BY 4.0 + CC0 music, credited in public/audio/retail/CREDITS.md). */
 export const RETAIL_AUDIO = {
   office: "/audio/retail/office-room.mp3",
@@ -41,13 +64,6 @@ export const RETAIL_AUDIO = {
   paper: "/audio/retail/paper.mp3",
 } as const;
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "message" | "slide" | "paper";
-
-/**
- * Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store, the 广州 wet market,
- * or the retail job story's head office (retail_hq) and store floor (retail_store).
- */
-export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "retail_hq" | "retail_store";
 
 /** Which recording each one-shot plays. */
 export const STORY_SFX_FILES: Record<StorySfx, string> = {
@@ -59,12 +75,17 @@ export const STORY_SFX_FILES: Record<StorySfx, string> = {
   queue: "queue.mp3",
   scale_beep: MARKET_AUDIO.scale_beep,
   chop: MARKET_AUDIO.chop,
+  order_chime: LUCKIN_AUDIO.order_chime, // 下单成功 in the 📱 app
+  pickup_call: "queue.mp3", // 请 A042 号取餐 at the pickup screen
   door_chime: "door.mp3",
   scan: "scan.mp3",
   pay_chime: "pay.mp3",
   message: RETAIL_AUDIO.message,
   slide: RETAIL_AUDIO.slide,
   paper: RETAIL_AUDIO.paper,
+  ice_clink: MIXUE_AUDIO.ice,
+  shaker: MIXUE_AUDIO.shaker,
+  pickup_bell: MIXUE_AUDIO.pickup_bell,
 };
 
 export interface SoundBed {
@@ -112,11 +133,30 @@ export const STORY_BEDS: Record<SoundProfile, SoundBed> = {
     ],
     music: RETAIL_AUDIO.music_store,
   },
+  // A real coffee-shop room tone with a faint milk-steam wand and grinder under a soft bossa loop.
+  luckin_cafe: {
+    ambience: [
+      { file: LUCKIN_AUDIO.ambience, gain: 0.5 },
+      { file: LUCKIN_AUDIO.steam, gain: 0.1 },
+      { file: LUCKIN_AUDIO.grinder, gain: 0.06 },
+    ],
+    music: LUCKIN_AUDIO.music,
+  },
+  // An ice-cream parlour room tone with the soft-serve machine's hum under a light summer guitar loop.
+  mixue_shop: {
+    ambience: [
+      { file: MIXUE_AUDIO.ambience, gain: 0.5 },
+      { file: MIXUE_AUDIO.hum, gain: 0.12 },
+    ],
+    music: MIXUE_AUDIO.music,
+  },
 };
 
 /** One-shots a profile plays with its own recording. */
 const PROFILE_SFX: Partial<Record<SoundProfile, Partial<Record<StorySfx, string>>>> = {
   guangzhou_market: { pay_chime: MARKET_AUDIO.pay_chime },
+  luckin_cafe: { pay_chime: LUCKIN_AUDIO.order_chime },
+  mixue_shop: { pickup_call: MIXUE_AUDIO.pickup_bell },
 };
 
 const MUSIC_LEVEL = 0.32;

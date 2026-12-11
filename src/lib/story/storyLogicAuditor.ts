@@ -4,6 +4,7 @@ import type { StoryMeta } from "@/data/stories/types";
 import type { BackgroundId, MemoryPatch, NpcId, ServiceStatus, StoryChoice, StoryEvent, StoryLevel, StoryLine } from "@/types/story";
 import { choiceIssues, choicesFor } from "./choiceValidator";
 import { fittingTexts, paraphraseCoverage } from "./replayParaphraseEngine";
+import { mixueWriterKeys } from "./mixueMemory";
 
 /*
  * Story logic auditor. Walks every event of every story in play order and reports what would
@@ -91,11 +92,24 @@ function writerKeys(p: MemoryPatch | undefined): string[] {
   if (p.goal) out.push("goal");
   for (const b of p.buy ?? []) out.push(`buy:${b}`, "buy");
   if (p.bones) out.push(`bones:${p.bones}`);
+  // 瑞幸咖啡 coffee profile: read back as "coffee:temp:冰", "coffee:cat:latte", "coffee:coworker"…
+  const c = p.coffee;
+  if (c) {
+    if (c.favoriteCategory) out.push(`coffee:cat:${c.favoriteCategory}`);
+    if (c.preferredTemp) out.push(`coffee:temp:${c.preferredTemp}`, ...(c.preferredTemp === "少冰" || c.preferredTemp === "去冰" ? ["coffee:temp:冰"] : []));
+    if (c.preferredSweetness) out.push(`coffee:sweet:${c.preferredSweetness}`);
+    if (c.preferredMilk) out.push(`coffee:milk:${c.preferredMilk}`);
+    if (c.coworkerUsualDrink) out.push("coffee:coworker");
+    if (c.pastOrderMistake) out.push("coffee:mistake");
+    if (c.budgetPerDrink != null) out.push("coffee:budget");
+    if (c.order) out.push("coffee:regular");
+  }
+  out.push(...mixueWriterKeys(p.mixue));
   for (const [k, v] of Object.entries(p.cand ?? {})) out.push(`cand:${k}=${v}`, `cand:${k}`);
   return out;
 }
 
-const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular", "cand"]);
+const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular", "coffee", "mixue", "cand"]);
 
 /** Every event of a story, in play order. */
 export function eventsInOrder(levels: StoryLevel[]): Array<{ level: StoryLevel; event: StoryEvent }> {
@@ -149,7 +163,9 @@ export function auditStory(story: StoryMeta, opts: { minVariants?: number } = {}
         add(e.id, "memory", "error", `unknown recall key "${r.when}"`);
         continue;
       }
-      const ok = key === "regular" ? buys >= 4 : written.has(value ? `${key}:${value}` : key);
+      const sub = r.when.split(":").slice(0, 2).join(":");
+      const ok =
+        key === "regular" ? buys >= 4 : key === "coffee" ? written.has(r.when) || written.has(`${sub}:*`) : key === "mixue" ? written.has(r.when) : written.has(value ? `${key}:${value}` : key);
       if (!ok) add(e.id, "memory", "error", `recall "${r.when}" is read before any scene writes it`);
     }
     if (e.memoryByOption) {
@@ -177,6 +193,8 @@ export function auditStory(story: StoryMeta, opts: { minVariants?: number } = {}
       written.add(`buy:${e.interactiveProp.scaleItem}`);
       buys++;
     }
+    // The 瑞幸 📱 app writes whatever drink, temperature, sweetness and milk the learner picks.
+    if (e.interactiveProp?.type === "luckin_order") for (const k of ["cat", "temp", "sweet", "milk"]) written.add(`coffee:${k}:*`);
     if (e.interactiveProp?.type === "ordering_tablet") {
       // The tablet can order anything on its tab; broths are a soup choice.
       const cat = e.interactiveProp.presetCategory;

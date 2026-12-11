@@ -46,7 +46,25 @@ export type NpcId =
   | "rjob_zhou"
   | "rjob_zhao"
   | "rjob_liu"
-  | "rjob_friend";
+  | "rjob_friend"
+  // 瑞幸咖啡: seven roles, one speaking per scene.
+  | "lk_clerk"
+  | "lk_barista"
+  | "lk_coworker"
+  | "lk_friend"
+  | "lk_manager"
+  | "lk_supervisor"
+  | "lk_rider"
+  // 蜜雪冰城: nine roles, one speaking per scene.
+  | "mx_staff"
+  | "mx_maker"
+  | "mx_friend"
+  | "mx_classmate"
+  | "mx_coworker"
+  | "mx_manager"
+  | "mx_rider"
+  | "mx_club_lead"
+  | "mx_club_member";
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -82,6 +100,48 @@ export interface ScenarioMemory {
    * ("strength" → "analytical"). Later interviewers react to it (recall "cand:strength=analytical").
    */
   candidate?: Record<string, string>;
+  /** 瑞幸咖啡: the learner's coffee profile. */
+  coffee?: CoffeeProfile;
+  /** 蜜雪冰城: the learner's ice cream & drink profile. */
+  mixue?: MixueProfile;
+}
+
+/** 蜜雪冰城 player profile (scenario memory). */
+export interface MixueProfile {
+  favoriteCategory: "icecream" | "fruittea" | "milktea" | "lemonade" | null;
+  favoriteIceCreamFlavor: string | null;
+  preferredDrinkCategory: "lemonade" | "fruittea" | "milktea" | null;
+  sweetnessPreference: "少糖" | "正常糖" | "不加糖" | null;
+  icePreference: "冰的" | "少冰" | "去冰" | "常温" | null;
+  preferredToppings: string[];
+  typicalBudget: number | null;
+  favoriteBranch: string | null;
+  /** Product ids ordered (latest last). */
+  frequentlyOrdered: string[];
+  /** The last order problem the learner ran into (e.g. "拿错饮料"). */
+  pastOrderIssue: string | null;
+  /** The learner said they don't like milk tea. */
+  dislikesMilkTea: boolean;
+  /** Orders paid in the 🍦 simulator. */
+  orders: number;
+}
+
+/** 瑞幸咖啡 player coffee profile (scenario memory). */
+export interface CoffeeProfile {
+  favoriteCategory: "coffee" | "latte" | "tea" | "milk" | null;
+  preferredTemp: "冰" | "热" | "少冰" | "去冰" | null;
+  preferredSweetness: "正常糖" | "少糖" | "无糖" | null;
+  preferredMilk: "牛奶" | "燕麦奶" | "厚乳" | null;
+  coffeeStrength: "标准" | "浓一点" | null;
+  budgetPerDrink: number | null;
+  /** The coworker's usual drink (Chinese name). */
+  coworkerUsualDrink: string | null;
+  /** The last order mistake the learner ran into (e.g. "热的做成了冰的"). */
+  pastOrderMistake: string | null;
+  /** Drinks ordered or tasted (ids, latest last). */
+  tried: string[];
+  /** Orders placed in the 📱 app. */
+  orders: number;
 }
 
 /** A change to the memory made by a chosen reply or a prop. */
@@ -101,6 +161,10 @@ export interface MemoryPatch {
   bones?: "few" | "any";
   /** 求职冒险 candidate profile facts, e.g. { strength: "analytical" }. */
   cand?: Record<string, string>;
+  /** 瑞幸咖啡 coffee profile changes. */
+  coffee?: Partial<Omit<CoffeeProfile, "tried" | "orders">> & { tried?: string[]; order?: boolean };
+  /** 蜜雪冰城 profile changes. */
+  mixue?: Partial<Omit<MixueProfile, "frequentlyOrdered" | "orders" | "preferredToppings">> & { ordered?: string[]; toppings?: string[]; order?: boolean };
 }
 
 /** An NPC line used instead of the usual one when the memory matches, e.g. "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy", "budget", "birthday". */
@@ -145,10 +209,22 @@ export type RetailBackgroundId =
 /** A zone the learner can walk in the in-scene explore mode (美宜佳 store or 广州菜市场). */
 export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | RetailBackgroundId;
+/** The four 瑞幸咖啡 environments (src/data/stories/luckin/catalog.ts); the 📱 ordering app overlays them. */
+export type LuckinZoneId = "lk_outside" | "lk_inside" | "lk_pickup" | "lk_office";
+
+/** The four 蜜雪冰城 environments (src/data/stories/mixue/catalog.ts): A outside, B inside, C ordering counter, D pickup. */
+export type MixueZoneId = "mx_outside" | "mx_inside" | "mx_counter" | "mx_pickup";
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale";
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order";
+
+/** 蜜雪冰城 order simulator: how far the learner has to go before the dialogue continues. */
+export type MixueOrderStep = "product" | "cart" | "paid";
+
+/** 瑞幸 ordering simulator: how far the learner has to go before the dialogue continues. */
+export type LuckinOrderStep = "drink" | "cart" | "paid";
 
 /** Branch service status pill: 支持服务 / 暂不支持 / 视门店情况而定. */
 export type ServiceStatus = "available" | "not_available" | "unverified";
@@ -182,6 +258,10 @@ export interface InteractivePropConfig {
   startLiang?: number;
   /** store_explore: product ids (inventory) that complete the mission; any product works when empty. */
   targets?: string[];
+  /** luckin_order: the step that completes the prop, the coupons on offer, the drink opened first, cups needed. */
+  luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number };
+  /** mixue_order: the step that completes the prop, the promotions on offer, the product opened first, items needed. */
+  mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
 }
 
 export interface PlayerChoiceOption {
@@ -317,6 +397,8 @@ export interface PropSelection {
   total?: number;
   /** 广州菜市场 scale: the weight set, in 两 (10 两 = 1 斤 = 500 g). */
   liang?: number;
+  /** 瑞幸 ordering app: the fictional pickup number (取餐号) of a paid order. */
+  pickup?: string;
 }
 
 /** States of one playable event (see storyReducer). */

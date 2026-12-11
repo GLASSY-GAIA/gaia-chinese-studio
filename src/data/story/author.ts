@@ -13,6 +13,8 @@ import type {
   RegisterKey,
   ServiceKey,
   PropType,
+  LuckinOrderStep,
+  MixueOrderStep,
   SceneHotspot,
   ServiceStatus,
   StoreService,
@@ -67,7 +69,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number };
+  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number } };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -157,6 +159,14 @@ const JOIN: Array<[RegExp, string]> = [
   [/guō dǐ/g, "guōdǐ"],
   [/měi yí jiā/gi, "Měiyíjiā"],
   [/guǎng zhōu/gi, "Guǎngzhōu"],
+  [/ruì xìng/gi, "Ruìxìng"],
+  [/ná tiě/g, "nátiě"],
+  [/měi shì/g, "měishì"],
+  [/qǔ cān hào/g, "qǔcānhào"],
+  [/mì xuě bīng chéng/gi, "Mìxuě Bīngchéng"],
+  [/mìxuě bīngchéng/gi, "Mìxuě Bīngchéng"],
+  [/xuě wáng/gi, "Xuě Wáng"],
+  [/tián tǒng/g, "tiántǒng"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -313,6 +323,8 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.item ? { scaleItem: e.prop.item } : {}),
         ...(e.prop.target ? { targetLiang: e.prop.target } : {}),
         ...(e.prop.start ? { startLiang: e.prop.start } : {}),
+        ...(e.prop.luckin ? { luckin: e.prop.luckin } : {}),
+        ...(e.prop.mixue ? { mixue: e.prop.mixue } : {}),
       }
     : undefined;
   return {
