@@ -288,7 +288,7 @@ function Checkout() {
   );
 }
 
-const SCENES: Record<BackgroundId, () => ReactNode> = {
+const SCENES: Partial<Record<BackgroundId, () => ReactNode>> = {
   entrance_facade: Entrance,
   dining_booth: Booth,
   sauce_bar: SauceBarScene,
@@ -306,7 +306,7 @@ const AMBIENT_LANTERNS: Partial<Record<BackgroundId, Array<[number, number, numb
 };
 
 export function SceneBackground({ id }: { id: BackgroundId }) {
-  const S = SCENES[id];
+  const S = SCENES[id] ?? Entrance;
   return (
     <g>
       <S />

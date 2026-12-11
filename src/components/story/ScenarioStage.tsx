@@ -7,6 +7,9 @@ import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/s
 import { BROTH, Lantern, PropArt } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
+import { MeiyijiaBackground, MeiyijiaClerk, MeiyijiaLighting, MeiyijiaProduct } from "./art/MeiyijiaArt";
+import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
+import type { MeiyijiaZoneId } from "@/types/story";
 import { WORD_ICON } from "./art/wordIcons";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
 
@@ -31,16 +34,21 @@ const FOOD = /^(pot_|beef|pork|wagyu|tripe|aorta|duck|fish|shrimp|tofu|noodle|ci
 
 export const isFoodIcon = (icon: string) => FOOD.test(icon) || Boolean(BROTH[icon]);
 
-export function iconForHotspot(h: SceneHotspot): string {
-  return WORD_ICON[h.word] ?? "gift";
+/** 美宜佳 store zones draw their own art (src/components/story/art/MeiyijiaArt.tsx). */
+export const isMeiyijiaZone = (bg: BackgroundId): bg is MeiyijiaZoneId => bg.startsWith("myj_");
+
+export function iconForHotspot(h: SceneHotspot, store = false): string {
+  return (store ? MEIYIJIA_WORD_ICON[h.word] : WORD_ICON[h.word]) ?? MEIYIJIA_WORD_ICON[h.word] ?? "gift";
 }
 
 function slotArt(bg: BackgroundId, hotspots: SceneHotspot[]) {
+  const store = isMeiyijiaZone(bg);
   const filled: Record<string, string> = { ...(DEFAULT_SLOT_ICON[bg] ?? {}) };
   for (const h of hotspots) {
     if (h.isNpc) continue;
-    const slot = h.id.split("-").pop()!;
-    filled[slot] = iconForHotspot(h);
+    // Hotspot ids end with their slot ("…-g1"); explore-mode products carry it in `slot:` form.
+    const slot = h.id.includes("slot:") ? h.id.split("slot:").pop()! : h.id.split("-").pop()!;
+    filled[slot] = iconForHotspot(h, store);
   }
   return filled;
 }
@@ -68,9 +76,16 @@ export interface ScenarioStageProps {
   className?: string;
   /** The part of the stage that is on screen, in stage pixels (the full-screen scene is cropped). */
   view?: Rect;
+  /** Store scenes: non-speaking rush-hour customers in the background. */
+  rush?: boolean;
+  /** Hide the NPC (store exploration shows the shelves only). */
+  hideNpc?: boolean;
+  /** The hotspot to keep highlighted (e.g. the product picked in the store walk). */
+  selectedId?: string | null;
 }
 
-export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view }: ScenarioStageProps) {
+export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId }: ScenarioStageProps) {
+  const store = isMeiyijiaZone(backgroundId);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
@@ -108,21 +123,25 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
       data-background={backgroundId}
       data-expression={expression}
       data-mood={mood}
+      data-rush={rush || undefined}
     >
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <SceneBackground id={backgroundId} />
+        {store ? <MeiyijiaBackground id={backgroundId} rush={rush} /> : <SceneBackground id={backgroundId} />}
         {Object.entries(art).map(([slot, icon]) => {
           const b = slots[slot];
           if (!b || DRAWN_BY_SCENE.has(icon) || DRAWN_BY_SCENE.has(slot)) return null;
           const r = px(b);
+          if (store) return <MeiyijiaProduct key={slot} icon={icon} {...r} />;
           if (slot === "noodles") return <Noodle key={slot} {...r} />;
           if (icon === "lantern") return <Lantern key={slot} cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />;
           return <PropArt key={slot} icon={icon} {...r} />;
         })}
-        <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
-          <NpcCharacter id={npcId} mood={mood} expression={expression} />
-        </g>
-        <SceneLighting />
+        {!hideNpc && (
+          <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
+            {store ? <MeiyijiaClerk gender={npcId === "myj_clerk_m" ? "male" : "female"} mood={mood} /> : <NpcCharacter id={npcId} mood={mood} expression={expression} />}
+          </g>
+        )}
+        {store ? <MeiyijiaLighting /> : <SceneLighting />}
       </svg>
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
       <div
@@ -146,7 +165,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           data-testid={h.isNpc ? "hotspot-npc" : "hotspot"}
           data-word={h.word}
           aria-label={`${h.word} · ${h.pinyin}`}
-          className={`story-hotspot absolute cursor-pointer rounded-md outline-none ${hover === h.id || pinned === h.id ? "story-ring" : ""}`}
+          className={`story-hotspot absolute cursor-pointer rounded-md outline-none ${hover === h.id || pinned === h.id || selectedId === h.id ? "story-ring" : ""}`}
           style={{ left: `${h.bounds.x}%`, top: `${h.bounds.y}%`, width: `${h.bounds.w}%`, height: `${h.bounds.h}%` }}
           onMouseEnter={() => setHover(h.id)}
           onMouseLeave={() => setHover((v) => (v === h.id ? null : v))}
@@ -155,7 +174,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           onClick={() => {
             setSurface(null);
             setPinned(h.id);
-            playSfx(!h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
+            playSfx(store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
             onPick(h);
           }}
           onKeyDown={(e) => {

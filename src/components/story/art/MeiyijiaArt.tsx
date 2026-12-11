@@ -4,7 +4,8 @@
  * (店员) in a red-and-white vest, and non-speaking customer silhouettes for rush hour.
  * Everything is drawn in code (no images); text on signs is plain SVG text.
  */
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { mouthLevel, useNpcVoice } from "@/lib/story/ttsEngine";
 import type { MeiyijiaZoneId } from "@/types/story";
 
 export const VW = 1600;
@@ -13,7 +14,6 @@ export const VH = 900;
 const RED = "#E1251B";
 const RED_D = "#B81A12";
 const WHITE = "#FFFFFF";
-const STEEL = "#C9D0D6";
 const INK = "#2B2438";
 const ZH = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
 
@@ -737,12 +737,24 @@ export type ClerkMood = "idle" | "welcoming" | "pleased" | "thoughtful" | "atten
  * 店员 in a red-and-white Meiyijia vest, 400×640 local box (waist at the bottom edge).
  * `gender` follows the learner's voice choice; `mouth` (0…1) follows the live voice.
  */
-export function MeiyijiaClerk({ gender, mood, mouth = 0, speaking = false }: { gender: "female" | "male"; mood: ClerkMood; mouth?: number; speaking?: boolean }) {
+export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; mood: ClerkMood }) {
+  const speaking = useNpcVoice((s) => s.speaking);
+  const mouthRef = useRef<SVGEllipseElement>(null);
+  useEffect(() => {
+    if (!speaking) return;
+    let raf = 0;
+    const tick = () => {
+      mouthRef.current?.setAttribute("ry", String(3 + mouthLevel() * 12));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [speaking]);
   const skin = gender === "female" ? "#F6D2B8" : "#EFC39F";
   const shade = gender === "female" ? "#E9B898" : "#DCA882";
   const hair = gender === "female" ? "#2A1E1C" : "#1F1A1A";
   const tilt = mood === "thoughtful" ? "rotate(-6 200 200)" : mood === "attentive" ? "translate(0 6)" : undefined;
-  const open = speaking ? 4 + mouth * 16 : mood === "pleased" ? 12 : 0;
+  const open = speaking ? 6 : mood === "pleased" ? 12 : 0;
   return (
     <g data-testid="npc-character" data-npc={gender === "female" ? "myj_clerk_f" : "myj_clerk_m"} data-state={speaking ? "speaking" : mood} data-mood={mood}>
       {speaking && <ellipse cx={200} cy={330} rx={230} ry={320} fill="#FFFFFF" opacity={0.18} className="npc-glow" />}
@@ -789,7 +801,7 @@ export function MeiyijiaClerk({ gender, mood, mouth = 0, speaking = false }: { g
           )}
           <path d="M200 206 q-6 22 2 30" stroke={shade} strokeWidth={4} fill="none" strokeLinecap="round" />
           {/* mouth */}
-          {open > 0 ? <ellipse cx={200} cy={252} rx={18} ry={open / 2 + 2} fill="#9C3B3B" /> : <path d={mood === "thoughtful" ? "M184 254 q16 -4 32 2" : "M182 248 q18 14 36 0"} stroke="#9C3B3B" strokeWidth={5} fill="none" strokeLinecap="round" />}
+          {open > 0 ? <ellipse ref={speaking ? mouthRef : undefined} data-testid={speaking ? "npc-mouth-speaking" : undefined} cx={200} cy={252} rx={18} ry={open / 2 + 2} fill="#9C3B3B" /> : <path d={mood === "thoughtful" ? "M184 254 q16 -4 32 2" : "M182 248 q18 14 36 0"} stroke="#9C3B3B" strokeWidth={5} fill="none" strokeLinecap="round" />}
           {/* hair (front) + red cap for the male clerk */}
           {gender === "female" ? (
             <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />

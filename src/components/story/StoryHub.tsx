@@ -4,6 +4,7 @@ import { L } from "@/i18n/messages";
 import { STORIES, type StoryMeta } from "@/data/stories";
 import { isArcDone, isArcUnlocked, isEventDone, isLevelUnlocked, levelStats, nextEventIn, scaffoldingFor } from "@/lib/story/storyEngine";
 import { useStoryProgress } from "@/lib/story/progressStore";
+import { storyRewards } from "@/lib/story/rewards";
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import type { HskStage, StoryEvent, StoryLevel } from "@/types/story";
 import { SectionIcon } from "@/components/icons/SectionPixelIcons";
@@ -53,6 +54,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
   const next = nextEventIn(level, progress);
   const sc = scaffoldingFor(level.level);
   const [about, setAbout] = useState(false);
+  const rewards = storyRewards(story, progress);
 
   return (
     <div className="mx-auto flex max-w-[960px] flex-col gap-4" data-testid="story-pane">
@@ -67,7 +69,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
             const on = s.id === story.id;
             return (
               <button key={s.id} type="button" role="tab" aria-selected={on} onClick={() => onStory(s.id)} data-testid="story-tab" data-story={s.id} className={cx(pillBase, "h-9 shrink-0 pr-3", on ? pillWarm : pillIdle)}>
-                <StoryIcon size={20} />
+                <StoryIcon size={20} icon={s.icon} />
                 <span lang="zh-Hans" className="font-zh">{s.titleByLang.zh.split("：")[0]}</span>
                 <span className="font-mono text-[11px] text-charcoal/60">{storyPercent(s.levels(), progress)}%</span>
               </button>
@@ -80,6 +82,26 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
         <p className="whitespace-normal break-words text-[14px] leading-relaxed text-charcoal/80">
           {storyLabel(story.titleByLang)} · {storyLabel(story.taglineByLang)}
         </p>
+        {rewards && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="story-rewards">
+            <span className="inline-flex h-7 items-center gap-1 border-[1.5px] border-charcoal bg-paper px-2 font-mono text-[12px]" data-testid="story-coins" title={L("Xu: mỗi chặng hoàn thành", "Coins: one batch per finished arc")}>
+              🪙 {rewards.coins}
+            </span>
+            {[...rewards.badges, rewards.trophy].map((b) => (
+              <span
+                key={b.id}
+                data-testid="story-badge"
+                data-badge={b.id}
+                data-earned={b.earned || undefined}
+                title={`${b.zh} · ${storyLabel({ en: b.en, vi: b.vi })}${b.earned ? "" : ` · ${L("chưa đạt", "not yet earned")}`}`}
+                className={cx("inline-flex h-7 items-center gap-1 border-[1.5px] px-2 text-[12px]", b.earned ? "border-charcoal bg-blush" : "border-dashed border-charcoal/40 bg-paper/60 text-charcoal/45")}
+              >
+                <span aria-hidden className={b.earned ? "" : "grayscale"}>{b.emoji}</span>
+                <span lang="zh-Hans" className="font-zh">{b.zh}</span>
+              </span>
+            ))}
+          </div>
+        )}
       </WindowCard>
 
       {/* HSK strip */}
@@ -185,10 +207,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
         </button>
         {about && (
           <p className="mt-2 max-w-[70ch] whitespace-normal break-words text-[13px] leading-relaxed text-charcoal/70">
-            {L(
-              "Thế giới vẫn là một nhà hàng Haidilao thật; ngôn ngữ, tình huống xã hội và trách nhiệm của bạn tăng dần theo cấp. Di chuột lên đồ vật trong cảnh để xem từ, bấm để tra từ điển.",
-              "The world stays one real Haidilao restaurant; the language, the social stakes and your responsibilities grow with each level. Hover objects in the scene to see the word, click to open the dictionary.",
-            )}
+            {storyLabel(story.aboutByLang)}
           </p>
         )}
       </div>

@@ -269,3 +269,16 @@ export function prefetchNpcLines(texts: string[], npc: NpcId, rate = 1) {
   const sig = signatureFor(npc);
   for (const t of texts) for (const c of splitClauses(t)) void bufferFor(c, sig, rate).catch(() => undefined);
 }
+
+/* ------------------------------------------------------------------ 美宜佳 clerk */
+
+/** The 美宜佳 shop assistant in the voice the learner picked (🎵 → 店员声音). */
+export function clerkNpc(npc: NpcId): NpcId {
+  if (npc !== "myj_clerk_f" && npc !== "myj_clerk_m") return npc;
+  return useStoryAudio.getState().clerkVoice === "male" ? "myj_clerk_m" : "myj_clerk_f";
+}
+
+/** A product name in the shop assistant's voice, a touch slower (store walk, product cards). */
+export function speakProduct(word: string, npc: NpcId = "myj_clerk_f"): Promise<void> {
+  return speakNpcLine(word, clerkNpc(npc), 0.85);
+}
