@@ -46,7 +46,7 @@ speech assessment, and data lives in the browser (IndexedDB). Copy `.env.example
 
 | Variable | Effect |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Email sign-in + cloud storage via Supabase (RLS-protected) |
+| `AUTH_SECRET`, `RESEND_API_KEY`, `AUTH_FROM_EMAIL` | **✉ Sign in with Gmail**: Gmail + password accounts, the Gmail verified with a 6-digit code emailed through [Resend](https://resend.com), progress synced to Cloudflare D1 (`DB` binding; `AUTH_KV` works as a fallback). Locally all three can stay empty: accounts live in memory and the code is printed in the `npm run dev` terminal. `AUTH_SECRET` signs the session cookie (32+ random characters). `AUTH_FROM_EMAIL` must be an address on a domain verified in Resend (the default `onboarding@resend.dev` only delivers to the Resend account's own address). |
 | `ANTHROPIC_API_KEY` | Claude for natural Vietnamese translation, reading tie-breaks, grammar notes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side XP ledger for signed-in learners (`/api/assess` records attempts + XP; clients can't write XP). Without it, XP is kept in the browser. |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | One Azure AI Speech resource turns on two things: **real pronunciation scoring** (zh-CN pronunciation assessment + our pitch-based tone detector) and Azure neural zh-CN voices with emotional styles. Without them, scores come from the offline estimator (marked "ước lượng" on the result card) and TTS uses the free Edge voices. |
@@ -257,10 +257,11 @@ no KV, no database. Vercel / `next start` deploys keep working unchanged.
 3. Build settings: **Build command** `npx opennextjs-cloudflare build`, **Deploy command**
    `npx opennextjs-cloudflare deploy`. Choose the branch to deploy as the production branch.
 4. Variables (Settings → Variables and Secrets), all optional, same meaning as in Quick start:
-   - Runtime **secrets**: `ANTHROPIC_API_KEY`, `AZURE_SPEECH_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`.
+   - Runtime **secrets**: `AUTH_SECRET`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`, `AZURE_SPEECH_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`.
+   - Runtime **text**: `AUTH_FROM_EMAIL` (e.g. `Gaia Studio <hello@your-domain.com>`).
+   - Accounts database: `wrangler.jsonc` declares the D1 binding `DB` without an id, so the first deploy
+     creates the database and later deploys reuse it; the app creates its tables on first use.
    - Runtime **text**: `AZURE_SPEECH_REGION` (e.g. `southeastasia`), optional `AZURE_SPEECH_STT_ENDPOINT`.
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: add them under **Build → Variables** too,
-     because `NEXT_PUBLIC_*` values are baked into the browser bundle at build time.
 5. Save and deploy. The app is served at `https://<worker-name>.<your-subdomain>.workers.dev`
    (a custom domain can be added under Settings → Domains & Routes).
 

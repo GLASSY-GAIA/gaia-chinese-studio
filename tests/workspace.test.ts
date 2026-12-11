@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MESSAGES, L, t } from "@/i18n/messages";
-import { scopeConflictKey } from "@/lib/sync/CloudSyncEngine";
 import { captionsInfo, trackLabelVi } from "@/lib/video/youtube";
 import { splitSentences } from "@/lib/nlp/text";
 import { SAMPLE_EN_CAFE_TEXT, SAMPLE_EN_LAMP_TEXT } from "@/lib/samples";
@@ -30,14 +29,6 @@ describe("workspaces", () => {
     // The default (vi) workspace still renders Vietnamese.
     expect(t("nav.read")).toBe(MESSAGES.vi["nav.read"]);
     expect(L("Đã lưu", "Saved")).toBe("Đã lưu");
-  });
-
-  it("adds workspace_id to sync conflict keys only when the columns exist", () => {
-    expect(scopeConflictKey("user_id,item_type,source_key", true)).toBe("user_id,workspace_id,item_type,source_key");
-    expect(scopeConflictKey("user_id", true)).toBe("user_id,workspace_id");
-    expect(scopeConflictKey("user_id", false)).toBe("user_id");
-    expect(scopeConflictKey("user_id,workspace_id", true)).toBe("user_id,workspace_id");
-    expect(scopeConflictKey(undefined, true)).toBeUndefined();
   });
 
   it("pairs Chinese captions with an English track in the 🇬🇧 workspace", () => {

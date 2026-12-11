@@ -1,209 +1,128 @@
 "use client";
-import { STORAGE_NS as NS } from "@/config/storageNs";
 import { L } from "@/i18n/messages";
-import type { User } from "@supabase/supabase-js";
 import { create } from "zustand";
-import { LS } from "../storage/migrate";
-import { configureSupabase, getSupabase, isSupabaseConfigured } from "../supabase/client";
-import type { GoogleProfile } from "./google-token";
-import { initGis } from "./gis";
+import { MIN_PASSWORD, type AuthErrorCode, type CodeSent, type OtpPurpose, type SessionUser } from "./gmail";
 
 /*
  * Accounts, guest-first. Everything works signed out (local-first IndexedDB / localStorage).
- *  - Google (Supabase Auth) when the site has NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY: adds cloud sync.
- *  - Google Identity Services when only NEXT_PUBLIC_GOOGLE_CLIENT_ID is set: a real Google sign-in
- *    (token verified by /api/auth/google), with data kept on this device + JSON backup.
- *  The values come from the build or, on Cloudflare Workers, from /api/auth/config at runtime.
- *  - Local profile ("Đăng nhập nhanh trên máy này") otherwise: a name on this device, with JSON
- *    backup / restore for moving data, no server involved.
+ * "✉ Sign in with Gmail" opens the Gmail + password modal: Create Account (Gmail verified with a
+ * 6-digit emailed code), Sign In, and Forgot password (code + new password). The session is an
+ * HttpOnly cookie the browser never reads: GET /api/auth/me says who is signed in. Signed in,
+ * progress syncs to the account (lib/sync/progressSync.ts). No Google OAuth anywhere.
  */
 
 export interface AccountInfo {
   id: string;
+  email: string;
+  /** The part before @, for compact labels. */
   name: string;
-  email: string | null;
-  avatarUrl: string | null;
-  /** google = Supabase account with cloud sync · gis = Google account on this device · local = local profile. */
-  mode: "google" | "gis" | "local";
 }
 
-const GIS_KEY = `${NS}_google_profile`;
+export const accountOf = (u: SessionUser | null | undefined): AccountInfo | null => (u ? { id: u.id, email: u.email, name: u.email.split("@")[0] } : null);
 
-export interface LocalProfile {
-  id: string;
-  name: string;
-  email: string | null;
-  createdAt: string;
-}
+/** Which screen of the modal is showing. */
+export type AuthView = "signin" | "signup" | "verify" | "forgot" | "reset";
 
 interface AuthState {
   ready: boolean;
-  /** Supabase (Google + cloud sync) is available. */
-  configured: boolean;
-  /** Google Identity Services client ID (Google sign-in without Supabase). */
-  googleClientId: string | null;
-  /** Signed-in Google account (cloud sync runs only for this one). */
+  /** False when the server has no account storage / AUTH_SECRET configured yet. */
+  available: boolean;
   user: AccountInfo | null;
-  /** Local profile on this device (used when there is no Google account). */
-  local: AccountInfo | null;
-  error: string | null;
-  /** "TÀI KHOẢN & ĐỒNG BỘ" dialog. */
   dialogOpen: boolean;
+  view: AuthView;
+  /** The pending code (Verify / Reset screens): address, purpose and timers. */
+  pending: CodeSent | null;
   init(): void;
-  openDialog(open: boolean): void;
-  signInWithGoogle(): Promise<void>;
-  /** Google Identity Services: verify an ID token and keep the profile on this device. */
-  signInWithGoogleCredential(credential: string): Promise<void>;
-  signInLocal(name: string, email?: string | null): void;
+  openDialog(open: boolean, view?: AuthView): void;
+  setView(view: AuthView): void;
+  setPending(p: CodeSent | null): void;
+  /** Called after a route answered `signed_in`. */
+  signedIn(u: SessionUser): void;
   signOut(): Promise<void>;
-}
-
-/** The account the top bar shows: Google first, then the local profile. */
-export const currentAccount = (s: Pick<AuthState, "user" | "local">) => s.user ?? s.local;
-
-export function accountFrom(u: Pick<User, "id" | "email" | "user_metadata"> | null | undefined): AccountInfo | null {
-  if (!u) return null;
-  const m = (u.user_metadata ?? {}) as Record<string, string | undefined>;
-  const full = m.full_name || m.name || u.email?.split("@")[0] || L("Bạn", "Friend");
-  return { id: u.id, name: full.split(/\s+/)[0] || full, email: u.email ?? null, avatarUrl: m.avatar_url || m.picture || null, mode: "google" };
-}
-
-const shortName = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  // Vietnamese names put the given name last ("Nguyễn Thị Lan" → "Lan").
-  return parts.length > 1 && /[À-ỹ]/.test(name) ? parts[parts.length - 1] : (parts[0] ?? L("Bạn", "Friend"));
-};
-
-export function localAccount(p: LocalProfile | null): AccountInfo | null {
-  return p ? { id: p.id, name: shortName(p.name), email: p.email, avatarUrl: null, mode: "local" } : null;
-}
-
-export function gisAccount(p: GoogleProfile | null): AccountInfo | null {
-  return p ? { id: `google:${p.sub}`, name: shortName(p.name), email: p.email, avatarUrl: p.picture, mode: "gis" } : null;
-}
-
-function readGis(): GoogleProfile | null {
-  try {
-    const p = JSON.parse(localStorage.getItem(GIS_KEY) ?? "null") as GoogleProfile | null;
-    return p?.sub ? p : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The device account: a Google (GIS) profile first, then the local profile. */
-const deviceAccount = () => gisAccount(readGis()) ?? localAccount(readProfile());
-
-function readProfile(): LocalProfile | null {
-  try {
-    const p = JSON.parse(localStorage.getItem(LS.profile) ?? "null") as LocalProfile | null;
-    return p?.name ? p : null;
-  } catch {
-    return null;
-  }
 }
 
 let started = false;
 
-export const useAuth = create<AuthState>((set, get) => ({
+export const useAuth = create<AuthState>((set) => ({
   ready: false,
-  configured: isSupabaseConfigured(),
-  googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || null,
+  available: true,
   user: null,
-  local: null,
-  error: null,
   dialogOpen: false,
+  view: "signin",
+  pending: null,
   init() {
     if (started) return;
     started = true;
-    set({ local: deviceAccount() });
-    // /auth/callback redirects back with ?auth_error=… when the exchange failed.
-    const err = new URL(window.location.href).searchParams.get("auth_error");
-    if (err) set({ error: err === "config" ? L("Trang chưa kết nối Google Cloud Sync.", "This site isn't connected to Google Cloud Sync yet.") : L("Đăng nhập Google chưa thành công, thử lại nhé.", "Google sign-in didn't go through. Please try again."), dialogOpen: true });
-    const attach = () => {
-      const sb = getSupabase();
-      set({ configured: isSupabaseConfigured() });
-      if (!sb) return set({ ready: true });
-      void sb.auth.getSession().then(({ data }) => set({ user: accountFrom(data.session?.user), ready: true }));
-      sb.auth.onAuthStateChange((_event, session) => set({ user: accountFrom(session?.user), ready: true }));
-    };
-    // Built with the variables: start right away. Otherwise ask the Worker (runtime variables).
-    if (isSupabaseConfigured()) return attach();
-    void fetch("/api/auth/config", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ supabaseUrl: string | null; supabaseAnonKey: string | null; googleClientId: string | null }>) : null))
+    void fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ user: SessionUser | null; available: boolean }>) : null))
       .catch(() => null)
-      .then((cfg) => {
-        if (cfg) {
-          configureSupabase(cfg.supabaseUrl, cfg.supabaseAnonKey);
-          if (cfg.googleClientId && !get().googleClientId) set({ googleClientId: cfg.googleClientId });
-        }
-        attach();
-      });
+      .then((me) => set({ ready: true, user: accountOf(me?.user), available: me?.available ?? true }));
   },
-  openDialog(open) {
-    set({ dialogOpen: open, ...(open ? {} : { error: null }) });
+  openDialog(open, view) {
+    set((s) => ({ dialogOpen: open, view: open ? (view ?? (s.pending ? s.view : "signin")) : s.view }));
   },
-  async signInWithGoogle() {
-    const sb = getSupabase();
-    // Google without Supabase: One Tap / FedCM prompt, and the dialog with Google's own button.
-    const gid = get().googleClientId;
-    if (!sb && gid) {
-      set({ dialogOpen: true });
-      void initGis(gid, (c) => void get().signInWithGoogleCredential(c))
-        .then((g) => g.prompt())
-        .catch(() => set({ error: L("Không tải được Google Sign-In. Kiểm tra kết nối mạng rồi thử lại.", "Couldn't load Google Sign-In. Check your connection and try again.") }));
-      return;
-    }
-    // Not configured yet: the account dialog (local profile + setup note), never a raw error.
-    if (!sb) return set({ dialogOpen: true });
-    const next = window.location.pathname + window.location.search;
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-        queryParams: { access_type: "offline", prompt: "select_account" },
-      },
-    });
-    if (error) set({ error: L("Không mở được trang đăng nhập Google. Thử lại sau ít phút.", "Couldn't open the Google sign-in page. Try again in a few minutes."), dialogOpen: true });
+  setView(view) {
+    set({ view });
   },
-  async signInWithGoogleCredential(credential) {
-    const res = await fetch("/api/auth/google", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ credential }) }).catch(() => null);
-    if (!res?.ok) return set({ error: L("Google chưa xác minh được tài khoản này, thử lại nhé.", "Google couldn't verify this account. Please try again."), dialogOpen: true });
-    const p = (await res.json()) as GoogleProfile;
-    try {
-      localStorage.setItem(GIS_KEY, JSON.stringify({ ...p, verifiedAt: new Date().toISOString() }));
-    } catch {
-      /* private mode */
-    }
-    set({ local: gisAccount(p), dialogOpen: false, error: null });
+  setPending(pending) {
+    set({ pending });
   },
-  signInLocal(name, email) {
-    const p: LocalProfile = {
-      id: readProfile()?.id ?? (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`),
-      name: name.trim() || L("Bạn học", "Learner"),
-      email: email?.trim() || null,
-      createdAt: new Date().toISOString(),
-    };
-    try {
-      localStorage.setItem(LS.profile, JSON.stringify(p));
-    } catch {
-      /* private mode */
-    }
-    set({ local: localAccount(p), dialogOpen: false, error: null });
+  signedIn(u) {
+    set({ user: accountOf(u), dialogOpen: false, pending: null, view: "signin" });
   },
   async signOut() {
-    if (get().user) {
-      await getSupabase()?.auth.signOut();
-      set({ user: null });
-      return;
-    }
-    const wasGis = get().local?.mode === "gis";
-    try {
-      localStorage.removeItem(wasGis ? GIS_KEY : LS.profile);
-    } catch {
-      /* ignore */
-    }
-    if (wasGis) window.google?.accounts?.id?.disableAutoSelect();
-    set({ local: deviceAccount() });
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
+    set({ user: null });
   },
 }));
+
+/* ---------- API calls ---------- */
+
+export type AuthResult =
+  | { status: "signed_in"; user: SessionUser }
+  | (Omit<CodeSent, "status"> & { status: "code_sent" | "verify_required" })
+  | { status: "error"; error: AuthErrorCode; attemptsLeft?: number; resendAvailableAt?: number };
+
+export async function authPost(path: "register-start" | "register-verify" | "login" | "resend" | "reset-start" | "reset-verify", body: Record<string, string>): Promise<AuthResult> {
+  try {
+    const res = await fetch(`/api/auth/${path}`, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (res.ok && typeof data.status === "string") return data as AuthResult;
+    return { status: "error", error: (data.error as AuthErrorCode) ?? "bad_request", attemptsLeft: data.attemptsLeft as number | undefined, resendAvailableAt: data.resendAvailableAt as number | undefined };
+  } catch {
+    return { status: "error", error: "bad_request" };
+  }
+}
+
+export const resendCode = (email: string, purpose: OtpPurpose) => authPost("resend", { email, purpose });
+
+/** Localised copy for an error code. */
+export function authMessage(code: AuthErrorCode, attemptsLeft?: number): string {
+  switch (code) {
+    case "invalid_email":
+      return L("Vui lòng nhập địa chỉ @gmail.com hợp lệ.", "Please enter a valid @gmail.com address.");
+    case "weak_password":
+      return L(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`, `Password must be at least ${MIN_PASSWORD} characters.`);
+    case "already_registered":
+      return L("Gmail này đã được đăng ký. Vui lòng đăng nhập.", "This Gmail is already registered. Please sign in instead.");
+    case "not_registered":
+      return L("Chưa có tài khoản nào với Gmail này.", "There's no account with this Gmail yet.");
+    case "invalid_credentials":
+      return L("Gmail hoặc mật khẩu không đúng.", "Incorrect Gmail or password.");
+    case "wrong_code":
+      return attemptsLeft != null ? L(`Mã không đúng. Còn ${attemptsLeft} lần thử.`, `Incorrect code. ${attemptsLeft} attempts left.`) : L("Mã không đúng.", "Incorrect code.");
+    case "locked":
+      return L("Sai mã quá 5 lần. Hãy bấm Gửi lại mã để nhận mã mới.", "Too many wrong attempts. Click Resend Code to get a new code.");
+    case "expired":
+    case "no_code":
+      return L("Mã đã hết hạn. Hãy bấm Gửi lại mã.", "This code has expired. Click Resend Code.");
+    case "cooldown":
+      return L("Vui lòng đợi một chút trước khi gửi lại mã.", "Please wait a moment before resending the code.");
+    case "email_failed":
+      return L("Chưa gửi được email xác minh. Thử lại sau ít phút.", "Couldn't send the verification email. Try again in a few minutes.");
+    case "config":
+      return L("Trang chưa được cấu hình đăng nhập Gmail.", "Gmail sign-in isn't set up on this site yet.");
+    default:
+      return L("Có lỗi xảy ra. Thử lại nhé.", "Something went wrong. Please try again.");
+  }
+}
