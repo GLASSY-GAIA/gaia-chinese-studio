@@ -36,7 +36,17 @@ export type NpcId =
   | "gzm_seafood"
   | "gzm_tofu"
   | "gzm_dry"
-  | "gzm_deli";
+  | "gzm_deli"
+  // 中国零售行业求职冒险 (星禾零售集团): nine roles, one speaking per scene.
+  | "rjob_lin"
+  | "rjob_wang"
+  | "rjob_chen"
+  | "rjob_li"
+  | "rjob_zhang"
+  | "rjob_zhou"
+  | "rjob_zhao"
+  | "rjob_liu"
+  | "rjob_friend";
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -66,6 +76,12 @@ export interface ScenarioMemory {
   purchasedItems?: string[];
   /** 广州菜市场: fish with few bones, please. */
   bonePreference?: "few" | "any" | null;
+  /**
+   * 求职冒险: the candidate profile the learner builds (education, experience, strengths,
+   * weaknesses, target role, salary expectation, work preference…), as short canonical values
+   * ("strength" → "analytical"). Later interviewers react to it (recall "cand:strength=analytical").
+   */
+  candidate?: Record<string, string>;
 }
 
 /** A change to the memory made by a chosen reply or a prop. */
@@ -83,6 +99,8 @@ export interface MemoryPatch {
   /** 广州菜市场 catalog ids bought. */
   buy?: string[];
   bones?: "few" | "any";
+  /** 求职冒险 candidate profile facts, e.g. { strength: "analytical" }. */
+  cand?: Record<string, string>;
 }
 
 /** An NPC line used instead of the usual one when the memory matches, e.g. "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy", "budget", "birthday". */
@@ -105,10 +123,29 @@ export type MeiyijiaZoneId = "myj_storefront" | "myj_drinks" | "myj_snacks" | "m
 /** The ten 广州菜市场 zones (src/data/stories/guangzhou/zones.ts). */
 export type MarketZoneId = "gzm_entrance" | "gzm_veg" | "gzm_fruit" | "gzm_meat" | "gzm_seafood" | "gzm_tofu" | "gzm_dry" | "gzm_deli" | "gzm_scale" | "gzm_pay";
 
+/**
+ * The 星禾零售集团 job-hunt scenes (src/data/stories/retail/world.ts), grouped in five environments:
+ * online job search, company HQ, retail store, assessment area, offer & onboarding.
+ */
+export type RetailBackgroundId =
+  | "rj_portal"
+  | "rj_chat"
+  | "rj_home"
+  | "rj_reception"
+  | "rj_interview"
+  | "rj_boardroom"
+  | "rj_store_floor"
+  | "rj_service_desk"
+  | "rj_checkout"
+  | "rj_manager_office"
+  | "rj_case_room"
+  | "rj_presentation"
+  | "rj_hr_room";
+
 /** A zone the learner can walk in the in-scene explore mode (美宜佳 store or 广州菜市场). */
 export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | RetailBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
 export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale";

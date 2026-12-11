@@ -1,5 +1,6 @@
 import { MARKET_SLOTS, MARKET_ZONES } from "@/data/stories/guangzhou/zones";
 import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
+import { RETAIL_SCENES, RETAIL_SLOTS } from "@/data/stories/retail/world";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -77,6 +78,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   },
   ...MEIYIJIA_SLOTS,
   ...MARKET_SLOTS,
+  ...RETAIL_SLOTS,
 };
 
 export interface NpcInfo {
@@ -115,6 +117,16 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   gzm_tofu: { name: "李姨", word: "豆腐摊老板", en: "tofu stall owner", vi: "chủ sạp đậu phụ", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: -2, rateOffset: -0.04 },
   gzm_dry: { name: "黄伯", word: "干货摊老板", en: "dry goods seller", vi: "chủ sạp đồ khô", hsk: 6, voice: "yunxi", gender: "male", pitchOffset: -8, rateOffset: -0.07 },
   gzm_deli: { name: "阿明", word: "熟食摊老板", en: "roast meat seller", vi: "chủ sạp đồ quay", hsk: 6, voice: "yunxia", gender: "male", pitchOffset: 3, rateOffset: 0.08 },
+  // 星禾零售集团 求职冒险: nine roles, four women and five men, each with their own voice colour.
+  rjob_lin: { name: "林小姐", word: "招聘专员", en: "HR recruiter", vi: "chuyên viên tuyển dụng", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: 3, rateOffset: 0.04 },
+  rjob_wang: { name: "王经理", word: "人力资源经理", en: "HR manager", vi: "quản lý nhân sự", hsk: 6, voice: "yunyang", gender: "male", pitchOffset: -2, rateOffset: -0.02 },
+  rjob_chen: { name: "陈主管", word: "零售运营主管", en: "retail operations manager", vi: "trưởng nhóm vận hành bán lẻ", hsk: 7, voice: "xiaoyi", gender: "female", pitchOffset: -2, rateOffset: 0.03 },
+  rjob_li: { name: "李店长", word: "门店店长", en: "store manager", vi: "cửa hàng trưởng", hsk: 6, voice: "yunxi", gender: "male", pitchOffset: -4, rateOffset: 0 },
+  rjob_zhang: { name: "张总", word: "区域运营总监", en: "regional operations director", vi: "giám đốc vận hành khu vực", hsk: 8, voice: "yunjian", gender: "male", pitchOffset: -7, rateOffset: -0.05 },
+  rjob_zhou: { name: "周同事", word: "在职员工", en: "current employee", vi: "nhân viên đang làm", hsk: 6, voice: "yunxia", gender: "male", pitchOffset: 2, rateOffset: 0.05 },
+  rjob_zhao: { name: "赵先生", word: "招聘顾问", en: "recruitment consultant", vi: "chuyên viên tư vấn tuyển dụng", hsk: 7, voice: "yunxi", gender: "male", pitchOffset: 3, rateOffset: 0.02 },
+  rjob_liu: { name: "刘女士", word: "高级人力资源经理", en: "senior HR business partner", vi: "quản lý nhân sự cấp cao", hsk: 8, voice: "xiaorui", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
+  rjob_friend: { name: "小雅", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -126,5 +138,6 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   noodle_stage: { zh: "捞面表演", en: "Noodle show", vi: "Biểu diễn mì" },
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
   ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(RETAIL_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof RETAIL_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
 };

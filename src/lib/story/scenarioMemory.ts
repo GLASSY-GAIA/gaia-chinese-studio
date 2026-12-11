@@ -19,6 +19,7 @@ export const emptyMemory = (): ScenarioMemory => ({
   soupGoal: null,
   purchasedItems: [],
   bonePreference: null,
+  candidate: {},
 });
 
 const add = (list: string[], items: string[]) => [...list, ...items.filter((x) => !list.includes(x))];
@@ -37,6 +38,7 @@ export function applyMemory(mem: ScenarioMemory, patch: MemoryPatch | undefined)
     soupGoal: patch.goal ?? mem.soupGoal ?? null,
     purchasedItems: patch.buy ? add(mem.purchasedItems ?? [], patch.buy).slice(-40) : (mem.purchasedItems ?? []),
     bonePreference: patch.bones ?? mem.bonePreference ?? null,
+    candidate: patch.cand ? { ...(mem.candidate ?? {}), ...patch.cand } : (mem.candidate ?? {}),
   };
 }
 
@@ -58,6 +60,7 @@ export function parseMemory(raw: unknown): ScenarioMemory {
     soupGoal: typeof r.soupGoal === "string" ? r.soupGoal : null,
     purchasedItems: strs(r.purchasedItems),
     bonePreference: r.bonePreference === "few" || r.bonePreference === "any" ? r.bonePreference : null,
+    candidate: r.candidate && typeof r.candidate === "object" ? Object.fromEntries(Object.entries(r.candidate).filter((e): e is [string, string] => typeof e[1] === "string")) : {},
   };
 }
 
@@ -95,6 +98,12 @@ export function memoryMatches(mem: ScenarioMemory, when: string): boolean {
       return mem.bonePreference === value;
     case "regular":
       return (mem.purchasedItems ?? []).length >= 4;
+    // 求职冒险 candidate profile: "cand:strength=analytical" (a value) or "cand:salary" (any value).
+    case "cand": {
+      const [k, v] = (value ?? "").split("=");
+      const got = mem.candidate?.[k];
+      return v === undefined ? Boolean(got) : got === v;
+    }
     default:
       return false;
   }

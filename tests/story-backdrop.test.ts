@@ -4,7 +4,8 @@ import { backdropItems } from "@/components/story/art/Backdrop";
 import type { BackgroundId } from "@/types/story";
 
 // The set dressing must never sit on a clickable slot: a learner tapping a word should hit the prop.
-const BGS = Object.keys(HOTSPOT_SLOTS).filter((k) => k !== "npc") as BackgroundId[];
+// 零售求职 rooms (rj_*) are drawn whole by RetailCareerArt, props included, so they have no separate backdrop.
+const BGS = Object.keys(HOTSPOT_SLOTS).filter((k) => k !== "npc" && !k.startsWith("rj_")) as BackgroundId[];
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
