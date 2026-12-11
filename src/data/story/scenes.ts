@@ -1,0 +1,86 @@
+import type { BackgroundId, HskStage, NpcId } from "@/types/story";
+
+/*
+ * Stage layout shared by the campaign data and the pixel renderer. The stage is 16:9; bounds are
+ * percentages of its width / height. Each background has named slots where an event can put a
+ * hoverable object (the renderer draws the matching pixel art there). The NPC always stands on
+ * the right; the NPC's subtitle box covers the bottom 24% of the stage, so slots stay above it.
+ */
+
+export type Bounds = { x: number; y: number; w: number; h: number };
+
+export const NPC_BOUNDS: Bounds = { x: 67, y: 12, w: 26, h: 64 };
+
+export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc: Bounds } = {
+  npc: NPC_BOUNDS,
+  entrance_facade: {
+    sign: { x: 26, y: 3, w: 30, h: 12 },
+    lantern: { x: 6, y: 4, w: 7, h: 17 },
+    door: { x: 30, y: 24, w: 22, h: 46 },
+    kiosk: { x: 6, y: 38, w: 11, h: 32 },
+    drink: { x: 54, y: 50, w: 8, h: 14 },
+    snack: { x: 19, y: 56, w: 10, h: 12 },
+  },
+  dining_booth: {
+    lantern: { x: 30, y: 1, w: 7, h: 17 },
+    tablet: { x: 5, y: 30, w: 10, h: 15 },
+    pot: { x: 22, y: 40, w: 22, h: 22 },
+    plate_l: { x: 5, y: 52, w: 15, h: 13 },
+    plate_r: { x: 46, y: 52, w: 15, h: 13 },
+    drink: { x: 52, y: 32, w: 7, h: 15 },
+    item: { x: 46, y: 22, w: 11, h: 11 },
+  },
+  sauce_bar: {
+    sign: { x: 12, y: 4, w: 32, h: 11 },
+    lantern: { x: 50, y: 2, w: 7, h: 16 },
+    sauce_l: { x: 5, y: 40, w: 13, h: 13 },
+    sauce_m: { x: 21, y: 40, w: 13, h: 13 },
+    sauce_r: { x: 37, y: 40, w: 13, h: 13 },
+    fruit: { x: 52, y: 40, w: 12, h: 13 },
+    bowl: { x: 22, y: 58, w: 13, h: 12 },
+  },
+  noodle_stage: {
+    lantern: { x: 4, y: 2, w: 7, h: 17 },
+    noodles: { x: 28, y: 12, w: 26, h: 30 },
+    pot: { x: 6, y: 48, w: 20, h: 20 },
+    plate_l: { x: 30, y: 54, w: 15, h: 12 },
+    plate_r: { x: 48, y: 54, w: 15, h: 12 },
+    sign: { x: 6, y: 22, w: 18, h: 12 },
+  },
+  checkout_counter: {
+    sign: { x: 18, y: 4, w: 30, h: 11 },
+    lantern: { x: 52, y: 2, w: 7, h: 16 },
+    scanner: { x: 28, y: 40, w: 11, h: 15 },
+    receipt: { x: 42, y: 44, w: 10, h: 13 },
+    gift: { x: 6, y: 42, w: 13, h: 15 },
+    card: { x: 54, y: 50, w: 9, h: 9 },
+  },
+};
+
+export interface NpcInfo {
+  /** Display name. */
+  name: string;
+  /** The word this NPC teaches when hovered / clicked. */
+  word: string;
+  en: string;
+  vi: string;
+  hsk: HskStage;
+  /** Base voice persona for the NPC's lines. */
+  voice: "xiaoxiao" | "xiaoyi" | "yunxi" | "yunjian" | "yunyang" | "xiaomeng";
+}
+
+export const NPC_WORD: Record<NpcId, NpcInfo> = {
+  greeter_xiaolin: { name: "小林", word: "迎宾员", en: "greeter / host", vi: "nhân viên đón khách", hsk: 5, voice: "xiaoxiao" },
+  server_xiaochen: { name: "小陈", word: "服务员", en: "server, waiter", vi: "nhân viên phục vụ", hsk: 2, voice: "yunxi" },
+  noodle_master_wang: { name: "王师傅", word: "捞面师傅", en: "Kung Fu noodle master", vi: "thầy múa mì", hsk: 6, voice: "yunjian" },
+  manager_zhou: { name: "周店长", word: "店长", en: "store manager", vi: "quản lý cửa hàng", hsk: 4, voice: "xiaoyi" },
+  local_friend_anu: { name: "阿努", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng" },
+};
+
+export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
+  entrance_facade: { zh: "门口", en: "Entrance", vi: "Cửa vào" },
+  dining_booth: { zh: "卡座", en: "Booth", vi: "Bàn ghế dài" },
+  sauce_bar: { zh: "小料台", en: "Sauce bar", vi: "Quầy nước chấm" },
+  noodle_stage: { zh: "捞面表演", en: "Noodle show", vi: "Biểu diễn mì" },
+  checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
+};

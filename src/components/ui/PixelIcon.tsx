@@ -115,6 +115,25 @@ const LOOP = pad(
 );
 
 const ICONS = {
+  /** STORY: a steaming hot pot (火锅). */
+  hotpot: [
+    "...l....l....l..",
+    "....l....l....l.",
+    "...l....l....l..",
+    "....l....l......",
+    "..oooooooooooo..",
+    ".orrryrrrrgrrro.",
+    ".orgrrrryrrrrro.",
+    "oooooooooooooooo",
+    "o.owwwwwwwwwwo.o",
+    "..owwwwwwwwwwo..",
+    "..orrrrrrrrrro..",
+    "...owwwwwwwwo...",
+    "....oooooooo....",
+    "...oyyyyyyyyo...",
+    "...oooooooooo...",
+    "................",
+  ],
   book: pad(
     [
       ".oooooo..oooooo.",

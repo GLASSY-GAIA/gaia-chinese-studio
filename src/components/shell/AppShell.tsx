@@ -1,5 +1,5 @@
 "use client";
-import { EDITION } from "@/config/appEdition";
+import { EDITION, IS_ZH } from "@/config/appEdition";
 import { editionize } from "@/i18n/edition";
 import { warmSegmenter } from "@/lib/nlp/segmenter";
 import { YouTubeBgm } from "./YouTubeBgm";
@@ -34,12 +34,16 @@ import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 import { SECTION_ICON } from "@/components/icons/SectionPixelIcons";
 
+const STORY_ENABLED = IS_ZH;
+
 const NAV = [
   { href: "/text", label: t("nav.read"), sub: t("nav.read.sub"), icon: SECTION_ICON.read },
   { href: "/video", label: t("nav.video"), sub: t("nav.video.sub"), icon: SECTION_ICON.video },
   { href: "/save", label: t("nav.saved"), sub: t("nav.saved.sub"), icon: SECTION_ICON.saved },
   { href: "/library", label: t("nav.library"), sub: t("nav.library.sub"), icon: SECTION_ICON.library },
-] as const;
+  // The Haidilao story campaign is Chinese-only content.
+  ...(STORY_ENABLED ? [{ href: "/story", label: t("nav.story"), sub: t("nav.story.sub"), icon: SECTION_ICON.story }] : []),
+];
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
 const PRACTICE = { href: "/practice", label: t("nav.speaking"), sub: t("nav.speaking.sub"), icon: SECTION_ICON.speaking } as const;
@@ -51,6 +55,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ["G", L("Bắt đầu / dừng nói", "Start / stop speaking")],
   ["R", L("Lặp câu hiện tại", "Repeat current sentence")],
   ["S", L("Lưu câu · Bỏ qua (Luyện nói)", "Save sentence · Skip (Speaking)")],
+  ["R · G · D", L("Cốt truyện: nghe lại NPC · nói · cảnh tiếp", "Story: replay NPC · speak · next event")],
   ["[", L("Ẩn / hiện thanh trái", "Hide / show left sidebar")],
   ["]", L("Ẩn / hiện từ điển", "Hide / show dictionary")],
   ["Esc", L("Đóng / bỏ chọn từ", "Close / deselect word")],
