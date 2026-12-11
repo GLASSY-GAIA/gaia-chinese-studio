@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { L } from "@/i18n/messages";
 import { findStoryEvent } from "@/data/stories";
 import { menuById } from "@/data/story/menu";
@@ -486,6 +487,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const inProp = state.phase === "PROP_INTERACTION" && event.interactiveProp;
   const npcSpeaking = useNpcVoice((s) => s.speaking);
   // 瑞幸: the ordering app (opens itself on app-ordering scenes) and the 🗺️ branch walk.
+  const wideSim = useMinWidth(768);
   const lkPropOpen = Boolean(luckin && inProp && event.interactiveProp?.type === "luckin_order");
   const [simOpen, setSimOpen] = useState(false);
   const [lkZone, setLkZone] = useState<LuckinZoneId | null>(null);
@@ -867,18 +869,24 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   </button>
                 </div>
               )}
-              {luckin && (lkPropOpen || simOpen) && (
-                <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center" data-testid="luckin-sim-slot">
+              {luckin && (lkPropOpen || simOpen) && (() => {
+                // On phones the scene strip is too short for the app, so it covers the whole screen instead.
+                const sim = (
                   <LuckinOrderSimulator
-                    key={lkPropOpen ? `prop-${event.id}` : "free"}
-                    config={lkPropOpen ? event.interactiveProp : null}
-                    level={level}
-                    coffee={memory.coffee}
-                    onConfirm={lkPropOpen ? (sel) => { playSfx("clink"); setSimOpen(false); dispatch({ type: "PROP_CONFIRM", selection: sel }); } : undefined}
-                    onClose={lkPropOpen ? undefined : () => setSimOpen(false)}
-                  />
-                </div>
-              )}
+                      key={lkPropOpen ? `prop-${event.id}` : "free"}
+                      config={lkPropOpen ? event.interactiveProp : null}
+                      level={level}
+                      coffee={memory.coffee}
+                      onConfirm={lkPropOpen ? (sel) => { playSfx("clink"); setSimOpen(false); dispatch({ type: "PROP_CONFIRM", selection: sel }); } : undefined}
+                      onClose={lkPropOpen ? undefined : () => setSimOpen(false)}
+                    />
+                );
+                return wideSim ? (
+                  <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center" data-testid="luckin-sim-slot">{sim}</div>
+                ) : (
+                  createPortal(<div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/40 p-3" style={{ height: "100dvh" }} data-testid="luckin-sim-slot">{sim}</div>, document.body)
+                );
+              })()}
               {inProp && !storeProp && !scaleProp && !luckin && (
                 <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
                   <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
