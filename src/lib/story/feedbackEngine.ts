@@ -75,7 +75,7 @@ export function feedbackFor(f: FeedbackInput): Feedback {
       stars: listening,
       tip:
         listening === 3
-          ? { en: "You understood the assistant first time.", vi: "Bạn hiểu ý nhân viên ngay lần đầu." }
+          ? { en: "You understood them first time.", vi: "Bạn hiểu ý người nói ngay lần đầu." }
           : { en: "Replay the line with 🐢 0.75× and listen for the question word before choosing.", vi: "Nghe lại câu bằng 🐢 0.75× và chú ý từ để hỏi trước khi chọn." },
     },
     {
@@ -103,7 +103,7 @@ export function feedbackFor(f: FeedbackInput): Feedback {
         f.chosen?.pragmaticNoteByLang
           ? { en: f.chosen.pragmaticNoteByLang.en, vi: f.chosen.pragmaticNoteByLang.vi }
           : pragmatics === 3
-            ? { en: "That's exactly how people say it in a Chinese store.", vi: "Đúng kiểu người ta nói trong cửa hàng ở Trung Quốc." }
+            ? { en: "That's exactly how people say it in China.", vi: "Đúng kiểu người ta nói ở Trung Quốc." }
             : f.optimal
               ? { en: `It works. Even more natural: ${f.optimal.chineseTemplate}`, vi: `Câu này được. Tự nhiên hơn nữa: ${f.optimal.chineseTemplate}` }
               : { en: "It works. Polite openers like 请问 / 麻烦您 help too.", vi: "Câu này được. Mở đầu lịch sự như 请问 / 麻烦您 cũng giúp ích." },

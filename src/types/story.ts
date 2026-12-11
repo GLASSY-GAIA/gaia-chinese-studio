@@ -271,6 +271,8 @@ export interface PropSelection {
   ids: string[];
   /** CNY total for tablet orders. */
   total?: number;
+  /** 广州菜市场 scale: the weight set, in 两 (10 两 = 1 斤 = 500 g). */
+  liang?: number;
 }
 
 /** States of one playable event (see storyReducer). */

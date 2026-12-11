@@ -1,5 +1,5 @@
 import type { ArcSrc } from "@/data/story/author";
-import { DRY, FRUIT, G, MEAT, SEA, VEG } from "../zones";
+import { DELI, DRY, FRUIT, G, MEAT, SEA, VEG } from "../zones";
 
 /** HSK 9 · 深入广州街市生活 Market culture, a special shopping trip, and the final local challenge. */
 export const GZM_HSK9: ArcSrc[] = [
@@ -35,9 +35,10 @@ export const GZM_HSK9: ArcSrc[] = [
       {
         id: "e2",
         title: ["了解本地食材", "Daily market culture", "Hiểu nguyên liệu địa phương"],
-        bg: "gzm_veg",
-        npc: VEG,
-        hot: G("choy_sum", "water_spinach", "winter_melon", "lotus_root"),
+        bg: "gzm_deli",
+        npc: DELI,
+        hot: G("roast_duck", "char_siu", "white_chicken", "lou_mei"),
+        recall: [{ when: "regular", npc: ["老规矩，半只烧鸭斩件？你都来了好多次啦。", "The usual, half a roast duck chopped? You've been coming a while now.", "Như cũ, nửa con vịt quay chặt miếng? Bạn đến nhiều lần rồi đấy."] }],
         opts: [
           ["对很多广州家庭来说，买菜本身就是日常生活的一部分。", "For many Guangzhou families, buying groceries is itself part of daily life.", "Với nhiều gia đình Quảng Châu, đi chợ tự nó đã là một phần cuộc sống hằng ngày.", true],
           ["听说广州人很多是每天买菜，不太喜欢一次买一个礼拜的？", "I hear many people here shop daily rather than buying a week's worth at once?", "Nghe nói nhiều người Quảng Châu đi chợ mỗi ngày, không thích mua một lần cho cả tuần?"],
@@ -48,9 +49,9 @@ export const GZM_HSK9: ArcSrc[] = [
           ["菜放一个月才最好吃。", "Veg tastes best after a month.", "Rau để một tháng mới ngon nhất."],
         ],
         v: [
-          { npc: ["你觉得广州人买菜有什么特别？", "What's special about how Guangzhou people shop, do you think?", "Bạn thấy người Quảng Châu đi chợ có gì đặc biệt?"], ok: ["系啊，买菜、倾偈、饮早茶，一个早上就这样过。", "Right: shopping, chatting, morning tea, that's a morning.", "Đúng vậy, đi chợ, tán gẫu, uống trà sáng, một buổi sáng trôi qua như thế."] },
-          { npc: ["好多人一天来两次的。", "Lots of people come twice a day.", "Nhiều người ngày đến hai lần."], ok: ["对，青菜过夜就不够鲜，今天买今天吃。", "Right, greens kept overnight aren't fresh enough: buy today, eat today.", "Đúng, rau để qua đêm là không đủ tươi, mua hôm nay ăn hôm nay."] },
-          { npc: ["你看出门道了。", "You've figured out the secret.", "Bạn nhìn ra bí quyết rồi."], ok: ["没错，“鲜”字最重要，汤要鲜，菜要鲜，鱼要生猛。", "Exactly, 鲜 above all: fresh soup, fresh veg, lively fish.", "Chính xác, chữ “tươi” quan trọng nhất: canh tươi, rau tươi, cá phải sống khoẻ."] },
+          { npc: ["下班的人都来我这里斩烧味加餸，你觉得广州人买菜有什么特别？", "After work everyone comes to me for roast meat to add a dish. What's special about how Guangzhou people shop?", "Tan làm ai cũng ghé tôi mua đồ quay thêm món. Bạn thấy người Quảng Châu đi chợ có gì đặc biệt?"], ok: ["系啊，买菜、倾偈、饮早茶，再斩半只烧鸭，一天就这样过。", "Right: shopping, chatting, morning tea, half a roast duck, and that's the day.", "Đúng vậy, đi chợ, tán gẫu, uống trà sáng, thêm nửa con vịt quay, một ngày là thế."] },
+          { npc: ["好多熟客一天来两次的，早上买菜，晚上斩料。", "Lots of regulars come twice a day: veg in the morning, roast meat in the evening.", "Nhiều khách quen ngày đến hai lần: sáng mua rau, tối mua đồ quay."], ok: ["对，今天买今天吃，烧鸭也是要刚出炉的才香。", "Right, buy today, eat today; roast duck only tastes right fresh from the oven.", "Đúng, mua hôm nay ăn hôm nay, vịt quay cũng phải mới ra lò mới thơm."] },
+          { npc: ["你看出门道了。", "You've figured out the secret.", "Bạn nhìn ra bí quyết rồi."], ok: ["没错，“鲜”字最重要，烧味要热，汤要鲜，鱼要生猛。", "Exactly, 鲜 above all: roast meat hot, soup fresh, fish lively.", "Chính xác, chữ “tươi” quan trọng nhất: đồ quay phải nóng, canh phải tươi, cá phải sống khoẻ."] },
         ],
       },
       {

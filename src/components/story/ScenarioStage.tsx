@@ -10,6 +10,9 @@ import { DepthLayer, MuteWash, Spotlight, useParallax } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs as MeiyijiaWatercolorDefs } from "./art/MeiyijiaArt";
 import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
+import { isMarketZoneId, MARKET_WORD_ICON } from "@/data/stories/guangzhou/zones";
+import { MarketProduct, MarketVendor } from "./art/GuangzhouMarketArt";
+import { MarketBack, MarketFore, MarketFx, MarketLighting, MarketMid } from "./art/GuangzhouMarketScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails";
 import { WORD_ICON } from "./art/wordIcons";
@@ -44,19 +47,21 @@ export const isMeiyijiaZone = (bg: BackgroundId): bg is MeiyijiaZoneId => bg.sta
 /** What a slot shows when its word has no drawing of its own (an abstract word on the tablet, a slip…). */
 const SLOT_FALLBACK: Record<string, string> = { tablet: "tablet", receipt: "receipt", card: "card", scanner: "qr", item: "receipt", lantern: "lantern", drink: "lemon_water", pot: "pot_twin", plate_l: "beef_slices", plate_r: "cabbage", snack: "snack", noodles: "noodle_long", bowl: "sauce_sesame", sauce_l: "sauce_sesame", sauce_m: "sauce_garlic", sauce_r: "sauce_chili", fruit: "fruit", nail: "nail" };
 
-export function iconForHotspot(h: SceneHotspot, store = false): string {
+export function iconForHotspot(h: SceneHotspot, store = false, market = false): string {
+  if (market) return MARKET_WORD_ICON[h.word] ?? "";
   if (store) return MEIYIJIA_WORD_ICON[h.word] ?? WORD_ICON[h.word] ?? "gift";
   return WORD_ICON[h.word] ?? SLOT_FALLBACK[h.id.split("-").pop()!] ?? "gift";
 }
 
 function slotArt(bg: BackgroundId, hotspots: SceneHotspot[]) {
   const store = isMeiyijiaZone(bg);
+  const market = isMarketZoneId(bg);
   const filled: Record<string, string> = { ...(DEFAULT_SLOT_ICON[bg] ?? {}) };
   for (const h of hotspots) {
     if (h.isNpc) continue;
     // Hotspot ids end with their slot ("…-g1"); explore-mode products carry it in `slot:` form.
     const slot = h.id.includes("slot:") ? h.id.split("slot:").pop()! : h.id.split("-").pop()!;
-    filled[slot] = iconForHotspot(h, store);
+    filled[slot] = iconForHotspot(h, store, market);
   }
   return filled;
 }
@@ -94,6 +99,9 @@ export interface ScenarioStageProps {
 
 export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId }: ScenarioStageProps) {
   const store = isMeiyijiaZone(backgroundId);
+  const market = isMarketZoneId(backgroundId);
+  /** Watercolor stories (美宜佳, 广州菜市场) share the ink filters, paper grain and pointer parallax. */
+  const ink = store || market;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
@@ -127,7 +135,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const tiltFrame = useRef(0);
   const onTilt = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!store || e.pointerType !== "mouse" || tiltFrame.current) return;
+    if (!ink || e.pointerType !== "mouse" || tiltFrame.current) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * 2 - 1;
     const y = ((e.clientY - r.top) / r.height) * 2 - 1;
@@ -153,6 +161,32 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
       data-rush={rush || undefined}
     >
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        {market ? (
+          <>
+            <SceneMotionStyle />
+            <MeiyijiaWatercolorDefs />
+            <g style={layer(0.06, 8)}>
+              <MarketBack id={backgroundId} />
+            </g>
+            <MarketMid id={backgroundId} />
+            {Object.entries(art).map(([slot, icon]) => {
+              const b = slots[slot];
+              if (!b || !icon || slot === "sign") return null;
+              return <MarketProduct key={slot} icon={icon} {...px(b)} />;
+            })}
+            <MarketFx id={backgroundId} />
+            {!hideNpc && (
+              <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
+                <MarketVendor id={npcId} mood={mood} />
+              </g>
+            )}
+            <g style={layer(-0.1, -16)}>
+              <MarketFore id={backgroundId} />
+            </g>
+            <MarketLighting id={backgroundId} />
+          </>
+        ) : (
+          <>
         {store ? (
           <>
             <SceneMotionStyle />
@@ -214,8 +248,10 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         <SceneLighting />
           </>
         )}
+          </>
+        )}
       </svg>
-      {store && <div className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN, backgroundSize: "240px 240px" }} aria-hidden data-testid="paper-grain" />}
+      {ink && <div className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN, backgroundSize: "240px 240px" }} aria-hidden data-testid="paper-grain" />}
       {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
       <div
         className="absolute inset-0 cursor-pointer"
@@ -247,7 +283,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           onClick={() => {
             setSurface(null);
             setPinned(h.id);
-            playSfx(store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
+            playSfx(market ? "clink" : store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
             onPick(h);
           }}
           onKeyDown={(e) => {

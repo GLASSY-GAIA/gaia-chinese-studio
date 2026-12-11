@@ -43,7 +43,7 @@ const CUSTOM_SLOT: SfxSlot = { vi: L("Hiệu ứng của bạn", "Your sound"), 
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 
-function decodeUrl(e: AudioEngine, url: string): Promise<AudioBuffer> {
+export function decodeUrl(e: AudioEngine, url: string): Promise<AudioBuffer> {
   let p = buffers.get(url);
   if (!p) {
     p = fetch(url)
@@ -63,7 +63,7 @@ async function decodeBlob(e: AudioEngine, blob: Blob): Promise<AudioBuffer> {
 }
 
 /** Plays `buf` back to back forever, each copy faded in/out and overlapped by `xf` seconds. */
-function crossfadeLoop(e: AudioEngine, dest: AudioNode, buf: AudioBuffer): () => void {
+export function crossfadeLoop(e: AudioEngine, dest: AudioNode, buf: AudioBuffer): () => void {
   const xf = Math.min(1.2, buf.duration / 4);
   const period = buf.duration - xf;
   let next = e.ctx.currentTime + 0.05;

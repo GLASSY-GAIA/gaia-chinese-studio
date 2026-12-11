@@ -48,6 +48,24 @@ const W = {
   queueScreen: ["叫号屏", "queue-number screen", "màn hình gọi số", 4],
   bench: ["长椅", "bench", "ghế dài", 5],
   hours: ["营业时间", "opening hours", "giờ mở cửa", 4],
+  // 广州菜市场
+  awning: ["雨棚", "market canopy", "mái che", 7],
+  bulb: ["灯泡", "light bulb", "bóng đèn", 5],
+  stall: ["摊位", "market stall", "sạp hàng", 6],
+  aisle: ["过道", "aisle", "lối đi", 6],
+  ground: ["地面", "ground, floor", "mặt đất, sàn", 4],
+  crate: ["菜筐", "vegetable crate", "sọt rau", 7],
+  basket: ["竹筐", "bamboo basket", "sọt tre", 7],
+  hook: ["铁钩", "meat hook", "móc sắt", 7],
+  tank: ["鱼缸", "fish tank", "bể cá", 5],
+  hose: ["水管", "water hose", "ống nước", 6],
+  tray: ["木盘", "wooden tray", "khay gỗ", 6],
+  sack: ["麻袋", "hemp sack", "bao tải", 7],
+  showcase: ["玻璃柜", "glass display case", "tủ kính", 6],
+  scaleTable: ["秤台", "weighing table", "bàn cân", 7],
+  archway: ["牌坊", "memorial archway (market gate)", "cổng chào", 7],
+  plasticStool: ["塑料凳", "plastic stool", "ghế nhựa", 6],
+  board: ["价目牌", "price board", "bảng giá", 6],
 } as const satisfies Record<string, Word>;
 
 const z = (x: number, y: number, w: number, h: number, word: Word): Zone => ({ x, y, w, h, word });
@@ -195,15 +213,44 @@ const ZONES: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = 
   },
 };
 
+/** 广州菜市场 zones share one stall layout (src/components/story/art/GuangzhouMarketArt.tsx). */
+function marketZone(display: Word, extra: Zone[] = [], back: Word = W.aisle): { floorY: number; zones: Zone[] } {
+  return {
+    floorY: 780,
+    zones: [
+      ...extra,
+      z(0, 0, 1600, 64, W.awning),
+      z(48, 12, 960, 92, W.shopSign),
+      z(1040, 96, 220, 120, W.board),
+      z(30, 104, 1000, 616, display),
+      z(0, 716, 1110, 184, W.stall),
+      z(1010, 64, 590, 716, back),
+    ],
+  };
+}
+
+const MARKET: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = {
+  gzm_entrance: { floorY: 780, zones: [z(48, 0, 1000, 140, W.archway), z(1010, 40, 590, 740, W.aisle), z(30, 480, 1000, 300, W.stall), z(0, 780, 1600, 120, W.ground)] },
+  gzm_veg: marketZone(W.crate),
+  gzm_fruit: marketZone(W.basket),
+  gzm_meat: marketZone(W.stall, [z(1020, 64, 560, 140, W.hook)]),
+  gzm_seafood: marketZone(W.tank, [z(1300, 640, 300, 140, W.hose)]),
+  gzm_tofu: marketZone(W.tray),
+  gzm_dry: marketZone(W.sack),
+  gzm_deli: marketZone(W.showcase),
+  gzm_scale: marketZone(W.scaleTable, [z(1100, 620, 200, 160, W.plasticStool)]),
+  gzm_pay: marketZone(W.counter),
+};
+
 const DEFAULT = { floorY: 600, zones: [] as Zone[] };
 
 /** The word under a click on the scene, as a hotspot anchored on the click point (x, y in % of the stage). */
 export function surfaceAt(bg: BackgroundId, xPct: number, yPct: number): SceneHotspot {
-  const { floorY, zones } = ZONES[bg] ?? DEFAULT;
+  const { floorY, zones } = ZONES[bg] ?? MARKET[bg] ?? DEFAULT;
   const sx = (xPct / 100) * 1600;
   const sy = (yPct / 100) * 900;
   const hit = zones.find((r) => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h);
-  const [word, en, vi, hsk] = hit?.word ?? (sy >= floorY ? W.floor : W.wall);
+  const [word, en, vi, hsk] = hit?.word ?? (sy >= floorY ? (MARKET[bg] ? W.ground : W.floor) : W.wall);
   return {
     id: `surface:${bg}:${word}`,
     word,

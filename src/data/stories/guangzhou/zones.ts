@@ -332,6 +332,7 @@ export const MARKET_CATALOG: MarketProduct[] = ROWS.map(([id, zh, pinyin, en, vi
 
 export const productById = (id: string) => MARKET_CATALOG.find((p) => p.id === id);
 export const productByName = (zh: string) => MARKET_CATALOG.find((p) => p.productName === zh);
+export const productByIcon = (icon: string) => MARKET_CATALOG.find((p) => p.icon === icon);
 export const productsInZone = (zone: MarketZoneId) => MARKET_CATALOG.filter((p) => p.section === zone);
 export const isSellableProduct = (p: MarketProduct) => p.price > 0;
 

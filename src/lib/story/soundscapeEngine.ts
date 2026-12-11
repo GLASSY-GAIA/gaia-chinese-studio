@@ -1,4 +1,5 @@
 "use client";
+import { crossfadeLoop, decodeUrl } from "@/lib/audio/ambient/sfx";
 import { getAudioEngine } from "@/lib/audio/engine";
 import { useStoryAudio } from "./audioSettings";
 import { useNpcVoice } from "./ttsEngine";
@@ -11,9 +12,26 @@ import { useNpcVoice } from "./ttsEngine";
  *            (ducked to 50% over 180 ms while an NPC speaks)
  *   sfx bus ─── sizzle, ceramic clink, service chime, major-9th "right", muted marimba "try again"
  *
- * Everything is synthesized (no audio files), starts on the learner's first click into a scene,
- * and follows the 🎵 settings live.
+ * The hot pot and 美宜佳 beds are synthesized. The 广州菜市场 profile plays real recordings instead
+ * (public/audio/market, CC0 / CC BY from Freesound, credited in CREDITS.md): a Hong Kong wet-market
+ * ambience and a fish-tank trickle on the ambience bus, a calm acoustic guitar piece on the music bus
+ * (both looped with a crossfade, both ducked to 50% while a vendor speaks), and recorded one-shots
+ * for the scale beep, the QR payment chime and the cleaver.
+ *
+ * Everything starts on the learner's first click into a scene and follows the 🎵 settings live.
  */
+
+/** 广州菜市场 recordings (see public/audio/market/CREDITS.md). */
+export const MARKET_AUDIO = {
+  ambience: "/audio/market/market-ambience.mp3",
+  tank: "/audio/market/fish-tank.mp3",
+  music: "/audio/market/acoustic-bgm.mp3",
+  scale_beep: "/audio/market/scale-beep.mp3",
+  pay_chime: "/audio/market/pay-chime.mp3",
+  chop: "/audio/market/cleaver-chop.mp3",
+} as const;
+/** Mix of the market beds (the recordings are loudness-normalised). */
+const MARKET_MIX = { ambience: 0.55, tank: 0.22, music: 2.2 };
 
 const MUSIC_LEVEL = 0.14;
 const DUCK = 0.5;
@@ -272,20 +290,67 @@ class Soundscape {
     await getAudioEngine().resume();
     this.applySettings();
     this.duck(useNpcVoice.getState().speaking);
-    if (profile === "meiyijia") this.startStoreAmbience();
-    else this.startAmbience();
-    this.nextBar = this.ctx.currentTime + 0.3;
-    this.bar = 0;
-    this.scheduleMusic();
-    this.timers.push(setInterval(() => this.scheduleMusic(), 300));
+    if (profile === "guangzhou_market") this.startMarketAudio();
+    else {
+      if (profile === "meiyijia") this.startStoreAmbience();
+      else this.startAmbience();
+      this.nextBar = this.ctx.currentTime + 0.3;
+      this.bar = 0;
+      this.scheduleMusic();
+      this.timers.push(setInterval(() => this.scheduleMusic(), 300));
+    }
     this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
     this.unsubs.push(useStoryAudio.subscribe(() => this.applySettings()));
     this.unsubs.push(useNpcVoice.subscribe((s, p) => s.speaking !== p.speaking && this.duck(s.speaking)));
   }
 
+  /** Recorded beds for the market: ambience + tank trickle, and the acoustic guitar loop. */
+  private startMarketAudio() {
+    const e = getAudioEngine();
+    const bed = (url: string, dest: AudioNode, level: number) => {
+      const g = this.gain(level);
+      g.connect(dest);
+      void decodeUrl(e, url)
+        .then((buf) => {
+          if (!this.running || this.profile !== "guangzhou_market") return;
+          this.stoppers.push(crossfadeLoop(e, g, buf));
+        })
+        .catch(() => undefined);
+      this.stoppers.push(() => setTimeout(() => g.disconnect(), 1000));
+    };
+    bed(MARKET_AUDIO.ambience, this.ambience, MARKET_MIX.ambience);
+    bed(MARKET_AUDIO.tank, this.ambience, MARKET_MIX.tank);
+    bed(MARKET_AUDIO.music, this.music, MARKET_MIX.music);
+  }
+
+  private stoppers: Array<() => void> = [];
+
+  /** A recorded one-shot on the sfx bus. */
+  private playFile(url: string, vol = 1) {
+    const e = getAudioEngine();
+    void decodeUrl(e, url)
+      .then((buf) => {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.gain(vol);
+        src.connect(g).connect(this.sfx);
+        src.onended = () => g.disconnect();
+        src.start();
+      })
+      .catch(() => undefined);
+  }
+
+  /** Warm the decoder so the first beep or chime is not late. */
+  preload(urls: readonly string[]) {
+    const e = getAudioEngine();
+    urls.forEach((u) => void decodeUrl(e, u).catch(() => undefined));
+  }
+
   stop() {
     if (!this.running) return;
     this.running = false;
+    this.stoppers.forEach((f) => f());
+    this.stoppers = [];
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
     this.timers.forEach(clearInterval);
@@ -330,6 +395,11 @@ class Soundscape {
   play(kind: StorySfx) {
     if (!this.ctx || this.ctx.state !== "running") void getAudioEngine().resume();
     const t = this.ctx.currentTime + 0.01;
+    // The market plays recordings for its own sounds.
+    if (kind === "scale_beep" || kind === "chop" || (kind === "pay_chime" && this.profile === "guangzhou_market")) {
+      this.playFile(MARKET_AUDIO[kind], kind === "chop" ? 0.5 : 0.8);
+      return;
+    }
     switch (kind) {
       case "sizzle":
         this.noiseBurst(t, 0.45, 2800, 0.09);
@@ -380,10 +450,10 @@ class Soundscape {
   }
 }
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue";
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop";
 
-/** Ambience + music profile: the hot pot restaurant or the 美宜佳 convenience store. */
-export type SoundProfile = "hotpot" | "meiyijia";
+/** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store or the 广州 wet market. */
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market";
 
 /** The barcode beep frequency (Hz). */
 export const SCAN_HZ = 2600;
@@ -393,7 +463,10 @@ const get = () => (typeof window === "undefined" ? null : (instance ??= new Soun
 
 /** Start the scene bed (ambience + music) for a story's profile. Call from a user gesture. */
 export function startSoundscape(profile: SoundProfile = "hotpot") {
-  void get()?.start(profile);
+  const sc = get();
+  if (!sc) return;
+  void sc.start(profile);
+  if (profile === "guangzhou_market") sc.preload([MARKET_AUDIO.scale_beep, MARKET_AUDIO.pay_chime, MARKET_AUDIO.chop]);
 }
 
 export function stopSoundscape() {
