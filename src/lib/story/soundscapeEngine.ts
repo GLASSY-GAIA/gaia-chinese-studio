@@ -48,10 +48,22 @@ export const MIXUE_AUDIO = {
   pickup_bell: "/audio/mixue/pickup-bell.mp3",
 } as const;
 
-export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call" | "ice_clink" | "shaker" | "pickup_bell";
+export type StorySfx = "sizzle" | "clink" | "chime" | "correct" | "wrong" | "door_chime" | "scan" | "pay_chime" | "queue" | "scale_beep" | "chop" | "order_chime" | "pickup_call" | "ice_clink" | "shaker" | "pickup_bell" | "message" | "slide" | "paper";
 
-/** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store or the 广州 wet market. */
-export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe" | "mixue_shop";
+/** Ambience + music profile: the hot pot restaurant, the 美宜佳 convenience store, the 广州 wet market, 瑞幸, 蜜雪冰城, or the retail job story's head office (retail_hq) and store floor (retail_store). */
+export type SoundProfile = "hotpot" | "meiyijia" | "guangzhou_market" | "luckin_cafe" | "mixue_shop" | "retail_hq" | "retail_store";
+/** 零售求职冒险 recordings (Oculus CC BY 4.0 + CC0 music, credited in public/audio/retail/CREDITS.md). */
+export const RETAIL_AUDIO = {
+  office: "/audio/retail/office-room.mp3",
+  hvac: "/audio/retail/office-hvac.mp3",
+  floor: "/audio/retail/store-floor.mp3",
+  music_office: "/audio/retail/music-office.mp3",
+  music_store: "/audio/retail/music-retail.mp3",
+  message: "/audio/retail/message.mp3",
+  slide: "/audio/retail/slide.mp3",
+  paper: "/audio/retail/paper.mp3",
+} as const;
+
 
 /** Which recording each one-shot plays. */
 export const STORY_SFX_FILES: Record<StorySfx, string> = {
@@ -68,6 +80,9 @@ export const STORY_SFX_FILES: Record<StorySfx, string> = {
   door_chime: "door.mp3",
   scan: "scan.mp3",
   pay_chime: "pay.mp3",
+  message: RETAIL_AUDIO.message,
+  slide: RETAIL_AUDIO.slide,
+  paper: RETAIL_AUDIO.paper,
   ice_clink: MIXUE_AUDIO.ice,
   shaker: MIXUE_AUDIO.shaker,
   pickup_bell: MIXUE_AUDIO.pickup_bell,
@@ -101,6 +116,22 @@ export const STORY_BEDS: Record<SoundProfile, SoundBed> = {
       { file: MARKET_AUDIO.tank, gain: 0.22 },
     ],
     music: MARKET_AUDIO.music,
+  },
+  // Head office: a quiet room tone with the air-con under it, and a calm CC0 piece.
+  retail_hq: {
+    ambience: [
+      { file: RETAIL_AUDIO.office, gain: 0.5 },
+      { file: RETAIL_AUDIO.hvac, gain: 0.22 },
+    ],
+    music: RETAIL_AUDIO.music_office,
+  },
+  // Store floor: shoppers' murmur and the fridge / air-con hum; the till beep is the 美宜佳 scanner.
+  retail_store: {
+    ambience: [
+      { file: RETAIL_AUDIO.floor, gain: 0.4 },
+      { file: "store-hum.mp3", gain: 0.3 },
+    ],
+    music: RETAIL_AUDIO.music_store,
   },
   // A real coffee-shop room tone with a faint milk-steam wand and grinder under a soft bossa loop.
   luckin_cafe: {

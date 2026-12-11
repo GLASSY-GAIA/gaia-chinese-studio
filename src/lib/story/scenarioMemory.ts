@@ -20,6 +20,7 @@ export const emptyMemory = (): ScenarioMemory => ({
   soupGoal: null,
   purchasedItems: [],
   bonePreference: null,
+  candidate: {},
   coffee: emptyCoffee(),
   mixue: emptyMixue(),
 });
@@ -79,6 +80,7 @@ export function applyMemory(mem: ScenarioMemory, patch: MemoryPatch | undefined)
     soupGoal: patch.goal ?? mem.soupGoal ?? null,
     purchasedItems: patch.buy ? add(mem.purchasedItems ?? [], patch.buy).slice(-40) : (mem.purchasedItems ?? []),
     bonePreference: patch.bones ?? mem.bonePreference ?? null,
+    candidate: patch.cand ? { ...(mem.candidate ?? {}), ...patch.cand } : (mem.candidate ?? {}),
     coffee: patch.coffee ? applyCoffee(mem.coffee ?? emptyCoffee(), patch.coffee) : (mem.coffee ?? emptyCoffee()),
     mixue: patch.mixue ? applyMixue(mem.mixue ?? emptyMixue(), patch.mixue) : (mem.mixue ?? emptyMixue()),
   };
@@ -102,6 +104,7 @@ export function parseMemory(raw: unknown): ScenarioMemory {
     soupGoal: typeof r.soupGoal === "string" ? r.soupGoal : null,
     purchasedItems: strs(r.purchasedItems),
     bonePreference: r.bonePreference === "few" || r.bonePreference === "any" ? r.bonePreference : null,
+    candidate: r.candidate && typeof r.candidate === "object" ? Object.fromEntries(Object.entries(r.candidate).filter((e): e is [string, string] => typeof e[1] === "string")) : {},
     coffee: parseCoffee(r.coffee),
     mixue: parseMixue(r.mixue),
   };
@@ -141,6 +144,12 @@ export function memoryMatches(mem: ScenarioMemory, when: string): boolean {
       return mem.bonePreference === value;
     case "regular":
       return (mem.purchasedItems ?? []).length >= 4;
+    // 求职冒险 candidate profile: "cand:strength=analytical" (a value) or "cand:salary" (any value).
+    case "cand": {
+      const [k, v] = (value ?? "").split("=");
+      const got = mem.candidate?.[k];
+      return v === undefined ? Boolean(got) : got === v;
+    }
     // 瑞幸咖啡: "coffee:temp:冰", "coffee:sweet:少糖", "coffee:milk:燕麦奶", "coffee:cat:latte", "coffee:coworker", "coffee:mistake", "coffee:budget"
     case "coffee":
       return coffeeMatches(mem.coffee ?? emptyCoffee(), value, when.split(":")[2]);

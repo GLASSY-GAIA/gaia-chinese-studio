@@ -64,6 +64,8 @@ import { ScenarioStage } from "./ScenarioStage";
 import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
+import { RetailCareerStage } from "./RetailCareerStage";
+import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
@@ -229,6 +231,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const store = story.stage === "meiyijia";
   /** 广州菜市场: the market walk, the 斤/两 scale and the Cantonese notes. */
   const market = story.stage === "market";
+  /** 零售求职冒险: the office / store stage and the 💼 career simulator. */
+  const retail = story.stage === "retail";
   /** 瑞幸咖啡: the 📱 ordering app (prop + HUD sandbox), the four environments and the five-facet scorecard. */
   const luckin = story.stage === "luckin";
   /** 蜜雪冰城: its own SVG stage (tight prop hit targets, the 雪王 standee), the 🍦 order counter and the five-facet scorecard. */
@@ -326,7 +330,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     if (option?.npcReplyOverride) prefetchNpcLines([fillLine(option.npcReplyOverride, memory).chinese], npcId, npcRate);
   }, [option, memory, npcId, npcRate]);
   useEffect(() => {
-    startSoundscape(story.soundscape);
+    startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape);
+    if (retail && event.backgroundId === "rj_chat") setTimeout(() => playSfx("message"), 500);
+    if (retail && event.backgroundId === "rj_checkout") setTimeout(() => playSfx("scan"), 900);
+    if (retail && event.backgroundId === "rj_presentation") setTimeout(() => playSfx("slide"), 700);
     if (store && (event.backgroundId === "myj_storefront" || event.order === 1)) setTimeout(() => playSfx("door_chime"), 250);
     if (market && event.backgroundId === "gzm_meat") setTimeout(() => playSfx("chop"), 700);
     if (luckin && event.backgroundId === "lk_pickup") setTimeout(() => playSfx("pickup_call"), 700);
@@ -511,11 +518,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     }
     const w = (h * 16) / 9;
     const npcAt = (NPC_BOUNDS.x + NPC_BOUNDS.w / 2) / 100;
-    const want = box.w < 640 ? 0.56 : 0.7;
+    // 零售求职 scenes keep their props on the left: on phones the interviewer moves further right to show them.
+    const want = box.w < 640 ? (retail ? 0.74 : 0.56) : 0.7;
     const left = Math.round(Math.min(0, Math.max(box.w - w, want * box.w - npcAt * w)));
     top = Math.round(Math.max(box.h - h, top));
     return { w, h, left, top, view: { x: -left, y: -top, w: box.w, h: box.h } };
-  }, [box.w, box.h, box.dock]);
+  }, [box.w, box.h, box.dock, retail]);
 
   // No waiting on the NPC: the replies show (and can be picked) while the intro line is still playing.
   const introPick = state.phase === "INTRO_NPC_SPEAKS" && !state.hasProp;
@@ -543,6 +551,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const storeProp = event.interactiveProp?.type === "store_explore" ? event.interactiveProp : null;
   const discover = Boolean(inProp && storeProp);
   const [overlayOpen, setOverlayOpen] = useState(false);
+  /** 💼 求职模拟 shares `simOpen` with the 瑞幸 / 蜜雪 simulators: the career toolkit takes the scene's place while it is open. */
+  const completions = useStoryProgress((s) => s.progress.eventCompletionCount);
   const exploring = walk && (discover || overlayOpen);
   const exploreMode = discover ? "discover" : "overlay";
   const homeZone = (walk ? event.backgroundId : "myj_storefront") as WalkZoneId;
@@ -768,6 +778,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
               {exploring ? (
                 <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : retail ? (
+                <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (
                 <GuangzhouMarketStage
                   event={event}
@@ -826,6 +838,19 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             </div>
           )}
 
+          {retail && simOpen && (
+            <RetailCareerSimulator
+              level={level}
+              levels={levels}
+              memory={memory}
+              done={completions}
+              onClose={() => {
+                setSimOpen(false);
+                setRepliesOpen(true);
+              }}
+            />
+          )}
+
           {/* HUD, prop and dialogue float over the scene; empty space lets clicks through to it. */}
           <div className="pointer-events-none absolute inset-0 flex flex-col">
             <div className="flex shrink-0 items-center gap-2 p-2 sm:p-3">
@@ -849,6 +874,24 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={zonesOpen} onClick={() => (zonesOpen ? closeExplorer() : setZonesOpen(true))} testId="explore-toggle">
                     <span aria-hidden>🗺️</span>
                   </IconPill>
+                )}
+                {retail && (
+                  <button
+                    type="button"
+                    aria-pressed={simOpen}
+                    title={simOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Mô phỏng tìm việc: tin tuyển dụng, CV, số liệu, offer", "Job simulator: listings, resume, KPIs, offer")}
+                    onClick={() => {
+                      playSfx(simOpen ? "clink" : "paper");
+                      // Fold the replies while the simulator is open so it gets the room; unfold on the way back.
+                      setRepliesOpen(simOpen);
+                      setSimOpen((v) => !v);
+                    }}
+                    data-testid="career-sim-toggle"
+                    className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", simOpen ? pillWarm : pillIdle)}
+                  >
+                    <span aria-hidden>💼</span>
+                    <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">求职模拟</span>
+                  </button>
                 )}
                 <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
                   <span lang="zh-Hans" className="font-zh">拼</span>
@@ -1025,7 +1068,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
             {/* The dialogue is the only thing over the scene: soft corners, 80% opaque. */}
             <div ref={bottom} className={cx("shrink-0 px-2 pb-2 pt-3 sm:px-4 sm:pb-3", zonesOpen && "invisible")}>
-              {!exploring && (
+              {!exploring && !(retail && simOpen) && (
               <section
                 data-soft-corners
                 className="pointer-events-auto relative mx-auto w-full max-w-3xl rounded-2xl border border-charcoal/30 bg-paper/80 px-3 pb-2 pt-3 sm:px-4"

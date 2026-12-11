@@ -44,6 +44,19 @@ const NPC_ZONES: Partial<Record<NpcId, BackgroundId[]>> = {
   cashier_xiaoyu: ["checkout_counter"],
   local_friend_anu: ["entrance_facade", "reception_desk", "waiting_area", "dining_booth", "sauce_bar", "noodle_stage", "checkout_counter"],
 };
+/* 求职冒险 (星禾零售集团): each role only appears where that person would really talk to a candidate. */
+const RJ_ONLINE: BackgroundId[] = ["rj_portal", "rj_chat"];
+Object.assign(NPC_ZONES, {
+  rjob_lin: [...RJ_ONLINE, "rj_reception", "rj_interview", "rj_hr_room"],
+  rjob_wang: ["rj_interview", "rj_boardroom", "rj_case_room"],
+  rjob_chen: ["rj_interview", "rj_case_room", "rj_presentation"],
+  rjob_li: ["rj_store_floor", "rj_service_desk", "rj_checkout", "rj_manager_office"],
+  rjob_zhang: ["rj_boardroom", "rj_case_room", "rj_presentation"],
+  rjob_zhou: [...RJ_ONLINE, "rj_reception", "rj_home"],
+  rjob_zhao: [...RJ_ONLINE, "rj_home"],
+  rjob_liu: ["rj_boardroom", "rj_case_room", "rj_hr_room", "rj_reception"],
+  rjob_friend: [...RJ_ONLINE, "rj_home"],
+} satisfies Partial<Record<NpcId, BackgroundId[]>>);
 const SHARED_MARKET: BackgroundId[] = ["gzm_entrance", "gzm_scale", "gzm_pay"];
 
 /** Textbook phrasing nobody says at a counter, with what people actually say. */
@@ -92,10 +105,11 @@ function writerKeys(p: MemoryPatch | undefined): string[] {
     if (c.order) out.push("coffee:regular");
   }
   out.push(...mixueWriterKeys(p.mixue));
+  for (const [k, v] of Object.entries(p.cand ?? {})) out.push(`cand:${k}=${v}`, `cand:${k}`);
   return out;
 }
 
-const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular", "coffee", "mixue"]);
+const RECALL_KEYS = new Set(["ordered", "dislike", "spice", "soup", "order", "allergy", "budget", "birthday", "party", "goal", "buy", "bones", "regular", "coffee", "mixue", "cand"]);
 
 /** Every event of a story, in play order. */
 export function eventsInOrder(levels: StoryLevel[]): Array<{ level: StoryLevel; event: StoryEvent }> {

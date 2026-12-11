@@ -167,10 +167,15 @@ export function levelStats(level: StoryLevel, p: Pick<StoryProgress, "eventCompl
   return { arcsDone, arcs: level.arcs.length, eventsDone, events: events.length, complete: arcsDone === level.arcs.length && level.arcs.length > 0 };
 }
 
-/** HSK 1 is open from the start; HSK N opens once every arc of HSK N-1 is complete. */
+/**
+ * A story's first band is open from the start (HSK 1, or HSK 3 for a story that starts there);
+ * every later band opens once every arc of the band before it is complete.
+ */
 export function isLevelUnlocked(levels: StoryLevel[], level: HskStage, p: Pick<StoryProgress, "eventCompletionCount" | "unlockAll">): boolean {
-  if (p.unlockAll || level === 1) return true;
-  const prev = levels.find((l) => l.level === level - 1);
+  const first = levels[0]?.level ?? 1;
+  if (p.unlockAll || level <= first) return true;
+  const i = levels.findIndex((l) => l.level === level);
+  const prev = i > 0 ? levels[i - 1] : undefined;
   return prev ? levelStats(prev, p).complete : false;
 }
 

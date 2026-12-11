@@ -37,6 +37,16 @@ export type NpcId =
   | "gzm_tofu"
   | "gzm_dry"
   | "gzm_deli"
+  // 中国零售行业求职冒险 (星禾零售集团): nine roles, one speaking per scene.
+  | "rjob_lin"
+  | "rjob_wang"
+  | "rjob_chen"
+  | "rjob_li"
+  | "rjob_zhang"
+  | "rjob_zhou"
+  | "rjob_zhao"
+  | "rjob_liu"
+  | "rjob_friend"
   // 瑞幸咖啡: seven roles, one speaking per scene.
   | "lk_clerk"
   | "lk_barista"
@@ -84,6 +94,12 @@ export interface ScenarioMemory {
   purchasedItems?: string[];
   /** 广州菜市场: fish with few bones, please. */
   bonePreference?: "few" | "any" | null;
+  /**
+   * 求职冒险: the candidate profile the learner builds (education, experience, strengths,
+   * weaknesses, target role, salary expectation, work preference…), as short canonical values
+   * ("strength" → "analytical"). Later interviewers react to it (recall "cand:strength=analytical").
+   */
+  candidate?: Record<string, string>;
   /** 瑞幸咖啡: the learner's coffee profile. */
   coffee?: CoffeeProfile;
   /** 蜜雪冰城: the learner's ice cream & drink profile. */
@@ -143,6 +159,8 @@ export interface MemoryPatch {
   /** 广州菜市场 catalog ids bought. */
   buy?: string[];
   bones?: "few" | "any";
+  /** 求职冒险 candidate profile facts, e.g. { strength: "analytical" }. */
+  cand?: Record<string, string>;
   /** 瑞幸咖啡 coffee profile changes. */
   coffee?: Partial<Omit<CoffeeProfile, "tried" | "orders">> & { tried?: string[]; order?: boolean };
   /** 蜜雪冰城 profile changes. */
@@ -169,6 +187,25 @@ export type MeiyijiaZoneId = "myj_storefront" | "myj_drinks" | "myj_snacks" | "m
 /** The ten 广州菜市场 zones (src/data/stories/guangzhou/zones.ts). */
 export type MarketZoneId = "gzm_entrance" | "gzm_veg" | "gzm_fruit" | "gzm_meat" | "gzm_seafood" | "gzm_tofu" | "gzm_dry" | "gzm_deli" | "gzm_scale" | "gzm_pay";
 
+/**
+ * The 星禾零售集团 job-hunt scenes (src/data/stories/retail/world.ts), grouped in five environments:
+ * online job search, company HQ, retail store, assessment area, offer & onboarding.
+ */
+export type RetailBackgroundId =
+  | "rj_portal"
+  | "rj_chat"
+  | "rj_home"
+  | "rj_reception"
+  | "rj_interview"
+  | "rj_boardroom"
+  | "rj_store_floor"
+  | "rj_service_desk"
+  | "rj_checkout"
+  | "rj_manager_office"
+  | "rj_case_room"
+  | "rj_presentation"
+  | "rj_hr_room";
+
 /** A zone the learner can walk in the in-scene explore mode (美宜佳 store or 广州菜市场). */
 export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
 
@@ -178,7 +215,7 @@ export type LuckinZoneId = "lk_outside" | "lk_inside" | "lk_pickup" | "lk_office
 /** The four 蜜雪冰城 environments (src/data/stories/mixue/catalog.ts): A outside, B inside, C ordering counter, D pickup. */
 export type MixueZoneId = "mx_outside" | "mx_inside" | "mx_counter" | "mx_pickup";
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
 export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order";
