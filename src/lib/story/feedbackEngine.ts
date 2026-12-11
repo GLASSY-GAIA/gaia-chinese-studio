@@ -10,13 +10,17 @@ import { PASS_SCORE } from "./storyEngine";
  * Each dimension is 1–3 stars with one short tip. Pure function: unit-tested, no UI.
  */
 
-export type Dimension = "listening" | "speaking" | "vocabulary" | "pragmatics";
+export type Dimension = "listening" | "speaking" | "vocabulary" | "pragmatics" | "communicative" | "grammar" | "naturalness" | "pronunciation";
 
 export const DIMENSION_LABEL: Record<Dimension, { zh: string; en: string; vi: string }> = {
   listening: { zh: "听力", en: "Listening", vi: "Nghe" },
   speaking: { zh: "表达", en: "Speaking", vi: "Diễn đạt" },
   vocabulary: { zh: "词汇", en: "Vocabulary", vi: "Từ vựng" },
   pragmatics: { zh: "语用礼貌", en: "Pragmatics", vi: "Lịch sự & ngữ dụng" },
+  communicative: { zh: "沟通", en: "Communicative success", vi: "Giao tiếp thành công" },
+  grammar: { zh: "语法", en: "Grammar", vi: "Ngữ pháp" },
+  naturalness: { zh: "自然", en: "Naturalness", vi: "Tự nhiên" },
+  pronunciation: { zh: "发音", en: "Pronunciation", vi: "Phát âm" },
 };
 
 export interface FeedbackInput {
@@ -108,6 +112,46 @@ export function feedbackFor(f: FeedbackInput): Feedback {
               ? { en: `It works. Even more natural: ${f.optimal.chineseTemplate}`, vi: `Câu này được. Tự nhiên hơn nữa: ${f.optimal.chineseTemplate}` }
               : { en: "It works. Polite openers like 请问 / 麻烦您 help too.", vi: "Câu này được. Mở đầu lịch sự như 请问 / 麻烦您 cũng giúp ích." },
     },
+  ];
+  const overall = clamp(Math.round(dims.reduce((s, d) => s + d.stars, 0) / dims.length));
+  return { dims, overall };
+}
+
+/**
+ * 瑞幸咖啡: five facets. Getting the message across is scored on its own, apart from small slips:
+ *   沟通 Communicative success  picked a reply that works here (wrong picks lower it)
+ *   语法 Grammar               the reply was said through (every authored reply is grammatical; an
+ *                             auto-advanced scene means the sentence still needs practice)
+ *   自然 Naturalness           the most natural wording vs. a plainer one that still works
+ *   发音 Pronunciation         the speaking score
+ *   语用 Pragmatics            register and politeness for this person and moment, and listening first
+ */
+export function facetsFor(f: FeedbackInput): Feedback {
+  const base = feedbackFor(f);
+  const get = (d: Dimension) => base.dims.find((x) => x.dim === d)!;
+  const communicative = clamp(3 - f.wrongPicks);
+  const grammar: 1 | 2 | 3 = f.needsPractice ? 1 : f.score != null && f.score >= PASS_SCORE ? 3 : 2;
+  const naturalness: 1 | 2 | 3 = f.chosen?.isOptimal ? 3 : f.chosen ? 2 : 1;
+  const listening = get("listening").stars;
+  const pragmatics = clamp(Math.round((get("pragmatics").stars + listening) / 2));
+  const dims: DimensionResult[] = [
+    {
+      dim: "communicative",
+      stars: communicative,
+      tip: communicative === 3 ? { en: "Message across first time.", vi: "Truyền đạt được ngay lần đầu." } : { en: "Listen for what they're asking, then answer that exactly.", vi: "Nghe họ đang hỏi gì, rồi trả lời đúng điều đó." },
+    },
+    {
+      dim: "grammar",
+      stars: grammar,
+      tip: grammar === 3 ? { en: "Sentence said cleanly.", vi: "Câu nói trọn vẹn, rõ ràng." } : { en: "Say the whole sentence once more, slowly: structure first, speed later.", vi: "Nói lại cả câu một lần, chậm thôi: cấu trúc trước, tốc độ sau." },
+    },
+    {
+      dim: "naturalness",
+      stars: naturalness,
+      tip: naturalness === 3 ? { en: "That's how a local would say it.", vi: "Đúng kiểu người bản xứ nói." } : f.optimal ? { en: `Even more natural: ${f.optimal.chineseTemplate}`, vi: `Tự nhiên hơn: ${f.optimal.chineseTemplate}` } : { en: "It works; there's a smoother way too.", vi: "Câu này được; còn cách nói mượt hơn." },
+    },
+    { dim: "pronunciation", stars: get("speaking").stars, tip: get("speaking").tip },
+    { dim: "pragmatics", stars: pragmatics, tip: get("pragmatics").tip },
   ];
   const overall = clamp(Math.round(dims.reduce((s, d) => s + d.stars, 0) / dims.length));
   return { dims, overall };

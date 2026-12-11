@@ -1,0 +1,297 @@
+import type { ArcSrc } from "@/data/story/author";
+import { LK, LUCKIN_NPCS as N } from "../catalog";
+
+/** HSK 5 · 成为瑞幸的熟客. Rush-hour small talk, reasons and opinions, tasting language, a go-to drink. */
+export const LK_HSK5: ArcSrc[] = [
+  {
+    id: "arc1",
+    title: ["工作日的咖啡时间", "Coffee Before Work", "Giờ cà phê ngày làm việc"],
+    summary: ["A weekday rush at the office-building branch: order for two, handle the wait, change your mind and chat back upstairs.", "Giờ cao điểm ngày thường ở chi nhánh dưới toà văn phòng: gọi cho hai người, xử lý việc chờ, đổi ý rồi trò chuyện khi lên lầu."],
+    events: [
+      {
+        id: "e1",
+        title: ["赶时间买咖啡", "Coffee in a rush", "Mua cà phê lúc vội"],
+        bg: "lk_outside",
+        npc: N.coworker,
+        hot: LK("lk_outside", "qr", "door", "scooter"),
+        opts: [
+          ["九点要开会，我们用App提前下单吧，到了直接取。", "There's a meeting at nine, let's order ahead in the app and just pick it up.", "Chín giờ họp, mình đặt trước trên app đi, đến nơi lấy luôn.", true, ["提前下单 (order ahead) + 直接取 (just pick up): a plan, not just a complaint.", "提前下单 (đặt trước) + 直接取 (lấy luôn): đưa ra kế hoạch, không chỉ than."]],
+          ["来不及了，你的我一起点了，还是冰美式吗？", "No time, I'll order yours with mine. Still an iced Americano?", "Không kịp rồi, mình gọi luôn của bạn, vẫn Americano đá à?"],
+          ["排队太长了，扫码点单快一点。", "The queue's too long, scanning to order is faster.", "Xếp hàng dài quá, quét mã gọi món nhanh hơn."],
+        ],
+        wrong: [
+          ["这部小说的结局让我很感动。", "The ending of this novel really moved me.", "Cái kết của cuốn tiểu thuyết này làm tôi rất xúc động."],
+          ["我打算明年去留学。", "I plan to study abroad next year.", "Tôi định năm sau đi du học."],
+          ["这个景点门票多少钱？", "How much is the ticket for this sight?", "Vé tham quan chỗ này bao nhiêu?"],
+        ],
+        recall: [{ when: "coffee:coworker", npc: ["要迟到了！你还记得我平时喝什么吧？帮我一起点！", "We're going to be late! You remember what I usually drink, right? Order mine too!", "Sắp muộn rồi! Bạn còn nhớ mình hay uống gì chứ? Gọi giúp mình luôn!"] }],
+        remember: { coffee: { coworkerUsualDrink: "冰美式" } },
+        v: [
+          { npc: ["完了完了，八点五十了！还要不要买咖啡？", "Oh no, it's 8:50! Are we still getting coffee?", "Chết rồi, 8 giờ 50 rồi! Còn mua cà phê không?"], ok: ["好主意，那我去占电梯！", "Good idea, I'll go hold the lift!", "Ý hay, vậy mình đi giữ thang máy!"] },
+          { npc: ["你看这队排得，得等十分钟吧。", "Look at that queue, it'll be ten minutes.", "Nhìn hàng dài kìa, chắc phải chờ mười phút."], ok: ["对，我的也帮我点上，谢啦。", "Right, put mine on too, thanks.", "Đúng, gọi giúp mình luôn nhé, cảm ơn."] },
+          { npc: ["今天早上地铁太挤了，我还没喝咖啡呢。", "The subway was so packed this morning, I haven't had coffee yet.", "Sáng nay tàu điện đông quá, mình còn chưa uống cà phê."], ok: ["还是你想得周到。", "You always think of everything.", "Bạn lúc nào cũng chu đáo."] },
+        ],
+      },
+      {
+        id: "e2",
+        title: ["选择适合的饮料", "Recommend the right drink", "Gợi ý đồ uống phù hợp"],
+        bg: "lk_inside",
+        npc: N.coworker,
+        hot: LK("lk_inside", "menu_screen", "cup1@橙C美式", "cup2@茉莉花茶"),
+        prop: { type: "luckin_order", prompt: ["Find something refreshing and not too sweet for your coworker, and add it to the cart.", "Tìm món mát, không quá ngọt cho đồng nghiệp, rồi thêm vào giỏ."], luckin: { step: "cart", drink: "orange_americano" } },
+        opts: [
+          ["你试试{drink}吧，比较清爽，我让他们做少糖的。", "Try {drink}, it's refreshing, and I'll ask for less sugar.", "Bạn thử {drink} đi, khá mát, mình bảo làm ít đường.", true, ["Recommend + reason + a fix (少糖) answers exactly what they asked for.", "Gợi ý + lý do + cách chỉnh (ít đường) đáp đúng điều họ muốn."]],
+          ["橙C美式酸酸甜甜的，夏天喝很舒服，不会太腻。", "The orange Americano is sweet and tangy, nice in summer, not heavy.", "Americano cam chua chua ngọt ngọt, mùa hè uống rất dễ chịu, không ngấy."],
+          ["要是不想喝咖啡，茉莉花茶也不错，不甜。", "If you don't want coffee, the jasmine tea is good too, not sweet.", "Nếu không muốn uống cà phê, trà hoa nhài cũng được, không ngọt."],
+        ],
+        wrong: [
+          ["这家医院的服务态度很好。", "The service at this hospital is good.", "Thái độ phục vụ của bệnh viện này rất tốt."],
+          ["我们的航班改到明天了。", "Our flight was moved to tomorrow.", "Chuyến bay của mình bị dời sang mai."],
+          ["他最近在学书法。", "He's been learning calligraphy lately.", "Dạo này anh ấy học thư pháp."],
+        ],
+        recall: [{ when: "coffee:sweet:少糖", npc: ["你上次说你喜欢少糖的，帮我也挑个不太甜的吧，最好清爽点。", "You said you like less sugar, so pick me something not too sweet too, refreshing ideally.", "Lần trước bạn nói thích ít đường, chọn giúp mình món không quá ngọt nhé, mát một chút càng tốt."] }],
+        v: [
+          { npc: ["我今天不想喝太甜的，有点热，你帮我推荐一个吧。", "I don't want anything too sweet today, it's warm. Recommend me something?", "Hôm nay mình không muốn uống quá ngọt, hơi nóng, bạn gợi ý giúp nhé."], ok: ["听你的，就这个。", "I'll go with your pick.", "Nghe bạn, lấy món này."] },
+          { npc: ["生椰拿铁我喝腻了，换个什么好？", "I'm tired of coconut lattes, what should I switch to?", "Mình uống latte dừa ngán rồi, đổi gì bây giờ?"], ok: ["有道理，那就试试新的。", "Fair enough, let's try something new.", "Có lý, vậy thử món mới."] },
+          { npc: ["有没有喝了不会困、又不太苦的？", "Anything that keeps me awake but isn't too bitter?", "Có món nào uống không buồn ngủ mà không quá đắng không?"], ok: ["行，你推荐的应该不会错。", "OK, your pick can't be wrong.", "Được, bạn gợi ý chắc không sai."] },
+        ],
+      },
+      {
+        id: "e3",
+        title: ["订单排得太久", "The order is taking ages", "Đơn chờ quá lâu"],
+        bg: "lk_pickup",
+        npc: N.clerk,
+        hot: LK("lk_pickup", "pickup_screen", "bags", "label"),
+        opts: [
+          ["打扰一下，A057大概还要等多久？我九点有个会。", "Sorry to bother you, roughly how much longer for A057? I have a meeting at nine.", "Làm phiền chút, A057 còn chờ khoảng bao lâu? Chín giờ tôi có họp.", true, ["打扰一下 + a reason (我九点有个会) makes the question sound patient, not pushy.", "打扰一下 + lý do (9 giờ có họp) làm câu hỏi nghe kiên nhẫn, không hối thúc."]],
+          ["我知道现在人多，就想问一下大概的时间。", "I know it's busy, I just wanted to ask roughly how long.", "Tôi biết giờ đông, chỉ muốn hỏi thời gian đại khái."],
+          ["没事，如果来不及的话，可以帮我改成外卖送到楼上吗？", "No worries. If it's too late, could you switch it to delivery upstairs?", "Không sao, nếu không kịp, đổi sang giao lên lầu giúp tôi được không?"],
+        ],
+        wrong: [
+          ["这个周末的音乐会取消了。", "This weekend's concert has been cancelled.", "Buổi hoà nhạc cuối tuần này bị huỷ rồi."],
+          ["我想把这些照片打印出来。", "I'd like to print these photos.", "Tôi muốn in mấy tấm ảnh này."],
+          ["请问你们招不招兼职？", "Are you hiring part-timers?", "Xin hỏi các bạn có tuyển bán thời gian không?"],
+        ],
+        rush: true,
+        v: [
+          { npc: ["早高峰单子比较多，请稍等。", "There are lots of orders in the morning rush, please wait a moment.", "Giờ cao điểm sáng đơn khá nhiều, xin chờ chút."], ok: ["前面还有四单，五分钟左右，我尽量快一点。", "Four orders ahead, around five minutes, I'll do my best.", "Phía trước còn bốn đơn, khoảng năm phút, tôi cố nhanh hơn."] },
+          { npc: ["您是几号？我帮您看看。", "What's your number? I'll check.", "Anh/chị số mấy? Tôi xem giúp."], ok: ["在做了，下一杯就是您的。", "It's being made, yours is next.", "Đang làm rồi, ly tiếp theo là của anh/chị."] },
+          { npc: ["不好意思，今天外卖单特别多。", "Sorry, there are loads of delivery orders today.", "Xin lỗi, hôm nay đơn giao đặc biệt nhiều."], ok: ["理解，我先把您的插到前面。", "Understood, I'll move yours up.", "Hiểu rồi, tôi cho đơn của anh/chị lên trước."] },
+        ],
+      },
+      {
+        id: "e4",
+        title: ["临时改变主意", "A last-minute change", "Đổi ý phút chót"],
+        bg: "lk_inside",
+        npc: N.friend,
+        hot: LK("lk_inside", "counter_pad", "machine", "cup1@厚乳拿铁"),
+        opts: [
+          ["已经开始做了，饮料改不了了，不过还没做的话可以取消重下。", "It's already being made, so it can't be changed, but if not started you can cancel and reorder.", "Đã bắt đầu làm rồi thì không đổi được, nhưng nếu chưa làm thì có thể huỷ và đặt lại.", true, ["了…了 shows a change of state: 改不了了 = it can't be changed any more.", "了…了 chỉ sự thay đổi trạng thái: 改不了了 = không đổi được nữa."]],
+          ["App上显示'制作中'，一般就不能退了。", "The app says 'in preparation', so usually you can't cancel any more.", "App hiện 'đang làm', thường thì không huỷ được nữa."],
+          ["要不你这次先喝这个，下次再试新的？", "How about you drink this one now and try the new one next time?", "Hay lần này bạn uống ly này trước, lần sau thử món mới?"],
+        ],
+        wrong: [
+          ["我想去银行换点儿人民币。", "I want to change some money to RMB at the bank.", "Tôi muốn ra ngân hàng đổi ít nhân dân tệ."],
+          ["这次考试的范围很大。", "This exam covers a lot.", "Phạm vi kỳ thi lần này rộng lắm."],
+          ["你家附近有健身房吗？", "Is there a gym near your home?", "Gần nhà bạn có phòng gym không?"],
+        ],
+        v: [
+          { npc: ["哎，我突然想换成厚乳拿铁，还能改吗？", "Hey, I suddenly want to switch to the thick-milk latte. Can I still change it?", "Ơ, mình bỗng muốn đổi sang latte sữa béo, còn đổi được không?"], ok: ["好吧，那我就不折腾了。", "Fine, I won't make a fuss then.", "Thôi được, mình không làm phiền nữa."] },
+          { npc: ["我刚点完就后悔了，想要热的。", "I regretted it as soon as I ordered, I want it hot.", "Vừa gọi xong mình đã hối hận, muốn ly nóng."], ok: ["行，那下次再说。", "OK, next time then.", "Được, để lần sau."] },
+          { npc: ["可以把我那杯改成少冰吗？", "Can mine be changed to less ice?", "Ly của mình đổi sang ít đá được không?"], ok: ["哦，原来是这样，明白了。", "Oh, so that's how it works. Got it.", "À, ra là vậy, hiểu rồi."] },
+        ],
+      },
+      {
+        id: "e5",
+        title: ["带咖啡回办公室", "Back to the office with coffee", "Mang cà phê về văn phòng"],
+        bg: "lk_office",
+        npc: N.coworker,
+        hot: LK("lk_office", "cup2@冰美式", "cup1@拿铁", "clock"),
+        opts: [
+          ["你的冰美式不加糖，我的是拿铁。今天地铁堵得要命。", "Your iced Americano, no sugar, and mine's the latte. The subway was unbearable today.", "Americano đá không đường của bạn, của mình là latte. Hôm nay tàu điện tắc kinh khủng.", true, ["Confirm the drinks first, then small talk. …得要命 = terribly (colloquial).", "Xác nhận đồ uống trước, rồi nói chuyện phiếm. …得要命 = kinh khủng (khẩu ngữ)."]],
+          ["给，没拿错吧？我看过杯贴了。", "Here, I didn't grab the wrong one, did I? I checked the label.", "Đây, không lấy nhầm chứ? Mình xem nhãn rồi."],
+          ["幸亏提前点了，不然肯定迟到。", "Good thing we ordered ahead, otherwise we'd definitely be late.", "May mà đặt trước, không thì chắc chắn muộn."],
+        ],
+        wrong: [
+          ["这家酒店离海边很近。", "This hotel is close to the beach.", "Khách sạn này gần biển."],
+          ["我对这个专业很感兴趣。", "I'm very interested in this major.", "Tôi rất hứng thú với chuyên ngành này."],
+          ["医生让我多休息。", "The doctor told me to rest more.", "Bác sĩ bảo tôi nghỉ ngơi nhiều."],
+        ],
+        recall: [{ when: "coffee:mistake", npc: ["谢啦！这次没拿错吧？上次那杯冰的变成热的，哈哈。", "Thanks! Got the right one this time? Last time the iced one turned hot, haha.", "Cảm ơn nha! Lần này không lấy nhầm chứ? Lần trước ly đá thành ly nóng, haha."] }],
+        v: [
+          { npc: ["谢谢你帮我带！哪杯是我的？", "Thanks for bringing it! Which one's mine?", "Cảm ơn đã mang giúp! Ly nào của mình?"], ok: ["可不是嘛，二号线天天都这么挤。", "Tell me about it, Line 2 is packed every day.", "Đúng vậy, tuyến số 2 ngày nào cũng đông thế."] },
+          { npc: ["你今天怎么来得这么晚？", "Why were you so late today?", "Hôm nay sao bạn đến muộn thế?"], ok: ["辛苦了，我请你下一杯。", "Thanks for the trouble, the next one's on me.", "Vất vả rồi, ly sau mình mời."] },
+          { npc: ["还有五分钟开会，来得正好。", "Five minutes to the meeting, perfect timing.", "Còn năm phút nữa họp, đến vừa kịp."], ok: ["你办事我放心。", "I can always count on you.", "Bạn làm việc mình yên tâm."] },
+        ],
+      },
+      {
+        id: "e6",
+        title: ["聊聊咖啡习惯", "Chatting about coffee habits", "Trò chuyện về thói quen cà phê"],
+        bg: "lk_office",
+        npc: N.coworker,
+        hot: LK("lk_office", "cup1@拿铁", "laptop", "phone@茶"),
+        opts: [
+          ["我基本上一天一杯，下午再喝就睡不着了，所以下午改喝茶。", "Basically one a day. If I drink more in the afternoon I can't sleep, so I switch to tea.", "Về cơ bản mỗi ngày một ly, chiều uống nữa là mất ngủ, nên chiều tôi đổi sang trà.", true, ["基本上 + 所以 gives a habit and its reason: natural small talk.", "基本上 + 所以 nêu thói quen và lý do: trò chuyện tự nhiên."]],
+          ["说实话，我是靠咖啡续命的，一天两三杯。", "Honestly, coffee keeps me alive, two or three a day.", "Nói thật, tôi sống nhờ cà phê, mỗi ngày hai ba ly."],
+          ["以前我只喝茶，来上海以后才开始喝咖啡。", "I used to only drink tea; I started on coffee after coming to Shanghai.", "Trước tôi chỉ uống trà, đến Thượng Hải mới bắt đầu uống cà phê."],
+        ],
+        wrong: [
+          ["这个周末我要去参加婚礼。", "I'm going to a wedding this weekend.", "Cuối tuần này tôi đi dự đám cưới."],
+          ["请把文件发到我的邮箱。", "Please send the file to my email.", "Gửi tài liệu vào email giúp tôi."],
+          ["这条街以前是个市场。", "This street used to be a market.", "Con phố này trước kia là một khu chợ."],
+        ],
+        v: [
+          { npc: ["你一天喝几杯咖啡？", "How many coffees do you drink a day?", "Mỗi ngày bạn uống mấy ly cà phê?"], ok: ["我跟你差不多，不过我周末不喝。", "About the same as you, but I don't drink it at weekends.", "Mình cũng gần như bạn, nhưng cuối tuần không uống."] },
+          { npc: ["你觉得咖啡和茶哪个更提神？", "Which wakes you up more, coffee or tea?", "Bạn thấy cà phê hay trà tỉnh táo hơn?"], ok: ["哈哈，我也是，没有咖啡就上不了班。", "Haha, me too, I can't work without coffee.", "Haha, mình cũng vậy, không có cà phê là không đi làm nổi."] },
+          { npc: ["现在年轻人好像都离不开咖啡了。", "Young people can't seem to live without coffee these days.", "Giờ giới trẻ hình như không sống thiếu cà phê."], ok: ["是啊，习惯慢慢就变了。", "Yeah, habits slowly change.", "Đúng vậy, thói quen dần dần thay đổi."] },
+        ],
+      },
+    ],
+  },
+  {
+    id: "arc2",
+    title: ["探索新品和口味", "Exploring New Drinks", "Khám phá món mới và hương vị"],
+    summary: ["A seasonal launch appears in the app. Read the description, talk a hesitant friend through it, taste, review and settle on your usual.", "Một món theo mùa xuất hiện trong app. Đọc mô tả, giúp người bạn đang phân vân, nếm thử, nhận xét và chọn món quen của mình."],
+    events: [
+      {
+        id: "e1",
+        title: ["发现新品", "A new launch", "Món mới ra mắt"],
+        bg: "lk_outside",
+        npc: N.friend,
+        hot: LK("lk_outside", "poster@新品", "sign", "qr"),
+        prop: { type: "luckin_order", prompt: ["Find the seasonal 新品 in the app and open its page.", "Tìm món 新品 theo mùa trong app và mở trang của nó."], luckin: { step: "drink", drink: "osmanthus_latte" } },
+        opts: [
+          ["瑞幸上新了，桂花拿铁，秋季限定的。", "Luckin has a new one: osmanthus latte, autumn limited edition.", "Luckin ra món mới: latte hoa quế, giới hạn mùa thu.", true, ["上新 = launch something new; 限定 = limited edition. Both are everyday app words.", "上新 = ra món mới; 限定 = phiên bản giới hạn. Đều là từ thường gặp trong app."]],
+          ["这是季节性的，过了秋天就没有了。", "It's seasonal, gone once autumn's over.", "Món này theo mùa, hết thu là không còn."],
+          ["新品一般会贵一点，你想试吗？", "New launches are usually a bit pricier. Want to try?", "Món mới thường đắt hơn chút, bạn muốn thử không?"],
+        ],
+        wrong: [
+          ["我的行李箱坏了一个轮子。", "My suitcase has a broken wheel.", "Vali của tôi hỏng một bánh xe."],
+          ["这个工作需要经常出差。", "This job needs frequent business trips.", "Công việc này phải đi công tác thường xuyên."],
+          ["我们小区晚上很安静。", "Our neighbourhood is quiet at night.", "Khu nhà mình buổi tối rất yên tĩnh."],
+        ],
+        v: [
+          { npc: ["哎，门口那张海报上的是什么？", "Hey, what's on that poster by the door?", "Ê, tấm áp phích ở cửa là gì vậy?"], ok: ["听起来很香，去看看！", "Sounds fragrant, let's take a look!", "Nghe thơm quá, đi xem thử!"] },
+          { npc: ["你最近有没有看到什么新品？", "Seen any new drinks lately?", "Dạo này bạn có thấy món mới nào không?"], ok: ["限定的？那得赶紧喝。", "Limited? Then we'd better hurry.", "Giới hạn à? Vậy phải uống nhanh."] },
+          { npc: ["每个季节都有新口味，好难选。", "Every season there's a new flavour, so hard to choose.", "Mùa nào cũng có vị mới, khó chọn quá."], ok: ["嗯，桂花的应该不错。", "Mm, osmanthus should be good.", "Ừm, vị hoa quế chắc ngon."] },
+        ],
+      },
+      {
+        id: "e2",
+        title: ["看懂产品介绍", "Read the description", "Hiểu phần giới thiệu"],
+        bg: "lk_inside",
+        npc: N.barista,
+        hot: LK("lk_inside", "cup1@桂花拿铁", "beans", "milk"),
+        opts: [
+          ["介绍上说'回味微甜'，那它的口感是偏甜还是偏苦？", "The description says 'slightly sweet finish'. Is it more sweet or more bitter?", "Phần giới thiệu ghi 'hậu vị hơi ngọt', vậy vị nghiêng về ngọt hay đắng?", true, ["偏 + adjective = leaning towards. 口感 = mouthfeel. Quoting the text shows you read it.", "偏 + tính từ = nghiêng về. 口感 = cảm giác trong miệng. Trích dẫn cho thấy bạn đã đọc."]],
+          ["桂花酱是另外加的吗？里面还有什么？", "Is the osmanthus syrup added separately? What else is in it?", "Mứt hoa quế được thêm riêng à? Trong đó còn có gì?"],
+          ["跟普通拿铁比，它的香味有什么不一样？", "Compared with a regular latte, how is the aroma different?", "So với latte thường, mùi thơm khác thế nào?"],
+        ],
+        wrong: [
+          ["我想办理退学手续。", "I want to withdraw from school.", "Tôi muốn làm thủ tục thôi học."],
+          ["这辆车的油耗太高了。", "This car uses too much fuel.", "Chiếc xe này tốn xăng quá."],
+          ["请问博物馆周一开放吗？", "Is the museum open on Mondays?", "Xin hỏi bảo tàng thứ Hai có mở không?"],
+        ],
+        recall: [{ when: "coffee:sweet:无糖", npc: ["你不太喜欢甜的吧？这款新品有点甜，我可以帮你做少糖的。", "You don't really like sweet, right? This new one is a bit sweet, I can make it with less sugar.", "Bạn không thích ngọt lắm đúng không? Món mới này hơi ngọt, tôi có thể làm ít đường."] }],
+        v: [
+          { npc: ["新品是桂花拿铁，有什么想了解的吗？", "The new one's an osmanthus latte. Anything you'd like to know?", "Món mới là latte hoa quế, bạn muốn biết gì không?"], ok: ["入口是咖啡的味道，后面有桂花香，甜度适中。", "First you taste coffee, then osmanthus comes through; the sweetness is moderate.", "Vào miệng là vị cà phê, sau đó thơm hoa quế, độ ngọt vừa phải."] },
+          { npc: ["这款用的是桂花酱加牛奶。", "This one uses osmanthus syrup and milk.", "Món này dùng mứt hoa quế và sữa."], ok: ["对，口感很顺滑，可以换燕麦奶。", "Right, it's very smooth, you can switch to oat milk.", "Đúng, rất mượt, có thể đổi sang sữa yến mạch."] },
+          { npc: ["很多人第一次喝都说很香。", "Lots of people say it's fragrant the first time.", "Nhiều người lần đầu uống đều nói rất thơm."], ok: ["偏甜一点，不苦，回味有花香。", "A bit on the sweet side, not bitter, a floral finish.", "Hơi ngọt, không đắng, hậu vị thơm hoa."] },
+        ],
+      },
+      {
+        id: "e3",
+        title: ["不确定要不要尝试", "Should I try it?", "Có nên thử không?"],
+        bg: "lk_inside",
+        npc: N.friend,
+        hot: LK("lk_inside", "cup1@桂花拿铁", "cup2@生椰拿铁", "menu_screen"),
+        opts: [
+          ["你要是怕不好喝，就点小杯试试，或者我们一人一杯换着喝。", "If you're worried it won't be good, get a small to try, or we get one each and share.", "Nếu sợ không ngon thì gọi ly nhỏ thử, hoặc mỗi người một ly đổi nhau uống.", true, ["要是… 就… offers a low-risk way out for a hesitant friend.", "要是… 就… đưa ra cách ít rủi ro cho người đang phân vân."]],
+          ["生椰拿铁你喝过很多次了，偶尔换换口味也不错。", "You've had the coconut latte loads of times, a change now and then is nice.", "Latte dừa bạn uống nhiều rồi, thỉnh thoảng đổi vị cũng hay."],
+          ["新品就这一季，错过了就要等明年了。", "The new one is only this season, miss it and you wait till next year.", "Món mới chỉ có mùa này, lỡ là phải đợi sang năm."],
+        ],
+        wrong: [
+          ["我想把这件大衣寄回老家。", "I want to post this coat back home.", "Tôi muốn gửi chiếc áo khoác này về quê."],
+          ["这次面试的结果还没出来。", "The interview result isn't out yet.", "Kết quả phỏng vấn lần này chưa có."],
+          ["小区门口在修路。", "They're fixing the road at the estate gate.", "Cổng khu nhà đang sửa đường."],
+        ],
+        v: [
+          { npc: ["我有点犹豫，万一不好喝呢？", "I'm a bit hesitant. What if it's not good?", "Mình hơi phân vân, lỡ không ngon thì sao?"], ok: ["好主意，那就这么办。", "Good idea, let's do that.", "Ý hay, làm vậy đi."] },
+          { npc: ["我还是想喝生椰拿铁……可是新品好像也不错。", "I still want the coconut latte… but the new one looks good too.", "Mình vẫn muốn latte dừa… nhưng món mới cũng có vẻ ngon."], ok: ["被你说服了，试试新的！", "You've convinced me, the new one it is!", "Bị bạn thuyết phục rồi, thử món mới!"] },
+          { npc: ["你说，新品是不是都是噱头？", "Tell me, are new launches all just hype?", "Bạn nói xem, món mới có phải toàn là chiêu trò không?"], ok: ["也对，试了才知道。", "True, we won't know till we try.", "Cũng đúng, thử mới biết."] },
+        ],
+      },
+      {
+        id: "e4",
+        title: ["评价饮料", "Review the drink", "Nhận xét đồ uống"],
+        bg: "lk_pickup",
+        npc: N.friend,
+        hot: LK("lk_pickup", "cup1@桂花拿铁", "label", "straws"),
+        opts: [
+          ["闻起来很香，喝起来不太甜，就是后面有点苦，回味挺长的。", "It smells lovely, isn't too sweet, just a little bitter at the end, with a long finish.", "Ngửi rất thơm, uống không quá ngọt, chỉ hơi đắng ở cuối, hậu vị khá dài.", true, ["闻起来 / 喝起来 = it smells / tastes… Describe aroma, sweetness and finish in turn.", "闻起来 / 喝起来 = ngửi / uống thấy… Mô tả mùi, độ ngọt và hậu vị lần lượt."]],
+          ["桂花味挺明显的，跟咖啡搭配得很好。", "The osmanthus is quite noticeable and goes well with the coffee.", "Vị hoa quế khá rõ, kết hợp với cà phê rất hợp."],
+          ["说实话，我觉得有点腻，可能下次要少糖。", "Honestly, it's a bit cloying for me, maybe less sugar next time.", "Nói thật, tôi thấy hơi ngấy, có lẽ lần sau ít đường."],
+        ],
+        wrong: [
+          ["我把公交卡弄丢了。", "I lost my bus card.", "Tôi làm mất thẻ xe buýt."],
+          ["这次旅行花了不少钱。", "This trip cost quite a lot.", "Chuyến đi này tốn khá nhiều tiền."],
+          ["你能帮我修一下电脑吗？", "Could you help fix my computer?", "Bạn sửa giúp tôi máy tính được không?"],
+        ],
+        mem: { 2: { coffee: { preferredSweetness: "少糖" } } },
+        remember: { coffee: { tried: ["osmanthus_latte"] } },
+        v: [
+          { npc: ["怎么样？好喝吗？", "Well? Is it good?", "Sao? Ngon không?"], ok: ["你说得好专业，像个咖啡师。", "You sound so professional, like a barista.", "Bạn nói chuyên nghiệp thế, như barista vậy."] },
+          { npc: ["你先喝一口，告诉我是什么味道。", "Have a sip first and tell me what it tastes like.", "Bạn uống một ngụm trước, nói mình nghe vị thế nào."], ok: ["听你这么说，我也想喝一口。", "Hearing that, I want a sip too.", "Nghe bạn nói vậy, mình cũng muốn uống một ngụm."] },
+          { npc: ["跟你想象的一样吗？", "Is it how you imagined?", "Có giống bạn tưởng tượng không?"], ok: ["嗯，我觉得也是。", "Mm, I think so too.", "Ừm, mình cũng thấy vậy."] },
+        ],
+      },
+      {
+        id: "e5",
+        title: ["发现饮料不合口味", "Not quite my taste", "Không hợp khẩu vị"],
+        bg: "lk_inside",
+        npc: N.friend,
+        hot: LK("lk_inside", "cup1@桂花拿铁", "cup2@美式咖啡", "menu_screen"),
+        opts: [
+          ["我原以为桂花味会淡一点，没想到这么浓，下次我还是点美式吧。", "I thought the osmanthus would be lighter, I didn't expect it to be so strong. Next time I'll get an Americano.", "Tôi tưởng vị hoa quế sẽ nhạt hơn, không ngờ đậm thế, lần sau tôi gọi Americano.", true, ["原以为… 没想到… contrasts what you expected with what happened.", "原以为… 没想到… đối chiếu điều bạn mong đợi với thực tế."]],
+          ["不是不好喝，就是不太适合我，我喜欢清淡一点的。", "It's not bad, just not for me. I like lighter drinks.", "Không phải không ngon, chỉ là không hợp tôi, tôi thích nhẹ hơn."],
+          ["下次可以试试少糖或者换燕麦奶，可能会好一点。", "Next time I could try less sugar or oat milk, it might be better.", "Lần sau có thể thử ít đường hoặc đổi sữa yến mạch, có lẽ sẽ ổn hơn."],
+        ],
+        wrong: [
+          ["这家银行的利息比较高。", "This bank's interest rate is higher.", "Lãi suất ngân hàng này cao hơn."],
+          ["他们正在讨论下个季度的计划。", "They're discussing next quarter's plan.", "Họ đang thảo luận kế hoạch quý sau."],
+          ["我的签证申请被拒了。", "My visa application was refused.", "Đơn xin visa của tôi bị từ chối."],
+        ],
+        mem: { 0: { coffee: { favoriteCategory: "coffee" } }, 2: { coffee: { preferredSweetness: "少糖", preferredMilk: "燕麦奶" } } },
+        v: [
+          { npc: ["你好像不太喜欢？", "You don't seem to like it much?", "Hình như bạn không thích lắm?"], ok: ["没关系，每个人口味不一样。", "No worries, everyone's taste is different.", "Không sao, khẩu vị mỗi người mỗi khác."] },
+          { npc: ["怎么才喝了一半？", "Why have you only drunk half?", "Sao mới uống có một nửa?"], ok: ["也是，试过就知道了。", "True, now you know.", "Cũng phải, thử rồi mới biết."] },
+          { npc: ["你说你下次还会点吗？", "Would you order it again?", "Lần sau bạn còn gọi nữa không?"], ok: ["好，那下次我提醒你。", "OK, I'll remind you next time.", "Được, lần sau mình nhắc bạn."] },
+        ],
+      },
+      {
+        id: "e6",
+        title: ["找到自己的常点饮料", "Your go-to drink", "Món quen của bạn"],
+        bg: "lk_inside",
+        npc: N.friend,
+        hot: LK("lk_inside", "menu_screen", "cup1@生椰拿铁", "cup2@拿铁"),
+        prop: { type: "luckin_order", prompt: ["Order your go-to drink exactly the way you like it.", "Gọi món quen của bạn đúng như bạn thích."], luckin: { step: "paid" } },
+        opts: [
+          ["我的常点就是{drink}，不会太甜，喝起来也不腻。", "My usual is {drink}: not too sweet and never cloying.", "Món quen của tôi là {drink}, không quá ngọt, uống không ngấy.", true, ["常点 = the one you always order. Name it, then give two reasons.", "常点 = món hay gọi. Nói tên rồi đưa hai lý do."]],
+          ["试了这么多，还是最喜欢这一杯，以后就它了。", "After trying so many, I still like this one most. This is it from now on.", "Thử nhiều vậy rồi vẫn thích ly này nhất, từ giờ chọn nó."],
+          ["我的口味比较固定，每次都这么点。", "My taste is pretty fixed, I order it like this every time.", "Khẩu vị tôi khá cố định, lần nào cũng gọi như vậy."],
+        ],
+        wrong: [
+          ["这套房子的租金太贵了。", "The rent for this flat is too high.", "Tiền thuê căn nhà này đắt quá."],
+          ["我明天要去体检。", "I'm having a health check tomorrow.", "Mai tôi đi khám sức khoẻ."],
+          ["会议改到三点了。", "The meeting has moved to three.", "Cuộc họp dời sang ba giờ."],
+        ],
+        remember: { coffee: { order: true } },
+        v: [
+          { npc: ["你现在算是瑞幸的老顾客了，常点什么？", "You're a regular at Luckin now. What do you usually get?", "Giờ bạn là khách quen của Luckin rồi, hay gọi gì?"], ok: ["这个选择很适合你。", "That choice really suits you.", "Lựa chọn này rất hợp với bạn."] },
+          { npc: ["你每次点的都不一样吗？", "Do you order something different every time?", "Lần nào bạn gọi cũng khác à?"], ok: ["有一杯固定的也挺好，不用想。", "Having a fixed one is nice, no thinking needed.", "Có một món cố định cũng hay, khỏi phải nghĩ."] },
+          { npc: ["要是只能选一杯，你选哪个？", "If you could only pick one, which would it be?", "Nếu chỉ được chọn một ly, bạn chọn món nào?"], ok: ["哈哈，我就知道你会这么说。", "Haha, I knew you'd say that.", "Haha, mình biết bạn sẽ nói vậy mà."] },
+        ],
+      },
+    ],
+  },
+];

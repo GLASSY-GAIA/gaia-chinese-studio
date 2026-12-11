@@ -12,6 +12,7 @@ import type {
   PlayerChoiceOption,
   ServiceKey,
   PropType,
+  LuckinOrderStep,
   SceneHotspot,
   ServiceStatus,
   StoreService,
@@ -54,7 +55,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number };
+  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number } };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -109,6 +110,10 @@ const JOIN: Array<[RegExp, string]> = [
   [/guō dǐ/g, "guōdǐ"],
   [/měi yí jiā/gi, "Měiyíjiā"],
   [/guǎng zhōu/gi, "Guǎngzhōu"],
+  [/ruì xìng/gi, "Ruìxìng"],
+  [/ná tiě/g, "nátiě"],
+  [/měi shì/g, "měishì"],
+  [/qǔ cān hào/g, "qǔcānhào"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -243,6 +248,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.item ? { scaleItem: e.prop.item } : {}),
         ...(e.prop.target ? { targetLiang: e.prop.target } : {}),
         ...(e.prop.start ? { startLiang: e.prop.start } : {}),
+        ...(e.prop.luckin ? { luckin: e.prop.luckin } : {}),
       }
     : undefined;
   return {
