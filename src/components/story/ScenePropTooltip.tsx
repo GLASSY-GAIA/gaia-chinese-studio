@@ -30,24 +30,26 @@ export function placeTooltip(stage: { w: number; h: number }, anchor: Rect, tip:
 }
 
 /** The Hanzi · Pinyin · meaning label for a scene prop, wrapped and kept inside the stage. */
-export function ScenePropTooltip({ hotspot, stageW, stageH }: { hotspot: SceneHotspot; stageW: number; stageH: number }) {
+/** `view` is the part of the stage on screen (the full-screen scene is cropped); the label stays inside it. */
+export function ScenePropTooltip({ hotspot, stageW, stageH, view }: { hotspot: SceneHotspot; stageW: number; stageH: number; view?: Rect }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const anchor = { x: (hotspot.bounds.x / 100) * stageW, y: (hotspot.bounds.y / 100) * stageH, w: (hotspot.bounds.w / 100) * stageW, h: (hotspot.bounds.h / 100) * stageH };
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const p = placeTooltip({ w: stageW, h: stageH }, anchor, { w: el.offsetWidth, h: el.offsetHeight });
-    setPos({ left: p.left, top: p.top });
+    const v = view ?? { x: 0, y: 0, w: stageW, h: stageH };
+    const p = placeTooltip({ w: v.w, h: v.h }, { ...anchor, x: anchor.x - v.x, y: anchor.y - v.y }, { w: el.offsetWidth, h: el.offsetHeight });
+    setPos({ left: p.left + v.x, top: p.top + v.y });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hotspot.id, stageW, stageH]);
+  }, [hotspot.id, hotspot.bounds.x, hotspot.bounds.y, stageW, stageH, view?.x, view?.y, view?.w, view?.h]);
   const gloss = glossFor(hotspot);
   return (
     <div
       ref={ref}
       role="tooltip"
       data-testid="hotspot-tooltip"
-      className="pointer-events-none absolute z-30 w-max max-w-[min(280px,78vw)] whitespace-normal break-words border border-[rgba(43,36,56,0.09)] bg-[#FFFDF9]/95 px-3 py-1.5 text-[13px] leading-snug text-charcoal shadow-[0_8px_24px_-6px_rgba(43,36,56,0.25)]"
+      className="pointer-events-none absolute z-30 w-max max-w-[min(280px,78vw)] whitespace-normal break-words border-[1.5px] border-charcoal bg-paper px-2.5 py-1 text-[13px] leading-snug text-charcoal shadow-[2px_2px_0_#37343A]"
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
     >
       <b lang="zh-Hans" className="font-zh text-[15px]">{hotspot.word}</b>

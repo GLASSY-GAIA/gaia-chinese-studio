@@ -11,15 +11,18 @@ import type { HskStage } from "@/types/story";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx } from "../ui/primitives";
 
-/* Soft hospitality palette for the story pane: light borders, ambient elevation, no heavy outlines. */
-export const softCard = "border border-[rgba(43,36,56,0.09)] bg-[#FFFDF9]/94 backdrop-blur-md shadow-[0_8px_24px_-6px_rgba(43,36,56,0.08)]";
-/** Pill shape without colours: pair with `pillIdle` or an active colour set (cx() doesn't merge conflicting classes). */
-export const pillBase = "press inline-flex items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
-export const pillIdle = "border-[rgba(43,36,56,0.12)] bg-[#FFFDF9] text-[#2B2438] hover:bg-[#FFF1E6]";
-export const pillWarm = "border-[#F3B08A] bg-[#FFE4D2] text-[#2B2438]";
+/* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, hard print shadows. */
+export const softCard = "border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]";
+/** A card floating over the full-screen scene: same paper and ink, a stronger print shadow. */
+export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[3px_3px_0_#37343A]";
+/** Button shape without colours: pair with `pillIdle` or an active set (cx() doesn't merge conflicting classes). */
+export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[2px_2px_0_#37343A] disabled:cursor-not-allowed disabled:opacity-50";
+export const pillIdle = "bg-paper text-charcoal hover:bg-blush-soft";
+export const pillWarm = "bg-blush text-charcoal";
+export const pillOn = "bg-accent text-on-accent";
 export const pill = `${pillBase} ${pillIdle}`;
 export const primaryPill =
-  "press inline-flex items-center justify-center gap-2 rounded-full bg-[#D7282F] px-5 text-[14px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(215,40,47,0.6)] hover:bg-[#BF1F26] disabled:opacity-50";
+  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover disabled:opacity-50";
 
 /** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
 /** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */
@@ -29,7 +32,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true 
     <span
       lang="zh-Hans"
       className={cx(
-        "font-zh whitespace-normal break-words text-[#1E1A18]",
+        "font-zh whitespace-normal break-words text-charcoal",
         pinyin ? "leading-[2.05]" : "leading-relaxed",
         size === "lg" ? "text-[18px] sm:text-[20px]" : size === "sm" ? "text-[15px]" : "text-[16px] sm:text-[17px]",
       )}
@@ -51,7 +54,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true 
           <button
             key={i}
             type="button"
-            className="press rounded-sm px-[1px] hover:bg-[#FFD9B8]/70"
+            className="press rounded-sm px-[1px] hover:bg-blush"
             onClick={(e) => {
               e.stopPropagation();
               open({ sentence, token: t, tokenIndex: i, sourceTitle: STORY_SOURCE });
@@ -108,7 +111,7 @@ export function HeartButton({ sentence, level, testId, compact }: { sentence: Co
 /** A small round icon pill for the top bar (progressive disclosure of helpers). */
 export function IconPill({ label, active, onClick, children, testId }: { label: string; active?: boolean; onClick(): void; children: ReactNode; testId?: string }) {
   return (
-    <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cx(pillBase, "h-9 px-3", active ? pillWarm : pillIdle)}>
+    <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cx(pillBase, "h-9 w-9 px-0", active ? pillWarm : pillIdle)}>
       {children}
     </button>
   );
@@ -118,14 +121,14 @@ function Row({ label, on, value, onToggle, onValue, testId }: { label: string; o
   return (
     <div className="flex flex-col gap-1.5 py-2" data-testid={testId}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] font-semibold text-[#2B2438]">{label}</span>
+        <span className="text-[13px] font-semibold text-charcoal">{label}</span>
         <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className={cx(
-            "press relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.25)] after:transition-[left] after:content-['']",
-            on ? "bg-[#D7282F] after:left-[22px]" : "bg-[#D9D2CB] after:left-0.5",
+            "press relative h-6 w-11 shrink-0 rounded-none border-[1.5px] border-charcoal transition-colors after:absolute after:top-[2px] after:h-4 after:w-4 after:border-[1.5px] after:border-charcoal after:bg-paper after:transition-[left] after:content-['']",
+            on ? "bg-accent after:left-[21px]" : "bg-cream-deep after:left-[2px]",
           )}
         />
       </div>
-      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={label} className="w-full accent-[#D7282F] disabled:opacity-40" />
+      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={label} className="w-full accent-[var(--accent-primary)] disabled:opacity-40" />
     </div>
   );
 }
@@ -153,7 +156,7 @@ export function AudioPopover() {
         <span aria-hidden>🎵</span>
       </IconPill>
       {open && (
-        <div className={cx(softCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
+        <div className={cx(overlayCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
           <Row label={L("Giọng nhân vật", "NPC voice")} on={a.voiceOn} value={a.voiceVolume} onToggle={() => a.set({ voiceOn: !a.voiceOn })} onValue={(v) => a.set({ voiceVolume: v })} testId="audio-voice" />
           <Row label={L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
           <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />

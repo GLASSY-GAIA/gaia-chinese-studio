@@ -416,3 +416,21 @@ describe("story audio settings", () => {
     expect(parseStoryAudio(JSON.stringify({ ambienceOn: false, sfxVolume: 0.2 }))).toMatchObject({ ambienceOn: false, sfxVolume: 0.2 });
   });
 });
+
+describe("every spot in a scene is a word", () => {
+  it("maps walls, floors and furniture to words in every scene", async () => {
+    const { surfaceAt } = await import("@/data/story/surfaces");
+    const bgs = ["entrance_facade", "dining_booth", "sauce_bar", "noodle_stage", "checkout_counter"] as const;
+    for (const bg of bgs)
+      for (let x = 1; x < 100; x += 7)
+        for (let y = 1; y < 100; y += 7) {
+          const h = surfaceAt(bg, x, y);
+          expect(h.word.length).toBeGreaterThan(0);
+          expect(h.pinyin.length).toBeGreaterThan(0);
+          expect(h.glossByLang.en && h.glossByLang.vi).toBeTruthy();
+        }
+    expect(surfaceAt("dining_booth", 90, 95).word).toBe("地板");
+    expect(surfaceAt("dining_booth", 90, 20).word).toBe("墙");
+    expect(surfaceAt("sauce_bar", 50, 5).word).toBe("天花板");
+  });
+});
