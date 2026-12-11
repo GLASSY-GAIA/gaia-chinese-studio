@@ -28,7 +28,15 @@ export type NpcId =
   | "cashier_xiaoyu"
   // 美宜佳 shop assistant (店员): one character, the learner picks the female or male voice/look.
   | "myj_clerk_f"
-  | "myj_clerk_m";
+  | "myj_clerk_m"
+  // 广州菜市场: seven stallholders, one speaking per scene.
+  | "gzm_veg"
+  | "gzm_fruit"
+  | "gzm_meat"
+  | "gzm_seafood"
+  | "gzm_tofu"
+  | "gzm_dry"
+  | "gzm_deli";
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -52,6 +60,12 @@ export interface ScenarioMemory {
   budgetLimit: number | null;
   isBirthday: boolean;
   partySize: number | null;
+  /** 广州菜市场: the soup the learner is shopping for (冬瓜玉米排骨汤…). */
+  soupGoal?: string | null;
+  /** 广州菜市场: catalog ids bought so far (latest last). */
+  purchasedItems?: string[];
+  /** 广州菜市场: fish with few bones, please. */
+  bonePreference?: "few" | "any" | null;
 }
 
 /** A change to the memory made by a chosen reply or a prop. */
@@ -64,6 +78,11 @@ export interface MemoryPatch {
   budget?: number;
   birthday?: boolean;
   party?: number;
+  /** 广州菜市场 soup goal. */
+  goal?: string;
+  /** 广州菜市场 catalog ids bought. */
+  buy?: string[];
+  bones?: "few" | "any";
 }
 
 /** An NPC line used instead of the usual one when the memory matches, e.g. "dislike:香菜", "spice:mild", "soup:番茄锅", "order:毛肚", "allergy", "budget", "birthday". */
@@ -72,13 +91,27 @@ export interface RecallLine {
   line: StoryLine;
 }
 
+/** A Cantonese listening note (粤语) with Jyutping and the Mandarin equivalent. */
+export interface CantoneseNote {
+  yue: string;
+  jyutping: string;
+  mandarin: string;
+  meaningByLang: Record<string, string>;
+}
+
 /** The eight 美宜佳 store zones (src/data/stories/meiyijia/zones.ts). */
 export type MeiyijiaZoneId = "myj_storefront" | "myj_drinks" | "myj_snacks" | "myj_instant" | "myj_daily" | "myj_promo" | "myj_cashier" | "myj_parcel";
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId;
+/** The ten 广州菜市场 zones (src/data/stories/guangzhou/zones.ts). */
+export type MarketZoneId = "gzm_entrance" | "gzm_veg" | "gzm_fruit" | "gzm_meat" | "gzm_seafood" | "gzm_tofu" | "gzm_dry" | "gzm_deli" | "gzm_scale" | "gzm_pay";
+
+/** A zone the learner can walk in the in-scene explore mode (美宜佳 store or 广州菜市场). */
+export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore";
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale";
 
 /** Branch service status pill: 支持服务 / 暂不支持 / 视门店情况而定. */
 export type ServiceStatus = "available" | "not_available" | "unverified";
@@ -103,7 +136,13 @@ export interface InteractivePropConfig {
   requiredSelections?: number;
   presetCategory?: MenuCategory;
   /** store_explore: the zone the walk starts in. */
-  startZone?: MeiyijiaZoneId;
+  startZone?: WalkZoneId;
+  /** jin_scale: the catalog item on the pan. */
+  scaleItem?: string;
+  /** jin_scale: the weight the learner should ask for, in 两 (半斤 = 5). */
+  targetLiang?: number;
+  /** jin_scale: what the scale shows first (e.g. 6 两 when the vendor weighed too much). */
+  startLiang?: number;
   /** store_explore: product ids (inventory) that complete the mission; any product works when empty. */
   targets?: string[];
 }
@@ -169,6 +208,10 @@ export interface StoryEvent {
   recall?: RecallLine[];
   /** HSK 7–9: an optional Sichuan-flavoured version of the NPC line for a listening challenge. */
   sichuan?: StoryLine;
+  /** HSK 7–9 广州菜市场: an optional Cantonese phrase to listen to (never required to pass). */
+  cantonese?: CantoneseNote;
+  /** Memory written when the scene is finished, whatever the reply. */
+  memoryOnDone?: MemoryPatch;
   variants: DialogueVariant[]; // Minimum 3 paraphrased variants per event for replay novelty
 }
 
