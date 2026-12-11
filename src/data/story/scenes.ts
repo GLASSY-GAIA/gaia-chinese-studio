@@ -1,6 +1,7 @@
 import { MARKET_SLOTS, MARKET_ZONES } from "@/data/stories/guangzhou/zones";
 import { MEIYIJIA_SLOTS, ZONES } from "@/data/stories/meiyijia/zones";
 import { RETAIL_SCENES, RETAIL_SLOTS } from "@/data/stories/retail/world";
+import { SICHUAN_SCENES, SICHUAN_SLOTS } from "@/data/stories/sichuan/world";
 import { LUCKIN_SLOTS, LUCKIN_ZONES } from "@/data/stories/luckin/catalog";
 import { MIXUE_SLOTS, MIXUE_ZONES } from "@/data/stories/mixue/catalog";
 import type { VoicePersonality } from "@/lib/types/domain";
@@ -81,6 +82,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   ...MEIYIJIA_SLOTS,
   ...MARKET_SLOTS,
   ...RETAIL_SLOTS,
+  ...SICHUAN_SLOTS,
   ...LUCKIN_SLOTS,
   ...MIXUE_SLOTS,
 };
@@ -149,6 +151,15 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   rjob_zhao: { name: "赵先生", word: "招聘顾问", en: "recruitment consultant", vi: "chuyên viên tư vấn tuyển dụng", hsk: 7, voice: "yunxi", gender: "male", pitchOffset: 3, rateOffset: 0.02 },
   rjob_liu: { name: "刘女士", word: "高级人力资源经理", en: "senior HR business partner", vi: "quản lý nhân sự cấp cao", hsk: 8, voice: "xiaorui", gender: "female", pitchOffset: -3, rateOffset: -0.03 },
   rjob_friend: { name: "小雅", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
+  // 四川街头美食探索记: eight Chengdu voices.
+  sc_wang: { name: "小王", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "yunxi", gender: "male", pitchOffset: 2, rateOffset: 0.04 },
+  sc_popo: { name: "王婆婆", word: "婆婆", en: "granny", vi: "bà", hsk: 6, voice: "xiaorui", gender: "female", pitchOffset: -6, rateOffset: -0.08 },
+  sc_zhou: { name: "老周", word: "面馆老板", en: "noodle shop owner", vi: "chủ quán mì", hsk: 6, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.03 },
+  sc_jie: { name: "阿杰", word: "美食创业者", en: "food entrepreneur", vi: "người khởi nghiệp ẩm thực", hsk: 7, voice: "yunxia", gender: "male", pitchOffset: 3, rateOffset: 0.06 },
+  sc_prof: { name: "林教授", word: "教授", en: "professor", vi: "giáo sư", hsk: 5, voice: "xiaoyi", gender: "female", pitchOffset: -3, rateOffset: -0.04 },
+  sc_anna: { name: "安娜", word: "留学生", en: "international student", vi: "du học sinh", hsk: 5, voice: "xiaomeng", gender: "female", pitchOffset: 4, rateOffset: 0.03 },
+  sc_vendor: { name: "刘姐", word: "摊主", en: "stall owner", vi: "chủ sạp", hsk: 7, voice: "xiaoxiao", gender: "female", pitchOffset: 1, rateOffset: 0.07 },
+  sc_uncle: { name: "张大爷", word: "大爷", en: "old uncle", vi: "ông chú", hsk: 6, voice: "yunyang", gender: "male", pitchOffset: -8, rateOffset: -0.05 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -161,6 +172,7 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   checkout_counter: { zh: "收银台", en: "Checkout", vi: "Quầy thu ngân" },
   ...(Object.fromEntries(ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(RETAIL_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof RETAIL_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(SICHUAN_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof SICHUAN_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MARKET_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MARKET_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(MIXUE_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MIXUE_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),

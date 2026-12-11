@@ -187,7 +187,18 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
 }
 
 /** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream or a briefcase. */
-export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" }) {
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" | "noodles" }) {
+  if (icon === "noodles")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <path d="M60 8 L44 50 M74 12 L52 50" stroke="#B9803E" strokeWidth={5} strokeLinecap="round" />
+        <path d="M10 48 H90 Q86 90 50 92 Q14 90 10 48z" fill="#FAFAF7" stroke="#2B2438" strokeWidth={4} strokeLinejoin="round" />
+        <path d="M16 60 H84" stroke="#3B6EA5" strokeWidth={4} />
+        <ellipse cx={50} cy={48} rx={40} ry={9} fill="#C8471F" stroke="#2B2438" strokeWidth={4} />
+        <path d="M28 46 q8 -6 16 0 t16 0" stroke="#F3D58C" strokeWidth={4} fill="none" />
+        <circle cx={66} cy={46} r={4} fill="#5FA34A" />
+      </svg>
+    );
   if (icon === "career")
     return (
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>

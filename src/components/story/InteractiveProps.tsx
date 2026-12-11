@@ -8,6 +8,7 @@ import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection, ScenarioMemory } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { PropIcon } from "./art/PropArt";
+import { SichuanProp } from "./SichuanProps";
 
 /*
  * In-scene Haidilao props. Each one hands a PropSelection back to the dialogue so the learner's
@@ -372,5 +373,8 @@ export function InteractiveProp({ config, eventId, onConfirm }: { config: Intera
       return <QueueKiosk config={config} onConfirm={onConfirm} />;
     case "bill_scanner":
       return <BillScanner config={config} eventId={eventId} onConfirm={onConfirm} />;
+    default:
+      // 四川街头美食探索记: the six culinary widgets.
+      return <SichuanProp config={config} onConfirm={onConfirm} />;
   }
 }

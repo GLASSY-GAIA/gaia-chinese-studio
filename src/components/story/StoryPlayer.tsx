@@ -65,6 +65,7 @@ import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots 
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
 import { RetailCareerStage } from "./RetailCareerStage";
+import { SichuanFoodStage } from "./SichuanFoodStage";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
@@ -229,7 +230,23 @@ function useMinWidth(px: number) {
   );
 }
 
-export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLevel[]; event: StoryEvent; onExit(): void; onPlay(e: StoryEvent): void }) {
+export function StoryPlayer({
+  levels,
+  event,
+  onExit,
+  onPlay,
+  turn = 0,
+  onTurnDone,
+}: {
+  levels: StoryLevel[];
+  event: StoryEvent;
+  onExit(): void;
+  onPlay(e: StoryEvent): void;
+  /** Multi-exchange scenes (event.turns): 0 = the opening exchange, 1+ = follow-ups. */
+  turn?: number;
+  /** Called by "Continue" when another exchange of this scene follows. */
+  onTurnDone?(): void;
+}) {
   const found = findStoryEvent(event.id)!;
   const story = found.story;
   const store = story.stage === "meiyijia";
@@ -241,6 +258,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const luckin = story.stage === "luckin";
   /** 蜜雪冰城: its own SVG stage (tight prop hit targets, the 雪王 standee), the 🍦 order counter and the five-facet scorecard. */
   const mixue = story.stage === "mixue";
+  /** 四川街头美食探索记: its own SVG street-food stage and the six culinary widgets. */
+  const sichuan = story.stage === "sichuan";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -256,9 +275,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { count, ...replayVariant(event, count) };
   });
   const variantIndex = play.index;
-  const variant = play.variant;
+  // A scene with follow-up exchanges plays them in order; each uses the same paraphrase set index.
+  const turnSets = event.turns ?? [];
+  const turnCount = 1 + turnSets.length;
+  const followUp = turn > 0 ? turnSets[turn - 1] : undefined;
+  const variant = followUp ? followUp[variantIndex % followUp.length] : play.variant;
+  /** More exchanges follow this one: the scene is not finished yet. */
+  const moreTurns = turn + 1 < turnCount && Boolean(onTurnDone);
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
-  const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
+  const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp) && turn === 0, event.introExpression));
   const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
   // 译 is on by default (dialogue, replies, zone headers) unless the learner turned it off; remembered.
   const [showTr, setShowTrState] = useState(readShowTranslation);
@@ -278,7 +303,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const explored = useStoryProgress((s) => s.progress.exploredZones ?? NO_ZONES);
   const [memory] = useState(() => useStoryProgress.getState().progress.memory ?? emptyMemory());
   // First time a scene's area comes up, the explorer opens before the dialogue starts.
-  const [zonesOpen, setZonesOpen] = useState(() => Boolean(!store && event.zone && story.zones?.some((z) => z.id === event.zone) && !useStoryProgress.getState().progress.exploredZones?.includes(event.zone)));
+  const [zonesOpen, setZonesOpen] = useState(() => Boolean(turn === 0 && !store && event.zone && story.zones?.some((z) => z.id === event.zone) && !useStoryProgress.getState().progress.exploredZones?.includes(event.zone)));
   const [earned, setEarned] = useState<Earned | null>(null);
   const closeExplorer = () => {
     if (event.zone) markZone(event.zone);
@@ -308,7 +333,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const rawKey = `${rawNpcLine.chinese}|${JSON.stringify(rawNpcLine.translationsByLang)}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawKey, memory]);
-  const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
+  const npc = useLineSentence(`${event.id}:npc:${turn}:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
   const [replays, setReplays] = useState(0);
@@ -395,6 +420,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   useEffect(() => {
     if (!state.completed || recorded.current) return;
     recorded.current = true;
+    if (moreTurns) {
+      // Mid-scene exchange: no progress, rewards or XP yet, but a missed line still goes to review.
+      setTimeout(() => playSfx("chime"), 450);
+      if (state.needsPractice && spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
+      return;
+    }
     setTimeout(() => playSfx((store && event.backgroundId === "myj_cashier") || (market && event.backgroundId === "gzm_pay") ? "pay_chime" : "chime"), 450);
     complete(event.id, state.lastScore, state.needsPractice);
     recordPlay(story.id, event.id);
@@ -467,9 +498,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     else onExit();
   }, [next, nextOpen, onPlay, onExit]);
   const goNext = useCallback(() => {
-    if (arcEnds) setArcDone(true);
+    if (moreTurns) onTurnDone?.();
+    else if (arcEnds) setArcDone(true);
     else playNext();
-  }, [arcEnds, playNext]);
+  }, [arcEnds, playNext, moreTurns, onTurnDone]);
 
   const speak = useCallback(() => {
     if (!target) return;
@@ -742,7 +774,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           </button>
         )}
         <button type="button" onClick={goNext} className={cx(primaryPill, "h-10")} data-testid="next-event">
-          {arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
+          {moreTurns ? L("Lượt tiếp →", "Next exchange →") : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
           <Kbd className="max-sm:hidden">D</Kbd>
         </button>
       </>
@@ -803,6 +835,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
               {exploring ? (
                 <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : sichuan ? (
+                <SichuanFoodStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : retail ? (
                 <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (
@@ -1155,6 +1189,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("@container relative flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+          {turnCount > 1 && showChoices && !exploring && (
+            <span className={cx("pointer-events-none absolute -top-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-sage px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]", play.isReplay ? "left-40" : "left-3")} data-testid="turn-badge" data-turn={turn + 1}>
+              {L(`Lượt ${turn + 1}/${turnCount}`, `Exchange ${turn + 1}/${turnCount}`)}
+            </span>
+          )}
           {play.isReplay && showChoices && !exploring && (
             <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]" data-testid="replay-badge" data-play={play.count + 1}>
               {L(replayBadgeText(play.count).vi, replayBadgeText(play.count).en)}
