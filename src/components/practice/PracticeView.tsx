@@ -1,0 +1,308 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { speakWord } from "@/lib/services/speak-word";
+import { buildQueue, isPracticeable, QUEUE_FILTER_LABEL, type QueueFilter, requeue } from "@/lib/srs/speaking";
+import { usePracticeFocus } from "@/lib/state/practice-focus";
+import { targetFor, useRecorder } from "@/lib/state/recorder";
+import { useSaved } from "@/lib/state/saved";
+import { useSpeaking } from "@/lib/state/speaking";
+import { getRepository } from "@/lib/storage/repository";
+import type { ContentSentence, SavedItem } from "@/lib/types/domain";
+import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
+import { cx, Kbd, Meter, Segmented, Tag, WindowCard } from "../ui/primitives";
+
+/*
+ * 🎙 LUYỆN NÓI — the Speaking SRS stage. One saved snippet on screen at a time:
+ *   1. Nghe mẫu (optional)   ▸ Nghe / Space, pinyin + Vietnamese toggles
+ *   2. Luyện nói             🎙 Bắt đầu nói / M — records ONLY this card
+ *   3. Kết quả & lặp lại     Thử lại (M) or Câu tiếp theo (→); the score is already on the SRS schedule
+ * Cards scoring < 50 come back 2–3 cards later in the same session.
+ */
+
+const primaryBtn =
+  "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-cream shadow-[3px_3px_0_#37343A]";
+const softBtn =
+  "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
+
+function formatDue(iso: string) {
+  const days = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
+  if (days <= 0) return "hôm nay";
+  if (days === 1) return "ngày mai";
+  return `${days} ngày nữa`;
+}
+
+function StepPill({ n, label, state }: { n: number; label: string; state: "todo" | "now" | "done" }) {
+  return (
+    <span
+      className={cx(
+        "flex items-center gap-1.5 border-[1.5px] px-2 py-0.5 text-[11.5px] font-semibold",
+        state === "now" ? "border-charcoal bg-rose text-cream" : state === "done" ? "border-charcoal bg-sage text-charcoal" : "border-hairline text-charcoal/55",
+      )}
+    >
+      <span className="font-mono">{state === "done" ? "✓" : n}</span>
+      {label}
+    </span>
+  );
+}
+
+function EmptyState() {
+  return (
+    <WindowCard title="Chưa có câu nào để luyện" tone="cream" className="mx-auto max-w-xl">
+      <div className="space-y-4 p-6 text-center">
+        <p className="text-sm text-charcoal/70">
+          Luyện nói ôn lại những câu bạn đã lưu. Khi đọc hoặc xem video, nhấn <b>♡ Lưu</b> trên một câu để thêm vào hàng ôn tập.
+        </p>
+        <Link href="/text" role="button" className={cx(primaryBtn, "bg-rose hover:bg-rose-deep")}>
+          Đi tới Đọc &amp; Nghe để lưu câu đầu tiên
+        </Link>
+      </div>
+    </WindowCard>
+  );
+}
+
+interface Session {
+  filter: QueueFilter;
+  queue: string[];
+  index: number;
+  scores: number[];
+}
+
+export function PracticeView() {
+  const loaded = useSaved((s) => s.loaded);
+  const items = useSaved((s) => s.items);
+  const [sentences, setSentences] = useState<Record<string, ContentSentence> | null>(null);
+  const [filter, setFilter] = useState<QueueFilter>("due");
+  const [picked, setSession] = useState<Session | null>(null);
+  const [showPinyin, setShowPinyin] = useState(true);
+  const [showVi, setShowVi] = useState(true);
+  const [listened, setListened] = useState(false);
+
+  const pool = useMemo(() => items.filter(isPracticeable), [items]);
+  const contentKey = useMemo(() => [...new Set(pool.map((i) => i.contentId).filter(Boolean))].sort().join(","), [pool]);
+
+  // Load the sentences (tokens, pinyin, translation) behind the saved snippets.
+  useEffect(() => {
+    if (!loaded) return;
+    const ids = contentKey ? contentKey.split(",") : [];
+    let alive = true;
+    void Promise.all(ids.map((id) => getRepository().getSentences(id))).then((all) => {
+      if (alive) setSentences(Object.fromEntries(all.flat().map((s) => [s.id, s])));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [loaded, contentKey]);
+
+  const makeSession = useCallback(
+    (f: QueueFilter): Session | null => {
+      if (!sentences) return null;
+      const queue = buildQueue(useSaved.getState().items, f)
+        .filter((i) => i.sentenceId && sentences[i.sentenceId])
+        .map((i) => i.id);
+      return { filter: f, queue, index: 0, scores: [] };
+    },
+    [sentences],
+  );
+  // The queue is a snapshot (taken once the sentences are in, and again when the filter changes),
+  // so cards don't jump around while their schedules update.
+  const initial = useMemo(() => makeSession("due"), [makeSession]);
+  const session = picked ?? initial;
+  const start = useCallback(
+    (f: QueueFilter) => {
+      setFilter(f);
+      setSession(makeSession(f));
+      setListened(false);
+    },
+    [makeSession],
+  );
+
+  const currentId = session ? session.queue[session.index] : undefined;
+  const item: SavedItem | undefined = currentId ? items.find((i) => i.id === currentId) : undefined;
+  const sentence = item?.sentenceId && sentences ? sentences[item.sentenceId] : undefined;
+  const target = useMemo(() => (item && sentence ? targetFor(sentence, item.id) : null), [item, sentence]);
+  const practice = useSpeaking((s) => (currentId ? s.byKey[currentId] : undefined));
+  const recording = useRecorder((s) => s.recording && s.targetKey === currentId);
+  const toggleRec = useRecorder((s) => s.toggle);
+
+  const listen = useCallback(() => {
+    if (!sentence) return;
+    setListened(true);
+    void speakWord(sentence.rawText);
+  }, [sentence]);
+
+  const next = useCallback(() => {
+    if (!session || !currentId) return;
+    const rec = useRecorder.getState();
+    if (rec.recording) rec.cancel();
+    const p = useSpeaking.getState().byKey[currentId];
+    let queue = session.queue;
+    if (p?.status === "done" && p.srs?.kind === "requeue") queue = requeue(queue, session.index, currentId);
+    const scores = p?.status === "done" && p.result ? [...session.scores, p.result.overallScore] : session.scores;
+    // Leaving the card ends its SRS visit: a later take is a new review.
+    useSpeaking.getState().dismiss(currentId);
+    setSession({ ...session, queue, scores, index: session.index + 1 });
+    setListened(false);
+  }, [session, currentId]);
+
+  const record = useCallback(() => {
+    if (target) void toggleRec(target);
+  }, [target, toggleRec]);
+
+  // Keyboard: M / Space / → act on this single card only.
+  const focus = usePracticeFocus((s) => s.focus);
+  const clearFocus = usePracticeFocus((s) => s.clear);
+  useEffect(() => {
+    focus(target, { onPlay: listen, onNext: next });
+  }, [target, listen, next, focus]);
+  useEffect(
+    () => () => {
+      clearFocus();
+      const rec = useRecorder.getState();
+      if (rec.recording) rec.cancel();
+      // Results and SRS visits of saved snippets end with the screen.
+      const savedIds = new Set(useSaved.getState().items.map((i) => i.id));
+      useSpeaking.getState().dismissWhere((k) => savedIds.has(k));
+    },
+    [clearFocus],
+  );
+
+  if (!loaded || (pool.length > 0 && !sentences)) return <div className="mx-auto h-60 max-w-3xl animate-pulse border-[1.5px] border-charcoal bg-paper" />;
+  if (pool.length === 0) return <EmptyState />;
+
+  const total = session?.queue.length ?? 0;
+  const position = session ? Math.min(session.index + 1, total) : 0;
+  const finished = session && session.index >= total;
+  const done = practice?.status === "done";
+  const step: 1 | 2 | 3 = done ? 3 : recording || practice?.status === "assessing" ? 2 : listened ? 2 : 1;
+  // Shown only when nothing is due, i.e. every scheduled card is in the future.
+  const nextDue = pool
+    .map((i) => i.srs?.nextReviewAt)
+    .filter((d): d is string => Boolean(d))
+    .sort()[0];
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      {/* Queue header */}
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-pixel text-xl tracking-wide">🎙 LUYỆN NÓI</h1>
+        <Segmented<QueueFilter>
+          label="Hàng ôn tập"
+          value={filter}
+          onChange={start}
+          options={[
+            { value: "due", label: "Đến hạn ôn" },
+            { value: "weakest", label: "Câu yếu nhất" },
+            { value: "all", label: "Tất cả đã lưu" },
+          ]}
+        />
+      </div>
+      {total > 0 && !finished && (
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-charcoal">
+            Câu {position} / {total} · {QUEUE_FILTER_LABEL[filter]}
+          </span>
+          <Meter value={((position - 1) / total) * 100} segments={Math.min(total, 20)} className="h-3 flex-1" color="bg-rose" />
+        </div>
+      )}
+
+      {total === 0 && (
+        <WindowCard title="Không có câu đến hạn" tone="sage">
+          <div className="space-y-3 p-6 text-sm text-charcoal/75">
+            <p>
+              Bạn đã ôn hết các câu đến hạn. {nextDue && <>Lượt ôn tiếp theo: <b>{formatDue(nextDue)}</b>.</>}
+            </p>
+            <button type="button" onClick={() => start("all")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
+              Luyện tất cả câu đã lưu
+            </button>
+          </div>
+        </WindowCard>
+      )}
+
+      {finished && total > 0 && (
+        <WindowCard title="Hoàn thành phiên luyện" tone="sage">
+          <div className="space-y-3 p-6 text-sm text-charcoal/75">
+            <p className="text-base font-bold text-charcoal">Xong {session.scores.length} lượt nói 🎉</p>
+            {session.scores.length > 0 && (
+              <p>
+                Điểm trung bình: <b>{Math.round(session.scores.reduce((a, b) => a + b, 0) / session.scores.length)}</b> / 100. Lịch ôn của từng câu đã được cập nhật.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => start("weakest")} className={cx(primaryBtn, "h-10 bg-rose text-[14px] hover:bg-rose-deep")}>
+                Luyện câu yếu nhất
+              </button>
+              <Link href="/save" role="button" className={softBtn}>
+                Về Đã lưu
+              </Link>
+            </div>
+          </div>
+        </WindowCard>
+      )}
+
+      {!finished && item && sentence && target && (
+        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label="Thẻ luyện nói">
+          <header className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-charcoal bg-blush px-3 py-1.5">
+            <StepPill n={1} label="Nghe mẫu" state={step === 1 ? "now" : "done"} />
+            <StepPill n={2} label="Luyện nói" state={step === 2 ? "now" : step === 3 ? "done" : "todo"} />
+            <StepPill n={3} label="Kết quả & lặp lại" state={step === 3 ? "now" : "todo"} />
+            <span className="ml-auto flex gap-1.5 text-[11px] text-charcoal/70">
+              {item.srs?.lastScore != null && <Tag className="bg-cream">Lần trước: {item.srs.lastScore}</Tag>}
+              {item.itemType === "video_snippet" && <Tag className="bg-sage">🎬 Video</Tag>}
+            </span>
+          </header>
+
+          <div className="space-y-4 px-4 py-6 md:px-8">
+            <InteractiveChineseSentence
+              sentence={sentence}
+              variant="subtitle"
+              sourceTitle={item.sourceTitle}
+              pinyinMode={showPinyin ? "always" : "hidden"}
+              translationMode={showVi ? "sentence" : "hidden"}
+              showHanViet={false}
+              showActions={false}
+              showPractice={false}
+              practiceTarget={target}
+            />
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={listen} className={softBtn}>
+                ▸ Nghe <Kbd>Space</Kbd>
+              </button>
+              <button
+                type="button"
+                onClick={record}
+                aria-pressed={recording}
+                className={cx(primaryBtn, recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep")}
+              >
+                {recording ? <span className="animate-blink">●</span> : <span aria-hidden>🎙</span>}
+                {recording ? "Đang ghi… bấm để dừng" : done ? "Nói lại" : "Bắt đầu nói"}
+                <Kbd className="border-cream text-cream">M</Kbd>
+              </button>
+              <span className="flex gap-1">
+                <button type="button" aria-pressed={showPinyin} onClick={() => setShowPinyin((v) => !v)} className={cx(softBtn, "h-8 px-2 text-xs", showPinyin && "bg-lavender")}>
+                  Pinyin
+                </button>
+                <button type="button" aria-pressed={showVi} onClick={() => setShowVi((v) => !v)} className={cx(softBtn, "h-8 px-2 text-xs", showVi && "bg-lavender")}>
+                  Dịch
+                </button>
+              </span>
+            </div>
+
+            {practice ? (
+              <SpeakingResultCard practice={practice} onRetry={record} onNext={next} />
+            ) : (
+              <p className="text-center text-xs text-charcoal/55">
+                Nghe mẫu nếu cần, rồi bấm <b>🎙 Bắt đầu nói</b> và đọc to cả câu.{" "}
+                <button type="button" onClick={next} className="underline decoration-dotted hover:text-charcoal">
+                  Bỏ qua câu này →
+                </button>
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

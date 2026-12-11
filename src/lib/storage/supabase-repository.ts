@@ -98,6 +98,8 @@ const toSavedRow = (s: SavedItem, userId: string): Row => ({
   pre_roll_ms: s.preRollMs ?? 1500,
   post_roll_ms: s.postRollMs ?? 2000,
   context_json: { sourceTitle: s.sourceTitle, ...(s.context ? { subtitles: s.context } : {}) },
+  srs_schedule: s.srs ?? null,
+  next_review_at: s.srs?.nextReviewAt ?? null,
 });
 
 const fromSavedRow = (r: Row): SavedItem => ({
@@ -120,6 +122,7 @@ const fromSavedRow = (r: Row): SavedItem => ({
   preRollMs: (r.pre_roll_ms as number) ?? undefined,
   postRollMs: (r.post_roll_ms as number) ?? undefined,
   context: ((r.context_json as { subtitles?: SavedItem["context"] } | null)?.subtitles as SavedItem["context"]) ?? null,
+  srs: (r.srs_schedule as SavedItem["srs"]) ?? null,
   createdAt: r.created_at as string,
 });
 

@@ -2,14 +2,19 @@
 import { create } from "zustand";
 import type { AssessmentResult } from "../providers/assessment/types";
 import { requestAssessment } from "../services/assess-client";
-import type { ContentSentence } from "../types/domain";
+import { outcomeLabelVi, type SrsOutcome } from "../srs/speaking";
+import type { SrsSchedule } from "../types/domain";
 import { bestScores, recordAttemptLocally } from "../xp/local-ledger";
 import type { XpAward } from "../xp/rules";
+import type { PracticeTarget } from "./recorder";
 import { useProgress } from "./progress";
+import { useSaved } from "./saved";
 import { useSettings } from "./settings";
 
 /**
- * Speaking practice results per sentence: take → /api/assess → ledger (server or local) → HUD.
+ * Speaking practice results, keyed by PRACTICE KEY (saved item id or sentence id — see
+ * PracticeTarget). Evaluating target X only ever writes byKey[X], so sibling cards that show the
+ * same sentence stay untouched. take → /api/assess → ledger (server or local) → HUD → SRS.
  */
 
 export interface SentencePractice {
@@ -18,29 +23,40 @@ export interface SentencePractice {
   awards?: XpAward[];
   /** Object URL of the learner's take, for "nghe lại". */
   takeUrl?: string;
-  /** Best overall score before this attempt. */
+  /** Best overall score for this sentence before this attempt. */
   previousBest?: number;
+  /** Saved snippets: where the SRS scheduler put the card after this take. */
+  srs?: SrsOutcome;
+  srsLabel?: string;
   error?: string;
   at: number;
 }
 
 interface SpeakingState {
-  bySentence: Record<string, SentencePractice>;
+  byKey: Record<string, SentencePractice>;
+  /** Best score per sentence id (personal best is a property of the sentence, not the card). */
   best: Record<string, number>;
-  assessTake(sentence: ContentSentence, take: { blob: Blob; url: string; durationMs: number }): Promise<void>;
+  assessTake(target: PracticeTarget, take: { blob: Blob; url: string; durationMs: number }): Promise<void>;
   loadBest(sentenceIds: string[]): Promise<void>;
-  dismiss(sentenceId: string): void;
+  /** Close the result for a key and end its SRS "visit" (the next take counts as a new review). */
+  dismiss(key: string): void;
+  /** Close every result whose key matches (used when a list / stage unmounts). */
+  dismissWhere(match: (key: string) => boolean): void;
 }
 
+/** SRS schedule of a saved item before the current visit; retries re-score from it. */
+const visitBase = new Map<string, SrsSchedule | null>();
+
 export const useSpeaking = create<SpeakingState>((set, get) => ({
-  bySentence: {},
+  byKey: {},
   best: {},
-  async assessTake(sentence, take) {
-    const prevUrl = get().bySentence[sentence.id]?.takeUrl;
+  async assessTake(target, take) {
+    const { key, sentence, savedItemId } = target;
+    const prevUrl = get().byKey[key]?.takeUrl;
     if (prevUrl && prevUrl !== take.url) URL.revokeObjectURL(prevUrl);
     await get().loadBest([sentence.id]).catch(() => undefined);
     const previousBest = get().best[sentence.id];
-    set((s) => ({ bySentence: { ...s.bySentence, [sentence.id]: { status: "assessing", takeUrl: take.url, previousBest, at: Date.now() } } }));
+    set((s) => ({ byKey: { ...s.byKey, [key]: { status: "assessing", takeUrl: take.url, previousBest, at: Date.now() } } }));
     try {
       const settings = useSettings.getState().settings;
       const { result, ledger } = await requestAssessment(sentence, take, settings);
@@ -67,15 +83,24 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
         awards = local.awards;
         useProgress.getState().apply(local.stats, awards);
       }
+      let srs: SrsOutcome | undefined;
+      if (savedItemId) {
+        const saved = useSaved.getState();
+        if (!visitBase.has(savedItemId)) visitBase.set(savedItemId, saved.items.find((i) => i.id === savedItemId)?.srs ?? null);
+        srs = (await saved.recordPractice(savedItemId, result.overallScore, visitBase.get(savedItemId))) ?? undefined;
+      }
       set((s) => ({
-        bySentence: { ...s.bySentence, [sentence.id]: { status: "done", result, awards, takeUrl: take.url, previousBest, at: Date.now() } },
+        byKey: {
+          ...s.byKey,
+          [key]: { status: "done", result, awards, takeUrl: take.url, previousBest, srs, srsLabel: srs && outcomeLabelVi(srs), at: Date.now() },
+        },
         best: { ...s.best, [sentence.id]: Math.max(previousBest ?? 0, result.overallScore) },
       }));
     } catch (err) {
       set((s) => ({
-        bySentence: {
-          ...s.bySentence,
-          [sentence.id]: { status: "error", error: err instanceof Error ? err.message : "Lỗi chấm điểm", takeUrl: take.url, at: Date.now() },
+        byKey: {
+          ...s.byKey,
+          [key]: { status: "error", error: err instanceof Error ? err.message : "Lỗi chấm điểm", takeUrl: take.url, at: Date.now() },
         },
       }));
     }
@@ -86,11 +111,16 @@ export const useSpeaking = create<SpeakingState>((set, get) => ({
     const found = await bestScores(missing);
     set((s) => ({ best: { ...s.best, ...found } }));
   },
-  dismiss(id) {
+  dismissWhere(match) {
+    for (const key of Object.keys(get().byKey)) if (match(key)) get().dismiss(key);
+  },
+  dismiss(key) {
+    visitBase.delete(key);
     set((s) => {
-      const { [id]: gone, ...rest } = s.bySentence;
+      if (!(key in s.byKey)) return s;
+      const { [key]: gone, ...rest } = s.byKey;
       if (gone?.takeUrl) URL.revokeObjectURL(gone.takeUrl);
-      return { bySentence: rest };
+      return { byKey: rest };
     });
   },
 }));

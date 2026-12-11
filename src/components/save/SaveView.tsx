@@ -1,14 +1,18 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { getRepository } from "@/lib/storage/repository";
+import { speakWord } from "@/lib/services/speak-word";
+import { buildQueue } from "@/lib/srs/speaking";
+import { usePracticeFocus } from "@/lib/state/practice-focus";
+import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
-import type { ContentSentence, SavedItemType } from "@/lib/types/domain";
-import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
-import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
+import { useSpeaking } from "@/lib/state/speaking";
+import { getRepository } from "@/lib/storage/repository";
+import type { ContentSentence, SavedItem, SavedItemType } from "@/lib/types/domain";
 import { clipWindow } from "@/lib/video/clip";
 import { formatClock } from "@/lib/video/subtitles";
-import type { SavedItem } from "@/lib/types/domain";
-import { Button, Segmented, Tag, WindowCard } from "../ui/primitives";
+import { InteractiveChineseSentence } from "../sentence/InteractiveChineseSentence";
+import { cx, Segmented, Tag, WindowCard } from "../ui/primitives";
 import { ClipExportButton } from "../video/ClipExportButton";
 
 /** Saved video snippet: thumbnail, range (incl. pre/post-roll), context lines, on-demand export. */
@@ -28,10 +32,7 @@ function SnippetHeader({ item }: { item: SavedItem }) {
         )}
       </a>
       <div className="min-w-0 flex-1 space-y-1 text-xs text-charcoal/70">
-        <div className="flex flex-wrap gap-1.5">
-          <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
-          <Tag className="bg-cream">−{(pre / 1000).toFixed(1)}s / +{(post / 1000).toFixed(1)}s</Tag>
-        </div>
+        <Tag className="bg-sage">✂ {formatClock(win.fromMs)}–{formatClock(win.toMs)}</Tag>
         {item.context?.prev && (
           <p lang="zh-Hans" className="truncate font-zh text-charcoal/45">↑ {item.context.prev}</p>
         )}
@@ -44,17 +45,32 @@ function SnippetHeader({ item }: { item: SavedItem }) {
   );
 }
 
+const smallBtn = "press inline-flex h-8 items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold";
+
+/** The single saved toggle for cards that have no sentence action row (vocab, missing source). */
+function SavedToggle({ id }: { id: string }) {
+  const remove = useSaved((s) => s.remove);
+  return (
+    <button type="button" onClick={() => void remove(id)} aria-pressed className={cx(smallBtn, "bg-blush text-rose-deep")} title="Bấm để bỏ lưu">
+      ♥ Đã lưu
+    </button>
+  );
+}
+
 type Filter = "all" | SavedItemType;
 
 /**
- * Phase 1 SAVE pane: a simple collection that already reuses the unified
- * sentence component. Multi-field search, SRS practice and Anki export land in Phase 4.
+ * SAVE: the collection. Each sentence card is its own practice target (keyed by the saved item id),
+ * so 🎙 on one card records and scores only that card. "Luyện tập ngay" opens the focused SRS stage.
  */
 export function SaveView() {
   const items = useSaved((s) => s.items);
-  const remove = useSaved((s) => s.remove);
   const [filter, setFilter] = useState<Filter>("all");
   const [sentences, setSentences] = useState<Record<string, ContentSentence>>({});
+  /** The single card that may record; `M` acts on it alone. */
+  const [activePracticeId, setActivePracticeId] = useState<string | null>(null);
+  const focus = usePracticeFocus((s) => s.focus);
+  const clearFocus = usePracticeFocus((s) => s.clear);
 
   useEffect(() => {
     const contentIds = [...new Set(items.map((i) => i.contentId).filter(Boolean))] as string[];
@@ -63,11 +79,39 @@ export function SaveView() {
     );
   }, [items]);
 
+  // Make the chosen card the keyboard target; leaving SAVE releases it.
+  const activeItem = items.find((i) => i.id === activePracticeId);
+  const activeSentence = activeItem?.sentenceId ? sentences[activeItem.sentenceId] : undefined;
+  useEffect(() => {
+    if (activeItem && activeSentence) focus(targetFor(activeSentence, activeItem.id), { onPlay: () => void speakWord(activeSentence.rawText) });
+    else focus(null);
+  }, [activeItem, activeSentence, focus]);
+  useEffect(
+    () => () => {
+      clearFocus();
+      if (useRecorder.getState().recording) useRecorder.getState().cancel();
+      // Results and SRS visits of saved snippets end with the screen.
+      const savedIds = new Set(useSaved.getState().items.map((i) => i.id));
+      useSpeaking.getState().dismissWhere((k) => savedIds.has(k));
+    },
+    [clearFocus],
+  );
+
+  const choose = (id: string) => {
+    if (id === activePracticeId) return;
+    // Switching cards cancels the other card's take and closes its result.
+    if (useRecorder.getState().recording) useRecorder.getState().cancel();
+    if (activePracticeId) useSpeaking.getState().dismiss(activePracticeId);
+    setActivePracticeId(id);
+  };
+
   const shown = useMemo(() => items.filter((i) => filter === "all" || i.itemType === filter), [items, filter]);
+  const dueCount = useMemo(() => buildQueue(items, "due").length, [items]);
+  const practiceable = useMemo(() => buildQueue(items, "all").length, [items]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-pixel text-xl tracking-wide">ĐÃ LƯU</h1>
         <Segmented<Filter>
           label="Lọc"
@@ -75,46 +119,57 @@ export function SaveView() {
           onChange={setFilter}
           options={[
             { value: "all", label: `Tất cả (${items.length})` },
-            { value: "vocab", label: "Từ vựng" },
             { value: "sentence", label: "Câu" },
             { value: "video_snippet", label: "Video" },
+            { value: "vocab", label: "Từ vựng" },
           ]}
         />
+        {practiceable > 0 && (
+          <Link
+            href="/practice"
+            role="button"
+            className="press ml-auto inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-rose px-4 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
+          >
+            🎙 Luyện tập ngay
+            {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} đến hạn</span>}
+          </Link>
+        )}
       </div>
-      <SpeakCtaBanner
-        href={(() => {
-          const first = items.find((i) => i.contentId);
-          return first ? `/${first.itemType === "video_snippet" ? "video" : "text"}?c=${first.contentId}` : undefined;
-        })()}
-        note="Câu đã lưu là bài luyện nói tốt nhất: bấm 🎙 Luyện nói trên từng thẻ bên dưới để nhận điểm và XP."
-      />
+
       {shown.length === 0 && (
-        <WindowCard title="Trống" tone="cream">
-          <p className="p-6 text-sm text-charcoal/60">Nhấn ♡ trên câu hoặc trong cửa sổ tra từ (phím S) để lưu.</p>
+        <WindowCard title="Chưa có gì" tone="cream">
+          <div className="space-y-3 p-5 text-sm text-charcoal/70">
+            <p>Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.</p>
+            <Link href="/text" role="button" className="press inline-flex h-9 items-center rounded-md border-[1.5px] border-charcoal bg-rose px-4 font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
+              Đi tới Đọc &amp; Nghe
+            </Link>
+          </div>
         </WindowCard>
       )}
+
       <div className="space-y-3">
         {shown.map((it) => {
           const s = it.sentenceId ? sentences[it.sentenceId] : undefined;
+          const isVocab = it.itemType === "vocab";
+          const isActiveTarget = activePracticeId === it.id;
           return (
             <WindowCard
               key={it.id}
-              title={it.itemType === "vocab" ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
-              tone={it.itemType === "vocab" ? "lavender" : "blush"}
-              actions={
-                <Button size="sm" variant="ghost" onClick={() => void remove(it.id)}>
-                  Bỏ lưu
-                </Button>
-              }
+              title={isVocab ? "Từ vựng" : it.itemType === "sentence" ? "Câu" : "Video"}
+              tone={isVocab ? "lavender" : "blush"}
+              raised={isActiveTarget}
             >
-              <div className="space-y-2 p-4">
+              <div className="space-y-2 p-4" onClickCapture={() => !isVocab && s && choose(it.id)}>
                 {it.itemType === "video_snippet" && <SnippetHeader item={it} />}
-                {it.itemType === "vocab" && (
-                  <div className="flex items-baseline gap-3">
+                {isVocab && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span lang="zh-Hans" className="font-zh text-3xl">{it.headword}</span>
                     <span className="text-rose-deep">{it.pinyin}</span>
-                    <span className="text-sm text-charcoal/70">{it.viTranslation}</span>
-                    <Tag className="ml-auto bg-cream">{it.masteryStatus === "new" ? "Mới" : it.masteryStatus}</Tag>
+                    <span className="min-w-0 flex-1 text-sm text-charcoal/70">{it.viTranslation}</span>
+                    <button type="button" onClick={() => void speakWord(it.headword ?? "")} className={cx(smallBtn, "bg-paper hover:bg-lavender")}>
+                      ▸ Nghe
+                    </button>
+                    <SavedToggle id={it.id} />
                   </div>
                 )}
                 {s ? (
@@ -123,10 +178,19 @@ export function SaveView() {
                     variant="card"
                     sourceTitle={it.sourceTitle}
                     sourceHref={it.itemType === "video_snippet" ? `/video?c=${it.contentId}&t=${it.clipStartMs ?? 0}` : `/text?c=${it.contentId}`}
-                    translationMode={it.itemType === "vocab" ? "hidden" : undefined}
+                    translationMode={isVocab ? "hidden" : undefined}
+                    // Vocab cards show their sentence as context only; the word row above has the actions.
+                    showActions={!isVocab}
+                    showPractice={!isVocab}
+                    practiceTarget={isVocab ? undefined : targetFor(s, it.id)}
+                    onPracticeFocus={() => choose(it.id)}
+                    onPlay={() => void speakWord(s.rawText)}
                   />
                 ) : (
-                  <p lang="zh-Hans" className="font-zh text-charcoal/60">{it.rawText}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p lang="zh-Hans" className="min-w-0 flex-1 font-zh text-charcoal/60">{it.rawText}</p>
+                    {!isVocab && <SavedToggle id={it.id} />}
+                  </div>
                 )}
               </div>
             </WindowCard>

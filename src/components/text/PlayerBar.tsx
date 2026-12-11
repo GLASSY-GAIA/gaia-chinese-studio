@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/lib/state/player";
-import { useRecorder } from "@/lib/state/recorder";
+import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { cx, IconButton, Kbd, Meter } from "../ui/primitives";
 
@@ -64,7 +64,7 @@ export function PlayerBar() {
           {/* HERO: speaking practice */}
           <button
             type="button"
-            onClick={() => void toggleRec(sentence ?? null)}
+            onClick={() => void toggleRec(sentence ? targetFor(sentence) : null)}
             aria-pressed={recording}
             aria-label={recording ? "Dừng ghi âm (M)" : "Luyện nói câu này (M)"}
             className={cx(

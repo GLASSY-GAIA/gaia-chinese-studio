@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { initDictionaryService } from "@/lib/dictionary";
 import { useGlobalShortcuts } from "@/lib/hooks/useShortcuts";
 import { useProgress } from "@/lib/state/progress";
@@ -11,7 +11,7 @@ import { useSettings } from "@/lib/state/settings";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPopover } from "../sentence/DictionaryPopover";
 import { XpToasts } from "../speaking/XpToasts";
-import { cx, Kbd } from "../ui/primitives";
+import { cx, Kbd, RetroPopup } from "../ui/primitives";
 import { useCloudRepository } from "./CloudSync";
 import { HUD } from "./HUD";
 
@@ -21,6 +21,52 @@ const NAV = [
   { href: "/save", label: "SAVE", vi: "Đã lưu", icon: "♡" },
   { href: "/library", label: "LIBRARY", vi: "Thư viện", icon: "🌱" },
 ] as const;
+
+/** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
+const PRACTICE = { href: "/practice", label: "Luyện nói", vi: "Ôn câu đã lưu", icon: "🎙" } as const;
+
+const SHORTCUTS: Array<[string, string]> = [
+  ["M", "Bắt đầu / dừng nói"],
+  ["Space", "Nghe câu"],
+  ["→ / ←", "Câu tiếp / trước"],
+  ["R", "Nghe lại câu"],
+  ["S", "Lưu câu"],
+  ["Esc", "Đóng cửa sổ"],
+];
+
+const shortcutBtn =
+  "press inline-flex h-7 items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-charcoal/60 hover:border-charcoal hover:bg-blush-soft hover:text-charcoal";
+
+function ShortcutsButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <RetroPopup
+      open={open}
+      onOpenChange={setOpen}
+      title="Phím tắt"
+      tone="sage"
+      align="left"
+      side="top"
+      width={232}
+      trigger={(p) => (
+        <button type="button" className={shortcutBtn} {...p}>
+          <span className="font-mono font-bold">?</span> Phím tắt
+        </button>
+      )}
+    >
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 p-3 text-xs">
+        {SHORTCUTS.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt>
+              <Kbd>{k}</Kbd>
+            </dt>
+            <dd className="text-charcoal/80">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </RetroPopup>
+  );
+}
 
 function RecordingBadge() {
   const recording = useRecorder((s) => s.recording);
@@ -109,19 +155,27 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
-        <Link
-          href="/text"
-          className="mt-3 flex items-center justify-center gap-2 border-[1.5px] border-charcoal bg-rose px-3 py-2.5 text-sm font-bold text-cream shadow-[3px_3px_0_#37343A] hover:bg-rose-deep"
-        >
-          🎙 Luyện nói <Kbd className="border-cream text-cream">M</Kbd>
-        </Link>
-        <div className="mt-auto border-[1.5px] border-charcoal bg-paper text-[11px] leading-relaxed text-charcoal/75">
-          <div className="titlebar h-[22px] bg-sage text-[11px]">KEYS.TXT</div>
-          <div className="px-2.5 py-2 font-mono text-[10.5px]">
-            M micro · Space phát
-            <br />R lặp · S lưu
-            <br />←/→ câu · Esc đóng
-          </div>
+        {(() => {
+          const active = pathname.startsWith(PRACTICE.href);
+          return (
+            <Link
+              href={PRACTICE.href}
+              aria-current={active ? "page" : undefined}
+              className={cx(
+                "mt-3 flex items-center gap-3 border-[1.5px] border-charcoal px-3 py-2.5 text-sm text-cream shadow-[3px_3px_0_#37343A]",
+                active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+              )}
+            >
+              <span className="w-5 text-center">{PRACTICE.icon}</span>
+              <span className="flex flex-col leading-tight">
+                <span className="font-bold tracking-wide">{PRACTICE.label}</span>
+                <span className="text-[11px] text-cream/85">{PRACTICE.vi}</span>
+              </span>
+            </Link>
+          );
+        })()}
+        <div className="mt-auto">
+          <ShortcutsButton />
         </div>
       </aside>
 
@@ -138,10 +192,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-charcoal bg-cream md:hidden" aria-label="Điều hướng">
-        {NAV.map((n) => {
+        {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-rose text-cream" : "text-charcoal/65")}>
+            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-rose text-cream" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
               <span className="text-lg">{n.icon}</span>
               {n.label}
             </Link>

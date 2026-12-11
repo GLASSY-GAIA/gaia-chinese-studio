@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRecorder } from "@/lib/state/recorder";
+import { sentenceTranslation, UNTRANSLATED_VI } from "@/lib/nlp/text";
+import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useVideo } from "@/lib/state/video";
@@ -114,7 +115,7 @@ function Screen() {
               {layers.pinyin && <p className="text-lg text-rose-deep">{line.pinyinText}</p>}
               {layers.vi && (
                 <p lang="vi" className="text-base text-ink-soft">
-                  {line.viTranslation}
+                  {sentenceTranslation(line) ?? <span className="italic opacity-60">{UNTRANSLATED_VI}</span>}
                 </p>
               )}
             </div>
@@ -198,7 +199,7 @@ function Transport() {
       </button>
       <button
         type="button"
-        onClick={() => void toggleRec(line ?? null)}
+        onClick={() => void toggleRec(line ? targetFor(line) : null)}
         disabled={!line}
         aria-pressed={recording}
         aria-label={recording ? "Dừng ghi âm (M)" : "Nhại theo câu này (M)"}

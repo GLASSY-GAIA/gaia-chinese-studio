@@ -100,7 +100,9 @@ export async function processSentences(
           tokens: a.tokens.map((t: Token) => ({ text: t.text, pinyin: t.pinyin.join(" "), gloss: t.viGloss })),
         })),
       });
-      for (const t of res.translations) translations.set(Number(t.id), { vi: t.vi, source: res.provider });
+      // The offline mock only strings word glosses together: keep the sentence untranslated instead
+      // (the UI shows "Chưa có bản dịch câu" and per-word lookups still work).
+      if (res.provider !== "mock") for (const t of res.translations) translations.set(Number(t.id), { vi: t.vi, source: res.provider });
     } catch (err) {
       console.warn("[pipeline] translation failed", err);
     }

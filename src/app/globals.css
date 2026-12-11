@@ -278,3 +278,12 @@ input[type="checkbox"].gaia-check:checked::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/*
+ * Vercel preview deployments inject a floating black "Toolbar" circle at the right edge of the
+ * viewport. It is not part of the app and covers the reading canvas, so keep it hidden.
+ */
+vercel-live-feedback,
+#vercel-live-feedback {
+  display: none !important;
+}

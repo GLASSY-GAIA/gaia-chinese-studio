@@ -34,7 +34,7 @@ export function CloseButton({ onClick, label = "Đóng" }: { onClick: () => void
   );
 }
 
-/** Title bar: 26px, flat fill, ink rule, pixel title, decorative window controls or a real close. */
+/** Title bar: 26px, flat fill, ink rule, pixel title, and a real close only when dismissible. */
 export function TitleBar({
   title,
   tone = "blush",
@@ -53,14 +53,8 @@ export function TitleBar({
       {icon && <span aria-hidden>{icon}</span>}
       <h2 className="min-w-0 flex-1 truncate">{title}</h2>
       {actions && <div className="flex items-center gap-1 font-sans text-[11px] tracking-normal">{actions}</div>}
-      {onClose ? (
-        <CloseButton onClick={onClose} />
-      ) : (
-        <span className="flex gap-[3px]" aria-hidden>
-          <i className="block h-[10px] w-[10px] border border-charcoal bg-cream" />
-          <i className="block h-[10px] w-[10px] border border-charcoal bg-cream" />
-        </span>
-      )}
+      {/* Only dismissible windows get a control: a real [×]. Static cards have no fake window buttons. */}
+      {onClose && <CloseButton onClick={onClose} />}
     </header>
   );
 }
@@ -345,6 +339,7 @@ export function RetroPopup({
   title,
   tone = "lavender",
   align = "right",
+  side = "bottom",
   width = 340,
   children,
 }: {
@@ -354,6 +349,8 @@ export function RetroPopup({
   title: ReactNode;
   tone?: Tone;
   align?: "left" | "right";
+  /** Open below (default) or above the trigger. */
+  side?: "top" | "bottom";
   width?: number;
   children: ReactNode;
 }) {
@@ -366,7 +363,11 @@ export function RetroPopup({
         <div
           role="dialog"
           aria-label={typeof title === "string" ? title : undefined}
-          className={cx("absolute top-[calc(100%+6px)] z-40 max-w-[calc(100vw-16px)]", align === "right" ? "right-0" : "left-0")}
+          className={cx(
+            "absolute z-40 max-w-[calc(100vw-16px)]",
+            side === "top" ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]",
+            align === "right" ? "right-0" : "left-0",
+          )}
           style={{ width }}
         >
           <WindowCard title={title} tone={tone} raised onClose={() => onOpenChange(false)}>

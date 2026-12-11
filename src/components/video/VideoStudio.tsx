@@ -8,7 +8,6 @@ import { getRepository } from "@/lib/storage/repository";
 import type { ContentItem } from "@/lib/types/domain";
 import { formatClock, looksChinese, parseSubtitles, type SubtitleCue, type SubtitleFormat } from "@/lib/video/subtitles";
 import { Sprite } from "../pixel/Sprite";
-import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
 import { Button, inputClass, Meter, Tag, WindowCard } from "../ui/primitives";
 import { VideoPlayerView } from "./VideoPlayerView";
 import { VideoToolbar } from "./VideoToolbar";
@@ -246,11 +245,6 @@ export function VideoStudio() {
               <p className="text-sm text-charcoal/65">Mang video tiếng Trung của bạn vào: phụ đề tương tác, lặp A–B, tự dừng sau mỗi câu và luyện nói theo từng dòng.</p>
             </div>
           </div>
-          <SpeakCtaBanner
-            href={recent[0] ? `/video?c=${recent[0].id}` : "/video"}
-            label="Nhại theo video"
-            note="Shadowing: nghe một dòng phụ đề, bấm 🎙 và nói lại — điểm phát âm, thanh điệu và XP như phần đọc."
-          />
           <NewVideoPanel onCreated={openId} />
           <RecentVideos items={recent} onOpen={openId} />
         </div>

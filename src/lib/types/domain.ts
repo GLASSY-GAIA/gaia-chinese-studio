@@ -123,7 +123,23 @@ export interface SavedItem {
   postRollMs?: number;
   /** video_snippet: previous / current / next subtitle lines at save time. */
   context?: SnippetContext | null;
+  /** Speaking SRS state (sentence / video_snippet). Absent until the first practice. */
+  srs?: SrsSchedule | null;
   createdAt: string;
+}
+
+/** Speaking spaced-repetition record for one saved snippet (see lib/srs/speaking.ts). */
+export interface SrsSchedule {
+  attempts: number;
+  lastScore: number | null;
+  averageScore: number | null;
+  stability: number;
+  /** 0 (easy) – 1 (hard): moving average of missed points. */
+  difficulty: number;
+  consecutiveSuccesses: number;
+  lastPracticedAt: string | null;
+  /** ISO time the card is due again; null = never practised (due now). */
+  nextReviewAt: string | null;
 }
 
 export interface SnippetContext {

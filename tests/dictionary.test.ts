@@ -126,7 +126,8 @@ describe.skipIf(!haveReal)("Susan's dictionaries (real data)", () => {
     expect(hangzhang.pinyin).toEqual(["háng", "zhǎng"]);
     const yige = out[1].tokens.find((t) => t.text.startsWith("一"))!;
     expect(yige.pinyin[0]).toBe("yí");
-    expect(out[0].viTranslation).toBeTruthy();
+    // The offline mock's word-gloss "translation" is never stored as a sentence translation.
+    expect(out[0].viTranslation).toBeNull();
     console.log(JSON.stringify(out.map((s) => ({ raw: s.rawText, py: s.pinyinText, vi: s.viTranslation, toks: s.tokens.map((t) => `${t.text}/${t.pinyin.join("")}/${t.hanViet?.join(" ") ?? ""}/${t.viGloss ?? ""}`) })), null, 1));
   });
 });

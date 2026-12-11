@@ -9,7 +9,6 @@ import type { ContentItem } from "@/lib/types/domain";
 import { DictionaryManager } from "../dictionary/DictionaryManager";
 import { CloudSyncCard } from "../shell/CloudSync";
 import { Sprite } from "../pixel/Sprite";
-import { SpeakCtaBanner } from "../speaking/SpeakCtaBanner";
 import { Button, Meter, Segmented, Tag, WindowCard } from "../ui/primitives";
 
 type Tab = "content" | "dictionaries" | "world";
@@ -105,7 +104,6 @@ export function LibraryView() {
           ]}
         />
       </div>
-      <SpeakCtaBanner note="Chọn một bài trong thư viện và đọc to từng câu — mỗi câu được chấm phát âm, thanh điệu và cộng XP." />
       {tab === "content" && (
         <>
           <ContentList />
