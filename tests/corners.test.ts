@@ -57,8 +57,6 @@ describe("strict corner rule", () => {
   it("has no blurred shadows or glassmorphism", () => {
     const bad: string[] = [];
     for (const file of walk(path.join(__dirname, "..", "src"))) {
-      // The story pane uses its own soft hospitality palette (frosted cards over the scene), by request.
-      if (file.includes(`${path.sep}components${path.sep}story${path.sep}`)) continue;
       const src = fs.readFileSync(file, "utf8");
       if (/\b(shadow-(sm|md|lg|xl|2xl)|backdrop-blur)\b/.test(src)) bad.push(file);
     }

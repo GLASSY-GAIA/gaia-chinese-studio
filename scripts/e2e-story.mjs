@@ -49,19 +49,22 @@ async function tooltipsFit(p, label) {
   const n = await hs.count();
   let bad = [];
   for (let i = 0; i < n; i++) {
-    await hs.nth(i).hover();
+    // Focus shows the same label as hover, even for props under the dialogue overlay.
+    await hs.nth(i).focus();
     await p.waitForSelector('[data-testid="hotspot-tooltip"]', { timeout: 3000 });
     await p.waitForTimeout(60);
     const r = await p.evaluate(() => {
       const t = document.querySelector('[data-testid="hotspot-tooltip"]');
       const s = document.querySelector('[data-testid="story-stage"]');
-      const a = t.getBoundingClientRect(), b = s.getBoundingClientRect();
+      const a = t.getBoundingClientRect(), r = s.getBoundingClientRect();
+      // The scene is cropped to the screen: the label must sit inside the visible part.
+      const b = { left: Math.max(r.left, 0), top: Math.max(r.top, 0), right: Math.min(r.right, innerWidth), bottom: Math.min(r.bottom, innerHeight) };
       const clipped = [...t.querySelectorAll("*")].some((el) => el.scrollWidth > el.clientWidth + 1);
       return { ok: a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5 && !clipped, text: t.innerText.replace(/\n/g, " ") };
     });
     if (!r.ok) bad.push(r.text);
   }
-  check(n > 0 && bad.length === 0, `${label}: ${n} hotspot tooltips inside the stage${bad.length ? " — clipped: " + bad.join(" | ") : ""}`);
+  check(n > 0 && bad.length === 0, `${label}: ${n} hotspot tooltips inside the visible scene${bad.length ? " — clipped: " + bad.join(" | ") : ""}`);
 }
 
 async function speak(score) {
@@ -91,7 +94,7 @@ await page.waitForTimeout(500);
 await noScroll(page, "desktop 1280×800");
 await shot("02-player-desktop");
 await tooltipsFit(page, "hsk1-arc1-e1");
-await page.locator('[data-testid="hotspot"]').first().hover();
+await page.locator('[data-testid="hotspot"]').first().focus();
 await page.waitForTimeout(200);
 await shot("03-hotspot-tooltip");
 await page.locator('[data-testid="hotspot"]').first().click();
@@ -99,6 +102,16 @@ await page.waitForSelector('[data-testid="story-dictionary"]');
 await page.waitForTimeout(600);
 check(true, "hotspot click opens the dictionary drawer");
 await shot("04-dictionary");
+await page.locator('[data-testid="toggle-dictionary"]').click();
+
+// Any spot is a word: the wall and the floor too.
+const vw = page.viewportSize();
+await page.mouse.click(Math.round(vw.width * 0.06), 120);
+await page.waitForSelector('[data-testid="hotspot-tooltip"]');
+const wallWord = (await page.locator('[data-testid="hotspot-tooltip"]').innerText()).replace(/\n/g, " ");
+check(/墙|门头|窗户|天花板|瓷砖|架子/.test(wallWord), "click on the wall → " + wallWord);
+await page.waitForSelector('[data-testid="story-dictionary"]');
+await shot("04b-surface-word");
 await page.locator('[data-testid="toggle-dictionary"]').click();
 
 // Audio popover.
@@ -209,7 +222,7 @@ for (const [w, h, name] of [[768, 1024, "tablet"], [375, 812, "phone"]]) {
   await noScroll(p2, `${name} ${w}×${h}`);
   await shot(`21-player-${name}`, p2);
   await tooltipsFit(p2, `${name} tooltips`);
-  await p2.locator('[data-testid="hotspot"]').first().hover();
+  await p2.locator('[data-testid="hotspot"]').first().focus();
   await p2.waitForTimeout(200);
   await shot(`22-tooltip-${name}`, p2);
   await p2.locator('[data-testid="story-option"][data-correct]').first().click();

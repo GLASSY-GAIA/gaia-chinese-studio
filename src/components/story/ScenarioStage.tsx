@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
+import { surfaceAt } from "@/data/story/surfaces";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { WORD_ICON } from "./art/wordIcons";
-import { ScenePropTooltip } from "./ScenePropTooltip";
+import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
 
 /*
  * The scene: layered vector restaurant + props on the hotspot slots + the illustrated NPC.
@@ -65,13 +66,16 @@ export interface ScenarioStageProps {
   /** In-scene overlay (tablet / sauce bar / kiosk / bill). */
   overlay?: ReactNode;
   className?: string;
+  /** The part of the stage that is on screen, in stage pixels (the full-screen scene is cropped). */
+  view?: Rect;
 }
 
-export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className }: ScenarioStageProps) {
+export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view }: ScenarioStageProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
+  const [surface, setSurface] = useState<SceneHotspot | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -81,16 +85,19 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    if (!pinned) return;
-    const t = setTimeout(() => setPinned(null), 2600);
+    if (!pinned && !surface) return;
+    const t = setTimeout(() => {
+      setPinned(null);
+      setSurface(null);
+    }, 2600);
     return () => clearTimeout(t);
-  }, [pinned]);
+  }, [pinned, surface]);
   const slots = HOTSPOT_SLOTS[backgroundId];
   const art = slotArt(backgroundId, hotspots);
   const npc = HOTSPOT_SLOTS.npc;
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
-  const active = hotspots.find((h) => h.id === (hover ?? pinned));
+  const active = hotspots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
   const px = (b: { x: number; y: number; w: number; h: number }) => ({ x: (b.x / 100) * VW, y: (b.y / 100) * VH, w: (b.w / 100) * VW, h: (b.h / 100) * VH });
 
   return (
@@ -117,6 +124,20 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         </g>
         <SceneLighting />
       </svg>
+      {/* Everything that isn't a prop (wall, floor, ceiling, tables…) still teaches a word on click. */}
+      <div
+        className="absolute inset-0 cursor-pointer"
+        data-testid="scene-surface"
+        aria-hidden
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+          setPinned(null);
+          setSurface(h);
+          playSfx("clink");
+          onPick(h);
+        }}
+      />
       {hotspots.map((h) => (
         <div
           key={h.id}
@@ -125,13 +146,14 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           data-testid={h.isNpc ? "hotspot-npc" : "hotspot"}
           data-word={h.word}
           aria-label={`${h.word} · ${h.pinyin}`}
-          className={`story-hotspot absolute cursor-pointer rounded-[22px] outline-none ${hover === h.id || pinned === h.id ? "story-ring" : ""}`}
+          className={`story-hotspot absolute cursor-pointer rounded-md outline-none ${hover === h.id || pinned === h.id ? "story-ring" : ""}`}
           style={{ left: `${h.bounds.x}%`, top: `${h.bounds.y}%`, width: `${h.bounds.w}%`, height: `${h.bounds.h}%` }}
           onMouseEnter={() => setHover(h.id)}
           onMouseLeave={() => setHover((v) => (v === h.id ? null : v))}
           onFocus={() => setHover(h.id)}
           onBlur={() => setHover((v) => (v === h.id ? null : v))}
           onClick={() => {
+            setSurface(null);
             setPinned(h.id);
             playSfx(!h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
             onPick(h);
@@ -146,7 +168,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           }}
         />
       ))}
-      {active && size.w > 0 && <ScenePropTooltip key={active.id} hotspot={active} stageW={size.w} stageH={size.h} />}
+      {active && size.w > 0 && <ScenePropTooltip key={`${active.id}:${active.bounds.x}:${active.bounds.y}`} hotspot={active} stageW={size.w} stageH={size.h} view={view} />}
       {overlay && <div className="absolute inset-0 z-20 flex items-stretch justify-center bg-[#2B1A12]/35 p-2 sm:p-3">{overlay}</div>}
     </div>
   );
