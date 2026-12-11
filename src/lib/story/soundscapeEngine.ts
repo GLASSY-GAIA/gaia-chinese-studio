@@ -224,6 +224,21 @@ class Soundscape {
 let instance: Soundscape | null = null;
 const get = () => (typeof window === "undefined" ? null : (instance ??= new Soundscape()));
 
+const prefetched = new Set<SoundProfile>();
+/**
+ * Warm the HTTP cache with a story's recordings while the learner is still on the hub, so the
+ * first scene's sound starts at once. Plain low-priority fetches: no AudioContext before a gesture.
+ */
+export function prefetchSoundscape(profile: SoundProfile = "hotpot") {
+  if (typeof window === "undefined" || prefetched.has(profile)) return;
+  prefetched.add(profile);
+  const bed = STORY_BEDS[profile];
+  const files = [...bed.ambience.map((a) => a.file), ...new Set(Object.values(STORY_SFX_FILES)), bed.music];
+  const run = () => files.forEach((f) => void fetch(STORY_AUDIO_BASE + f, { priority: "low" } as RequestInit).catch(() => prefetched.delete(profile)));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 1500);
+}
+
 /** Start the scene bed (ambience + music) for a story's profile. Call from a user gesture. */
 export function startSoundscape(profile: SoundProfile = "hotpot") {
   void get()?.start(profile);

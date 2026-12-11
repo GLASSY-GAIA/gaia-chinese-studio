@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { HOTSPOT_SLOTS } from "@/data/story/scenes";
+import { backdropItems } from "@/components/story/art/Backdrop";
+import type { BackgroundId } from "@/types/story";
+
+// The set dressing must never sit on a clickable slot: a learner tapping a word should hit the prop.
+const BGS = Object.keys(HOTSPOT_SLOTS).filter((k) => k !== "npc") as BackgroundId[];
+const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+describe("scene backdrops", () => {
+  it("dress every background of all three stories", () => {
+    const bare = BGS.filter((bg) => backdropItems(bg).length === 0);
+    expect(bare).toEqual([]);
+  });
+
+  it.each(BGS)("%s: set dressing stays clear of the clickable slots", (bg) => {
+    const slots = HOTSPOT_SLOTS[bg] as Record<string, { x: number; y: number; w: number; h: number }>;
+    const hits: string[] = [];
+    backdropItems(bg).forEach((it, i) => {
+      for (const [name, s] of Object.entries(slots)) {
+        const box = { x: s.x * 16, y: s.y * 9, w: s.w * 16, h: s.h * 9 };
+        // Full-width ceiling bands may pass above a slot's top edge by a few units.
+        if (overlap(it.box, box) > 0.04 * it.box.w * it.box.h && overlap(it.box, box) > 400) hits.push(`#${i} on ${name}`);
+      }
+    });
+    expect(hits).toEqual([]);
+  });
+});

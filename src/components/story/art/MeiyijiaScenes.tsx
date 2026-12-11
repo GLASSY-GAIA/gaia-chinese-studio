@@ -32,17 +32,12 @@ const BLEED = 80;
 export function SceneMotionStyle() {
   return (
     <style>{`
-      @keyframes myj-drift { from { transform: translateX(-120px) } to { transform: translateX(1800px) } }
-      @keyframes myj-sway { 0%,100% { transform: rotate(-1.2deg) } 50% { transform: rotate(1.2deg) } }
-      @keyframes myj-swing { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
-      @keyframes myj-rise { 0% { transform: translateY(0); opacity: 0 } 25% { opacity: .55 } 100% { transform: translateY(-70px); opacity: 0 } }
+      @keyframes myj-rise { 0% { transform: translateY(0); opacity: 0 } 25% { opacity: .35 } 100% { transform: translateY(-40px); opacity: 0 } }
       @keyframes myj-mist { 0%,100% { opacity: .10 } 50% { opacity: .22 } }
       @keyframes myj-blink { 0%,92%,100% { opacity: 1 } 95% { opacity: .35 } }
-      .myj-drift { animation: myj-drift 140s linear infinite }
-      .myj-drift.slow { animation-duration: 220s }
-      .myj-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: myj-sway 7s ease-in-out infinite }
-      .myj-swing { transform-box: fill-box; transform-origin: 50% 0%; animation: myj-swing 5s ease-in-out infinite }
-      .myj-rise { animation: myj-rise 3.6s ease-out infinite }
+      /* Scenes stay still (no drifting, swaying or swinging objects); only steam rises, gently. */
+      .myj-drift, .myj-sway, .myj-swing { animation: none }
+      .myj-rise { animation: myj-rise 6s ease-out infinite }
       .myj-mist { animation: myj-mist 6s ease-in-out infinite }
       .myj-blink { animation: myj-blink 9s linear infinite }
       /* hand-drawn brown ink on the shop assistant (CSS, so her animations stay cheap) */

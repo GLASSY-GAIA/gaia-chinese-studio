@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { surfaceAt } from "@/data/story/surfaces";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
-import { DepthLayer, MuteWash, Spotlight, useParallax } from "./art/Depth";
+import { Backdrop } from "./art/Backdrop";
+import { DepthLayer, MuteWash, Spotlight } from "./art/Depth";
 import { SceneBackground, SceneLighting, VH, VW } from "./art/SceneArt";
 import { MeiyijiaBack, MeiyijiaClerk, MeiyijiaFore, MeiyijiaFx, MeiyijiaLighting, MeiyijiaMid, MeiyijiaProduct, PAPER_GRAIN, SceneMotionStyle, WatercolorDefs as MeiyijiaWatercolorDefs } from "./art/MeiyijiaArt";
 import { MEIYIJIA_WORD_ICON } from "@/data/stories/meiyijia/zones";
@@ -107,7 +108,6 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const [surface, setSurface] = useState<SceneHotspot | null>(null);
-  useParallax(box);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -130,30 +130,17 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
   const active = hotspots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
-  // Depth: the back layer drifts less than the scene and the foreground more, when the view pans and,
-  // gently, with the pointer (desktop). Values are in SVG units (1600 wide).
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const tiltFrame = useRef(0);
-  const onTilt = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!ink || e.pointerType !== "mouse" || tiltFrame.current) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * 2 - 1;
-    const y = ((e.clientY - r.top) / r.height) * 2 - 1;
-    tiltFrame.current = requestAnimationFrame(() => {
-      tiltFrame.current = 0;
-      setTilt({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
-    });
-  };
+  // Depth while the store walk pans: the back layer moves less than the scene and the foreground more.
+  // Nothing follows the pointer (scenes stay still). Values are in SVG units (1600 wide).
   const unit = size.w ? VW / size.w : 1;
   const panX = (view?.x ?? 0) * unit;
-  const layer = (k: number, t: number) => ({ transform: `translate(${(panX * k - tilt.x * t).toFixed(1)}px, ${(-tilt.y * t * 0.5).toFixed(1)}px)`, transition: "transform 600ms ease-out" });
+  const layer = (k: number) => ({ transform: `translate(${(panX * k).toFixed(1)}px, 0px)`, transition: "transform 600ms ease-out" });
   const px = (b: { x: number; y: number; w: number; h: number }) => ({ x: (b.x / 100) * VW, y: (b.y / 100) * VH, w: (b.w / 100) * VW, h: (b.h / 100) * VH });
 
   return (
     <div
       ref={box}
       className={`relative h-full w-full select-none overflow-hidden bg-[#2B1A12] ${className ?? ""}`}
-      onPointerMove={onTilt}
       data-testid="story-stage"
       data-background={backgroundId}
       data-expression={expression}
@@ -165,8 +152,9 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           <>
             <SceneMotionStyle />
             <MeiyijiaWatercolorDefs />
-            <g style={layer(0.06, 8)}>
+            <g style={layer(0.06)}>
               <MarketBack id={backgroundId} />
+              <Backdrop id={backgroundId} />
             </g>
             <MarketMid id={backgroundId} />
             {Object.entries(art).map(([slot, icon]) => {
@@ -180,7 +168,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
                 <MarketVendor id={npcId} mood={mood} />
               </g>
             )}
-            <g style={layer(-0.1, -16)}>
+            <g style={layer(-0.1)}>
               <MarketFore id={backgroundId} />
             </g>
             <MarketLighting id={backgroundId} />
@@ -191,8 +179,9 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           <>
             <SceneMotionStyle />
             <MeiyijiaWatercolorDefs />
-            <g style={layer(0.06, 8)}>
+            <g style={layer(0.06)}>
               <MeiyijiaBack id={backgroundId} rush={rush} />
+              <Backdrop id={backgroundId} />
             </g>
             <MeiyijiaMid id={backgroundId} />
           </>
@@ -204,6 +193,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           <g transform={`translate(${VW / 2} ${VH / 2}) scale(1.025) translate(${-VW / 2} ${-VH / 2})`}>
             <SceneBackground id={backgroundId} />
             <SceneDetails id={backgroundId} />
+            <Backdrop id={backgroundId} />
             <MuteWash w={VW} h={VH} />
           </g>
         </DepthLayer>
@@ -229,7 +219,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           </g>
         )}
         {store && (
-          <g style={layer(-0.1, -16)}>
+          <g style={layer(-0.1)}>
             <MeiyijiaFore id={backgroundId} />
           </g>
         )}
