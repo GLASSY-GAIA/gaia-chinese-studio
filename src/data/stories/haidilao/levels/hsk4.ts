@@ -21,6 +21,11 @@ export const HSK4: ArcSrc[] = [
           ["一边麻辣、一边菌汤，可以吗？", "Mala on one side, mushroom on the other, is that OK?", "Một bên cay tê, một bên nấm, được không?", true],
         ],
         mem: { 2: { soup: "鸳鸯锅", spice: "medium" } },
+        replies: {
+          0: ["有，番茄锅和菌汤锅都不辣；想吃一点辣，可以拼个鸳鸯锅。", "Yes, tomato and mushroom aren't spicy. For a little heat, get a twin pot.", "Có, lẩu cà chua và lẩu nấm đều không cay; muốn cay chút thì ghép nồi uyên ương."],
+          1: ["麻辣锅香辣，菌汤锅鲜，番茄锅酸甜，清汤最清淡。", "Mala is hot and fragrant, mushroom is savoury, tomato is sweet and sour, clear broth is the lightest.", "Cay tê thơm cay, nấm ngọt thanh, cà chua chua ngọt, nước trong nhạt nhất."],
+          2: ["可以！麻辣香、菌汤鲜，这样搭配很受欢迎。", "Sure! Mala is fragrant, mushroom is savoury. That combo is really popular.", "Được! Cay tê thơm, nước nấm ngọt, cách phối này rất được ưa chuộng."],
+        },
         v: [{ npc: ["我们有八种锅底，可以单选，也可以拼鸳鸯锅或者四宫格。", "We have eight broths. Pick one, or combine them in a twin pot or a four-grid pot.", "Quán có tám loại nước lẩu, chọn một hoặc ghép nồi uyên ương hay nồi bốn ngăn."], ok: ["麻辣香、菌汤鲜，这样搭配很受欢迎。", "Mala is fragrant, mushroom is savoury. That combo is really popular.", "Cay tê thơm, nước nấm ngọt, cách phối này rất được ưa chuộng."] }],
       },
       {
@@ -35,6 +40,10 @@ export const HSK4: ArcSrc[] = [
           ["黄喉是什么？好吃吗？", "What's beef aorta? Is it good?", "Cuống tim bò là gì? Có ngon không?", true],
           ["鸭血是什么做的？", "What's duck blood made from?", "Tiết vịt làm từ gì?"],
         ],
+        replies: {
+          1: ["黄喉是牛的大血管，很有嚼劲，涮一会儿就脆了。", "Aorta is the cow's main blood vessel. It's chewy and turns crunchy after a quick dip.", "Cuống tim là mạch máu lớn của bò, rất dai, nhúng một lúc là giòn."],
+          2: ["就是鸭子的血，做成块，很嫩，像豆腐一样。", "It's just duck blood set into cubes. Very soft, like tofu.", "Là tiết vịt làm thành miếng, rất mềm, như đậu hũ."],
+        },
         v: [{ npc: ["来成都吃火锅，一定要试试毛肚、黄喉和鸭血。", "If you eat hotpot in Chengdu, you have to try tripe, aorta and duck blood.", "Đến Thành Đô ăn lẩu, nhất định phải thử sách bò, cuống tim và tiết vịt."], ok: ["毛肚脆，黄喉有嚼劲，鸭血嫩，像豆腐一样。", "Tripe is crunchy, aorta is chewy, and duck blood is soft, like tofu.", "Sách bò giòn, cuống tim dai, tiết vịt mềm như đậu hũ."] }],
       },
       {
@@ -64,7 +73,7 @@ export const HSK4: ArcSrc[] = [
           ["鸭肠要煮多长时间？", "How long should duck intestines cook?", "Ruột vịt nấu bao lâu?", true],
           ["七上八下是什么意思？", "What does 'seven up, eight down' mean?", "Bảy lên tám xuống nghĩa là gì?", true, ["七上八下 here is a dipping rhythm, not the idiom for being nervous.", "七上八下 ở đây là nhịp nhúng, không phải thành ngữ 'thấp thỏm'."]],
         ],
-        v: [{ npc: ["毛肚和鸭肠别放进去煮，要拿着涮。", "Don't drop tripe and duck intestines in. Hold them and dip.", "Sách bò và ruột vịt đừng thả vào nấu, cầm đũa nhúng thôi."], ok: ["毛肚七上八下，大概十五秒；鸭肠更快，十秒就好。", "Tripe: up and down seven or eight times, about fifteen seconds. Duck intestine is quicker, ten seconds.", "Sách bò nhúng lên xuống bảy tám lần, khoảng mười lăm giây; ruột vịt nhanh hơn, mười giây."] }],
+        v: [{ npc: ["像毛肚、鸭肠这种菜，别放进去煮，要拿着涮。", "Things like tripe and duck intestines: don't drop them in. Hold them and dip.", "Những món như sách bò, ruột vịt thì đừng thả vào nấu, cầm đũa nhúng thôi."], ok: ["毛肚七上八下，大概十五秒；鸭肠更快，十秒就好。", "Tripe: up and down seven or eight times, about fifteen seconds. Duck intestine is quicker, ten seconds.", "Sách bò nhúng lên xuống bảy tám lần, khoảng mười lăm giây; ruột vịt nhanh hơn, mười giây."] }],
       },
       {
         id: "e5",
@@ -96,6 +105,7 @@ export const HSK4: ArcSrc[] = [
         npc: "server_xiaochen",
         mood: "surprised",
         hot: ["pot:麻辣锅", "plate_l:辣椒", "plate_r:酸梅汤"],
+        recall: [{ when: "spice:mild", npc: ["您不是要微辣吗？脸都红了！是不是厨房做辣了？", "Didn't you ask for mild? Your face is all red! Did the kitchen make it too hot?", "Không phải anh/chị gọi cay nhẹ sao? Mặt đỏ hết rồi! Có phải bếp làm cay quá không?"] }],
         opts: [
           ["这个锅底比我想象的辣。", "This broth is spicier than I expected.", "Nước lẩu này cay hơn tôi tưởng.", true, ["比我想象的 + adj = more… than I imagined.", "比我想象的 + tính từ = … hơn tôi tưởng."]],
           ["太辣了！有水吗？", "Way too hot! Is there water?", "Cay quá! Có nước không?"],
@@ -116,6 +126,7 @@ export const HSK4: ArcSrc[] = [
           ["我朋友能吃，可是我不行。", "My friend can handle it, but I can't.", "Bạn tôi ăn được, nhưng tôi thì không."],
         ],
         mem: { 0: { spice: "mild" }, 1: { spice: "mild" } },
+        replies: { 2: ["明白，那给您单独换一个不辣的，朋友的照旧。", "Got it. We'll get you a separate mild one and keep your friend's as it is.", "Hiểu rồi, vậy đổi riêng cho anh/chị một nồi không cay, của bạn vẫn giữ nguyên."] },
         v: [{ npc: ["是不是点的特辣？", "Did you order it extra hot?", "Có phải gọi cực cay không?"], ok: ["明白了，我们换个温和一点的。", "Understood. Let's switch to something gentler.", "Hiểu rồi, chúng ta đổi loại dịu hơn."] }],
       },
       {
@@ -131,6 +142,11 @@ export const HSK4: ArcSrc[] = [
           ["能不能加点清汤？", "Could you add some clear broth?", "Thêm chút nước trong được không?", true],
         ],
         mem: { 1: { soup: "番茄锅" } },
+        replies: {
+          0: ["可以加清汤稀释，也可以直接换锅底，比如番茄锅。", "We can dilute it with clear broth, or swap the broth entirely, for tomato, say.", "Có thể thêm nước trong cho loãng, hoặc đổi luôn nước lẩu, ví dụ lẩu cà chua."],
+          1: ["可以，给您换成番茄锅，一点都不辣。", "Sure, we'll switch you to tomato broth. Not spicy at all.", "Được, đổi sang lẩu cà chua cho anh/chị, không cay chút nào."],
+          2: ["加清汤会淡一点，可还是辣。要不直接换个番茄锅？", "Clear broth will tone it down, but it'll still be spicy. Why not swap to tomato?", "Thêm nước trong sẽ nhạt hơn, nhưng vẫn cay. Hay đổi luôn sang lẩu cà chua?"],
+        },
         v: [{ npc: ["您想怎么处理？我们有几个办法。", "How would you like to handle it? We have a few options.", "Anh/chị muốn xử lý thế nào? Chúng tôi có vài cách."], ok: ["可以加清汤稀释，也可以直接换锅底。", "We can dilute it with clear broth, or swap the broth entirely.", "Có thể thêm nước trong cho loãng, hoặc đổi nước lẩu luôn."] }],
       },
       {
@@ -159,6 +175,11 @@ export const HSK4: ArcSrc[] = [
           ["这个是不辣的吧？", "This one isn't spicy, right?", "Cái này không cay phải không?", true, ["吧 at the end checks something you already believe.", "吧 cuối câu để xác nhận điều mình đã nghĩ."]],
           ["好，谢谢你们！", "Great, thank you all!", "Được rồi, cảm ơn mọi người!"],
         ],
+        remember: { soup: "番茄锅" },
+        replies: {
+          0: ["确认过了：番茄锅，不辣，您放心吃。", "Confirmed: tomato broth, not spicy. Enjoy with peace of mind.", "Đã xác nhận: lẩu cà chua, không cay, anh/chị yên tâm ăn."],
+          2: ["不客气！番茄锅一点都不辣，慢慢吃！", "You're welcome! Tomato broth, not spicy at all. Enjoy!", "Không có gì! Lẩu cà chua không cay chút nào, ăn từ từ nhé!"],
+        },
         v: [{ npc: ["新锅底来了，您看看。", "Here's the new broth. Take a look.", "Nồi mới đây, anh/chị xem thử."], ok: ["对，番茄锅，一点都不辣。慢慢吃！", "That's right, tomato broth, not spicy at all. Enjoy!", "Đúng rồi, lẩu cà chua, không cay chút nào. Ăn từ từ nhé!"] }],
       },
     ],

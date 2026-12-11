@@ -239,6 +239,11 @@ export const GZM_HSK7: ArcSrc[] = [
           ["有没有比较清淡的搭配？", "Any lighter combination?", "Có cách phối nào thanh đạm hơn không?"],
           ["天气潮湿的时候，喝什么汤比较好？", "When it's humid, what soup is best?", "Khi trời ẩm, uống canh gì thì tốt?"],
         ],
+        replies: {
+          0: ["秋天干燥，莲藕排骨汤最好，润燥。", "Autumn is dry; lotus root and rib soup is best, it moistens.", "Mùa thu hanh khô, canh củ sen sườn là nhất, giải khô."],
+          1: ["清淡的话，冬瓜加一点陈皮，很舒服。", "For something light, winter melon with a little chenpi, very soothing.", "Thanh đạm thì bí đao thêm chút trần bì, rất dễ chịu."],
+          2: ["潮湿就要祛湿，加点薏米赤小豆。", "When it's damp, clear the damp: add Job's tears and red beans.", "Ẩm thì phải trừ thấp, thêm ý dĩ và đậu đỏ."],
+        },
         wrong: [
           ["这个季节适合煲什么电影？", "What film suits this season?", "Mùa này hợp hầm phim gì?"],
           ["夏天一定要喝最热最补的汤。", "In summer you must drink the hottest, richest soup.", "Mùa hè nhất định phải uống canh nóng nhất, bổ nhất."],

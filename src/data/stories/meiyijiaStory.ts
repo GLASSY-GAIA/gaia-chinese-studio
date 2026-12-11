@@ -1,4 +1,4 @@
-import { expandLevel, type Duo } from "@/data/story/author";
+import { expandLevel, withReplays, type Duo } from "@/data/story/author";
 import type { HskStage, StoryLevel } from "@/types/story";
 import { MYJ_HSK1 } from "./meiyijia/levels/hsk1";
 import { MYJ_HSK2 } from "./meiyijia/levels/hsk2";
@@ -6,6 +6,7 @@ import { MYJ_HSK3 } from "./meiyijia/levels/hsk3";
 import { MYJ_HSK4 } from "./meiyijia/levels/hsk4";
 import { MYJ_HSK5 } from "./meiyijia/levels/hsk5";
 import { MYJ_HSK6 } from "./meiyijia/levels/hsk6";
+import { MYJ_REPLAYS } from "./meiyijia/replays";
 import { MEIYIJIA_GLOSSARY } from "./meiyijia/zones";
 import type { StoryMeta, StoryRewards } from "./types";
 
@@ -41,7 +42,7 @@ let cache: StoryLevel[] | null = null;
 
 /** The whole campaign (expanded once, then cached). */
 export function meiyijiaCampaign(): StoryLevel[] {
-  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, arcs, MEIYIJIA_GLOSSARY, MEIYIJIA_PREFIX));
+  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, withReplays(arcs, MYJ_REPLAYS[level] ?? {}), MEIYIJIA_GLOSSARY, MEIYIJIA_PREFIX));
   return cache;
 }
 
