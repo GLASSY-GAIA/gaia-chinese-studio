@@ -19,8 +19,8 @@ interface Mood {
 
 const MOODS: Record<StoryWorld, Mood> = {
   hotpot: { cone: { x: 620, top: 120, bottom: 980, color: "#FFC77A", opacity: 0.2 }, pool: { x: 620, y: 640, rx: 520, ry: 150 } },
-  store: { cone: { x: 560, top: 260, bottom: 1100, color: "#FFF3D8", opacity: 0.16 }, pool: { x: 560, y: 620, rx: 560, ry: 140 } },
-  market: { cone: { x: 560, top: 200, bottom: 1080, color: "#FFD58A", opacity: 0.17 }, pool: { x: 560, y: 600, rx: 560, ry: 150 } },
+  store: { cone: { x: 560, top: 260, bottom: 1100, color: "#FFE7B8", opacity: 0.09 }, pool: { x: 560, y: 620, rx: 560, ry: 140 } },
+  market: { cone: { x: 560, top: 200, bottom: 1080, color: "#FFD166", opacity: 0.1 }, pool: { x: 560, y: 600, rx: 560, ry: 150 } },
   // 瑞幸: cool morning daylight from the window over the oak counter.
   cafe: { cone: { x: 600, top: 240, bottom: 1080, color: "#EEF3FF", opacity: 0.15 }, pool: { x: 540, y: 560, rx: 560, ry: 130 } },
 };
@@ -65,8 +65,8 @@ function SunShafts({ color, from = "right" }: { color: string; from?: "right" | 
     <g style={{ mixBlendMode: "screen" }}>
       <defs>
         <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.3} />
-          <stop offset="70%" stopColor={color} stopOpacity={0.08} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.16} />
+          <stop offset="70%" stopColor={color} stopOpacity={0.04} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>

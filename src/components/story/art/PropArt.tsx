@@ -454,7 +454,7 @@ export function Lantern({ cx, cy, r, glow = true }: { cx: number; cy: number; r:
   const g = useSvgId("lan");
   const gl = `${g}g`;
   return (
-    <g>
+    <g data-surface="lantern">
       <defs>
         <radialGradient id={g} cx="40%" cy="38%" r="65%">
           <stop offset="0%" stopColor="#FF8A5B" />

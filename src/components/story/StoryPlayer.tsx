@@ -69,6 +69,8 @@ import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
+import { BackToDialogue, zoneChipClass } from "./ExplorePanel";
+import { gloss, GlossLayer, readShowTranslation, writeShowTranslation } from "./Gloss";
 
 /*
  * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the top part
@@ -81,6 +83,8 @@ import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillI
  */
 
 const NO_ZONES: string[] = [];
+/** 拼 · 译 when on: soft brand fill, bold, 2px ink shadow. */
+const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[2px_2px_0_#37343A]";
 
 /** 瑞幸: every prop of an environment as a hotspot (the 🗺️ branch walk). */
 function luckinZoneHotspots(zone: LuckinZoneId): SceneHotspot[] {
@@ -256,8 +260,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
   const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
   const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
-  const [showTr, setShowTr] = useState(sc.optionTranslations);
-  const [npcTr, setNpcTr] = useState(sc.mode !== "immersion");
+  // 译 is on by default (dialogue, replies, zone headers) unless the learner turned it off; remembered.
+  const [showTr, setShowTrState] = useState(readShowTranslation);
+  const [npcTr, setNpcTr] = useState(showTr);
+  const setShowTr = (on: boolean) => {
+    setShowTrState(on);
+    setNpcTr(on);
+    writeShowTranslation(on);
+  };
   const [dict, setDict] = useState(false);
   const [details, setDetails] = useState(false);
   const dictTarget = usePopover((s) => s.target);
@@ -656,6 +666,16 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     usePopover.getState().open({ sentence: { ...s, tokens: [token] }, token, tokenIndex: 0, sourceTitle: storySource() });
   };
 
+  // Every glossed story control (HUD pills, zone and season chips, simulator chips, drink names…) opens
+  // its term in the docked dictionary with audio, through this one handler, in all six stories.
+  const lookupTerm = (zh: string) => {
+    const s = storySentence(`ui:${zh}`, zh, null);
+    const token = { ...s.tokens[0], text: zh, start: 0, end: zh.length, isHan: true, pinyin: s.tokens.flatMap((t) => t.pinyin) };
+    setSnowCard(false);
+    stopNpc();
+    usePopover.getState().open({ sentence: { ...s, tokens: [token] }, token, tokenIndex: 0, sourceTitle: storySource() });
+  };
+
   const optimal = choices.find((o) => o.isOptimal && o.isCorrect);
   const arcEvents = found.arc.events;
 
@@ -760,7 +780,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   };
 
   return (
-    <div
+    <GlossLayer
+      onLookup={lookupTerm}
+      onSpeak={(zh) => {
+        stopNpc();
+        void speakWord(zh);
+      }}
       className="fixed inset-0 z-[45] flex h-[100dvh] w-screen flex-col overflow-hidden bg-paper lg:flex-row"
       data-testid="event-player"
       data-event={event.id}
@@ -854,7 +879,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           {/* HUD, prop and dialogue float over the scene; empty space lets clicks through to it. */}
           <div className="pointer-events-none absolute inset-0 flex flex-col">
             <div className="flex shrink-0 items-center gap-2 p-2 sm:p-3">
-              <button type="button" onClick={onExit} className={cx(pill, "pointer-events-auto h-9 px-3")} data-testid="back-to-map" aria-label={L("Quay lại", "Back")} title={L("Quay lại", "Back")}>
+              <button type="button" onClick={onExit} className={cx(pill, "pointer-events-auto h-9 px-3")} data-testid="back-to-map" aria-label={L("Quay lại", "Back")} {...gloss("返回", { en: "Back to the stories", vi: "Quay lại danh sách truyện" }, { lookup: false })}>
                 ←
               </button>
               <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-2 px-2.5")} data-testid="scene-indicator" title={L("Mỗi lần chơi lại, nhân vật nói theo cách khác", "Each replay, the character words it differently")}>
@@ -871,7 +896,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
               <span className="flex-1" />
               <span className="pointer-events-auto flex items-center gap-2">
                 {!walk && story.zones && (
-                  <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={zonesOpen} onClick={() => (zonesOpen ? closeExplorer() : setZonesOpen(true))} testId="explore-toggle">
+                  <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={zonesOpen} onClick={() => (zonesOpen ? closeExplorer() : setZonesOpen(true))} testId="explore-toggle" glossProps={gloss("地图", { en: "Explore the areas", vi: "Khám phá các khu" })}>
                     <span aria-hidden>🗺️</span>
                   </IconPill>
                 )}
@@ -879,7 +904,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   <button
                     type="button"
                     aria-pressed={simOpen}
-                    title={simOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Mô phỏng tìm việc: tin tuyển dụng, CV, số liệu, offer", "Job simulator: listings, resume, KPIs, offer")}
+                    {...gloss("求职模拟", { en: "Job simulator: listings, resume, KPIs, offer", vi: "Mô phỏng tìm việc: tin tuyển dụng, CV, số liệu, offer" })}
                     onClick={() => {
                       playSfx(simOpen ? "clink" : "paper");
                       // Fold the replies while the simulator is open so it gets the room; unfold on the way back.
@@ -893,30 +918,29 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">求职模拟</span>
                   </button>
                 )}
-                <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
+                <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin" activeClass={TOGGLE_ON} glossProps={gloss("拼音", { en: "Pinyin on/off", vi: "Bật/tắt Pinyin" })}>
                   <span lang="zh-Hans" className="font-zh">拼</span>
                 </IconPill>
                 {translationsShown && (
                   <IconPill
                     label={showTr ? L("Ẩn bản dịch", "Hide translation") : L("Hiện bản dịch", "Show translation")}
                     active={showTr}
-                    onClick={() => {
-                      setShowTr((v) => !v);
-                      setNpcTr(true);
-                    }}
+                    onClick={() => setShowTr(!showTr)}
                     testId="toggle-hint"
+                    activeClass={TOGGLE_ON}
+                    glossProps={gloss("翻译", { en: "Translation on/off", vi: "Bật/tắt bản dịch" })}
                   >
                     <span lang="zh-Hans" className="font-zh">译</span>
                   </IconPill>
                 )}
-                <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary">
+                <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary" glossProps={gloss("词典", { en: "Dictionary", vi: "Từ điển" }, { lookup: false })}>
                   <span aria-hidden>📖</span>
                 </IconPill>
                 {walk && !discover && (
                   <button
                     type="button"
                     aria-pressed={overlayOpen}
-                    title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : market ? L("Dạo chợ", "Walk the market") : L("Dạo cửa hàng", "Walk the store")}
+                    {...gloss(market ? "逛菜市场" : "逛便利店", market ? { en: "Walk the market", vi: "Dạo chợ" } : { en: "Walk the store", vi: "Dạo cửa hàng" })}
                     onClick={() => (overlayOpen ? finishExplore() : (setExploreZone(homeZone), setPanX(0), setOverlayOpen(true)))}
                     data-testid="explore-toggle"
                     className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", overlayOpen ? pillWarm : pillIdle)}
@@ -930,7 +954,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button
                       type="button"
                       aria-pressed={simOpen}
-                      title={L("Mô phỏng gọi món trên app", "Simulated app ordering")}
+                      {...gloss("模拟点单", { en: "Simulated app ordering", vi: "Mô phỏng gọi món trên app" })}
                       onClick={() => (setSimOpen((v) => !v), setLkZone(null))}
                       data-testid="simulator-toggle"
                       className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", simOpen || lkPropOpen ? pillWarm : pillIdle)}
@@ -941,7 +965,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button
                       type="button"
                       aria-pressed={Boolean(lkZone)}
-                      title={L("Khám phá cửa hàng", "Explore the branch")}
+                      {...gloss("探索门店", { en: "Explore the branch", vi: "Khám phá cửa hàng" })}
                       onClick={() => (setLkZone((z) => (z ? null : (event.backgroundId as LuckinZoneId))), setSimOpen(false))}
                       data-testid="explore-toggle"
                       className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", lkZone ? pillWarm : pillIdle)}
@@ -956,7 +980,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button
                       type="button"
                       aria-pressed={simOpen}
-                      title={L("Mô phỏng gọi món ở quầy", "Simulated counter ordering")}
+                      {...gloss("点单模拟", { en: "Simulated counter ordering", vi: "Mô phỏng gọi món ở quầy" })}
                       onClick={() => (setSimOpen((v) => !v), setMxZone(null))}
                       data-testid="simulator-toggle"
                       className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", simOpen || mxPropOpen ? pillWarm : pillIdle)}
@@ -967,7 +991,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button
                       type="button"
                       aria-pressed={Boolean(mxZone)}
-                      title={L("Khám phá cửa hàng", "Explore the shop")}
+                      {...gloss("探索门店", { en: "Explore the shop", vi: "Khám phá cửa hàng" })}
                       onClick={() => (setMxZone((z) => (z ? null : (event.backgroundId as MixueZoneId))), setSimOpen(false))}
                       data-testid="explore-toggle"
                       className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", mxZone ? pillWarm : pillIdle)}
@@ -999,29 +1023,25 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </div>
               )}
               {luckin && lkZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap gap-1.5 sm:left-3" data-testid="luckin-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[3px_3px_0_#37343A] sm:left-3" data-testid="luckin-zones">
                   {LUCKIN_ZONES.map((z) => (
-                    <button key={z.id} type="button" onClick={() => (playSfx("clink"), setLkZone(z.id))} aria-pressed={lkZone === z.id} data-testid="luckin-zone" data-zone={z.id} className={cx(pillBase, "h-8 gap-1 px-2 text-[12.5px]", lkZone === z.id ? pillWarm : pillIdle)}>
+                    <button key={z.id} type="button" onClick={() => (playSfx("clink"), setLkZone(z.id))} aria-pressed={lkZone === z.id} data-testid="luckin-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(lkZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
                       <span lang="zh-Hans" className="font-zh">{z.zh}</span>
                     </button>
                   ))}
-                  <button type="button" onClick={() => setLkZone(null)} className={cx(pillBase, pillIdle, "h-8 px-2 text-[12.5px]")} data-testid="luckin-zones-close">
-                    {L("Quay lại cuộc trò chuyện", "Back to the conversation")}
-                  </button>
+                  <BackToDialogue onClick={() => setLkZone(null)} testId="luckin-zones-close" />
                 </div>
               )}
               {mixue && mxZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap gap-1.5 sm:left-3" data-testid="mixue-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[3px_3px_0_#37343A] sm:left-3" data-testid="mixue-zones">
                   {MIXUE_ZONES.map((z) => (
-                    <button key={z.id} type="button" onClick={() => (playSfx("clink"), setMxZone(z.id))} aria-pressed={mxZone === z.id} data-testid="mixue-zone" data-zone={z.id} className={cx(pillBase, "h-8 gap-1 px-2 text-[12.5px]", mxZone === z.id ? pillWarm : pillIdle)}>
+                    <button key={z.id} type="button" onClick={() => (playSfx("clink"), setMxZone(z.id))} aria-pressed={mxZone === z.id} data-testid="mixue-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(mxZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
                       <span lang="zh-Hans" className="font-zh">{z.zh}</span>
                     </button>
                   ))}
-                  <button type="button" onClick={() => setMxZone(null)} className={cx(pillBase, pillIdle, "h-8 px-2 text-[12.5px]")} data-testid="mixue-zones-close">
-                    {L("Quay lại cuộc trò chuyện", "Back to the conversation")}
-                  </button>
+                  <BackToDialogue onClick={() => setMxZone(null)} testId="mixue-zones-close" />
                 </div>
               )}
               {mixue && (mxPropOpen || simOpen) && (() => {
@@ -1345,6 +1365,6 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           </div>
         </div>
       )}
-    </div>
+    </GlossLayer>
   );
 }

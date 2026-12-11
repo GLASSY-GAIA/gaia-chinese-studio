@@ -6,6 +6,8 @@ import { playSfx } from "@/lib/story/soundscapeEngine";
 import { storyLabel } from "@/lib/story/storyText";
 import { auditStageHitboxes } from "@/lib/story/auditStageHitboxes";
 import { toPinyin } from "@/data/story/author";
+import { surfaceWord } from "@/data/story/surfaces";
+import { drawnSurfaceAt } from "./hitProbe";
 import type { MixueZoneId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { MixueBackdrop, MixueNpc, MixuePropArt, MXC } from "./art/MixueArt";
 import { moodFor } from "./art/NpcCharacter";
@@ -147,7 +149,7 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
     const r = box.current!.getBoundingClientRect();
     const x = (e.clientX - r.left - ox) / s;
     const y = (e.clientY - r.top - oy) / s;
-    const [word, en, vi, hsk] = mixueSurfaceAt(zone, x, y);
+    const [word, en, vi, hsk] = surfaceWord(drawnSurfaceAt(box.current, e.clientX, e.clientY)) ?? mixueSurfaceAt(zone, x, y);
     const h: SceneHotspot = { id: `mixue_surface_${word}`, word, pinyin: toPinyin(word), glossByLang: { en, vi }, hskLevel: hsk, bounds: toPct({ x: x - 8, y: y - 8, w: 16, h: 16 }) };
     setPinned(null);
     setSurface(h);
@@ -165,10 +167,9 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
         <MixueBackdrop id={zone} />
         {props.map(({ p, hit, spot, word }) => (
           <g key={p.slot} data-prop-id={p.slot === "snow_king" ? "mixue_snow_king" : `mixue_${p.slot}`} data-slot={p.slot} data-hanzi={spot.word}>
-            <g data-art pointerEvents="none">
+            <g data-art pointerEvents="none" className={ringFor(spot.id) ? "story-sil story-silhouette" : "story-sil"}>
               <MixuePropArt art={p.art} r={p.rect} word={word} face={p.slot === "snow_king" ? (pinned === spot.id ? "love" : hover === spot.id ? "wink" : "smile") : undefined} />
             </g>
-            {ringFor(spot.id) && <rect x={hit.x} y={hit.y} width={hit.w} height={hit.h} fill="none" stroke={MXC.lemonDeep} strokeWidth={3} strokeDasharray="8 5" pointerEvents="none" data-ring />}
             <rect
               data-hit
               data-testid="hotspot"
@@ -189,8 +190,10 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
         ))}
         {npcHot && (
           <>
-            <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`} pointerEvents="none">
-              <MixueNpc id={npcId} mood={mood} />
+            <g className={ringFor(npcHot.id) ? "story-sil story-silhouette" : "story-sil"} pointerEvents="none">
+              <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
+                <MixueNpc id={npcId} mood={mood} />
+              </g>
             </g>
             <rect
               data-testid="hotspot-npc"

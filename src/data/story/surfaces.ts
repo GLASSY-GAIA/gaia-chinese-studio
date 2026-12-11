@@ -79,7 +79,37 @@ const W = {
   desk: ["办公桌", "office desk", "bàn làm việc", 4],
   chair: ["椅子", "chair", "cái ghế", 1],
   skyline: ["高楼", "high-rise buildings", "nhà cao tầng", 4],
+  // Drawn objects the art tags with data-surface (picked by what is actually under the pointer)
+  poster: ["海报", "poster", "áp phích", 5],
+  lantern: ["灯笼", "lantern", "đèn lồng", 6],
+  clock: ["时钟", "clock", "đồng hồ", 3],
+  scroll: ["字画", "calligraphy scroll", "tranh chữ", 7],
+  painting: ["国画", "ink painting", "tranh thủy mặc", 6],
+  couplet: ["对联", "couplet scroll", "câu đối", 7],
+  bamboo: ["竹子", "bamboo", "cây tre", 5],
+  sconce: ["壁灯", "wall lamp", "đèn tường", 6],
+  frame: ["画框", "picture frame", "khung tranh", 6],
+  teaShelf: ["茶具架", "tea-set shelf", "kệ ấm chén", 7],
+  menuTags: ["菜牌", "menu tags", "bảng tên món", 6],
+  lattice: ["花窗", "lattice window", "cửa sổ hoa văn", 7],
+  customer: ["顾客", "customer", "khách hàng", 4],
+  rope: ["隔离带", "queue rope", "dây chắn xếp hàng", 7],
+  stringLights: ["彩灯", "string lights", "đèn dây", 6],
+  banner: ["横幅", "banner", "băng rôn", 6],
+  fan: ["风扇", "electric fan", "quạt điện", 4],
+  bucket: ["水桶", "bucket", "xô nước", 5],
+  scale: ["电子秤", "electronic scale", "cân điện tử", 6],
+  chopping: ["案板", "chopping board", "thớt", 7],
+  cloud: ["云", "cloud", "mây", 3],
+  ebike: ["电动车", "e-bike", "xe điện", 5],
+  sauceBar: ["调料台", "sauce bar", "quầy nước chấm", 6],
+  whiteboard: ["白板", "whiteboard", "bảng trắng", 6],
 } as const satisfies Record<string, Word>;
+
+export type SurfaceKey = keyof typeof W;
+export const isSurfaceKey = (k: string | null | undefined): k is SurfaceKey => Boolean(k && k in W);
+/** [word, en, vi, hsk] for a data-surface key (stages with their own surface tables use this first). */
+export const surfaceWord = (k: string | null | undefined) => (isSurfaceKey(k) ? W[k] : null);
 
 const z = (x: number, y: number, w: number, h: number, word: Word): Zone => ({ x, y, w, h, word });
 
@@ -281,13 +311,17 @@ const LUCKIN: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> =
 
 const DEFAULT = { floorY: 600, zones: [] as Zone[] };
 
-/** The word under a click on the scene, as a hotspot anchored on the click point (x, y in % of the stage). */
-export function surfaceAt(bg: BackgroundId, xPct: number, yPct: number): SceneHotspot {
+/**
+ * The word under a click on the scene, as a hotspot anchored on the click point (x, y in % of the stage).
+ * `drawn` is the data-surface key of the object actually painted under the pointer (poster, door,
+ * lantern…, found by the stage); it wins. Then the zone table, then 墙 / 地板 as the last fallback.
+ */
+export function surfaceAt(bg: BackgroundId, xPct: number, yPct: number, drawn?: string | null): SceneHotspot {
   const { floorY, zones } = ZONES[bg] ?? MARKET[bg] ?? LUCKIN[bg] ?? DEFAULT;
   const sx = (xPct / 100) * 1600;
   const sy = (yPct / 100) * 900;
   const hit = zones.find((r) => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h);
-  const [word, en, vi, hsk] = hit?.word ?? (sy >= floorY ? (MARKET[bg] ? W.ground : W.floor) : W.wall);
+  const [word, en, vi, hsk] = isSurfaceKey(drawn) ? W[drawn] : (hit?.word ?? (sy >= floorY ? (MARKET[bg] ? W.ground : W.floor) : W.wall));
   return {
     id: `surface:${bg}:${word}`,
     word,

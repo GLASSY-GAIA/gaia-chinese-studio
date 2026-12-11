@@ -70,7 +70,7 @@ function inkFilter(id: string, o: { warp: number; ink: number; rim: number; grai
       <feFlood floodColor="#7A4E2E" floodOpacity={0.2} />
       <feComposite in2="rim" operator="in" result="rimTint" />
       <feMorphology in="g" operator="dilate" radius={o.ink} result="di" />
-      <feFlood floodColor="#5B3B2A" floodOpacity={0.9} />
+      <feFlood floodColor="#2D2730" floodOpacity={0.88} />
       <feComposite in2="di" operator="in" result="ink" />
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={1} seed={3} result="noise" />
       <feColorMatrix in="noise" type="matrix" values={`0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.2  0 0 0 ${o.grain} 0`} />
@@ -88,8 +88,8 @@ function inkFilter(id: string, o: { warp: number; ink: number; rim: number; grai
 export function WatercolorDefs() {
   return (
     <defs>
-      {inkFilter("myjInk", { warp: 2.6, ink: 1.4, rim: 2.4, grain: 0.1, sat: 0.95 })}
-      {inkFilter("myjInkSoft", { warp: 2, ink: 1.1, rim: 3, grain: 0.06, sat: 0.92 })}
+      {inkFilter("myjInk", { warp: 2.2, ink: 1.4, rim: 2.4, grain: 0.06, sat: 1.18 })}
+      {inkFilter("myjInkSoft", { warp: 2, ink: 1.1, rim: 3, grain: 0.05, sat: 1.06 })}
     </defs>
   );
 }
@@ -144,7 +144,7 @@ function Floor({ y }: { y: number }) {
 /** Far stocked shelves: soft blocks only (no detail), the depth behind the real products. */
 function FarStock({ x0, x1, rows, palette, h = 46 }: { x0: number; x1: number; rows: number[]; palette: string[]; h?: number }) {
   return (
-    <g opacity={0.45}>
+    <g data-surface="goodsShelf" opacity={0.45}>
       {rows.map((y, ri) => (
         <g key={y}>
           {Array.from({ length: Math.floor((x1 - x0) / 30) }, (_, i) => {
@@ -168,7 +168,7 @@ function Haze({ color = "#FAF3E6", opacity = 0.38 }: { color?: string; opacity?:
 /** A zone header strip: red band with the zone's Chinese name. */
 function ZoneHeader({ text, x = pct(3), w = pct(60) }: { text: string; x?: number; w?: number }) {
   return (
-    <g>
+    <g data-surface="shopSign">
       <rect x={x} y={pcty(1.5)} width={w} height={pcty(7.5)} fill={RED} />
       <rect x={x} y={pcty(1.5) + pcty(7.5) - 6} width={w} height={6} fill={RED_D} />
       <text x={x + w / 2} y={pcty(1.5) + pcty(5.6)} textAnchor="middle" fontSize={40} fontWeight={800} fill={WHITE} fontFamily={ZH}>
@@ -183,7 +183,7 @@ function ShelfBays({ rows, x0 = pct(1.8), x1 = pct(64), panel = "#FBF6EC" }: { r
   const top = pcty(rows[0]) - 18;
   const bottom = pcty(rows[rows.length - 1] + 19) + 24;
   return (
-    <g>
+    <g data-surface="goodsShelf">
       <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill={panel} />
       {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x0 + ((x1 - x0) / 4) * i - 4} y={top} width={8} height={bottom - top} fill="#CDBFA9" />)}
       {rows.map((r) => {
@@ -224,7 +224,7 @@ interface ZoneLayers {
 
 function Cloud({ x, y, s = 1, cls = "myj-drift" }: { x: number; y: number; s?: number; cls?: string }) {
   return (
-    <g className={cls}>
+    <g data-surface="cloud" className={cls}>
       <g transform={`translate(${x} ${y}) scale(${s})`} fill={WHITE} opacity={0.85}>
         <ellipse cx={0} cy={0} rx={70} ry={24} />
         <ellipse cx={-38} cy={6} rx={40} ry={18} />
@@ -236,7 +236,7 @@ function Cloud({ x, y, s = 1, cls = "myj-drift" }: { x: number; y: number; s?: n
 
 function EBike({ x, y, s = 1, color = "#5D6B78" }: { x: number; y: number; s?: number; color?: string }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="ebike" transform={`translate(${x} ${y}) scale(${s})`}>
       <circle cx={0} cy={0} r={34} fill="none" stroke={color} strokeWidth={10} />
       <circle cx={150} cy={0} r={34} fill="none" stroke={color} strokeWidth={10} />
       <path d="M0 0 L50 -60 L110 -60 L150 0 M50 -60 L40 -100 M20 -104 h44 M110 -60 l10 -30 h40" stroke={color} strokeWidth={12} fill="none" strokeLinecap="round" />
@@ -733,7 +733,7 @@ const ZONES: Record<MeiyijiaZoneId, ZoneLayers> = {
 /** Non-speaking rush-hour customers, as soft silhouettes in the back layer. */
 export function Queue() {
   return (
-    <g opacity={0.3} data-testid="rush-queue">
+    <g data-surface="customer" opacity={0.3} data-testid="rush-queue">
       {[
         [pct(6), 1],
         [pct(15), 0.92],

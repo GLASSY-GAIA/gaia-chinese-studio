@@ -160,6 +160,10 @@ html[data-edition="ja"] {
 
 :root {
   color-scheme: light;
+  /* Story UI brand tokens (explore panel, zone chips, 拼/译 toggles), derived from the edition accent. */
+  --brand-strong: var(--accent-primary);
+  --brand-soft: var(--accent-soft);
+  --brand-tint-bg: color-mix(in srgb, var(--accent-soft) 38%, #fffdf9);
   --reading-size: 18px;
   --reading-line: 1.55;
   --reading-tracking: 0.02em;
@@ -547,10 +551,7 @@ vercel-live-feedback,
   0%, 100% { opacity: 0.75; }
   50% { opacity: 1; }
 }
-@keyframes story-ring {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 196, 140, 0.85), 0 0 16px 4px rgba(255, 170, 90, 0.35); }
-  50% { box-shadow: 0 0 0 4px rgba(255, 214, 170, 0.95), 0 0 26px 8px rgba(255, 170, 90, 0.5); }
-}
+
 .story-wisp { animation: story-wisp 6s ease-out infinite; transform-box: fill-box; transform-origin: 50% 100%; will-change: transform, opacity; }
 .npc-breathe { animation: npc-breathe 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .npc-blink { animation: npc-blink 4.6s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
@@ -564,9 +565,22 @@ vercel-live-feedback,
 .npc-glow { animation: npc-glow 1.6s ease-in-out infinite; }
 .npc-talk { animation: npc-talk 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 95%; }
 .npc-brow-talk { animation: npc-brow-talk 0.9s ease-in-out infinite; }
-.story-ring, .story-hotspot:focus-visible { animation: story-ring 1.8s ease-in-out infinite; background: rgba(255, 220, 180, 0.12); }
+/* Hover / focus / pick on a scene prop or NPC: no rectangle, the element's own silhouette gets bolder. */
+/* drawnSurfaceAt(): for one hit-test, every drawn shape of the stage counts (the click layers do not). */
+.story-hit-probe svg * { pointer-events: visiblePainted !important; }
+.story-hit-probe [data-testid="scene-surface"], .story-hit-probe .story-hotspot { pointer-events: none !important; }
+.story-sil { transform-box: fill-box; transform-origin: 50% 60%; transition: filter 140ms ease-out, transform 140ms ease-out; }
+/* Props: crisp ink outline (1.75px, any zoom) on solid shapes; shading, gradients and shadows stay unlined. */
+[data-slot] :is(path, rect, circle, ellipse, polygon)[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill-opacity]):not([fill^="url"]):not([data-shadow]) {
+  stroke: #2d2730; stroke-width: 1.75px; vector-effect: non-scaling-stroke; paint-order: stroke; stroke-linejoin: round;
+}
+.story-silhouette {
+  filter: drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 1.5px #37343a) drop-shadow(0 0 2.5px #ff3737) brightness(1.06) saturate(1.22);
+  transform: scale(1.035);
+}
 @media (prefers-reduced-motion: reduce) {
-  .story-steam, .story-flicker, .story-bounce, .story-noodle, .story-scanline, .story-wisp, .npc-breathe, .npc-blink, .npc-nod, .npc-wave, .npc-sparkle path, .npc-glow, .npc-talk, .npc-brow-talk, .story-ring { animation: none; }
+  .story-steam, .story-flicker, .story-bounce, .story-noodle, .story-scanline, .story-wisp, .npc-breathe, .npc-blink, .npc-nod, .npc-wave, .npc-sparkle path, .npc-glow, .npc-talk, .npc-brow-talk { animation: none; }
+  .story-sil { transition: none; }
 }
 
 /* Story scene depth (src/components/story/art/Depth.tsx): pointer parallax + idle drift. */

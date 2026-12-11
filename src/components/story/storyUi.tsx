@@ -5,6 +5,7 @@ import { useStoryAudio } from "@/lib/story/audioSettings";
 import { storySource, toggleStorySnippet } from "@/lib/story/progressStore";
 import { captureStoryScene } from "@/lib/story/sceneShot";
 import { usePopover } from "@/lib/state/popover";
+import { gloss } from "./Gloss";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence } from "@/lib/types/domain";
 import type { HskStage } from "@/types/story";
@@ -109,9 +110,10 @@ export function HeartButton({ sentence, level, testId, compact }: { sentence: Co
 }
 
 /** A small round icon pill for the top bar (progressive disclosure of helpers). */
-export function IconPill({ label, active, onClick, children, testId }: { label: string; active?: boolean; onClick(): void; children: ReactNode; testId?: string }) {
+export function IconPill({ label, active, onClick, children, testId, activeClass, glossProps }: { label: string; active?: boolean; onClick(): void; children: ReactNode; testId?: string; activeClass?: string; glossProps?: Record<string, string | undefined> }) {
+  // With a gloss the tooltip names the control, so the native title would only double it.
   return (
-    <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cx(pillBase, "h-9 w-9 px-0", active ? pillWarm : pillIdle)}>
+    <button type="button" aria-label={label} title={glossProps ? undefined : label} aria-pressed={active} onClick={onClick} data-testid={testId} {...glossProps} className={cx(pillBase, "h-9 w-9 px-0", active ? (activeClass ?? pillWarm) : pillIdle)}>
       {children}
     </button>
   );
@@ -152,7 +154,7 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
   }, [open]);
   return (
     <div ref={wrap} className="relative">
-      <IconPill label={L("Âm thanh", "Audio")} active={open} onClick={() => setOpen((v) => !v)} testId="audio-toggle">
+      <IconPill label={L("Âm thanh", "Audio")} active={open} onClick={() => setOpen((v) => !v)} testId="audio-toggle" glossProps={gloss("声音", { en: "Sound & music", vi: "Âm thanh & nhạc" })}>
         <span aria-hidden>🎵</span>
       </IconPill>
       {open && (

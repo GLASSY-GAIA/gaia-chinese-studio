@@ -20,7 +20,7 @@ const PAPER = "#F6EBD8";
 /** A warm pendant lamp on a cord (static, with a soft pool of light). */
 function Pendant({ x, y, cord = 60, tone = "#B8432F" }: { x: number; y: number; cord?: number; tone?: string }) {
   return (
-    <g>
+    <g data-surface="pendant">
       <path d={`M${x} ${y} V${y + cord}`} stroke="#3A2A24" strokeWidth={2} />
       <ellipse cx={x} cy={y + cord + 30} rx={46} ry={20} fill="#FFE7B0" opacity={0.18} />
       <path d={`M${x - 24} ${y + cord + 22} Q${x} ${y + cord - 6} ${x + 24} ${y + cord + 22} Z`} fill={tone} />
@@ -54,7 +54,7 @@ function Frieze({ x, y, w, color = "#8C5838", bg = "#E9D3B0" }: { x: number; y: 
 /** Wall shelf with tea caddies, stacked bowls, a teapot and a small plant. 260×150. */
 function TeaShelf({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-surface="teaShelf" transform={`translate(${x} ${y})`}>
       <rect x={0} y={118} width={260} height={12} fill="#6A3E28" />
       <path d="M20 130 l12 20 M240 130 l-12 20" stroke="#4A2E22" strokeWidth={5} />
       {/* caddies */}
@@ -85,7 +85,7 @@ function TeaShelf({ x, y }: { x: number; y: number }) {
 /** A framed ink-and-wash landscape: misty mountains, a pine, a red seal. */
 function InkPainting({ x, y, w = 200, h = 130 }: { x: number; y: number; w?: number; h?: number }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-surface="painting" transform={`translate(${x} ${y})`}>
       <rect x={-8} y={-8} width={w + 16} height={h + 16} fill="#4A2E22" />
       <rect x={0} y={0} width={w} height={h} fill={PAPER} />
       <path d={`M0 ${h * 0.7} L${w * 0.22} ${h * 0.32} L${w * 0.38} ${h * 0.55} L${w * 0.58} ${h * 0.2} L${w * 0.8} ${h * 0.58} L${w} ${h * 0.42} V${h} H0 Z`} fill="#9AA39A" opacity={0.55} />
@@ -101,7 +101,7 @@ function InkPainting({ x, y, w = 200, h = 130 }: { x: number; y: number; w?: num
 function Couplet({ x, y, gap = 150, left, right }: { x: number; y: number; gap?: number; left: string; right?: string }) {
   const panels: Array<[number, string]> = right ? [[x, left], [x + gap, right]] : [[x, left]];
   return (
-    <g>
+    <g data-surface="couplet">
       {panels.map(([px, text]) => (
         <g key={px as number}>
           <rect x={px as number} y={y} width={44} height={46 * (text as string).length + 16} fill="#A8322B" />
@@ -120,7 +120,7 @@ function Couplet({ x, y, gap = 150, left, right }: { x: number; y: number; gap?:
 /** Potted bamboo in a glazed pot. ~90×220 at s=1, anchored at the pot's base. */
 function Bamboo({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="bamboo" transform={`translate(${x} ${y}) scale(${s})`}>
       {[-18, 0, 16].map((dx, i) => (
         <g key={dx}>
           <rect x={dx - 4} y={-210 + i * 24} width={8} height={170 - i * 24} fill="#6E8F4E" />
@@ -140,7 +140,7 @@ function Bamboo({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 /** Wall sconce: a little lantern-shaped lamp on a bracket. */
 function Sconce({ x, y }: { x: number; y: number }) {
   return (
-    <g>
+    <g data-surface="sconce">
       <ellipse cx={x} cy={y + 20} rx={40} ry={46} fill="#FFE7B0" opacity={0.14} />
       <path d={`M${x - 14} ${y - 6} h28`} stroke="#3A2A24" strokeWidth={4} />
       <rect x={x - 12} y={y} width={24} height={34} rx={6} fill="#E8B04B" />
@@ -170,7 +170,7 @@ function FloorDetail({ y, rug, tone = "rgba(74,46,34,0.12)" }: { y: number; rug?
 /** A small framed photo or certificate. */
 function Frame({ x, y, w = 70, h = 54, fill = "#E9D3B0" }: { x: number; y: number; w?: number; h?: number; fill?: string }) {
   return (
-    <g>
+    <g data-surface="frame">
       <rect x={x} y={y} width={w} height={h} fill="#4A2E22" />
       <rect x={x + 6} y={y + 6} width={w - 12} height={h - 12} fill={fill} />
       <path d={`M${x + 10} ${y + h - 12} l${w * 0.3} -${h * 0.35} l${w * 0.2} ${h * 0.2} l${w * 0.18} -${h * 0.12} l${w * 0.16} ${h * 0.27}`} stroke="#8C9A8A" strokeWidth={2} fill="none" />
@@ -204,7 +204,7 @@ function BackAisle({ x, y, w = 300, rows = 4 }: { x: number; y: number; w?: numb
 /** Glass-door drinks fridges, three doors. ~270×300. */
 function Fridges({ x, y, doors = 3 }: { x: number; y: number; doors?: number }) {
   return (
-    <g>
+    <g data-surface="fridge">
       <rect x={x} y={y} width={doors * 90} height={300} fill="#D8DEE2" />
       <rect x={x} y={y} width={doors * 90} height={22} fill="#2F6FA8" />
       <text x={x + (doors * 90) / 2} y={y + 17} textAnchor="middle" fontSize={15} fontWeight={700} fill="#FFFFFF" fontFamily={ZH}>冷藏饮品</text>
@@ -230,7 +230,7 @@ function Fridges({ x, y, doors = 3 }: { x: number; y: number; doors?: number }) 
 /** A hanging promo board on two wires (still). */
 function PromoBoard({ x, y, text, sub, w = 200, tone = "#E2553A" }: { x: number; y: number; text: string; sub?: string; w?: number; tone?: string }) {
   return (
-    <g>
+    <g data-surface="poster">
       <path d={`M${x + 20} 0 V${y} M${x + w - 20} 0 V${y}`} stroke="#9A948A" strokeWidth={2} />
       <rect x={x} y={y} width={w} height={sub ? 70 : 50} fill={tone} />
       <rect x={x + 5} y={y + 5} width={w - 10} height={(sub ? 70 : 50) - 10} fill="none" stroke="#FFF3D6" strokeWidth={2} />
@@ -278,7 +278,7 @@ function StoreFloor({ y }: { y: number }) {
 function StringLights({ x1, x2, y, sag = 40 }: { x1: number; x2: number; y: number; sag?: number }) {
   const n = Math.floor((x2 - x1) / 70);
   return (
-    <g>
+    <g data-surface="stringLights">
       <path d={`M${x1} ${y} Q${(x1 + x2) / 2} ${y + sag * 2} ${x2} ${y}`} stroke="#3A2A24" strokeWidth={2} fill="none" />
       {Array.from({ length: n + 1 }, (_, i) => {
         const t = i / n;
@@ -307,7 +307,7 @@ function Crates({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
     </g>
   );
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="crate" transform={`translate(${x} ${y}) scale(${s})`}>
       {crate(0, 60, "#E98A3C")}
       {crate(90, 60, "#5FA36A")}
       {crate(45, 0, "#D9534F")}
@@ -318,7 +318,7 @@ function Crates({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 /** Woven baskets on the floor. ~200×60. */
 function Baskets({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-surface="basket" transform={`translate(${x} ${y})`}>
       {[0, 70, 140].map((dx, i) => (
         <g key={dx}>
           <path d={`M${dx} 10 h60 l-8 46 h-44 z`} fill="#C99A6E" />
@@ -336,7 +336,7 @@ function Baskets({ x, y }: { x: number; y: number }) {
 function Valance({ x, y, w, a = "#C0392B", b = "#F6EBD8" }: { x: number; y: number; w: number; a?: string; b?: string }) {
   const n = Math.floor(w / 50);
   return (
-    <g>
+    <g data-surface="awning">
       {Array.from({ length: n }, (_, i) => (
         <path key={i} d={`M${x + i * 50} ${y} h50 v20 q-25 22 -50 0 z`} fill={i % 2 ? b : a} />
       ))}
@@ -347,7 +347,7 @@ function Valance({ x, y, w, a = "#C0392B", b = "#F6EBD8" }: { x: number; y: numb
 /** A vertical shop banner hanging from the beam (still). */
 function HangingBanner({ x, y, text, tone = "#B8432F" }: { x: number; y: number; text: string; tone?: string }) {
   return (
-    <g>
+    <g data-surface="banner">
       <path d={`M${x + 22} 0 V${y}`} stroke="#3A2A24" strokeWidth={2} />
       <rect x={x} y={y} width={44} height={text.length * 40 + 16} fill={tone} />
       {[...text].map((ch, i) => (
@@ -360,7 +360,7 @@ function HangingBanner({ x, y, text, tone = "#B8432F" }: { x: number; y: number;
 /** A wall fan in a cage (still). */
 function WallFan({ x, y }: { x: number; y: number }) {
   return (
-    <g>
+    <g data-surface="fan">
       <rect x={x - 6} y={y + 30} width={12} height={40} fill="#6E6A64" />
       <circle cx={x} cy={y} r={34} fill="#E4E1DA" stroke="#8E8A84" strokeWidth={3} />
       {[0, 120, 240].map((a) => (

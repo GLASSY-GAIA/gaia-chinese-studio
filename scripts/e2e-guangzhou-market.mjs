@@ -40,7 +40,7 @@ async function fits(p, label) {
     const r = pl.getBoundingClientRect();
     const bad = [...pl.querySelectorAll("button, p, span, b")].filter((el) => {
       const b = el.getBoundingClientRect();
-      if (!b.width || getComputedStyle(el).visibility === "hidden" || el.closest('[data-testid="story-stage"]')) return false;
+      if (!b.width || getComputedStyle(el).visibility === "hidden" || el.closest('[data-testid="story-stage"]') || el.closest('[data-testid="story-dictionary"] .overflow-y-auto')) return false;
       return b.right > innerWidth + 1 || b.left < -1 || b.bottom > innerHeight + 1;
     }).map((el) => el.textContent.slice(0, 30));
     // Text that is cut by its own box (overflow hidden + scrollWidth > clientWidth).

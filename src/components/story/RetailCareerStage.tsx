@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toPinyin } from "@/data/story/author";
+import { surfaceWord } from "@/data/story/surfaces";
+import { drawnSurfaceAt } from "./hitProbe";
 import { RETAIL_SLOTS, RETAIL_SURFACES, sceneById, STAGE_H, STAGE_W, type RetailProp } from "@/data/stories/retail/world";
 import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { RetailBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
@@ -113,7 +115,9 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
     const m = el?.getScreenCTM();
     if (!el || !m) return;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    const h = retailSurfaceHotspot(bg, pt.x, pt.y);
+    const drawn = surfaceWord(drawnSurfaceAt(el.parentElement, e.clientX, e.clientY));
+    const base = retailSurfaceHotspot(bg, pt.x, pt.y);
+    const h: SceneHotspot = drawn ? { ...base, id: `${bg}:surface:drawn:${drawn[0]}`, word: drawn[0], pinyin: toPinyin(drawn[0]), glossByLang: { en: drawn[1], vi: drawn[2] }, hskLevel: drawn[3] } : base;
     setPinned(null);
     setSurface(h);
     playSfx("clink");
@@ -170,17 +174,18 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
               onKeyDown={keys(h, pr)}
             >
               <rect x={x} y={y} width={w} height={hh} fill="transparent" pointerEvents="all" />
-              <g pointerEvents="none">
+              <g pointerEvents="none" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
                 <RetailPropArt scene={bg} prop={pr} />
               </g>
-              <rect x={x - 4} y={y - 4} width={w + 8} height={hh + 8} rx={10} fill="none" stroke="#F2C14E" strokeWidth={4} opacity={ring(h.id) ? 1 : 0} pointerEvents="none" style={{ transition: "opacity 160ms ease" }} />
             </g>
           );
         })}
         {/* The speaking NPC: in the room, or inside the call window for chats and video calls. */}
         <g pointerEvents="none" clipPath={scene.remote ? `url(#rj-call-${bg})` : undefined}>
+          <g className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
           <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
             <RetailPerson id={npcId} mood={mood} />
+          </g>
           </g>
         </g>
         {npcSpot && npcBox && (

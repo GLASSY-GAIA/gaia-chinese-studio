@@ -90,7 +90,7 @@ function Lattice({ x, y, w, h }: { x: number; y: number; w: number; h: number })
   const cols = 6;
   const rows = 4;
   return (
-    <g>
+    <g data-surface="lattice">
       <rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} fill="#5A3624" />
       <rect x={x} y={y} width={w} height={h} fill="#FFE2A8" />
       <rect x={x} y={y} width={w} height={h} fill="#FFF3D6" opacity={0.5} />
@@ -115,7 +115,7 @@ function Floor({ y, color = "#C99A6E", line = "rgba(90,54,36,0.18)" }: { y: numb
 
 export function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="plant" transform={`translate(${x} ${y}) scale(${s})`}>
       {[-40, -15, 10, 35, -28, 22].map((a, i) => (
         <path key={i} d={`M0 0 Q ${a * 1.4} -60 ${a * 2} -${110 + (i % 3) * 22}`} stroke={i % 2 ? "#4E8A3A" : "#5FA34A"} strokeWidth={16} strokeLinecap="round" fill="none" />
       ))}
@@ -127,7 +127,7 @@ export function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 export function SignBoard({ x, y, w, h, text, sub }: { x: number; y: number; w: number; h: number; text: string; sub?: string }) {
   return (
-    <g>
+    <g data-surface="shopSign">
       <rect x={x} y={y} width={w} height={h} fill="#B71F26" />
       <rect x={x + 8} y={y + 8} width={w - 16} height={h - 16} fill="#D7282F" stroke="#E8B04B" strokeWidth={4} />
       <text x={x + w / 2} y={y + h / 2 + (sub ? 2 : 14)} textAnchor="middle" fontSize={h * (sub ? 0.36 : 0.42)} fontWeight={800} fill="#FFE7B0" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" letterSpacing={6}>
@@ -173,7 +173,7 @@ function Entrance() {
       <rect x={0} y={150} width={VW} height={30} fill="#6A3E28" />
       {Array.from({ length: 24 }, (_, i) => <rect key={i} x={i * 70} y={150} width={40} height={30} fill="#7A4A30" />)}
       <SignBoard x={416} y={22} w={480} h={112} text="海底捞火锅" sub="HAIDILAO HOT POT" />
-      {/* glass doors with the warm room behind */}
+      <g data-surface="door">
       <rect x={460} y={196} width={392} height={444} fill="#5A3624" />
       <rect x={480} y={216} width={170} height={424} fill="#FFD9A0" />
       <rect x={662} y={216} width={170} height={424} fill="#FFD9A0" />
@@ -181,20 +181,22 @@ function Entrance() {
       <path d="M500 230 l60 380 M690 230 l50 380" stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={12} />
       <rect x={636} y={400} width={8} height={70} fill="#E8B04B" />
       <rect x={668} y={400} width={8} height={70} fill="#E8B04B" />
+      </g>
       {/* waiting-area wall panels */}
       <Slats x={0} y={180} w={440} h={460} gap={44} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
       <Slats x={872} y={180} w={728} h={460} gap={44} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
       <Floor y={640} color="#D8B48A" />
-      {/* snack table + drinks ledge */}
+      <g data-surface="table">
       <ellipse cx={384} cy={616} rx={110} ry={20} fill="#8C5838" />
       <rect x={374} y={616} width={20} height={90} fill="#6A3E28" />
       <ellipse cx={384} cy={706} rx={60} ry={12} fill="#6A3E28" />
       <rect x={840} y={576} width={180} height={18} fill="#8C5838" />
       <rect x={852} y={594} width={14} height={110} fill="#6A3E28" />
       <rect x={994} y={594} width={14} height={110} fill="#6A3E28" />
+      </g>
       {/* waiting stools */}
       {[150, 1040].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="stool">
           <rect x={x} y={700} width={150} height={26} fill="#D7282F" />
           <rect x={x + 14} y={726} width={14} height={80} fill="#4A3B36" />
           <rect x={x + 122} y={726} width={14} height={80} fill="#4A3B36" />
@@ -330,7 +332,7 @@ function Checkout() {
 /** A queue-number display (叫号屏): dark screen, amber call, the next numbers below. */
 function QueueScreen({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
-    <g>
+    <g data-surface="queueScreen">
       <rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} fill="#4A3B36" />
       <rect x={x} y={y} width={w} height={h} fill="#1E1A22" />
       <text x={x + w / 2} y={y + h * 0.3} textAnchor="middle" fontSize={h * 0.17} fill="#F2C14E" fontWeight={700} fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" letterSpacing={4}>
@@ -350,7 +352,7 @@ function QueueScreen({ x, y, w, h }: { x: number; y: number; w: number; h: numbe
 /** A diner in the background: a soft silhouette, never a speaking character. */
 export function Silhouette({ x, y, s = 1, tone = "#5A3E34" }: { x: number; y: number; s?: number; tone?: string }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} opacity={0.55}>
+    <g data-surface="customer" transform={`translate(${x} ${y}) scale(${s})`} opacity={0.55}>
       <circle cx={0} cy={-150} r={34} fill={tone} />
       <path d="M-62 0 Q-60 -96 0 -108 Q60 -96 62 0z" fill={tone} />
     </g>

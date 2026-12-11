@@ -132,12 +132,12 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
   let n = 0;
   return (
     <div className="space-y-1.5">
-      {g.vi.map((v) =>
+      {g.vi.map((v, vi) =>
         // A fallback list only exists when the reading has no native senses, so it is always the first list.
         v.fallbackEn && activeWorkspace() !== "en" ? (
-          <FallbackSenses key={v.source} lines={v.lines.slice(0, maxVi)} start={0} />
+          <FallbackSenses key={`${v.source}-${vi}`} lines={v.lines.slice(0, maxVi)} start={0} />
         ) : (
-        <div key={v.source}>
+        <div key={`${v.source}-${vi}`}>
           <ol className="space-y-0.5 text-[12.5px] leading-[1.45] text-charcoal">
             {v.lines.slice(0, maxVi).map((l) => (
               <li key={l} className="flex gap-1.5">
@@ -150,8 +150,8 @@ function Senses({ g, maxVi = 8 }: { g: ReadingGroup; maxVi?: number }) {
         </div>
         ),
       )}
-      {g.chars.map((c) => (
-        <details key={c.source} className="ml-6 text-[12.5px] text-charcoal/85">
+      {g.chars.map((c, ci) => (
+        <details key={`${c.source}-${ci}`} className="ml-6 text-[12.5px] text-charcoal/85">
           <summary className="cursor-pointer font-mono text-[10.5px] text-lavender-deep">Thiều Chửu ({c.lines.length})</summary>
           <ol className="mt-1 list-decimal space-y-0.5 pl-4">
             {c.lines.slice(0, 6).map((l) => (
