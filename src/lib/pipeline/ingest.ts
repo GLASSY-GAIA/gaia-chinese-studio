@@ -1,6 +1,8 @@
+import { EDITION } from "@/config/appEdition";
 import { getDictionaryLookup } from "../dictionary";
 import { autoSimplify, toSimplified } from "../chinese/t2sConverter";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
+import { normalizeJapaneseKanji } from "../lang/ja/s2j";
 import { loadHskData } from "../nlp/hsk";
 import { getClientSegmenter } from "../nlp/segmenter";
 import { joinSoftWraps, splitSentences } from "../nlp/text";
@@ -36,13 +38,16 @@ export async function ingestText(
   // Traditional Chinese is converted to Simplified before segmentation, lookup, pinyin and HSK tags;
   // the original is kept so the reader can show it (繁 → 简).
   // Kangxi radicals / compatibility ideographs / zero-width characters would shift pinyin and drop TTS syllables.
-  rawText = normalizeChineseText(rawText, { simplify: false });
+  rawText = normalizeChineseText(rawText, { simplify: false, joinHanSpaces: false });
   // A sentence broken over two lines by layout is one sentence (never "希望我" / "们答应…").
   rawText = joinSoftWraps(rawText);
   title = normalizeChineseText(title, { simplify: false });
   const original = rawText;
-  const simplified = autoSimplify(rawText);
+  // Japanese kanji / Korean hanja are never "simplified".
+  const simplified = EDITION.target === "zh" ? autoSimplify(rawText) : { text: rawText, converted: false };
   rawText = simplified.text;
+  // Japanese: Simplified-Chinese codepoints pasted in by mistake (绮丽) become kanji (綺麗).
+  if (EDITION.target === "ja") rawText = normalizeJapaneseKanji(rawText);
   const spans = splitSentences(rawText);
   const now = new Date().toISOString();
   const item: ContentItem = {

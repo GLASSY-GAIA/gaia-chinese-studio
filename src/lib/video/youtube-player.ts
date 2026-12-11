@@ -96,6 +96,9 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
   private reportedAt = 0;
   private tick: ReturnType<typeof setInterval> | null = null;
   private pendingSeek: number | null = null;
+  /** Where the last seek went and when: YouTube keeps reporting the old time for a moment after it. */
+  private seekTarget: number | null = null;
+  private seekAt = 0;
   error: string | null = null;
 
   constructor(
@@ -178,7 +181,15 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
     this.tick = null;
   }
   private sample() {
-    const t = this.player && this.ready ? this.player.getCurrentTime() : this.reported;
+    const p = this.player;
+    const raw = p && this.ready && typeof p.getCurrentTime === "function" ? p.getCurrentTime() : this.reported;
+    let t = Number.isFinite(raw) ? raw : this.reported;
+    // Right after a seek, a stale report from before it would pull the clock back past the line end
+    // and re-trigger the loop seek; ignore far-off reports until the player catches up.
+    if (this.seekTarget != null) {
+      if (Math.abs(t - this.seekTarget) < 1.5 || performance.now() - this.seekAt > 1500) this.seekTarget = null;
+      else t = this.reported;
+    }
     if (t !== this.reported) {
       this.reported = t;
       this.reportedAt = performance.now();
@@ -193,14 +204,21 @@ export class YouTubeMedia extends EventTarget implements MediaLike {
     return this.reported + extra;
   }
   set currentTime(s: number) {
-    if (!this.player || !this.ready) {
+    if (!Number.isFinite(s) || s < 0) return;
+    if (!this.player || !this.ready || typeof this.player.seekTo !== "function") {
       this.pendingSeek = s;
       return;
     }
     this.pendingSeek = null;
-    this.player.seekTo(s, true);
+    try {
+      this.player.seekTo(s, true);
+    } catch {
+      return; // the iframe is going away
+    }
     this.reported = s;
     this.reportedAt = performance.now();
+    this.seekTarget = s;
+    this.seekAt = performance.now();
     queueMicrotask(() => this.emit("seeked"));
   }
   get paused() {

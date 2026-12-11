@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { findFolded, indexLine, matchLine, parseQuery } from "@/lib/video/subtitle-search";
 import { L } from "@/i18n/messages";
 import { withPinyin } from "@/lib/nlp/ensure";
@@ -256,7 +258,7 @@ function Scrubber() {
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
-/** ONE control row: ⏮ ▶ [🎙 Luyện nói M] ⏭ 🔁 ⏸ [1×] ♡ — the mic stays the hero. R still replays the line. */
+/** ONE control row: ⏮ ▶ [🎙 Luyện nói G] ⏭ 🔁 ⏸ [1×] ♡ — the mic stays the hero. R repeats the current line on / off. */
 function Transport() {
   const v = useVideo();
   const rate = useSettings((s) => s.settings.videoRate);
@@ -290,10 +292,10 @@ function Transport() {
         disabled={!line}
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
-        aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : L("Nhại theo câu này (M)", "Shadow this sentence (M)")}
+        aria-label={recording ? L("Dừng & chấm điểm (G)", "Stop & score (G)") : L("Nhại theo câu này (G)", "Shadow this sentence (G)")}
         className={cx(
-          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-cream shadow-[3px_3px_0_#37343A] disabled:opacity-50",
-          recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A] disabled:opacity-50",
+          recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
         )}
       >
         <PixelIcon name="mic" size={18} />
@@ -307,12 +309,12 @@ function Transport() {
         ) : (
           <span className="hidden @[380px]:inline">{L("Luyện nói", "Speak")}</span>
         )}
-        <Kbd className="border-cream text-cream">M</Kbd>
+        <Kbd className="border-cream text-cream">G</Kbd>
       </button>
       <IconButton label={L("Câu sau (→)", "Next sentence (→)")} onClick={v.next} className={small}>
         <PixelIcon name="skip-forward" size={18} />
       </IconButton>
-      <IconButton label={L("Lặp câu hiện tại (L)", "Loop current sentence (L)")} active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
+      <IconButton label={L("Lặp câu hiện tại (R)", "Repeat current sentence (R)")} active={v.loopSentence} onClick={() => v.setLoop(!v.loopSentence)} className={small}>
         <PixelIcon name="loop" size={18} />
       </IconButton>
       <IconButton label={L("Tự dừng sau mỗi câu", "Auto-pause after each line")} active={autoPause} onClick={() => update({ videoAutoPause: !autoPause })} className={small}>
@@ -342,7 +344,7 @@ function Transport() {
 const rangeBtn = "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold hover:bg-lavender disabled:opacity-40";
 
 /**
- * The slot under the transport bar stays empty while watching. After a take (🎙 Luyện nói / M) it
+ * The slot under the transport bar stays empty while watching. After a take (🎙 Luyện nói / G) it
  * shows KẾT QUẢ LUYỆN NÓI for the line or merged chunk that was practised, until [×] closes it.
  */
 function SpeakingSlot() {
@@ -386,7 +388,7 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
       type="button"
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-rose text-cream" : "bg-paper")}
+      className={cx("press rounded-md border border-charcoal px-1.5 text-[10.5px] font-semibold", on ? "bg-accent text-on-accent" : "bg-paper")}
       title={L("Tự cuộn theo câu đang phát", "Auto-scroll to the playing line")}
     >
       {on ? L("⇣ Theo dõi", "⇣ Follow") : L("⇣ Tắt", "⇣ Off")}
@@ -397,7 +399,7 @@ function FollowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
 /** Scrollable synchronized transcript. Click a line to seek; the current line keeps itself in view. */
 function ShortcutHint() {
   if (useResultOpen()) return null;
-  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · M luyện nói · R phát lại câu · L lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · M speak · R replay line · L loop · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
+  return <p className="hidden font-mono text-[10.5px] text-charcoal/55 md:block">{L("Space phát · G luyện nói · R lặp câu · A/D câu trước/sau · S lưu clip · Shift+Click gộp câu", "Space play · G speak · R repeat · A/D prev/next · S save clip · Shift+Click merge lines")}</p>;
 }
 
 /**
@@ -421,8 +423,8 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
       }}
       className={cx(
         "row-cv group/row flex gap-2 px-2.5 py-2",
-        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_#A99AD6]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_#D77992]" : "hover:bg-cream-deep",
-        inRange && isActive && "shadow-[inset_3px_0_0_#D77992]",
+        inRange ? "bg-lavender/60 shadow-[inset_3px_0_0_var(--accent-alt-deep)]" : isActive ? "bg-blush-soft shadow-[inset_3px_0_0_var(--accent-mid)]" : "hover:bg-cream-deep",
+        inRange && isActive && "shadow-[inset_3px_0_0_var(--accent-mid)]",
       )}
     >
       <button
@@ -430,7 +432,7 @@ const TranscriptRow = memo(function TranscriptRow({ s, i, isActive, inRange, sav
         onClick={() => useVideo.getState().seekToLine(i, true)}
         className={cx(
           "press mt-1 h-6 shrink-0 rounded-md border border-charcoal px-1.5 font-mono text-[10.5px] tabular-nums",
-          isActive ? "bg-rose text-cream" : "bg-paper text-charcoal hover:bg-lavender",
+          isActive ? "bg-accent text-on-accent" : "bg-paper text-charcoal hover:bg-lavender",
         )}
         aria-label={L(`Phát từ ${formatClock(s.startMs ?? 0)}`, `Play from ${formatClock(s.startMs ?? 0)}`)}
       >
@@ -601,7 +603,7 @@ export function VideoPlayerView() {
             <h2 className="min-w-0 flex-1 truncate">{L("TRÌNH PHÁT", "PLAYER")}</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">
               {content.subtitleFormat && <span className="stamp h-4 bg-cream">{content.subtitleFormat.toUpperCase()}</span>}
-              {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ HSK {content.hskEstimate}</span>}
+              {content.hskEstimate && <span className="stamp h-4 bg-cream">≈ {levelLabel(EDITION, content.hskEstimate)}</span>}
               <span className="stamp h-4 bg-cream">{L("VI", "EN")}: {content.viTrack === "file" ? L("phụ đề", "subtitles") : L("máy dịch", "machine")}</span>
             </span>
           </header>

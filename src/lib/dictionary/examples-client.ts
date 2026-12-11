@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { DB_NAMES } from "../storage/migrate";
 import { activeWorkspace } from "../workspace/workspace";
@@ -11,7 +12,8 @@ import { dedupeExamples, type ExampleSentence, type ExamplesManifest, type Examp
  */
 
 /** Bundled Tatoeba pairs of the active workspace: cmn–vie, cmn–eng, cmn–jpn, cmn–kor or cmn–fra. */
-export const EXAMPLES_BASE_URL = `/dictionaries/tatoeba-zh-${activeWorkspace()}`;
+// Japanese/Korean apps ship no bundled pairs yet: the manifest 404s and every lookup goes live.
+export const EXAMPLES_BASE_URL = `/dictionaries/tatoeba-${EDITION.target}-${activeWorkspace()}`;
 const LIVE_TTL_MS = 14 * 24 * 3600 * 1000;
 
 interface ExamplesDB extends DBSchema {

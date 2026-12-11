@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import type { GardenProject } from "./garden/engine";
 import { loadWeeks, replaceWeeks, type WeekRecord } from "./garden/weekly";
 import { kv, KV_STATS, userDb } from "./storage/localdb";
@@ -74,7 +75,7 @@ export async function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `gaia-chinese-studio-${data.exportedAt.slice(0, 10)}.json`;
+  a.download = `${EDITION.slug}-${data.exportedAt.slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -94,7 +95,11 @@ export interface RestoreSummary {
 }
 
 export async function restoreBackup(text: string): Promise<RestoreSummary> {
-  const b = parseBackup(text);
+  return mergeBackupIntoDevice(parseBackup(text));
+}
+
+/** Merges a backup (or a cloud progress snapshot) into this device: unions by id, counters keep the larger value. */
+export async function mergeBackupIntoDevice(b: Partial<Backup>): Promise<RestoreSummary> {
   const repo = getRepository();
   const db = await userDb();
 

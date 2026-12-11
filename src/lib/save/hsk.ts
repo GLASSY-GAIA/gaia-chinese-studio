@@ -1,3 +1,5 @@
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import type { ContentSentence, SavedItem } from "../types/domain";
 
 /**
@@ -18,4 +20,5 @@ export function matchesHsk(levels: number[], filter: HskFilter): boolean {
   return levels.includes(Number(filter));
 }
 
-export const hskLabel = (h: number) => (h === 7 ? "HSK 7-9" : `HSK ${h}`);
+/** The level badge text in this app: HSK 1–6 / 7-9, JLPT N5–N1, TOPIK 1–6. */
+export const hskLabel = (h: number) => (EDITION.level.name === "HSK" ? (h === 7 ? "HSK 7-9" : `HSK ${h}`) : levelLabel(EDITION, h));

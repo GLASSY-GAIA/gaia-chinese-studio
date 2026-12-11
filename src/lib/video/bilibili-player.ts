@@ -109,6 +109,7 @@ export class BilibiliMedia extends EventTarget implements MediaLike {
     return this.startedAt == null ? this.base : this.base + (performance.now() - this.startedAt) / 1000;
   }
   set currentTime(s: number) {
+    if (!Number.isFinite(s) || s < 0) return;
     // The embed only starts on whole seconds.
     this.base = Math.max(0, Math.floor(s));
     this.load(!this.wantPaused);

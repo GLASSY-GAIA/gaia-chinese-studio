@@ -1,4 +1,5 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { L } from "@/i18n/messages";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { type Pos, type Size, useFloatingPosition } from "@/lib/hooks/useFloatingPosition";
@@ -27,8 +28,8 @@ import { YouTubeFrame } from "../video/YouTubeFrame";
  * to 25% while Mandarin is spoken or recorded.
  */
 const YT_FRAME_VISIBLE = true;
-export const BGM_POS_KEY = "gaia_studio_bgm_pos";
-const BGM_COLLAPSED_KEY = "gaia_studio_bgm_collapsed";
+export const BGM_POS_KEY = `${NS}_bgm_pos`;
+const BGM_COLLAPSED_KEY = `${NS}_bgm_collapsed`;
 const curve = (v: number) => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6) * 100;
 
 export function YouTubeBgm() {
@@ -147,7 +148,7 @@ function MiniPlayer({
       ref={panel}
       style={style}
       className={cx(
-        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[#F7F3FB] shadow-[3px_3px_0_#37343A]",
+        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[color-mix(in_srgb,var(--accent-alt)_35%,#FFFDF9)] shadow-[3px_3px_0_#37343A]",
         pill ? "w-auto" : "w-[228px]",
         dragging && "shadow-[5px_5px_0_#37343A]",
       )}
@@ -276,7 +277,7 @@ function BigPlay({ playing, onToggle }: { playing: boolean; onToggle: () => void
   return (
     <button
       type="button"
-      className="press flex h-7 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-rose text-[12px] leading-none text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep"
+      className="press flex h-7 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent text-[12px] leading-none text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover"
       onClick={onToggle}
       aria-label={playing ? L("Tạm dừng nhạc", "Pause music") : L("Phát nhạc", "Play music")}
       data-testid="bgm-play-main"

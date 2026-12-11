@@ -1,3 +1,6 @@
+import { EDITION } from "@/config/appEdition";
+
+const NS = EDITION.storageNs;
 /**
  * Workspaces. GAIA STUDIO has eighteen learning spaces, each explaining Chinese in
  * one language:
@@ -32,11 +35,15 @@
  * in the other language, and anything not yet translated into it is translated in the background.
  */
 export type WorkspaceId = "vi" | "en" | "ja" | "ko" | "fr" | "th" | "id" | "ms" | "de" | "it" | "ru" | "ar" | "es" | "pt" | "hi" | "zh" | "da" | "tl";
-export const WORKSPACES: WorkspaceId[] = ["en", "zh", "vi", "ja", "ko", "fr", "th", "id", "ms", "de", "it", "ru", "ar", "es", "pt", "hi", "da", "tl"];
-export const WORKSPACE_KEY = "gaia_studio_active_workspace";
+/** Switcher order (from the edition): English first, then the workspaces that have their own dictionary. */
+export const WORKSPACES: WorkspaceId[] = [...EDITION.workspaces];
+/** The monolingual immersion workspace: 中文 – 中文, 日本語 – 日本語 or 한국어 – 한국어. */
+export const MONO_WS: WorkspaceId = EDITION.target;
+export const isMonolingual = (ws: WorkspaceId) => ws === MONO_WS;
+export const WORKSPACE_KEY = `${NS}_active_workspace`;
 export const WORKSPACE_COOKIE = "gaia_ws";
 
-export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; short: string; lang: string }> = {
+const BASE_LABEL: Record<WorkspaceId, { flag: string; name: string; short: string; lang: string }> = {
   en: { flag: "🇬🇧", name: "Chinese – English", short: "EN", lang: "en" },
   vi: { flag: "🇻🇳", name: "Hoa – Việt", short: "VI", lang: "vi" },
   ja: { flag: "🇯🇵", name: "中国語 – 日本語", short: "JA", lang: "ja" },
@@ -56,6 +63,10 @@ export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; 
   da: { flag: "🇩🇰", name: "Kinesisk – Dansk", short: "DA", lang: "da" },
   tl: { flag: "🇵🇭", name: "Tsino – Tagalog", short: "TL", lang: "tl" },
 };
+/** Flag, switcher name (from the edition: "Japanese – English", "日本語 – 日本語"…), short code, UI lang. */
+export const WORKSPACE_LABEL: Record<WorkspaceId, { flag: string; name: string; short: string; lang: string }> = Object.fromEntries(
+  (Object.keys(BASE_LABEL) as WorkspaceId[]).map((ws) => [ws, { ...BASE_LABEL[ws], name: EDITION.workspaceNames[ws] }]),
+) as Record<WorkspaceId, { flag: string; name: string; short: string; lang: string }>;
 
 /** Right-to-left workspaces (translations, definitions and UI text; Chinese and pinyin stay left-to-right). */
 export const isRtl = (ws: WorkspaceId) => ws === "ar";
@@ -64,7 +75,7 @@ export const isRtl = (ws: WorkspaceId) => ws === "ar";
  * What the language search in the workspace menu matches: native name, English name and ISO code
  * (besides the label itself).
  */
-export const WORKSPACE_ALIASES: Record<WorkspaceId, string[]> = {
+const BASE_ALIASES: Record<WorkspaceId, string[]> = {
   en: ["English", "Anh", "en"],
   vi: ["Tiếng Việt", "Vietnamese", "vi"],
   ja: ["日本語", "Japanese", "Nihongo", "ja"],
@@ -84,24 +95,35 @@ export const WORKSPACE_ALIASES: Record<WorkspaceId, string[]> = {
   da: ["Kinesisk – Dansk", "Chinese – Danish", "Dansk", "Danish", "da"],
   tl: ["Tsino – Tagalog", "Chinese – Tagalog", "Filipino", "Tagalog", "tl", "fil"],
 };
+/** Edition extras: the monolingual workspace also answers to "Japanese – Japanese", "한국어 – 한국어"… */
+const EDITION_ALIASES: Partial<Record<WorkspaceId, string[]>> =
+  EDITION.target === "ja"
+    ? { ja: ["日本語 – 日本語", "Japanese – Japanese", "Monolingual Japanese", "やさしい日本語"], zh: ["Chinese", "中文", "汉语", "zh"], ko: ["일본어 – 한국어"] }
+    : EDITION.target === "ko"
+      ? { ko: ["한국어 – 한국어", "Korean – Korean", "Monolingual Korean", "쉬운 한국어"], zh: ["Chinese", "中文", "汉语", "zh"], ja: ["한국어 – 일본어", "韓国語 – 日本語"] }
+      : {};
+export const WORKSPACE_ALIASES: Record<WorkspaceId, string[]> = Object.fromEntries(
+  (Object.keys(BASE_ALIASES) as WorkspaceId[]).map((ws) => [ws, [EDITION.workspaceNames[ws], ...(EDITION_ALIASES[ws] ?? []), ...BASE_ALIASES[ws].filter((a) => !/ – /.test(a))]]),
+) as Record<WorkspaceId, string[]>;
 
 export const isWorkspace = (v: unknown): v is WorkspaceId => typeof v === "string" && (WORKSPACES as string[]).includes(v);
 
 /** Parse a gaia_ws cookie value out of a Cookie header (or document.cookie). */
 export function workspaceFromCookie(cookie: string | null | undefined): WorkspaceId | null {
-  const m = cookie?.match(/(?:^|;\s*)gaia_ws=(vi|en|ja|ko|fr|th|id|ms|de|it|ru|ar|es|pt|hi|zh|da|tl)\b/);
-  return m ? (m[1] as WorkspaceId) : null;
+  // Only this edition's workspaces: a cookie left by a workspace the app no longer offers is ignored.
+  const m = cookie?.match(/(?:^|;\s*)gaia_ws=([a-z]{2})\b/);
+  return m && isWorkspace(m[1]) ? m[1] : null;
 }
 
 /** Storage names that only exist if the person used GAIA before workspaces (always Vietnamese). */
 const LEGACY_VI_KEYS = [
-  "gaia_studio_settings",
-  "gaia_studio_folders",
-  "gaia_studio_weekly_gardens",
-  "gaia_studio_garden_bg",
-  "gaia_studio_sync",
-  "gaia_studio_celebrated",
-  "gaia_studio_goal_celebrated",
+  `${NS}_settings`,
+  `${NS}_folders`,
+  `${NS}_weekly_gardens`,
+  `${NS}_garden_bg`,
+  `${NS}_sync`,
+  `${NS}_celebrated`,
+  `${NS}_goal_celebrated`,
 ];
 
 /**
@@ -137,7 +159,7 @@ export function readWorkspace(): WorkspaceId {
   const c = workspaceFromCookie(document.cookie);
   let ws: WorkspaceId;
   if (c) ws = c;
-  else if (ls && LEGACY_VI_KEYS.some((k) => ls!.getItem(k) !== null)) ws = "vi";
+  else if (ls && isWorkspace("vi") && LEGACY_VI_KEYS.some((k) => ls!.getItem(k) !== null)) ws = "vi";
   else ws = detectWorkspace(navigator.languages?.length ? navigator.languages : [navigator.language]);
   rememberWorkspace(ws);
   return ws;
@@ -164,12 +186,12 @@ export function __setActiveWorkspaceForTest(ws: WorkspaceId) {
 /** Workspace-scoped storage name: unchanged in vi, gaia_studio_${ws}_* elsewhere. */
 export function scoped(name: string, ws: WorkspaceId = active): string {
   if (ws === "vi") return name;
-  return name.startsWith("gaia_studio_") ? `gaia_studio_${ws}_${name.slice("gaia_studio_".length)}` : `${ws}:${name}`;
+  return name.startsWith(`${NS}_`) ? `${NS}_${ws}_${name.slice(`${NS}_`.length)}` : `${ws}:${name}`;
 }
 
 /** Storage shared by every workspace: gaia_studio_x → gaia_studio_shared_x. */
 export function shared(name: string): string {
-  return name.startsWith("gaia_studio_") ? `gaia_studio_shared_${name.slice("gaia_studio_".length)}` : `shared:${name}`;
+  return name.startsWith(`${NS}_`) ? `${NS}_shared_${name.slice(`${NS}_`.length)}` : `shared:${name}`;
 }
 
 export function rememberWorkspace(ws: WorkspaceId) {

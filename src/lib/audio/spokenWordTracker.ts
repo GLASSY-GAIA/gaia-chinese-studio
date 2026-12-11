@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import type { Token } from "../types/domain";
 
 /*
@@ -24,7 +25,7 @@ export interface TimelineToken {
 const NEUTRAL = new Set(["的", "了", "着", "过", "吗", "呢", "吧", "啊", "呀"]);
 const SHORT_PAUSE = /^[，、；：,;:]+$/;
 const LONG_PAUSE = /^[。！？”!?.…」』]+$/;
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 function weightOf(t: Pick<Token, "text" | "isHan">): { weight: number; punct: boolean } {
   const text = t.text.trim();

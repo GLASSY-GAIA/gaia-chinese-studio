@@ -9,7 +9,7 @@ import type {
   TranslateResponse,
 } from "../providers/llm/types";
 import { MIRROR_TIMEOUT_MS, translateBatchViaMirrors, type Fetcher } from "../translation/google-shared";
-import { activeWorkspace } from "../workspace/workspace";
+import { activeWorkspace, MONO_WS } from "../workspace/workspace";
 
 const browserFetch: Fetcher = (url, signal) => fetch(url, { signal: signal ?? AbortSignal.timeout(MIRROR_TIMEOUT_MS), credentials: "omit", referrerPolicy: "no-referrer" });
 
@@ -19,7 +19,7 @@ const browserFetch: Fetcher = (url, signal) => fetch(url, { signal: signal ?? Ab
  */
 export async function withBrowserFallback(req: TranslateRequest, res: TranslateResponse, fetcher: Fetcher = browserFetch): Promise<TranslateResponse> {
   // zh (monolingual): Google would only echo the Chinese back; paraphrases come from Claude alone.
-  if (req.targetLang === "zh") return res;
+  if (req.targetLang === MONO_WS) return res;
   const real = res.provider !== "mock";
   const have = new Map(real ? res.translations.filter((t) => t.vi?.trim()).map((t) => [t.id, t.vi]) : []);
   const missing = req.items.filter((i) => !have.has(i.id));

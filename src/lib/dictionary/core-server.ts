@@ -1,6 +1,5 @@
 import "server-only";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { readPublicFile } from "@/lib/server/public-file";
 import type { CoreManifest, CoreTermMeta } from "./core";
 import type { WorkspaceId } from "../workspace/workspace";
 
@@ -17,13 +16,16 @@ interface RawShard {
 /** [canonical term, rows, meta] — or 0 when no source lists the key. */
 export type RemoteTerm = [string, Array<[number, string, string]>, CoreTermMeta | undefined] | 0;
 
-/** zh-vi-core (vi workspace) or the zh-{en,ja,ko,fr}-yomitan build of the other workspaces. */
-export type CoreId = "zh-vi-core" | `zh-${Exclude<WorkspaceId, "vi">}-yomitan`;
-const dir = (id: CoreId) => path.join(process.cwd(), "public", "dictionaries", id);
+/** zh-vi-core (vi workspace) or the zh-{en,ja,ko,fr,th,id,ms}-yomitan build of the other workspaces. */
+export type CoreId = "zh-vi-core" | `zh-${Exclude<WorkspaceId, "vi">}-yomitan` | `ja-${string}` | `ko-${string}`;
 const manifests = new Map<CoreId, Promise<CoreManifest>>();
 const shards = new Map<string, Promise<RawShard>>();
 
-const readJson = async <T>(id: CoreId, name: string): Promise<T> => JSON.parse(await fs.readFile(path.join(dir(id), name), "utf8")) as T;
+const readJson = async <T>(id: CoreId, name: string): Promise<T> => {
+  const text = await readPublicFile(`dictionaries/${id}/${name}`);
+  if (text === null) throw new Error(`${id}: ${name} not found`);
+  return JSON.parse(text) as T;
+};
 
 function manifest(id: CoreId) {
   let p = manifests.get(id);

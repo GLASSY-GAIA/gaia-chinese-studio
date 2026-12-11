@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { applyChange, type SyncLedger } from "../src/lib/sync/hooks";
 import { mergeContent, mergeGarden, mergeSaved, mergeStats, mergeWeeks, savedKey, unionById } from "../src/lib/sync/merge";
-import { accountFrom } from "../src/lib/auth/session";
+import { accountOf } from "../src/lib/auth/session";
 import type { ContentItem, SavedItem, UserStats } from "../src/lib/types/domain";
 import type { GardenProject } from "../src/lib/garden/engine";
 
@@ -124,31 +124,14 @@ describe("sync change ledger", () => {
   });
 });
 
-describe("Google account", () => {
-  it("shows the first name and the Google avatar", () => {
-    expect(accountFrom({ id: "u", email: "a@b.c", user_metadata: { full_name: "Susan Nguyen", avatar_url: "https://x/y.png" } })).toEqual({ id: "u", name: "Susan", email: "a@b.c", avatarUrl: "https://x/y.png", mode: "google" });
-    expect(accountFrom(null)).toBeNull();
-  });
-
-  it("/auth/callback without Supabase env vars redirects with a config notice instead of crashing", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
-    const { GET } = await import("../src/app/auth/callback/route");
-    const res = await GET(new Request("https://gaia.test/auth/callback?code=abc&next=/video"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://gaia.test/video?auth_error=config");
-    const evil = await GET(new Request("https://gaia.test/auth/callback?code=abc&next=//evil.com"));
-    expect(new URL(evil.headers.get("location")!).origin).toBe("https://gaia.test");
-    vi.unstubAllEnvs();
+describe("Gmail account", () => {
+  it("labels the account with its Gmail address", () => {
+    expect(accountOf({ id: "u", email: "susan.nguyen@gmail.com" })).toEqual({ id: "u", email: "susan.nguyen@gmail.com", name: "susan.nguyen" });
+    expect(accountOf(null)).toBeNull();
   });
 });
 
-describe("local profile + backup", () => {
-  it("short names: Vietnamese given name, otherwise the first word", async () => {
-    const { localAccount } = await import("../src/lib/auth/session");
-    expect(localAccount({ id: "1", name: "Nguyễn Thị Lan", email: null, createdAt: "" })?.name).toBe("Lan");
-    expect(localAccount({ id: "1", name: "Susan Pham", email: null, createdAt: "" })).toMatchObject({ name: "Susan", mode: "local" });
-  });
+describe("backup", () => {
   it("rejects files that are not a GAIA STUDIO backup", async () => {
     const { parseBackup } = await import("../src/lib/backup");
     expect(() => parseBackup('{"hello":1}')).toThrow();

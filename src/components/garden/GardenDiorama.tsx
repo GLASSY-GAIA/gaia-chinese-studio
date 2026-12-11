@@ -156,7 +156,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
         </div>
       )}
       {e.onClick && e.action && (
-        <button type="button" onClick={e.onClick} className="press mt-1.5 w-full rounded-md border-[1.5px] border-charcoal bg-rose px-2 py-0.5 text-[11px] font-bold text-cream hover:bg-rose-deep">
+        <button type="button" onClick={e.onClick} className="press mt-1.5 w-full rounded-md border-[1.5px] border-charcoal bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent hover:bg-accent-hover">
           {e.action}
         </button>
       )}
@@ -240,7 +240,7 @@ function ReactionFx({ kind, n }: { kind: ReactionKind; n: number }) {
         ) : (
           <span
             key={i}
-            className={cx("gaia-fx-rise absolute text-[14px] font-bold leading-none [text-shadow:1px_1px_0_#37343A]", kind === "animal" ? "text-[#D77992]" : "text-[#E9B949]")}
+            className={cx("gaia-fx-rise absolute text-[14px] font-bold leading-none [text-shadow:1px_1px_0_#37343A]", kind === "animal" ? "text-rose" : "text-[#E9B949]")}
             style={{ left: `calc(50% + ${x}px)`, top: `${4 + (i % 2) * 8}%`, animationDelay: `${i * 0.08}s`, ["--dx" as string]: `${Math.sign(x) * 3}px` }}
           >
             {kind === "animal" ? "♥" : "✦"}
@@ -535,7 +535,7 @@ export function GardenDiorama({
     <div
       ref={stage}
       className={cx("relative isolate select-none overflow-hidden border-b-[1.5px] border-charcoal", grabbing ? "cursor-grabbing" : "cursor-grab")}
-      style={{ ...sized, background: "linear-gradient(#FBEAEE 0%, #FDF1EC 38%, #FFF9F1 55%)", touchAction: "pan-y" }}
+      style={{ ...sized, background: "linear-gradient(color-mix(in srgb, var(--accent-soft) 30%, #FFF9F1) 0%, color-mix(in srgb, var(--accent-soft) 14%, #FFF9F1) 38%, #FFF9F1 55%)", touchAction: "pan-y" }}
       data-garden-bg={bgId}
       data-testid="garden-panorama"
       data-pan={pan.toFixed(2)}

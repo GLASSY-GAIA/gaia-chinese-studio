@@ -14,7 +14,7 @@ import { PixelArt } from "../garden/PixelArt";
 import { cx, RetroPopup, Segmented } from "../ui/primitives";
 
 const triggerBtn =
-  "press flex h-8 items-end gap-0.5 rounded-md border-[1.5px] border-charcoal bg-sage px-1.5 pb-[3px] shadow-[2px_2px_0_#DDD0D6] hover:bg-blush-soft";
+  "press flex h-8 items-end gap-0.5 rounded-md border-[1.5px] border-charcoal bg-sage px-1.5 pb-[3px] shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-blush-soft";
 
 /** Locked options are drawn as a pale silhouette. */
 const LOCKED: Record<string, string> = Object.fromEntries(Object.keys(COMPANION_PALETTE).map((k) => [k, k === "k" ? "#9C8B93" : "#E3DDE3"]));

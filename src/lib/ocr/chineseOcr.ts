@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { formatChineseParagraphs } from "../chinese/formatChineseParagraphs";
 
 /**
@@ -72,7 +73,7 @@ function getWorker(): Promise<TWorker> {
   if (!workerP) {
     workerP = import("tesseract.js")
       .then(({ createWorker }) =>
-        createWorker(["chi_sim", "chi_tra"], 1, {
+        createWorker(EDITION.target === "zh" ? ["chi_sim", "chi_tra"] : EDITION.target === "ja" ? ["jpn", "jpn_vert"] : ["kor"], 1, {
           logger: (m) => {
             // Loading the models is the first ~30%, recognition the rest.
             if (m.status === "recognizing text") report?.(0.3 + 0.7 * m.progress);

@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -272,7 +274,7 @@ function FolderCard({
       data-testid={folder ? `folder-card-${folder.name}` : "folder-card-all"}
       className={cx(
         "group/folder relative border-[1.5px] bg-paper transition-transform",
-        active ? "border-rose-deep shadow-[3px_3px_0_#C25C78]" : "border-charcoal shadow-[2px_2px_0_#37343A]",
+        active ? "border-rose-deep shadow-[3px_3px_0_var(--accent-strong)]" : "border-charcoal shadow-[2px_2px_0_#37343A]",
         over && "-translate-y-0.5 outline outline-2 outline-offset-2 outline-dashed outline-rose-deep",
       )}
     >
@@ -429,7 +431,7 @@ function ContentToolbar({ q, setQ, pool }: { q: ContentQuery; setQ: (p: Partial<
             label={L("Cấp HSK", "HSK level")}
             value={q.hsk}
             onChange={(v) => setQ({ hsk: v })}
-            options={[{ value: "any", label: L("Mọi HSK", "Any HSK") }, ...["1", "2", "3", "4", "5", "6"].map((h) => ({ value: h, label: `HSK ${h}` }))]}
+            options={[{ value: "any", label: L("Mọi HSK", "Any HSK") }, ...["1", "2", "3", "4", "5", "6"].slice(0, EDITION.level.count === 7 ? 6 : EDITION.level.count).map((h) => ({ value: h, label: levelLabel(EDITION, Number(h)) }))]}
           />
           <Select<ContentStatusFilter>
             label={L("Tiến độ", "Progress")}
@@ -556,7 +558,7 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
                       {it.status !== "ready" && <span className="text-amber">· {it.status}</span>}
                     </div>
                   </div>
-                  {it.hskEstimate && <Tag className="bg-lavender">HSK {it.hskEstimate}</Tag>}
+                  {it.hskEstimate && <Tag className="bg-lavender">{levelLabel(EDITION, it.hskEstimate)}</Tag>}
                   {f && <FolderBadge folder={f} />}
                   <Link href={href} draggable={false} className="text-xs font-semibold text-rose-deep hover:underline">
                     {it.progressCursor > 0 ? L(`▸ Tiếp tục câu ${Math.min(it.progressCursor + 1, it.sentenceCount)}`, `▸ Continue at sentence ${Math.min(it.progressCursor + 1, it.sentenceCount)}`) : L("▸ Mở bài", "▸ Open")}

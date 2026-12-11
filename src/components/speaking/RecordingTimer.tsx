@@ -22,10 +22,17 @@ export function RecElapsed({ className }: { className?: string }) {
   );
 }
 
-/** Live 8-bar pixel voice meter. */
+/** Bars lit for a peak level: −60 dBFS … −6 dBFS → 0 … 8, so a quiet mic still visibly moves. */
+export function meterBars(level: number): number {
+  if (!(level > 0)) return 0;
+  const db = 20 * Math.log10(level);
+  return Math.round(Math.max(0, Math.min(1, (db + 60) / 54)) * 8);
+}
+
+/** Live 8-bar pixel voice meter (log scale). */
 export function PixelMeter({ className, tone = "cream" }: { className?: string; tone?: "cream" | "rose" }) {
   const level = useRecorder((s) => s.level);
-  const lit = Math.round(Math.min(1, level * 1.6) * 8);
+  const lit = meterBars(level);
   return (
     <span className={cx("inline-flex h-3.5 items-end gap-[2px]", className)} aria-hidden>
       {Array.from({ length: 8 }, (_, i) => (

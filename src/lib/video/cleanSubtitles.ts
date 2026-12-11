@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import type { SubtitleCue } from "./subtitles";
 
 /*
@@ -63,7 +64,7 @@ export function isPinyinWord(word: string): boolean {
 
 const hasToneMark = (s: string) => new RegExp(`[${TONED}ǖǘǚǜ]`, "i").test(s);
 const hasToneNumber = (s: string) => /[a-zü:][1-5](?=$|[\s',.!?;:，。！？])/i.test(s);
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 function words(line: string): string[] {
   return line

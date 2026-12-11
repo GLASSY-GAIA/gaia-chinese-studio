@@ -1,3 +1,4 @@
+import { JK, sentenceReading } from "@/lib/lang/engine";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { pinyin as pinyinPro } from "pinyin-pro";
 import { hanVietReading, shortGloss } from "../dictionary/gloss";
@@ -301,6 +302,7 @@ export function applyReadingChoice(token: Token, reading: string, gloss?: string
 }
 
 export function sentencePinyin(tokens: Token[]): string {
+  if (JK) return sentenceReading(tokens);
   return tokens
     .map((t) => (t.isHan ? t.pinyin.join("") : t.text.trim()))
     .filter(Boolean)

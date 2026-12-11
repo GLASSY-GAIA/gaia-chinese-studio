@@ -1,3 +1,5 @@
+import { EDITION } from "@/config/appEdition";
+import { TARGET_RE } from "@/lib/lang/script";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 import { simplifyCues } from "../chinese/t2sConverter";
 import { cleanSubtitleCues } from "./cleanSubtitles";
@@ -16,7 +18,7 @@ import { mergeFragments, tidyCues } from "./youtube";
 
 export { stripFormatting, stripSoundEffects } from "./cleanSubtitles";
 
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 const KANA_HANGUL = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const isChineseLine = (l: string) => HAN.test(l) && !KANA_HANGUL.test(l);
 
@@ -77,7 +79,8 @@ export function prepareChineseCues(cues: SubtitleCue[], opts: { traditional?: bo
     if (other) secondary.push({ ...c, text: other });
     if (z && HAN.test(z)) zh.push({ ...c, text: z });
   }
-  const { cues: simple, converted } = simplifyCues(zh, opts.traditional);
+  // Japanese kanji / Korean hanja are never "simplified": 綺麗 would turn into Chinese 绮丽.
+  const { cues: simple, converted } = EDITION.target === "zh" ? simplifyCues(zh, opts.traditional) : { cues: zh, converted: false };
   return {
     cues: opts.merge ? mergeFragments(simple) : tidyCues(simple),
     converted,

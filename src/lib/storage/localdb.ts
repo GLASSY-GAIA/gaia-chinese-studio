@@ -1,3 +1,4 @@
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { DB_NAMES, LEGACY_DB_NAMES, openExisting } from "./migrate";
 import { mergeWorkspaceDumps, type WorkspaceDump } from "./sharedMigration";
@@ -102,7 +103,7 @@ async function migrateWorkspacesToShared(db: IDBPDatabase<UserDB>): Promise<numb
   const dumps: WorkspaceDump[] = [];
   // vi first: it is the original workspace, so its copy of a shared lesson is the one kept.
   for (const ws of ["vi", ...WORKSPACES.filter((w) => w !== "vi")] as WorkspaceId[]) {
-    let src = await openExisting(scoped("gaia_studio_db", ws));
+    let src = await openExisting(scoped(`${NS}_db`, ws));
     if (!src && ws === "vi") src = await openExisting(LEGACY_DB_NAMES.user);
     if (!src) continue;
     try {

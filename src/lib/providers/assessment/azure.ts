@@ -1,3 +1,5 @@
+import { EDITION } from "@/config/appEdition";
+import { TARGET_RE } from "@/lib/lang/script";
 import "server-only";
 import { decodeWav, encodeWav, resample } from "../../audio/wav";
 import { detectSpeech } from "../../audio/features";
@@ -63,7 +65,7 @@ export interface AzureRecognition {
 
 const scores = (u: AzUnit | undefined): AzScores => ({ ...(u ?? {}), ...(u?.PronunciationAssessment ?? {}) });
 
-const isHan = (ch: string) => /\p{Script=Han}/u.test(ch);
+const isHan = (ch: string) => TARGET_RE.test(ch);
 
 /** Azure needs 16 kHz mono 16-bit PCM WAV; the recorder already sends that, but normalise anyway. */
 export function toAzureWav(audio: ArrayBuffer): { wav: ArrayBuffer; samples: Float32Array; sampleRate: number } | null {
@@ -150,8 +152,50 @@ function withTone(syllable: string, tone: number) {
   return numberedToMarked(`${stripTones(syllable.toLowerCase())}${tone}`);
 }
 
+/**
+ * Japanese / Korean: Azure scores whole words (ja-JP, ko-KR have no tones to classify). Each Azure word
+ * is aligned to the reference text character by character, and every reference token takes the mean
+ * score of its characters. Pitch accent / intonation comes from Azure's prosody score when present.
+ */
+export function mapAzureResultJK(req: AssessmentRequest, rec: AzureRecognition): AssessmentResult {
+  const best = rec.RecognitionStatus === "Success" ? rec.NBest?.[0] : undefined;
+  const text = req.referenceText;
+  const charScore = new Array<number>(text.length).fill(0);
+  let cursor = 0;
+  for (const w of best?.Words ?? []) {
+    const sc = scores(w);
+    if (sc.ErrorType === "Insertion") continue;
+    const surface = [...w.Word].filter(isHan).join("");
+    if (!surface) continue;
+    const at = text.indexOf(surface, cursor);
+    if (at < 0 || at - cursor > 12) continue;
+    const v = sc.ErrorType === "Omission" ? 0 : Math.max(1, sc.AccuracyScore ?? 0);
+    for (let i = at; i < at + surface.length; i++) charScore[i] = v;
+    cursor = at + surface.length;
+  }
+  const words: WordResult[] = [];
+  for (const t of req.referenceTokens) {
+    if (![...t.text].some(isHan)) continue;
+    const idx = [...Array(t.end - t.start).keys()].map((i) => t.start + i).filter((i) => isHan(text[i] ?? ""));
+    const said = idx.map((i) => charScore[i]);
+    const score = said.length && said.every((x) => x > 0) ? Math.round(said.reduce((a, b) => a + b, 0) / said.length) : said.some((x) => x > 0) ? Math.round(said.reduce((a, b) => a + b, 0) / said.length / 2) : 0;
+    const reading = t.pinyin[0] ?? t.text;
+    const syl: SyllableResult = { expected: reading, initialOk: score >= 60, finalOk: score >= 60, toneExpected: 0, toneHeard: 0, score };
+    words.push({ text: t.text, start: t.start, end: t.end, status: score === 0 ? "undetected" : statusForScore(score), score, syllables: [syl] });
+  }
+  const top = scores(best);
+  const heardShare = words.length ? words.filter((w) => w.score > 0).length / words.length : 0;
+  const pronunciationScore = Math.round(top.AccuracyScore !== undefined ? top.AccuracyScore * heardShare : 0);
+  const toneScore = best ? Math.round((top.ProsodyScore ?? top.AccuracyScore ?? 0) * heardShare) : 0;
+  const fluencyScore = best ? Math.round(top.FluencyScore ?? 0) : 0;
+  const completenessScore = best ? Math.round(top.CompletenessScore ?? heardShare * 100) : 0;
+  const partial = { pronunciationScore, toneScore, fluencyScore, completenessScore };
+  return { ...partial, overallScore: compositeScore(partial, req.weights ?? DEFAULT_WEIGHTS), words, tips: [], provider: "azure" };
+}
+
 /** Pure mapping: Azure JSON + (optional) audio pitch → app AssessmentResult. Exported for tests. */
 export function mapAzureResult(req: AssessmentRequest, rec: AzureRecognition, pcm: { samples: Float32Array; sampleRate: number } | null): AssessmentResult {
+  if (EDITION.target !== "zh") return mapAzureResultJK(req, rec);
   const flat = syllablesFromTokens(req.referenceTokens);
   const surface = applySandhi(flat);
   const best = rec.RecognitionStatus === "Success" ? rec.NBest?.[0] : undefined;
@@ -220,7 +264,7 @@ export class AzureSpeechAssessmentProvider implements ISpeechAssessmentProvider 
     const custom = process.env.AZURE_SPEECH_STT_ENDPOINT;
     const base = custom || `https://${process.env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1`;
     const url = new URL(base);
-    url.searchParams.set("language", "zh-CN");
+    url.searchParams.set("language", EDITION.locale);
     url.searchParams.set("format", "detailed");
     return url.toString();
   }
@@ -234,7 +278,7 @@ export class AzureSpeechAssessmentProvider implements ISpeechAssessmentProvider 
     // Azure "recognises" near-silence as an empty result; short-circuit so silence is free and instant.
     if (detectSpeech(audio.samples, audio.sampleRate).voicedMs < 150) return mapAzureResult(req, { RecognitionStatus: "NoMatch" }, null);
 
-    const reference = req.referenceTokens.filter((t) => t.pinyin.length).map((t) => t.text).join("");
+    const reference = EDITION.target === "zh" ? req.referenceTokens.filter((t) => t.pinyin.length).map((t) => t.text).join("") : req.referenceText;
     const params = {
       ReferenceText: reference || req.referenceText,
       GradingSystem: "HundredMark",

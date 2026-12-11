@@ -1,14 +1,16 @@
+import { EDITION } from "@/config/appEdition";
+
 /**
  * Design tokens mirrored in TS for canvas/SVG/Framer Motion usage.
  * Source of truth for Tailwind is the @theme block in src/app/globals.css.
  */
 export const colors = {
   cream: "#FFF9F1",
-  blush: "#F5D5DD",
-  rose: "#D77992",
+  blush: EDITION.palette.soft,
+  rose: EDITION.palette.mid,
   sage: "#C9DCC5",
   charcoal: "#37343A",
-  lavender: "#DDD5F1",
+  lavender: EDITION.palette.alt,
   amber: "#E9B949",
   coolgrey: "#A7A9B3",
 } as const;

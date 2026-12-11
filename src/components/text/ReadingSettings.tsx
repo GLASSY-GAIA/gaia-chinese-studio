@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { isEn, L } from "@/i18n/messages";
 import { useState } from "react";
 import { EMOTIONS, PITCH_RANGE, SPEED_MAX, SPEED_MIN, STYLES, VOICES } from "@/lib/providers/tts/types";
@@ -23,6 +24,14 @@ const STYLE_VI: Record<ReadingStyle, string> = {
 };
 
 /** Body of the "⚙ Đọc & Giọng đọc" popup (AUDIO_SETTINGS.CFG). */
+/** Reading-aid label per app: Pinyin · "Show Furigana above Kanji" · "Show Revised Romanization above Hangul". */
+const RUBY_LABEL = () =>
+  EDITION.target === "ja"
+    ? L("Hiển thị Furigana trên Kanji", "Show Furigana above Kanji")
+    : EDITION.target === "ko"
+      ? L("Hiển thị phiên âm La-tinh trên Hangul", "Show Revised Romanization above Hangul")
+      : "Pinyin";
+
 export function ReadingSettings() {
   const s = useSettings((x) => x.settings);
   const update = useSettings((x) => x.update);
@@ -74,9 +83,9 @@ export function ReadingSettings() {
           <Slider label={L("Tốc độ", "Speed")} min={SPEED_MIN} max={SPEED_MAX} step={0.05} value={s.voice.speed} onChange={(v) => updateVoice({ speed: v })} format={(v) => `${v.toFixed(2)}×`} />
           <Slider label={L("Cao độ", "Pitch")} min={-PITCH_RANGE} max={PITCH_RANGE} step={1} value={s.voice.pitch ?? 0} onChange={(v) => updateVoice({ pitch: v })} format={(v) => `${v > 0 ? "+" : ""}${v}%`} />
         </div>
-        <Field label="Pinyin">
+        <Field label={RUBY_LABEL()}>
           <Segmented<PinyinMode>
-            label="Pinyin"
+            label={RUBY_LABEL()}
             size="sm"
             value={s.pinyinMode}
             onChange={(v) => update({ pinyinMode: v })}
@@ -87,6 +96,12 @@ export function ReadingSettings() {
             ]}
           />
         </Field>
+        {EDITION.target === "ja" && (
+          <label className="flex items-center gap-2 text-xs text-charcoal/80">
+            <input type="checkbox" className="gaia-check" checked={Boolean(s.showRomaji)} onChange={(e) => update({ showRomaji: e.target.checked })} />
+            {L("Hiển thị Romaji", "Show Romaji")}
+          </label>
+        )}
         <Field label={L("Dịch nghĩa", "Translation")}>
           <Segmented<TranslationMode>
             label={L("Dịch", "Translation")}

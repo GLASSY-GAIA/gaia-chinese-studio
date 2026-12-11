@@ -1,12 +1,15 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { ingestText } from "../pipeline/ingest";
+import { EDITION } from "@/config/appEdition";
+import { SAMPLE_JA_CAFE_TEXT, SAMPLE_JA_LAMP_TEXT, SAMPLE_KO_CAFE_TEXT, SAMPLE_KO_LAMP_TEXT } from "../samples-jk";
 import { SAMPLE_EN_CAFE_TEXT, SAMPLE_EN_LAMP_TEXT } from "../samples";
 import { getRepository } from "../storage/repository";
 import { DATA_SYNCED_EVENT } from "../sync/reload";
 import { activeWorkspace, scoped, type WorkspaceId } from "./workspace";
 
 /** Set once a workspace has been offered its starter content, so deleting it sticks (gaia_studio_${ws}_starter_seeded). */
-export const seededKey = (ws: WorkspaceId) => scoped("gaia_studio_starter_seeded", ws);
+export const seededKey = (ws: WorkspaceId) => scoped(`${NS}_starter_seeded`, ws);
 /** The 🇬🇧 workspace's flag (kept from before ja/ko/fr existed). */
 export const EN_SEEDED_KEY = seededKey("en");
 
@@ -34,7 +37,15 @@ export const STARTER_TITLES: Record<Starter, { lamp: string; cafe: string }> = {
 };
 
 /** The starter pack of a workspace, oldest first (the lamp story, HSK 2–3, ends up on top of READ). */
-export function starterFor(ws: Starter) {
+export function starterFor(ws: Starter | "vi") {
+  if (EDITION.target !== "zh") {
+    const ja = EDITION.target === "ja";
+    return [
+      { title: ja ? "カフェで注文" : "카페에서 주문하기", text: ja ? SAMPLE_JA_CAFE_TEXT : SAMPLE_KO_CAFE_TEXT },
+      { title: ja ? "温かい明かり" : "따뜻한 불빛", text: ja ? SAMPLE_JA_LAMP_TEXT : SAMPLE_KO_LAMP_TEXT },
+    ] as const;
+  }
+  if (ws === "vi") return [] as const;
   return [
     { title: STARTER_TITLES[ws].cafe, text: SAMPLE_EN_CAFE_TEXT },
     { title: STARTER_TITLES[ws].lamp, text: SAMPLE_EN_LAMP_TEXT },
@@ -51,7 +62,8 @@ let running: Promise<number> | null = null;
  */
 export function seedStarter(): Promise<number> {
   const ws = activeWorkspace();
-  if (ws === "vi" || typeof window === "undefined") return Promise.resolve(0);
+  // The Chinese app's 🇻🇳 workspace predates the starter pack; the Japanese / Korean apps seed every workspace.
+  if ((ws === "vi" && EDITION.target === "zh") || typeof window === "undefined") return Promise.resolve(0);
   const key = seededKey(ws);
   if (localStorage.getItem(key)) return Promise.resolve(0);
   running ??= (async () => {

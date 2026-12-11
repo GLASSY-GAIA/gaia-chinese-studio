@@ -1,3 +1,5 @@
+import { editionCoreId } from "./edition-core";
+import { EDITION } from "@/config/appEdition";
 import { DB_NAMES } from "../storage/migrate";
 import { activeWorkspace, type WorkspaceId } from "../workspace/workspace";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
@@ -20,7 +22,7 @@ import type { DictionaryInfo, DictionaryRole, GlossLanguage, TermRecord } from "
 
 export const CORE_BASE_URL = "/dictionaries/zh-vi-core";
 /** The bundled dictionary of each workspace: zh-vi-core (vi), CC-CEDICT (en), Wiktionary + CC-CEDICT fallback (ja/ko/fr/th/id/ms/de/it/ru/ar/es/pt/hi/zh/da/tl). */
-export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
+const CORE_ZH: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> = {
   vi: { id: "zh-vi-core", baseUrl: "/dictionaries/zh-vi-core", remote: "/api/dict" },
   en: { id: "zh-en-yomitan", baseUrl: "/dictionaries/zh-en-yomitan", remote: "/api/dict?ws=en" },
   ja: { id: "zh-ja-yomitan", baseUrl: "/dictionaries/zh-ja-yomitan", remote: "/api/dict?ws=ja" },
@@ -40,6 +42,13 @@ export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: strin
   da: { id: "zh-da-yomitan", baseUrl: "/dictionaries/zh-da-yomitan", remote: "/api/dict?ws=da" },
   tl: { id: "zh-tl-yomitan", baseUrl: "/dictionaries/zh-tl-yomitan", remote: "/api/dict?ws=tl" },
 };
+/** Japanese / Korean editions: see edition-core.ts for which dictionary each workspace reads. */
+export const CORE_BY_WORKSPACE: Record<WorkspaceId, { id: string; baseUrl: string; remote: string }> =
+  EDITION.target === "zh"
+    ? CORE_ZH
+    : (Object.fromEntries(
+        (Object.keys(CORE_ZH) as WorkspaceId[]).map((ws) => [ws, { id: editionCoreId(ws), baseUrl: `/dictionaries/${editionCoreId(ws)}`, remote: `/api/dict?ws=${ws}` }]),
+      ) as Record<WorkspaceId, { id: string; baseUrl: string; remote: string }>);
 export const CORE_ID_PREFIX = "zh-vi-core:";
 
 export interface CoreSource {

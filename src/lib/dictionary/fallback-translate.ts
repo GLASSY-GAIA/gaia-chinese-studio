@@ -1,4 +1,5 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { kv } from "../storage/localdb";
 import { MIRROR_TIMEOUT_MS, translateViaMirrors, type Fetcher, type Tl } from "../translation/google-shared";
 import type { WorkspaceId } from "../workspace/workspace";
@@ -6,11 +7,11 @@ import type { WorkspaceId } from "../workspace/workspace";
 /**
  * English CC-CEDICT senses shown in a non-English workspace (a word the workspace's own Wiktionary
  * doesn't cover yet) are machine-translated into the workspace language, once, and cached in
- * IndexedDB under `gaia_studio_dict_tx_${ws}:<hash>`. The panel keeps the English original one
+ * IndexedDB under `${NS}_dict_tx_${ws}:<hash>`. The panel keeps the English original one
  * click away. Senses go as one numbered block so each line maps back to its own sense.
  */
 
-export const DICT_TX_PREFIX = (ws: WorkspaceId) => `gaia_studio_dict_tx_${ws}`;
+export const DICT_TX_PREFIX = (ws: WorkspaceId) => `${NS}_dict_tx_${ws}`;
 
 function hash(s: string): string {
   let h1 = 0x811c9dc5;

@@ -1,4 +1,4 @@
-// Gaia Chinese Studio Helper: fetches public YouTube / Bilibili subtitle data from the learner's
+// Gaia Studio Helper: fetches public YouTube / Bilibili subtitle data from the learner's
 // own browser, because both sites wall data-centre servers.
 
 /** Endpoints the page may ask for. Anything else is refused. */

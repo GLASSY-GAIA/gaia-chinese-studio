@@ -15,7 +15,7 @@ import { PixelIcon } from "../ui/PixelIcon";
 
 /**
  * Sticky bottom transport: the active sentence (or merged chunk) with +/− on both edges, then
- * ⏮ ▶/❚❚ [🎙 Luyện nói M] ⏭ ↻ — the mic is the hero. ▶, 🎙 and ♥ act on the whole chunk.
+ * ⏮ ▶/❚❚ [🎙 Luyện nói G] ⏭ ↻ — the mic is the hero. ▶, 🎙 and ♥ act on the whole chunk.
  */
 export function PlayerBar() {
   const p = usePlayer();
@@ -97,10 +97,10 @@ export function PlayerBar() {
             onClick={() => void toggleRec(sentence ? targetFor(sentence) : null)}
             aria-pressed={recording}
         data-rec-stop={recording || undefined}
-            aria-label={recording ? L("Dừng & chấm điểm (M)", "Stop & score (M)") : merged ? L("Luyện nói cả đoạn (M)", "Practice the merged lines (M)") : L("Luyện nói câu này (M)", "Practice this sentence (M)")}
+            aria-label={recording ? L("Dừng & chấm điểm (G)", "Stop & score (G)") : merged ? L("Luyện nói cả đoạn (G)", "Practice the merged lines (G)") : L("Luyện nói câu này (G)", "Practice this sentence (G)")}
             className={cx(
-              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-cream shadow-[3px_3px_0_#37343A]",
-              recording ? "animate-pulse-rec bg-rose-deep" : "bg-rose hover:bg-rose-deep",
+              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A]",
+              recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
             )}
           >
             <PixelIcon name="mic" size={20} />
@@ -114,19 +114,19 @@ export function PlayerBar() {
             ) : (
               L("Luyện nói", "Speak")
             )}
-            <Kbd className="border-cream text-cream">M</Kbd>
+            <Kbd className="border-cream text-cream">G</Kbd>
           </button>
 
           <IconButton label={L("Câu tiếp (D / →)", "Next sentence (D / →)")} onClick={p.next}>
             <PixelIcon name="skip-forward" size={20} />
           </IconButton>
-          <IconButton label={L("Lặp lại câu (R)", "Repeat sentence (R)")} onClick={() => void p.repeatSentence()}>
+          <IconButton label={L("Nghe lại câu", "Replay sentence")} onClick={() => void p.repeatSentence()}>
             <PixelIcon name="repeat-one" size={20} />
           </IconButton>
           <IconButton label={L("Lặp lại đoạn", "Repeat paragraph")} onClick={() => void p.repeatParagraph()}>
             <PixelIcon name="paragraph" size={20} />
           </IconButton>
-          <IconButton label={L("Vòng lặp câu", "Loop sentence")} active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
+          <IconButton label={L("Lặp câu hiện tại (R)", "Repeat current sentence (R)")} active={p.loopSentence} onClick={() => p.setLoop(!p.loopSentence)}>
             <PixelIcon name="loop" size={20} />
           </IconButton>
         </div>

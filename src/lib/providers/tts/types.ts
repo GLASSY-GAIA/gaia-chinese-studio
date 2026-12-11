@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import type { Emotion, ReadingStyle, VoiceConfig, VoicePersonality } from "../../types/domain";
 
@@ -42,7 +43,7 @@ export interface ITTSProvider {
   listVoices(): VoiceInfo[];
 }
 
-export const VOICES: VoiceInfo[] = [
+const ZH_VOICES: VoiceInfo[] = [
   { id: "xiaoxiao", labelVi: L("Hiểu Hiểu · Nữ ấm áp kể chuyện", "Warm Storyteller"), labelEn: "Warm Storyteller", gender: "female" },
   { id: "xiaoyi", labelVi: L("Hiểu Nghệ · Nữ trẻ trung tự nhiên", "Bright Conversational Youth"), labelEn: "Bright Conversational Youth", gender: "female" },
   { id: "xiaomeng", labelVi: L("Hiểu Mộng · Nữ dịu dàng podcast", "Soft Late-Night Podcast Host"), labelEn: "Soft Late-Night Podcast Host", gender: "female" },
@@ -52,6 +53,10 @@ export const VOICES: VoiceInfo[] = [
   { id: "yunyang", labelVi: L("Vân Dương · Nam phát thanh viên chuẩn mực", "Crisp Broadcast Male"), labelEn: "Crisp Broadcast Male", gender: "male" },
   { id: "yunxia", labelVi: L("Vân Hạ · Thiếu niên trong trẻo", "Clear Youthful Voice"), labelEn: "Clear Youthful Voice", gender: "male" },
 ];
+
+/** Outside the Chinese app the personas keep their character names only (no Chinese voice names). */
+export const VOICES: VoiceInfo[] =
+  EDITION.target === "zh" ? ZH_VOICES : ZH_VOICES.map((v) => ({ ...v, labelVi: v.labelVi.replace(/^[^·]+·\s*/, "").replace(/^./, (c) => c.toUpperCase()) }));
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as [VoicePersonality, ...VoicePersonality[]];
 

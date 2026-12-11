@@ -1,3 +1,5 @@
+import { EDITION } from "@/config/appEdition";
+
 /**
  * Tiny pixel-art sprites rendered as crisp SVG rects (no image assets).
  * Each sprite is a string grid; characters map to palette colors.
@@ -7,11 +9,11 @@ const PALETTE: Record<string, string> = {
   k: "#37343A", // outline
   w: "#FFFFFF",
   c: "#FFF9F1",
-  p: "#F5D5DD",
-  r: "#D77992",
+  p: EDITION.mascot.light,
+  r: EDITION.mascot.dark,
   s: "#C9DCC5",
   g: "#8FB289",
-  l: "#DDD5F1",
+  l: EDITION.palette.alt,
   y: "#E9B949",
   b: "#B08968",
 };

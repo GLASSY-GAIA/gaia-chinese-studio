@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import "server-only";
 import { sanitizeForTts } from "../../nlp/text";
 import { type ITTSProvider, type TTSRequest, type TTSResult, VOICES } from "./types";
@@ -26,7 +27,7 @@ export class AzureTTSProvider implements ITTSProvider {
     const body = plan.expressAs
       ? `<mstts:express-as style="${plan.expressAs.style}"${plan.expressAs.degree ? ` styledegree="${plan.expressAs.degree}"` : ""}><prosody rate="${plan.rate}" pitch="${plan.pitch}">${esc(spoken)}</prosody></mstts:express-as>`
       : `<prosody rate="${plan.rate}" pitch="${plan.pitch}">${esc(spoken)}</prosody>`;
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="zh-CN"><voice name="${plan.voice}">${body}</voice></speak>`;
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${EDITION.locale}"><voice name="${plan.voice}">${body}</voice></speak>`;
     const res = await fetch(`https://${process.env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: "POST",
       headers: {

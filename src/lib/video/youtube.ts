@@ -1,3 +1,6 @@
+import { EDITION } from "@/config/appEdition";
+import { MONO_WS } from "@/lib/workspace/workspace";
+import { TARGET_RE, endsUnspaced, startsUnspaced } from "@/lib/lang/script";
 import type { SubtitleCue } from "./subtitles";
 
 /*
@@ -141,8 +144,17 @@ export function traditionalLabel(base: string, lang: string, ws: Ws = "vi"): str
   return `${base} (${lang}) · ${TO_SIMPLIFIED[ws]}`;
 }
 
+/** A track in this app's target language (Chinese; or Japanese / Korean in those apps). */
+export function isTargetTrack(t: { lang: string; vssId?: string; name?: string }): boolean {
+  if (EDITION.target === "zh") return isChineseTrack(t);
+  const re = new RegExp(`^${EDITION.target}([-_]|$)`, "i");
+  return re.test(t.lang) || Boolean(t.vssId && new RegExp(`(^|\\.)(a\\.)?${EDITION.target}([-_.]|$)`, "i").test(t.vssId));
+}
+
 /** Chinese tracks, best first: creator Simplified, creator Traditional, then auto-generated; Cantonese last in each group. */
 export function sortChinese(tracks: CaptionTrack[]): CaptionTrack[] {
+  // Japanese / Korean apps: the target-language tracks, creator captions before auto-generated.
+  if (EDITION.target !== "zh") return tracks.filter(isTargetTrack).sort((a, b) => (a.kind === "asr" ? 1 : 0) - (b.kind === "asr" ? 1 : 0));
   const rank = (t: CaptionTrack) => {
     const i = CHINESE_ORDER.indexOf(t.lang.toLowerCase());
     const script = chineseScript(t);
@@ -183,7 +195,7 @@ export function captionsInfo(videoId: string, p: PlayerResponse, fallbackTitle?:
   const en = byLang("en");
   // Indonesian also appears under the legacy code "in"; Malay tracks fall back to Indonesian ones.
   // Tagalog captions often use "fil"; the Chinese–Chinese workspace needs no translation track (native subtitles only).
-  const own = ws === "zh" ? [] : ws === "id" ? [...byLang("id"), ...byLang("in"), ...byLang("ms")] : ws === "ms" ? [...byLang("ms"), ...byLang("id")] : ws === "tl" ? [...byLang("tl"), ...byLang("fil")] : byLang(ws);
+  const own = ws === MONO_WS ? [] : ws === "id" ? [...byLang("id"), ...byLang("in"), ...byLang("ms")] : ws === "ms" ? [...byLang("ms"), ...byLang("id")] : ws === "tl" ? [...byLang("tl"), ...byLang("fil")] : byLang(ws);
   const secs = Number(p.videoDetails?.lengthSeconds);
   return {
     videoId,
@@ -246,7 +258,7 @@ export function parseJson3(json: Json3): SubtitleCue[] {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+      .reduce((acc, l) => (!acc ? l : endsUnspaced(acc) || startsUnspaced(l) ? acc + l : `${acc} ${l}`), "");
     if (!text) continue;
     const startMs = e.tStartMs;
     const endMs = startMs + (e.dDurationMs ?? 2000);
@@ -301,7 +313,7 @@ export function parseSrv3(xml: string): SubtitleCue[] {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .reduce((acc, l) => (!acc ? l : /\p{Script=Han}$/u.test(acc) || /^\p{Script=Han}/u.test(l) ? acc + l : `${acc} ${l}`), "");
+      .reduce((acc, l) => (!acc ? l : endsUnspaced(acc) || startsUnspaced(l) ? acc + l : `${acc} ${l}`), "");
     if (!text) continue;
     const prev = cues[cues.length - 1];
     if (prev && prev.endMs > t) prev.endMs = Math.max(prev.startMs + 200, t);
@@ -322,7 +334,7 @@ export function parseTimedTextList(xml: string): Array<{ lang: string; kind: "ma
 }
 
 const SENTENCE_END = /[。！？!?…；;」』”.)]$/;
-const han = (s: string) => [...s].filter((c) => /\p{Script=Han}/u.test(c)).length;
+const han = (s: string) => [...s].filter((c) => TARGET_RE.test(c)).length;
 
 /**
  * Join caption fragments into natural lines: a cue that doesn't end a sentence is merged with the
@@ -356,7 +368,7 @@ export function mergeFragments(cues: SubtitleCue[]): SubtitleCue[] {
       han(prev.text) + han(text) <= 28 &&
       c.endMs - prev.startMs <= 9000
     ) {
-      const cjk = /\p{Script=Han}$/u.test(prev.text) || /^\p{Script=Han}/u.test(text) || /[，、]$/.test(prev.text);
+      const cjk = endsUnspaced(prev.text) || startsUnspaced(text) || /[，、]$/.test(prev.text);
       prev.text = cjk ? prev.text + text : `${prev.text} ${text}`;
       prev.endMs = Math.max(prev.endMs, c.endMs);
       continue;

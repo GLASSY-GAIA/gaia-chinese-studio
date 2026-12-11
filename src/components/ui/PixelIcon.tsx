@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { memo } from "react";
 
 /*
@@ -9,9 +10,9 @@ import { memo } from "react";
 
 const FILL: Record<string, string> = {
   o: "#37343A",
-  r: "#D77992",
+  r: EDITION.palette.mid,
   g: "#C9DCC5",
-  l: "#DDD5F1",
+  l: EDITION.palette.alt,
   y: "#F6E2A6",
   w: "#FFFBF6",
 };
@@ -114,6 +115,25 @@ const LOOP = pad(
 );
 
 const ICONS = {
+  /** STORY: a steaming hot pot (火锅). */
+  hotpot: [
+    "...l....l....l..",
+    "....l....l....l.",
+    "...l....l....l..",
+    "....l....l......",
+    "..oooooooooooo..",
+    ".orrryrrrrgrrro.",
+    ".orgrrrryrrrrro.",
+    "oooooooooooooooo",
+    "o.owwwwwwwwwwo.o",
+    "..owwwwwwwwwwo..",
+    "..orrrrrrrrrro..",
+    "...owwwwwwwwo...",
+    "....oooooooo....",
+    "...oyyyyyyyyo...",
+    "...oooooooooo...",
+    "................",
+  ],
   book: pad(
     [
       ".oooooo..oooooo.",

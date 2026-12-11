@@ -1,59 +1,51 @@
 "use client";
-import { L } from "@/i18n/messages";
-import { useEffect, useRef, useState } from "react";
-import { initGis } from "@/lib/auth/gis";
-import { currentAccount, useAuth } from "@/lib/auth/session";
+import { L, t } from "@/i18n/messages";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { isGmail, MIN_PASSWORD, normalizeEmail, passwordProblem, type CodeSent } from "@/lib/auth/gmail";
+import { authMessage, authPost, resendCode, useAuth, type AuthResult, type AuthView } from "@/lib/auth/session";
 import { downloadBackup, restoreBackup } from "@/lib/backup";
-import { useSync } from "@/lib/sync/CloudSyncEngine";
+import { useSync } from "@/lib/sync/progressSync";
 import { cx, RetroPopup, WindowCard } from "../ui/primitives";
 import { syncNow } from "./CloudSync";
 
 /**
- * Right end of the global top bar. Guests see a retro L("Đăng nhập Google", "Sign in with Google") button (nothing is ever
- * locked behind it). With Supabase configured it starts Google OAuth; with only a Google client ID it
- * uses Google Identity Services (One Tap + Google's button); with neither it opens the
- * TÀI KHOẢN & ĐỒNG BỘ dialog: a local profile on this device, JSON backup / restore, and a folded
- * note on connecting Google Cloud Sync. Signed in, it is a compact account pill with a sync dot.
+ * Right end of the global top bar. Guests see "✉ Sign in with Gmail" (nothing is ever locked
+ * behind it): it opens the Gmail account modal with Sign In / Create Account tabs, the Verify Your
+ * Gmail step (6 code boxes, 10:00 expiry, 60 s resend cooldown, 5 tries) and Forgot password.
+ * Signed in, it is a compact "✉ you@gmail.com ▾" pill with Sync Now and Sign Out.
+ *
+ * Retro stationery rules: sharp corners on every container, input, code box and popover
+ * (rounded-none); rounded corners only on <button>; 1.5px solid borders; hard 3px 3px 0 shadows;
+ * colours from the --brand-* tokens (falling back to the edition's --accent-* ones).
  */
 
-/** 16×16 pixel "G" in Google's four colours. */
-const G_ROWS = [
-  ".....RRRRRR.....",
-  "...RRRRRRRRRR...",
-  "..RRRR....RRRR..",
-  ".RRR.......RR...",
-  ".YYY............",
-  "YYY.............",
-  "YYY......BBBBBBB",
-  "YYY......BBBBBBB",
-  "YYY..........BBB",
-  "YYY..........BBB",
-  ".GGG........BBB.",
-  ".GGG.......BBBB.",
-  "..GGGG....BBBB..",
-  "...GGGGGGGGGG...",
-  ".....GGGGGG.....",
-  "................",
-];
-const G_FILL: Record<string, string> = { R: "#EA4335", Y: "#FBBC05", G: "#34A853", B: "#4285F4" };
-
-export function PixelGoogleG({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden className="shrink-0">
-      {G_ROWS.flatMap((row, y) => [...row].map((c, x) => (G_FILL[c] ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={G_FILL[c]} /> : null)))}
-    </svg>
-  );
-}
-
-const btn = "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[2px_2px_0_#37343A]";
-const field = "h-8 w-full border-[1.5px] border-charcoal bg-paper px-2 text-[12.5px] outline-none focus:bg-cream";
+const INK = "var(--ink-primary,#37343A)";
+const btn = "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[2px_2px_0_var(--ink-primary,#37343A)] disabled:cursor-not-allowed disabled:opacity-55";
+const primary = "bg-[var(--brand-strong,var(--accent-strong))] text-[var(--brand-on-strong,var(--accent-contrast-text))] hover:brightness-110";
+const field = "h-9 w-full rounded-none border-[1.5px] border-charcoal bg-paper px-2 text-[13px] outline-none focus:bg-cream";
+const label = "block text-[11.5px] font-bold text-charcoal/75";
 
 const DOT = {
   idle: { icon: "✓", bg: "#C9DCC5", label: L("Đã lưu", "Saved") },
-  syncing: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
+  syncing: { icon: "↻", bg: "var(--accent-alt)", label: L("Đang đồng bộ", "Syncing") },
   error: { icon: "!", bg: "#F6C9C4", label: L("Lỗi đồng bộ, bấm để thử lại", "Sync error, click to retry") },
-  off: { icon: "↻", bg: "#DDD5F1", label: L("Đang đồng bộ", "Syncing") },
+  off: { icon: "↻", bg: "var(--accent-alt)", label: L("Đang đồng bộ", "Syncing") },
 } as const;
+
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/** Re-renders every second while mounted (countdowns). */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
 
 /** ⬇ / ⬆ JSON backup row (used in the dialog and the account menu). */
 function BackupButtons({ compact }: { compact?: boolean }) {
@@ -85,7 +77,7 @@ function BackupButtons({ compact }: { compact?: boolean }) {
             const r = await restoreBackup(await f.text());
             setMsg(L(`Đã khôi phục: ${r.content} bài, ${r.saved} mục đã lưu, ${r.attempts} lượt luyện nói (dữ liệu trên máy được giữ nguyên).`, `Restored: ${r.content} items, ${r.saved} saved entries, ${r.attempts} speaking attempts (existing data on this device was kept).`));
           } catch {
-            setMsg(L("File này không phải bản sao lưu Gaia Chinese Studio.", "This file is not a Gaia Chinese Studio backup."));
+            setMsg(L("File này không phải bản sao lưu Gaia Studio.", "This file is not a Gaia Studio backup."));
           } finally {
             setBusy(false);
           }
@@ -100,120 +92,399 @@ function BackupButtons({ compact }: { compact?: boolean }) {
   );
 }
 
-/** Google's own "Sign in with Google" button (Google Identity Services, no Supabase). */
-function GisButton({ clientId }: { clientId: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void initGis(clientId, (c) => void useAuth.getState().signInWithGoogleCredential(c))
-      .then((g) => {
-        if (alive && box.current) g.renderButton(box.current, { type: "standard", theme: "outline", size: "large", text: "signin_with", shape: "rectangular", locale: "vi", width: 300 });
-      })
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [clientId]);
+/* ---------- form pieces ---------- */
+
+function GmailField({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   return (
-    <div className="flex min-h-[44px] flex-col items-center justify-center gap-1" data-testid="gis-button">
-      <div ref={box} />
-      {failed && <p className="text-[11.5px] text-charcoal/60">{L("Không tải được nút Google. Kiểm tra mạng rồi mở lại hộp này.", "Could not load the Google button. Check your connection and reopen this box.")}</p>}
+    <label className="block space-y-1">
+      <span className={label}>{L("Địa chỉ Gmail", "Gmail address")}</span>
+      <input className={field} type="email" inputMode="email" autoComplete="email" placeholder="you@gmail.com" value={value} onChange={(e) => onChange(e.target.value)} maxLength={254} autoFocus={autoFocus} required />
+    </label>
+  );
+}
+
+function PasswordField({ value, onChange, text, autoComplete, autoFocus }: { value: string; onChange: (v: string) => void; text: string; autoComplete: string; autoFocus?: boolean }) {
+  const [show, setShow] = useState(false);
+  return (
+    <label className="block space-y-1">
+      <span className={label}>{text}</span>
+      <span className="flex">
+        <input className={cx(field, "min-w-0 flex-1 border-r-0")} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} maxLength={256} autoFocus={autoFocus} required />
+        <button type="button" className="h-9 shrink-0 rounded-r-md border-[1.5px] border-charcoal bg-cream px-2 text-[11.5px] font-bold hover:bg-blush" onClick={() => setShow((v) => !v)} aria-pressed={show}>
+          {show ? L("Ẩn", "Hide") : L("Hiện", "Show")}
+        </button>
+      </span>
+    </label>
+  );
+}
+
+function ErrorLine({ msg }: { msg: string | null }) {
+  if (!msg) return null;
+  return (
+    <p role="alert" className="rounded-none border-[1.5px] border-charcoal bg-[#F6C9C4] px-2 py-1.5 text-[12px] leading-snug">
+      {msg}
+    </p>
+  );
+}
+
+/** Six sharp-cornered digit boxes: type, Backspace, arrows and pasting a whole code. */
+export function OtpBoxes({ value, onChange, onComplete, disabled }: { value: string; onChange: (v: string) => void; onComplete: (code: string) => void; disabled?: boolean }) {
+  const refs = useRef<Array<HTMLInputElement | null>>([]);
+  // `value` keeps one character per box ("_" = empty), so clearing a middle box leaves a hole.
+  const digits = Array.from({ length: 6 }, (_, i) => (value[i] && value[i] !== "_" ? value[i] : ""));
+  const focus = (i: number) => refs.current[Math.max(0, Math.min(5, i))]?.focus();
+  const commit = (next: string[]) => {
+    const code = next.map((x) => x || "_").join("").replace(/_+$/, "");
+    onChange(code);
+    if (/^\d{6}$/.test(code)) onComplete(code);
+  };
+  const onInput = (i: number, raw: string) => {
+    let d = raw.replace(/\D/g, "");
+    if (!d) return;
+    // Typed over an existing digit without selecting it first: keep the new one.
+    if (d.length === 2 && digits[i] && d.startsWith(digits[i])) d = d.slice(1);
+    if (d.length > 1) {
+      // Autofill / IME delivered several digits at once: spread them from this box on.
+      const next = [...digits];
+      for (let k = 0; k < d.length && i + k < 6; k++) next[i + k] = d[k];
+      commit(next);
+      focus(i + d.length);
+      return;
+    }
+    const next = [...digits];
+    next[i] = d;
+    commit(next);
+    if (i < 5) focus(i + 1);
+  };
+  const onKey = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      const next = [...digits];
+      if (next[i]) next[i] = "";
+      else if (i > 0) {
+        next[i - 1] = "";
+        focus(i - 1);
+      }
+      commit(next);
+    } else if (e.key === "ArrowLeft") focus(i - 1);
+    else if (e.key === "ArrowRight") focus(i + 1);
+  };
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const d = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!d) return;
+    e.preventDefault();
+    const next = Array.from({ length: 6 }, (_, k) => d[k] ?? "");
+    commit(next);
+    focus(d.length >= 6 ? 5 : d.length);
+  };
+  return (
+    <div className="flex justify-center gap-2" role="group" aria-label={L("Mã xác minh 6 chữ số", "6-digit verification code")}>
+      {digits.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          className="h-11 w-10 rounded-none border-[1.5px] border-charcoal bg-paper text-center text-lg font-bold outline-none focus:bg-cream disabled:opacity-55"
+          style={{ boxShadow: `2px 2px 0 ${INK}` }}
+          inputMode="numeric"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          maxLength={6}
+          value={d}
+          disabled={disabled}
+          aria-label={L(`Chữ số ${i + 1}`, `Digit ${i + 1}`)}
+          onChange={(e) => onInput(i, e.target.value)}
+          onKeyDown={(e) => onKey(i, e)}
+          onPaste={onPaste}
+          onFocus={(e) => e.target.select()}
+          autoFocus={i === 0}
+        />
+      ))}
     </div>
   );
 }
 
-/** Folded owner guide: Google sign-in on Cloudflare Workers (OpenNext). */
-function CloudSetupGuide({ gisOnly }: { gisOnly: boolean }) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://glassy-gaia.<tài-khoản>.workers.dev";
-  const code = "block break-all bg-cream px-1.5 py-1 font-mono text-[10.5px]";
+/* ---------- views ---------- */
+
+type Busy = { busy: boolean; run: (fn: () => Promise<void>) => Promise<void> };
+function useBusy(): Busy {
+  const [busy, setBusy] = useState(false);
+  return {
+    busy,
+    run: async (fn) => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        await fn();
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
+}
+
+/** Handles any route answer: signed in, or on to the Verify / Reset step, or an error line. */
+function useResult(setError: (m: string | null) => void) {
+  const { signedIn, setPending, setView } = useAuth();
+  return (r: AuthResult, next: AuthView = "verify") => {
+    if (r.status === "signed_in") return signedIn(r.user);
+    if (r.status === "error") return setError(authMessage(r.error, r.attemptsLeft));
+    setError(null);
+    setPending({ status: "code_sent", email: r.email, purpose: r.purpose, expiresAt: r.expiresAt, resendAvailableAt: r.resendAvailableAt });
+    setView(next);
+  };
+}
+
+function SignInView({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useBusy();
+  const handle = useResult(setError);
+  const setView = useAuth((s) => s.setView);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!isGmail(email)) return setError(authMessage("invalid_email"));
+    if (!password) return setError(authMessage("invalid_credentials"));
+    void run(async () => handle(await authPost("login", { email: normalizeEmail(email), password })));
+  };
   return (
-    <details className="border-[1.5px] border-charcoal bg-paper">
-      <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">{L("Kết nối Google Cloud Sync", "Connect Google Cloud Sync")}</summary>
-      {gisOnly && <p className="border-t-[1.5px] border-charcoal px-2 pt-2 text-[11.5px] leading-snug text-charcoal/75">{L("Đăng nhập Google đã bật (lưu trên máy). Thêm Supabase để đồng bộ giữa nhiều máy:", "Google sign-in is on (stored on this device). Add Supabase to sync across devices:")}</p>}
-      <ol className={cx("list-decimal space-y-2 py-2 pl-6 pr-2 text-[11.5px] leading-snug text-charcoal/75", !gisOnly && "border-t-[1.5px] border-charcoal")}>
-        <li>
-          <b>Google Cloud Console → APIs &amp; Services → Credentials</b> → Create OAuth client ID (Web). Authorized JavaScript origins:
-          <code className={code}>{origin}</code>
-          <code className={code}>http://localhost:3000</code>
-          Authorized redirect URIs {L("(khi dùng Supabase)", "(when using Supabase)")}:
-          <code className={code}>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>
-        </li>
-        <li>
-          <b>Supabase → Authentication → Sign In / Providers → Google</b>: {L("dán Client ID + Client Secret.", "paste the Client ID + Client Secret.")} <b>URL Configuration</b>: {L("Site URL = trang này, Redirect URLs thêm", "Site URL = this page, add to Redirect URLs")}
-          <code className={code}>{origin}/auth/callback</code>
-        </li>
-        <li>
-          <b>Cloudflare → Workers &amp; Pages → glassy-gaia → Settings → Variables and Secrets</b>, {L("thêm rồi bấm Deploy:", "add these, then click Deploy:")}
-          <code className={code}>NEXT_PUBLIC_SUPABASE_URL</code>
-          <code className={code}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
-          {L("hoặc chỉ", "or only")} <code className="bg-cream px-1 font-mono text-[10.5px]">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> {L("để đăng nhập Google không cần Supabase. Trang đọc các biến này khi chạy, không cần build lại.", "for Google sign-in without Supabase. The page reads these at runtime; no rebuild needed.")}
-        </li>
-      </ol>
-    </details>
+    <form className="space-y-3" onSubmit={submit} noValidate>
+      <GmailField value={email} onChange={setEmail} autoFocus />
+      <PasswordField value={password} onChange={setPassword} text={L("Mật khẩu", "Password")} autoComplete="current-password" />
+      <ErrorLine msg={error} />
+      <button type="submit" disabled={busy} className={cx(btn, primary, "h-9 w-full justify-center text-[13px]")}>
+        {busy ? L("Đang đăng nhập…", "Signing in…") : L("Đăng nhập", "Sign In")}
+      </button>
+      <button type="button" className="mx-auto block rounded-md px-1 text-[12px] font-bold text-[var(--brand-deep-ink,var(--accent-strong))] underline underline-offset-2 hover:bg-cream" onClick={() => setView("forgot")}>
+        {L("Quên mật khẩu?", "Forgot password?")}
+      </button>
+    </form>
   );
 }
 
-/** L("TÀI KHOẢN & ĐỒNG BỘ", "ACCOUNT & SYNC") dialog. */
+function SignUpView({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useBusy();
+  const handle = useResult(setError);
+  const setView = useAuth((s) => s.setView);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!isGmail(email)) return setError(authMessage("invalid_email"));
+    if (passwordProblem(password)) return setError(authMessage("weak_password"));
+    if (password !== confirm) return setError(L("Mật khẩu xác nhận không khớp.", "Passwords don't match."));
+    void run(async () => handle(await authPost("register-start", { email: normalizeEmail(email), password })));
+  };
+  const registered = error === authMessage("already_registered");
+  return (
+    <form className="space-y-3" onSubmit={submit} noValidate>
+      <GmailField value={email} onChange={setEmail} autoFocus />
+      <PasswordField value={password} onChange={setPassword} text={L(`Mật khẩu (ít nhất ${MIN_PASSWORD} ký tự)`, `Password (at least ${MIN_PASSWORD} characters)`)} autoComplete="new-password" />
+      <PasswordField value={confirm} onChange={setConfirm} text={L("Xác nhận mật khẩu", "Confirm Password")} autoComplete="new-password" />
+      <ErrorLine msg={error} />
+      {registered && (
+        <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => setView("signin")}>
+          {L("Đến Đăng nhập", "Go to Sign In")}
+        </button>
+      )}
+      <button type="submit" disabled={busy} className={cx(btn, primary, "h-9 w-full justify-center text-[13px]")}>
+        {busy ? L("Đang gửi mã…", "Sending code…") : L("Gửi mã xác minh", "Send Verification Code")}
+      </button>
+    </form>
+  );
+}
+
+function ForgotView({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useBusy();
+  const handle = useResult(setError);
+  const setView = useAuth((s) => s.setView);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!isGmail(email)) return setError(authMessage("invalid_email"));
+    void run(async () => handle(await authPost("reset-start", { email: normalizeEmail(email) }), "reset"));
+  };
+  return (
+    <form className="space-y-3" onSubmit={submit} noValidate>
+      <p className="text-[12.5px] leading-snug text-charcoal/75">{L("Nhập Gmail đã đăng ký. Chúng tôi sẽ gửi mã 6 chữ số để bạn đặt mật khẩu mới.", "Enter your registered Gmail. We'll send a 6-digit code so you can set a new password.")}</p>
+      <GmailField value={email} onChange={setEmail} autoFocus />
+      <ErrorLine msg={error} />
+      <button type="submit" disabled={busy} className={cx(btn, primary, "h-9 w-full justify-center text-[13px]")}>
+        {busy ? L("Đang gửi mã…", "Sending code…") : L("Gửi mã xác minh", "Send Verification Code")}
+      </button>
+      <button type="button" className="mx-auto block rounded-md px-1 text-[12px] font-bold underline underline-offset-2 hover:bg-cream" onClick={() => setView("signin")}>
+        {L("← Quay lại Đăng nhập", "← Back to Sign In")}
+      </button>
+    </form>
+  );
+}
+
+/** Verify Your Gmail (purpose register) and Reset Password (purpose reset, with the new password). */
+function CodeView({ pending, onChangeEmail }: { pending: CodeSent; onChangeEmail: () => void }) {
+  const reset = pending.purpose === "reset";
+  const now = useNow();
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const { busy, run } = useBusy();
+  const { signedIn, setPending } = useAuth();
+  const left = pending.expiresAt - now;
+  const cooldown = pending.resendAvailableAt - now;
+  const expired = left <= 0;
+
+  const verify = (c = code) => {
+    if (locked || expired) return;
+    if (!/^\d{6}$/.test(c)) return setError(L("Nhập đủ 6 chữ số.", "Enter all 6 digits."));
+    if (reset) {
+      if (passwordProblem(password)) return setError(authMessage("weak_password"));
+      if (password !== confirm) return setError(L("Mật khẩu xác nhận không khớp.", "Passwords don't match."));
+    }
+    void run(async () => {
+      const r = await authPost(reset ? "reset-verify" : "register-verify", { email: pending.email, code: c, ...(reset ? { password } : {}) });
+      if (r.status === "signed_in") return signedIn(r.user);
+      if (r.status === "error") {
+        setNotice(null);
+        setError(authMessage(r.error, r.attemptsLeft));
+        if (r.error === "locked" || r.error === "expired" || r.error === "no_code") setLocked(true);
+        setCode("");
+      }
+    });
+  };
+
+  const resend = () =>
+    void run(async () => {
+      const r = await resendCode(pending.email, pending.purpose);
+      if (r.status === "code_sent") {
+        setPending({ ...pending, expiresAt: r.expiresAt, resendAvailableAt: r.resendAvailableAt });
+        setLocked(false);
+        setError(null);
+        setCode("");
+        setNotice(L("Đã gửi mã mới.", "A new code is on its way."));
+      } else if (r.status === "error") {
+        if (r.resendAvailableAt) setPending({ ...pending, resendAvailableAt: r.resendAvailableAt });
+        setError(authMessage(r.error));
+      }
+    });
+
+  return (
+    <form
+      className="space-y-3"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        verify();
+      }}
+    >
+      <div className="flex items-start justify-between gap-2 rounded-none border-[1.5px] border-charcoal bg-cream px-2 py-1.5">
+        <p className="min-w-0 text-[12.5px] leading-snug">
+          {L("Mã xác minh đã gửi tới", "Verification code sent to")} <b className="break-all">{pending.email}</b>
+        </p>
+        <button type="button" className="shrink-0 rounded-md px-1 text-[11.5px] font-bold underline underline-offset-2 hover:bg-paper" onClick={onChangeEmail}>
+          {L("← Đổi Gmail", "← Change Gmail")}
+        </button>
+      </div>
+      <OtpBoxes value={code} onChange={setCode} onComplete={(c) => !reset && verify(c)} disabled={busy || locked || expired} />
+      <p className="text-center text-[12px] text-charcoal/70" aria-live="polite">
+        {expired ? L("Mã đã hết hạn. Hãy gửi lại mã.", "The code has expired. Please resend it.") : <>{L("Mã hết hạn sau", "Code expires in")} <b className="font-mono">{mmss(left)}</b></>}
+      </p>
+      {reset && (
+        <>
+          <PasswordField value={password} onChange={setPassword} text={L(`Mật khẩu mới (ít nhất ${MIN_PASSWORD} ký tự)`, `New password (at least ${MIN_PASSWORD} characters)`)} autoComplete="new-password" />
+          <PasswordField value={confirm} onChange={setConfirm} text={L("Xác nhận mật khẩu", "Confirm Password")} autoComplete="new-password" />
+        </>
+      )}
+      <ErrorLine msg={error} />
+      {notice && !error && (
+        <p role="status" className="rounded-none border-[1.5px] border-charcoal bg-sage px-2 py-1.5 text-[12px]">
+          {notice}
+        </p>
+      )}
+      <button type="submit" disabled={busy || locked || expired || code.replace(/\D/g, "").length < 6} className={cx(btn, primary, "h-9 w-full justify-center text-[13px]")}>
+        {reset ? L("Lưu mật khẩu mới", "Save New Password") : L("Xác minh & Tạo tài khoản", "Verify & Create Account")}
+      </button>
+      <button type="button" disabled={busy || cooldown > 0} className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={resend}>
+        {cooldown > 0 ? L(`Gửi lại mã (${Math.ceil(cooldown / 1000)}s)`, `Resend Code (${Math.ceil(cooldown / 1000)}s)`) : L("Gửi lại mã", "Resend Code")}
+      </button>
+    </form>
+  );
+}
+
+function Tabs({ view, setView }: { view: AuthView; setView: (v: AuthView) => void }) {
+  const tab = (v: AuthView, text: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={view === v}
+      onClick={() => setView(v)}
+      className={cx("h-8 flex-1 rounded-t-md border-[1.5px] border-b-0 border-charcoal text-[12.5px] font-bold", view === v ? "bg-paper" : "bg-cream-deep text-charcoal/65 hover:bg-cream")}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div role="tablist" className="flex gap-1 border-b-[1.5px] border-charcoal">
+      {tab("signin", L("Đăng nhập", "Sign In"))}
+      {tab("signup", L("Tạo tài khoản", "Create Account"))}
+    </div>
+  );
+}
+
+/** The Gmail account modal (TÀI KHOẢN & ĐỒNG BỘ). */
 export function AccountDialog() {
-  const { dialogOpen, openDialog, configured, googleClientId, error, signInLocal, signInWithGoogle, local } = useAuth();
-  const [name, setName] = useState("");
+  const { dialogOpen, openDialog, view, setView, pending, setPending, available } = useAuth();
   const [email, setEmail] = useState("");
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && openDialog(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dialogOpen, openDialog]);
   if (!dialogOpen) return null;
+
+  const codeStep = (view === "verify" || view === "reset") && pending;
+  const title: Record<AuthView, string> = {
+    signin: L("✉ ĐĂNG NHẬP GMAIL", "✉ SIGN IN WITH GMAIL"),
+    signup: L("✉ TẠO TÀI KHOẢN", "✉ CREATE ACCOUNT"),
+    verify: L("✉ XÁC MINH GMAIL", "✉ VERIFY YOUR GMAIL"),
+    forgot: L("✉ ĐẶT LẠI MẬT KHẨU", "✉ RESET PASSWORD"),
+    reset: L("✉ ĐẶT LẠI MẬT KHẨU", "✉ RESET PASSWORD"),
+  };
+  let body: ReactNode;
+  if (codeStep) {
+    body = (
+      <CodeView
+        key={`${pending.email}-${pending.purpose}`}
+        pending={pending}
+        onChangeEmail={() => {
+          setEmail(pending.email);
+          setPending(null);
+          setView(pending.purpose === "reset" ? "forgot" : "signup");
+        }}
+      />
+    );
+  } else if (view === "forgot" || view === "reset") body = <ForgotView email={email} setEmail={setEmail} />;
+  else if (view === "signup" || view === "verify") body = <SignUpView email={email} setEmail={setEmail} />;
+  else body = <SignInView email={email} setEmail={setEmail} />;
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-charcoal/25 p-4 pt-[64px]" onMouseDown={(e) => e.target === e.currentTarget && openDialog(false)}>
-      <div role="dialog" aria-modal="true" aria-label={L("Tài khoản & đồng bộ", "Account & sync")} className="w-full max-w-[420px] shadow-[3px_3px_0_#37343A]">
-        <WindowCard title={L("TÀI KHOẢN & ĐỒNG BỘ", "ACCOUNT & SYNC")} tone="lavender" onClose={() => openDialog(false)}>
+      <div role="dialog" aria-modal="true" aria-label={title[view]} className="w-full max-w-[400px] rounded-none" style={{ boxShadow: `3px 3px 0 ${INK}` }}>
+        <WindowCard title={title[view]} tone="lavender" onClose={() => openDialog(false)}>
           <div className="space-y-4 p-4 text-[12.5px]">
-            {error && <p className="border-[1.5px] border-charcoal bg-cream px-2 py-1.5 text-[12px] leading-snug">{error}</p>}
-            <p className="leading-snug text-charcoal/70">{L("Không cần tài khoản để học: mọi tính năng đều dùng được ngay, dữ liệu lưu trong trình duyệt này.", "No account needed: every feature works right away, and data stays in this browser.")}</p>
-
-            {configured ? (
-              <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void signInWithGoogle()}>
-                <PixelGoogleG /> {L("Đăng nhập Google (đồng bộ nhiều máy)", "Sign in with Google (sync across devices)")}
-              </button>
-            ) : googleClientId && local?.mode !== "gis" ? (
-              <section className="space-y-1.5">
-                <h3 className="font-pixel text-[11px] text-rose-deep">{L("Đăng nhập bằng Google", "Sign in with Google")}</h3>
-                <GisButton clientId={googleClientId} />
-                <p className="text-[11px] leading-snug text-charcoal/55">{L("Tài khoản Google giữ tên và ảnh của bạn trên máy này; dùng sao lưu JSON để chuyển máy.", "Your Google account keeps your name and photo on this device; use a JSON backup to move devices.")}</p>
-              </section>
-            ) : null}
-
-            <section className="space-y-2">
-              <h3 className="font-pixel text-[11px] text-rose-deep">{L("Đăng nhập nhanh trên máy này", "Quick sign-in on this device")}</h3>
-              {local ? (
-                <p className="text-charcoal/70">
-                  {L("Đang dùng hồ sơ", "Using profile")} <b>{local.name}</b> {L("trên máy này.", "on this device.")}
-                </p>
-              ) : (
-                <form
-                  className="space-y-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    signInLocal(name || L("Bạn học", "Learner"), email);
-                  }}
-                >
-                  <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Tên hiển thị", "Display name")} aria-label={L("Tên hiển thị", "Display name")} maxLength={40} autoFocus />
-                  <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={L("Email (không bắt buộc)", "Email (optional)")} aria-label="Email" maxLength={120} />
-                  <div className="flex gap-2">
-                    <button type="submit" className={cx(btn, "flex-1 justify-center bg-rose text-cream hover:bg-rose-deep")}>
-                      {L("Đăng nhập trên máy này", "Sign in on this device")}
-                    </button>
-                    <button type="button" className={cx(btn, "bg-paper hover:bg-cream")} onClick={() => signInLocal(L("Bạn học Gaia", "Gaia Learner"))} title={L("Tạo nhanh một hồ sơ mẫu", "Create a sample profile")}>
-                      {L("Dùng thử 1 chạm", "One-tap trial")}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="font-pixel text-[11px] text-rose-deep">{L("Sao lưu & chuyển máy", "Backup & move devices")}</h3>
-              <BackupButtons />
-            </section>
-
-            {!configured && <CloudSetupGuide gisOnly={Boolean(googleClientId)} />}
+            {!available && <ErrorLine msg={authMessage("config")} />}
+            {(view === "signin" || (view === "signup" && !codeStep)) && <Tabs view={view} setView={setView} />}
+            {body}
+            <p className="text-[11px] leading-snug text-charcoal/55">{L("Không cần tài khoản để học: mọi tính năng dùng được ngay ở chế độ khách. Đăng nhập để đồng bộ tiến độ giữa các máy; dữ liệu khách sẽ được gộp vào tài khoản.", "No account needed to learn: every feature works in guest mode. Sign in to sync progress across devices; your guest progress is merged into the account.")}</p>
+            <details className="rounded-none border-[1.5px] border-charcoal bg-paper">
+              <summary className="cursor-pointer select-none px-2 py-1.5 text-[12px] font-bold">{L("Sao lưu & chuyển máy", "Backup & move devices")}</summary>
+              <div className="border-t-[1.5px] border-charcoal p-2">
+                <BackupButtons />
+              </div>
+            </details>
           </div>
         </WindowCard>
       </div>
@@ -225,7 +496,7 @@ export function AccountButton() {
   const auth = useAuth();
   const { status, error: syncError, lastSyncedAt } = useSync();
   const [open, setOpen] = useState(false);
-  const account = currentAccount(auth);
+  const account = auth.user;
 
   if (!auth.ready) return null;
 
@@ -233,33 +504,28 @@ export function AccountButton() {
     return (
       <button
         type="button"
-        onClick={() => void auth.signInWithGoogle()}
+        onClick={() => auth.openDialog(true)}
         className={cx(btn, "bg-paper hover:bg-cream")}
-        aria-label={L("Đăng nhập Google", "Sign in with Google")}
+        aria-label={`✉ ${t("top.signIn")}`}
         title={L("Đăng nhập để giữ dữ liệu khi đổi máy. Không bắt buộc: chế độ khách dùng được mọi tính năng.", "Sign in to keep your data when you change devices. Optional: guest mode has every feature.")}
       >
-        <PixelGoogleG />
-        <span className="hidden @min-[600px]:inline">{L("Đăng nhập Google", "Sign in with Google")}</span>
+        <span aria-hidden>✉</span>
+        <span className="hidden @min-[600px]:inline">{t("top.signIn")}</span>
       </button>
     );
   }
 
-  const cloud = account.mode === "google";
-  const dot = cloud ? DOT[status] : { icon: "✓", bg: "#C9DCC5", label: L("Đã lưu trên máy", "Saved on this device") };
+  const dot = DOT[status];
   const accountTrigger = (p: { "aria-expanded": boolean; "aria-haspopup": "dialog"; onClick: () => void }) => (
-    <button type="button" className={cx(btn, "gap-1 bg-paper pl-1 hover:bg-cream")} aria-label={L(`Tài khoản ${account.name}`, `Account ${account.name}`)} title={dot.label} {...p}>
-      {account.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={account.avatarUrl} alt="" width={20} height={20} referrerPolicy="no-referrer" className="h-5 w-5 border border-charcoal object-cover" />
-      ) : (
-        <span className="grid h-5 w-5 place-items-center border border-charcoal bg-lavender text-[10px]">{account.name.slice(0, 1).toUpperCase()}</span>
-      )}
-      <span className="hidden max-w-[72px] truncate @min-[600px]:inline">{account.name}</span>
+    <button type="button" className={cx(btn, "gap-1 bg-paper hover:bg-cream")} aria-label={L(`Tài khoản ${account.email}`, `Account ${account.email}`)} title={dot.label} {...p}>
+      <span aria-hidden>✉</span>
+      <span className="hidden max-w-[120px] truncate @min-[600px]:inline">{account.email}</span>
+      <span aria-hidden className="text-[10px]">▾</span>
       <span
-        className="grid h-4 w-4 place-items-center border border-charcoal text-[10px] leading-none"
+        className="grid h-4 w-4 place-items-center rounded-none border border-charcoal text-[10px] leading-none"
         style={{ background: dot.bg }}
         onClick={(e) => {
-          if (!cloud || status !== "error") return;
+          if (status !== "error") return;
           e.stopPropagation();
           void syncNow();
         }}
@@ -272,28 +538,18 @@ export function AccountButton() {
   return (
     <RetroPopup open={open} onOpenChange={setOpen} title={L("Tài khoản", "Account")} tone="cream" width={270} placement="topbar" trigger={accountTrigger}>
       <div className="space-y-2 p-3 text-[12px]">
-        <p className="truncate font-bold">{account.email ?? account.name}</p>
+        <p className="truncate font-bold">✉ {account.email}</p>
         <p className="text-charcoal/60">
-          {!cloud
-            ? L("✓ Đã lưu trên máy này. Xuất file JSON để mang sang máy khác.", "✓ Saved on this device. Export a JSON file to take it to another device.")
-            : status === "error"
-              ? (syncError ?? L("Lỗi đồng bộ", "Sync error"))
-              : lastSyncedAt
-                ? `${L("✓ Đã lưu lên đám mây lúc", "✓ Saved to the cloud at")} ${new Date(lastSyncedAt).toLocaleTimeString(L("vi-VN", "en-GB"), { hour: "2-digit", minute: "2-digit" })}`
-                : L("↻ Đang đồng bộ dữ liệu…", "↻ Syncing data…")}
+          {status === "error"
+            ? (syncError ?? L("Lỗi đồng bộ", "Sync error"))
+            : lastSyncedAt
+              ? `${L("✓ Đã lưu lên đám mây lúc", "✓ Saved to the cloud at")} ${new Date(lastSyncedAt).toLocaleTimeString(L("vi-VN", "en-GB"), { hour: "2-digit", minute: "2-digit" })}`
+              : L("↻ Đang đồng bộ dữ liệu…", "↻ Syncing data…")}
         </p>
-        {cloud && (
-          <button type="button" className={cx(btn, "w-full justify-center bg-sage hover:bg-cream")} onClick={() => void syncNow()}>
-            {L("↻ Đồng bộ ngay", "↻ Sync now")}
-          </button>
-        )}
+        <button type="button" className={cx(btn, primary, "w-full justify-center")} onClick={() => void syncNow()}>
+          {L("↻ Đồng bộ ngay", "↻ Sync Now")}
+        </button>
         <BackupButtons compact />
-        {account.mode === "gis" && <p className="text-[11px] text-charcoal/55">{L("Đăng nhập Google · dữ liệu lưu trên máy này", "Google sign-in · data stored on this device")}</p>}
-        {!cloud && auth.configured && (
-          <button type="button" className={cx(btn, "w-full justify-center bg-paper hover:bg-cream")} onClick={() => void auth.signInWithGoogle()}>
-            <PixelGoogleG /> {L("Đăng nhập Google để đồng bộ", "Sign in with Google to sync")}
-          </button>
-        )}
         <button
           type="button"
           className={cx(btn, "w-full justify-center bg-blush hover:bg-cream")}
@@ -302,7 +558,7 @@ export function AccountButton() {
             void auth.signOut();
           }}
         >
-          {L("Đăng xuất", "Sign out")}
+          {L("Đăng xuất", "Sign Out")}
         </button>
         <p className="text-[11px] leading-snug text-charcoal/50">{L("Đăng xuất vẫn giữ dữ liệu trên máy này để bạn học tiếp ở chế độ khách.", "Signing out keeps data on this device so you can keep learning as a guest.")}</p>
       </div>

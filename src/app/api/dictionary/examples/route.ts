@@ -1,8 +1,10 @@
+import { EDITION } from "@/config/appEdition";
+import { TARGET_CLASS } from "@/lib/lang/script";
 import { dedupeExamples, type ExampleSentence, parseTatoebaSearch, rankExamples, type TatoebaLang } from "@/lib/dictionary/examples";
 import { annotateRaw } from "@/lib/nlp/ensure";
 import { sentencePinyin } from "@/lib/nlp/annotate";
 import { translateSentences } from "@/lib/translation/translate.server";
-import { isWorkspace } from "@/lib/workspace/workspace";
+import { isWorkspace, MONO_WS } from "@/lib/workspace/workspace";
 
 /**
  * GET /api/dictionary/examples?term=学习[&lang=en|ja|ko|fr|th|id|ms] → { examples: ExampleSentence[], source, reason? }
@@ -31,9 +33,9 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 const v1 = (term: string, lang: TatoebaLang) =>
-  `https://api.tatoeba.org/v1/sentences?lang=cmn&q=${encodeURIComponent(term)}&trans:lang=${lang}&showtrans:lang=${lang}`;
+  `https://api.tatoeba.org/v1/sentences?lang=${EDITION.tatoeba}&q=${encodeURIComponent(term)}&trans:lang=${lang}&showtrans:lang=${lang}`;
 const v0 = (term: string, lang: TatoebaLang) =>
-  `https://tatoeba.org/en/api_v0/search?from=cmn&query=${encodeURIComponent(term)}&to=${lang}&trans_to=${lang}&trans_filter=limit`;
+  `https://tatoeba.org/en/api_v0/search?from=${EDITION.tatoeba}&query=${encodeURIComponent(term)}&to=${lang}&trans_to=${lang}&trans_filter=limit`;
 
 /** Both Tatoeba endpoints at once; the first one with matches wins. */
 async function search(term: string, lang: TatoebaLang) {
@@ -45,20 +47,21 @@ async function search(term: string, lang: TatoebaLang) {
   return Promise.any([one(v1(term, lang)), one(v0(term, lang))]).catch(() => []);
 }
 
-const TATOEBA_LANG = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm", de: "deu", it: "ita", ru: "rus", ar: "ara", es: "spa", pt: "por", hi: "hin", zh: "eng", da: "dan", tl: "tgl" } as const;
+// The monolingual workspace (日本語 – 日本語, 한국어 – 한국어, 中文 – 中文) searches English pairs and drops the translation.
+const TATOEBA_LANG: Record<string, TatoebaLang> = { vi: "vie", en: "eng", ja: "jpn", ko: "kor", fr: "fra", th: "tha", id: "ind", ms: "zsm", de: "deu", it: "ita", ru: "rus", ar: "ara", es: "spa", pt: "por", hi: "hin", zh: "cmn", da: "dan", tl: "tgl", [MONO_WS]: "eng" };
 
 const withPinyin = (zh: string) => sentencePinyin(annotateRaw(zh));
 
 export async function GET(req: Request) {
-  const term = (new URL(req.url).searchParams.get("term") ?? "").replace(/[^\p{Script=Han}]/gu, "").slice(0, 12);
-  if (!term) return Response.json({ examples: [], source: "none", reason: "term must contain Chinese characters" }, { status: 400 });
+  const term = (new URL(req.url).searchParams.get("term") ?? "").replace(new RegExp(`[^${TARGET_CLASS}]`, "gu"), "").slice(0, 12);
+  if (!term) return Response.json({ examples: [], source: "none", reason: `term must contain ${EDITION.target} text` }, { status: 400 });
 
   const ws = new URL(req.url).searchParams.get("lang");
   const target = isWorkspace(ws) ? ws : "vi";
   const lang = TATOEBA_LANG[target];
   // Workspace-language and English searches run together; English only fills a gap.
   // zh (monolingual): any Chinese sentence will do, shown without a translation.
-  const mono = target === "zh";
+  const mono = target === MONO_WS;
   const [rows, engRows] = await Promise.all([search(term, lang), target === "en" || mono ? Promise.resolve([]) : search(term, "eng")]);
   let examples: ExampleSentence[] = rows.map((r) => ({ id: r.id, zh: r.zh, pinyin: withPinyin(r.zh), vi: mono ? "" : r.tr, source: "tatoeba" }));
   let source = examples.length ? `tatoeba:${lang}` : "none";

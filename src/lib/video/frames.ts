@@ -92,3 +92,6 @@ export function biliFrameCell(d: BiliVideoshot, t: number): FrameCell | null {
 
 /** The clip moment a snippet card shows: the middle of the saved line. */
 export const snippetFrameSec = (startMs: number, endMs: number) => (startMs + endMs) / 2000;
+
+/** A generic video cover (hqdefault / maxresdefault / mqdefault …), not a scene frame. */
+export const isCoverUrl = (u: string | null | undefined) => !u || /\/(hq|mq|sd|maxres)?default\.(jpg|webp)/.test(u) || /ytimg\.com\/vi(_webp)?\/[^/]+\/\d\.jpg/.test(u);

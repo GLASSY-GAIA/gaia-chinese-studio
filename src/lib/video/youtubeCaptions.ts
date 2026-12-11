@@ -1,3 +1,4 @@
+import { EDITION } from "@/config/appEdition";
 import { net } from "@/lib/video/net";
 import { parseSubtitles } from "@/lib/video/subtitles";
 import { captionsInfo, chineseScript, isChineseTrack, tidyCues, parseJson3, parseSrv3, parseTimedTextList, parseTimedTextXml, parseYouTubeUrl, type PlayerResponse, playerFromWatchHtml, tracksFromPlayer } from "@/lib/video/youtube";
@@ -186,6 +187,18 @@ async function player(videoId: string): Promise<{ p: PlayerResponse; ua: string 
   return playable;
 }
 
+/**
+ * The video's seek-bar storyboard spec (playerStoryboardSpecRenderer), for saved-snippet frames.
+ * Same cascade as the caption tracks (watch page, then the IOS / ANDROID / VR / embedded / MWEB
+ * InnerTube clients on both hosts); the first answer that carries a storyboard wins.
+ */
+export async function youtubeStoryboard(videoId: string): Promise<{ spec: string; lengthSeconds: number } | null> {
+  const attempts: Array<Promise<PlayerResponse | null>> = [watchPage(videoId), ...CLIENTS.flatMap((c) => ENDPOINTS.map((ep) => innertube(videoId, c, ep)))];
+  const hit = await firstWith(attempts, (p) => Boolean(p?.storyboards?.playerStoryboardSpecRenderer?.spec));
+  const spec = hit?.storyboards?.playerStoryboardSpecRenderer?.spec;
+  return spec ? { spec, lengthSeconds: Number(hit?.videoDetails?.lengthSeconds ?? 0) } : null;
+}
+
 /** Resolves with the first result that passes `ok` (in completion order), or null once all settle without one. */
 function firstWith<T>(ps: Array<Promise<T>>, ok: (v: T) => boolean): Promise<T | null> {
   return new Promise((resolve) => {
@@ -200,45 +213,45 @@ function firstWith<T>(ps: Array<Promise<T>>, ok: (v: T) => boolean): Promise<T |
 }
 
 const NO_CC = {
-  vi: "Video này không có sẵn phụ đề CC công khai — bạn có thể chuyển sang tab 'Tải file từ máy' để nạp file phụ đề .SRT/.VTT",
-  en: "This video has no public CC subtitles. Switch to the 'Upload from device' tab to load an .SRT/.VTT subtitle file.",
-  ja: "この動画には公開のCC字幕がありません。「端末からアップロード」タブで .SRT/.VTT 字幕ファイルを読み込んでください。",
-  ko: "이 영상에는 공개 CC 자막이 없어요. '기기에서 업로드' 탭에서 .SRT/.VTT 자막 파일을 불러오세요.",
-  fr: "Cette vidéo n'a pas de sous-titres CC publics. Passez à l'onglet « Importer depuis l'appareil » pour charger un fichier .SRT/.VTT.",
-  th: "วิดีโอนี้ไม่มีคำบรรยาย CC สาธารณะ เปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์' เพื่อโหลดไฟล์คำบรรยาย .SRT/.VTT",
-  id: "Video ini tidak punya subtitel CC publik. Pindah ke tab 'Unggah dari perangkat' untuk memuat berkas subtitel .SRT/.VTT.",
-  ms: "Video ini tiada sari kata CC awam. Tukar ke tab 'Muat naik dari peranti' untuk memuatkan fail sari kata .SRT/.VTT.",
-  de: "Dieses Video hat keine öffentlichen CC-Untertitel. Wechsle zum Tab „Vom Gerät hochladen“, um eine .SRT/.VTT-Untertiteldatei zu laden.",
-  it: "Questo video non ha sottotitoli CC pubblici. Passa alla scheda «Carica dal dispositivo» per caricare un file di sottotitoli .SRT/.VTT.",
-  ru: "У этого видео нет общедоступных субтитров CC. Перейдите на вкладку «Загрузить с устройства», чтобы загрузить файл субтитров .SRT/.VTT.",
-  ar: "لا توجد ترجمة CC عامة لهذا الفيديو. انتقل إلى تبويب «رفع من الجهاز» لتحميل ملف ترجمة ‎.SRT/.VTT‎.",
-  es: "Este vídeo no tiene subtítulos CC públicos. Ve a la pestaña «Subir desde el dispositivo» para cargar un archivo de subtítulos .SRT/.VTT.",
-  pt: "Este vídeo não tem legendas CC públicas. Vá para a aba “Enviar do dispositivo” para carregar um arquivo de legendas .SRT/.VTT.",
-  hi: "इस वीडियो में सार्वजनिक CC सबटाइटल नहीं हैं। .SRT/.VTT सबटाइटल फ़ाइल लोड करने के लिए 'डिवाइस से अपलोड' टैब पर जाएँ।",
-  zh: "这个视频没有公开的 CC 字幕。请切换到「从设备上传」标签页，加载 .SRT/.VTT 字幕文件。",
-  da: "Denne video har ingen offentlige CC-undertekster. Skift til fanen »Upload fra enhed« for at indlæse en .SRT/.VTT-undertekstfil.",
-  tl: "Walang pampublikong CC subtitle ang video na ito. Lumipat sa tab na “Mag-upload mula sa device” para mag-load ng .SRT/.VTT na subtitle file.",
+  vi: "Video này không có sẵn phụ đề CC công khai. Hãy tải file phụ đề .SRT/.VTT/.ASS ở bước 2 bên dưới.",
+  en: "This video has no public CC subtitles. Load an .SRT/.VTT/.ASS subtitle file in step 2 below.",
+  ja: "この動画には公開のCC字幕がありません。下のステップ2で .SRT/.VTT/.ASS 字幕ファイルを読み込んでください。",
+  ko: "이 영상에는 공개 CC 자막이 없어요. 아래 2단계에서 .SRT/.VTT/.ASS 자막 파일을 불러오세요.",
+  fr: "Cette vidéo n'a pas de sous-titres CC publics. Chargez un fichier .SRT/.VTT/.ASS à l'étape 2 ci-dessous.",
+  th: "วิดีโอนี้ไม่มีคำบรรยาย CC สาธารณะ โหลดไฟล์คำบรรยาย .SRT/.VTT/.ASS ในขั้นที่ 2 ด้านล่าง",
+  id: "Video ini tidak punya subtitel CC publik. Muat berkas subtitel .SRT/.VTT/.ASS di langkah 2 di bawah.",
+  ms: "Video ini tiada sari kata CC awam. Muatkan fail sari kata .SRT/.VTT/.ASS di langkah 2 di bawah.",
+  de: "Dieses Video hat keine öffentlichen CC-Untertitel. Lade in Schritt 2 unten eine .SRT/.VTT/.ASS-Untertiteldatei.",
+  it: "Questo video non ha sottotitoli CC pubblici. Carica un file di sottotitoli .SRT/.VTT/.ASS al passo 2 qui sotto.",
+  ru: "У этого видео нет общедоступных субтитров CC. Загрузите файл субтитров .SRT/.VTT/.ASS на шаге 2 ниже.",
+  ar: "لا توجد ترجمة CC عامة لهذا الفيديو. حمّل ملف ترجمة ‎.SRT/.VTT/.ASS‎ في الخطوة 2 أدناه.",
+  es: "Este vídeo no tiene subtítulos CC públicos. Carga un archivo de subtítulos .SRT/.VTT/.ASS en el paso 2 de abajo.",
+  pt: "Este vídeo não tem legendas CC públicas. Carregue um arquivo de legendas .SRT/.VTT/.ASS no passo 2 abaixo.",
+  hi: "इस वीडियो में सार्वजनिक CC सबटाइटल नहीं हैं। नीचे चरण 2 में .SRT/.VTT/.ASS सबटाइटल फ़ाइल लोड करें।",
+  zh: "这个视频没有公开的 CC 字幕。请在下方第 2 步加载 .SRT/.VTT/.ASS 字幕文件。",
+  da: "Denne video har ingen offentlige CC-undertekster. Indlæs en .SRT/.VTT/.ASS-undertekstfil i trin 2 nedenfor.",
+  tl: "Walang pampublikong CC subtitle ang video na ito. Mag-load ng .SRT/.VTT/.ASS na subtitle file sa hakbang 2 sa ibaba.",
 };
 /** No tracks because YouTube walled the server (bot check / no playable answer), not because the video has none. */
 const BLOCKED = {
-  vi: "YouTube đang chặn máy chủ đọc phụ đề của video này, nên chưa lấy được phụ đề dù video có thể có sẵn. Bạn có thể nạp file .SRT/.VTT bên dưới, hoặc chuyển sang tab 'Tải file từ máy'.",
-  en: "YouTube is blocking our server from reading this video's subtitles, so they couldn't be loaded even if the video has them. You can load an .SRT/.VTT file below, or switch to the 'Upload from device' tab.",
-  ja: "YouTubeがサーバーからの字幕取得をブロックしているため、この動画の字幕を読み込めませんでした（字幕自体はある可能性があります）。下で .SRT/.VTT ファイルを読み込むか、「端末からアップロード」タブを使ってください。",
-  ko: "YouTube가 서버의 자막 읽기를 막고 있어서 이 영상의 자막을 불러오지 못했어요(자막은 있을 수 있어요). 아래에서 .SRT/.VTT 파일을 불러오거나 '기기에서 업로드' 탭을 사용하세요.",
-  fr: "YouTube empêche notre serveur de lire les sous-titres de cette vidéo, ils n'ont donc pas pu être chargés même s'ils existent. Chargez un fichier .SRT/.VTT ci-dessous ou passez à l'onglet « Importer depuis l'appareil ».",
-  th: "YouTube กำลังบล็อกไม่ให้เซิร์ฟเวอร์อ่านคำบรรยายของวิดีโอนี้ จึงโหลดไม่ได้แม้วิดีโอจะมีคำบรรยาย โหลดไฟล์ .SRT/.VTT ด้านล่าง หรือเปลี่ยนไปที่แท็บ 'อัปโหลดจากอุปกรณ์'",
-  id: "YouTube memblokir server kami membaca subtitel video ini, jadi subtitel tidak bisa dimuat meski videonya punya. Muat berkas .SRT/.VTT di bawah, atau pindah ke tab 'Unggah dari perangkat'.",
-  ms: "YouTube menyekat pelayan kami daripada membaca sari kata video ini, jadi sari kata tidak dapat dimuatkan walaupun video itu ada. Muatkan fail .SRT/.VTT di bawah, atau tukar ke tab 'Muat naik dari peranti'.",
-  de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen, deshalb konnten sie nicht geladen werden, auch wenn es welche gibt. Lade unten eine .SRT/.VTT-Datei oder wechsle zum Tab „Vom Gerät hochladen“.",
-  it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video, quindi non è stato possibile caricarli anche se esistono. Carica un file .SRT/.VTT qui sotto o passa alla scheda «Carica dal dispositivo».",
-  ru: "YouTube не даёт нашему серверу читать субтитры этого видео, поэтому их не удалось загрузить, даже если они есть. Загрузите файл .SRT/.VTT ниже или перейдите на вкладку «Загрузить с устройства».",
-  ar: "يمنع YouTube خادمنا من قراءة ترجمات هذا الفيديو، لذلك تعذّر تحميلها حتى لو كانت موجودة. يمكنك تحميل ملف ‎.SRT/.VTT‎ أدناه، أو الانتقال إلى تبويب «رفع من الجهاز».",
-  es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo, así que no se pudieron cargar aunque existan. Puedes cargar un archivo .SRT/.VTT abajo o ir a la pestaña «Subir desde el dispositivo».",
-  pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo, então não foi possível carregá-las mesmo que existam. Você pode carregar um arquivo .SRT/.VTT abaixo ou ir para a aba “Enviar do dispositivo”.",
-  hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा, इसलिए वे मौजूद होने पर भी लोड नहीं हो सके। आप नीचे .SRT/.VTT फ़ाइल लोड कर सकते हैं या 'डिवाइस से अपलोड' टैब पर जा सकते हैं।",
-  zh: "YouTube 阻止了我们的服务器读取这个视频的字幕，所以即使有字幕也无法加载。你可以在下面加载 .SRT/.VTT 文件，或切换到「从设备上传」标签页。",
-  da: "YouTube blokerer vores server fra at læse videoens undertekster, så de kunne ikke hentes, selv hvis de findes. Du kan indlæse en .SRT/.VTT-fil nedenfor eller skifte til fanen »Upload fra enhed«.",
-  tl: "Hinaharangan ng YouTube ang server namin sa pagbasa ng subtitle ng video na ito, kaya hindi ito ma-load kahit mayroon. Puwede kang mag-load ng .SRT/.VTT file sa ibaba, o lumipat sa tab na “Mag-upload mula sa device”.",
+  vi: "YouTube đang chặn máy chủ đọc phụ đề của video này, nên chưa lấy được phụ đề dù video có thể có sẵn. Hãy tải file .SRT/.VTT/.ASS ở bước 2 bên dưới.",
+  en: "YouTube is blocking our server from reading this video's subtitles, so they couldn't be loaded even if the video has them. Load an .SRT/.VTT/.ASS file in step 2 below.",
+  ja: "YouTubeがサーバーからの字幕取得をブロックしているため、この動画の字幕を読み込めませんでした（字幕自体はある可能性があります）。下のステップ2で .SRT/.VTT/.ASS ファイルを読み込んでください。",
+  ko: "YouTube가 서버의 자막 읽기를 막고 있어서 이 영상의 자막을 불러오지 못했어요(자막은 있을 수 있어요). 아래 2단계에서 .SRT/.VTT/.ASS 파일을 불러오세요.",
+  fr: "YouTube empêche notre serveur de lire les sous-titres de cette vidéo, ils n'ont donc pas pu être chargés même s'ils existent. Chargez un fichier .SRT/.VTT/.ASS à l'étape 2 ci-dessous.",
+  th: "YouTube กำลังบล็อกไม่ให้เซิร์ฟเวอร์อ่านคำบรรยายของวิดีโอนี้ จึงโหลดไม่ได้แม้วิดีโอจะมีคำบรรยาย โหลดไฟล์ .SRT/.VTT/.ASS ในขั้นที่ 2 ด้านล่าง",
+  id: "YouTube memblokir server kami membaca subtitel video ini, jadi subtitel tidak bisa dimuat meski videonya punya. Muat berkas .SRT/.VTT/.ASS di langkah 2 di bawah.",
+  ms: "YouTube menyekat pelayan kami daripada membaca sari kata video ini, jadi sari kata tidak dapat dimuatkan walaupun video itu ada. Muatkan fail .SRT/.VTT/.ASS di langkah 2 di bawah.",
+  de: "YouTube hindert unseren Server daran, die Untertitel dieses Videos zu lesen, deshalb konnten sie nicht geladen werden, auch wenn es welche gibt. Lade in Schritt 2 unten eine .SRT/.VTT/.ASS-Datei.",
+  it: "YouTube impedisce al nostro server di leggere i sottotitoli di questo video, quindi non è stato possibile caricarli anche se esistono. Carica un file .SRT/.VTT/.ASS al passo 2 qui sotto.",
+  ru: "YouTube не даёт нашему серверу читать субтитры этого видео, поэтому их не удалось загрузить, даже если они есть. Загрузите файл .SRT/.VTT/.ASS на шаге 2 ниже.",
+  ar: "يمنع YouTube خادمنا من قراءة ترجمات هذا الفيديو، لذلك تعذّر تحميلها حتى لو كانت موجودة. حمّل ملف ‎.SRT/.VTT/.ASS‎ في الخطوة 2 أدناه.",
+  es: "YouTube impide que nuestro servidor lea los subtítulos de este vídeo, así que no se pudieron cargar aunque existan. Carga un archivo .SRT/.VTT/.ASS en el paso 2 de abajo.",
+  pt: "O YouTube está impedindo nosso servidor de ler as legendas deste vídeo, então não foi possível carregá-las mesmo que existam. Carregue um arquivo .SRT/.VTT/.ASS no passo 2 abaixo.",
+  hi: "YouTube हमारे सर्वर को इस वीडियो के सबटाइटल पढ़ने नहीं दे रहा, इसलिए वे मौजूद होने पर भी लोड नहीं हो सके। नीचे चरण 2 में .SRT/.VTT/.ASS फ़ाइल लोड करें।",
+  zh: "YouTube 阻止了我们的服务器读取这个视频的字幕，所以即使有字幕也无法加载。请在下方第 2 步加载 .SRT/.VTT/.ASS 文件。",
+  da: "YouTube blokerer vores server fra at læse videoens undertekster, så de kunne ikke indlæses, selv hvis videoen har dem. Indlæs en .SRT/.VTT/.ASS-fil i trin 2 nedenfor.",
+  tl: "Hinaharangan ng YouTube ang server namin sa pagbasa ng mga subtitle ng video na ito, kaya hindi ito na-load kahit mayroon. Mag-load ng .SRT/.VTT/.ASS na file sa hakbang 2 sa ibaba.",
 };
 const BAD_LINK = {
   vi: "Link YouTube chưa đúng. Dán link dạng youtube.com/watch?v=…, youtu.be/…, /shorts/… hoặc /embed/….",
@@ -373,7 +386,7 @@ export async function GET(req: Request) {
   if (!track) return Response.json({ error: NO_CC[ws] }, { status: 404 });
   if (!raw.length) return Response.json({ error: NO_CC[ws] }, { status: 422 });
   // Chinese: cleaned (tags, sound effects, stacked translations) and converted to Simplified.
-  const zh = isChineseTrack(track);
+  const zh = EDITION.target === "zh" && isChineseTrack(track);
   const prepared = zh ? prepareChineseCues(raw, { traditional: chineseScript(track) === "traditional" }) : { cues: cleanCues(raw), converted: false, secondary: null };
   return Response.json(
     { lang: track.lang, kind: track.kind, cues: prepared.cues, converted: prepared.converted, secondary: prepared.secondary },

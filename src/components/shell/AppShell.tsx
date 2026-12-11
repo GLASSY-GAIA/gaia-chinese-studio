@@ -1,4 +1,6 @@
 "use client";
+import { EDITION, IS_ZH } from "@/config/appEdition";
+import { editionize } from "@/i18n/edition";
 import { warmSegmenter } from "@/lib/nlp/segmenter";
 import { YouTubeBgm } from "./YouTubeBgm";
 import { installStudyDucking } from "@/lib/audio/study-duck";
@@ -16,10 +18,11 @@ import { useRecorder } from "@/lib/state/recorder";
 import { useSaved } from "@/lib/state/saved";
 import { useSettings } from "@/lib/state/settings";
 import { useLayout } from "@/lib/state/layout";
-import { usePopover } from "@/lib/state/popover";
+import { onWordPick, usePopover } from "@/lib/state/popover";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { Sprite } from "../pixel/Sprite";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
+import { playPickedWord, startWordPrefetch, useWordAutoPlay } from "@/lib/state/wordAutoplay";
 import { XpToasts } from "../speaking/XpToasts";
 import { Celebrations } from "../speaking/Celebrations";
 import { GardenSync } from "../garden/GardenSync";
@@ -31,12 +34,16 @@ import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 import { SECTION_ICON } from "@/components/icons/SectionPixelIcons";
 
+const STORY_ENABLED = IS_ZH;
+
 const NAV = [
   { href: "/text", label: t("nav.read"), sub: t("nav.read.sub"), icon: SECTION_ICON.read },
   { href: "/video", label: t("nav.video"), sub: t("nav.video.sub"), icon: SECTION_ICON.video },
   { href: "/save", label: t("nav.saved"), sub: t("nav.saved.sub"), icon: SECTION_ICON.saved },
   { href: "/library", label: t("nav.library"), sub: t("nav.library.sub"), icon: SECTION_ICON.library },
-] as const;
+  // The Haidilao story campaign is Chinese-only content.
+  ...(STORY_ENABLED ? [{ href: "/story", label: t("nav.story"), sub: t("nav.story.sub"), icon: SECTION_ICON.story }] : []),
+];
 
 /** The speaking SRS stage: a first-class destination, highlighted under the four panes. */
 const PRACTICE = { href: "/practice", label: t("nav.speaking"), sub: t("nav.speaking.sub"), icon: SECTION_ICON.speaking } as const;
@@ -45,12 +52,12 @@ const SHORTCUTS: Array<[string, string]> = [
   ["A / ←", L("Câu trước (Đọc · Video · Luyện nói)", "Previous sentence (Read · Video · Speaking)")],
   ["D / →", L("Câu tiếp (Đọc · Video · Luyện nói)", "Next sentence (Read · Video · Speaking)")],
   ["Space", L("Nghe câu", "Play sentence")],
-  ["M", L("Bắt đầu / dừng nói", "Start / stop speaking")],
-  ["R", L("Nghe lại câu", "Replay sentence")],
+  ["G", L("Bắt đầu / dừng nói", "Start / stop speaking")],
+  ["R", L("Lặp câu hiện tại", "Repeat current sentence")],
   ["S", L("Lưu câu · Bỏ qua (Luyện nói)", "Save sentence · Skip (Speaking)")],
+  ["R · G · D", L("Cốt truyện: nghe lại NPC · nói · cảnh tiếp", "Story: replay NPC · speak · next event")],
   ["[", L("Ẩn / hiện thanh trái", "Hide / show left sidebar")],
   ["]", L("Ẩn / hiện từ điển", "Hide / show dictionary")],
-  ["L", L("Lặp câu (Video)", "Loop sentence (Video)")],
   ["Esc", L("Đóng / bỏ chọn từ", "Close / deselect word")],
 ];
 
@@ -123,13 +130,13 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       </div>
       <Link
         href="/text"
-        title="Gaia Chinese Studio"
-        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#DDD0D6]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
+        title={EDITION.appName}
+        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
       >
         <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
         {!collapsed && (
           <span className="leading-tight">
-            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">Gaia Chinese Studio</span>
+            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">{EDITION.appName}</span>
             <span className="block text-[10.5px] text-charcoal/60">{t("brand.tagline")}</span>
           </span>
         )}
@@ -152,9 +159,9 @@ function LeftSidebar({ pathname }: { pathname: string }) {
               "flex items-center border-[1.5px] text-sm",
               collapsed ? "justify-center px-0 py-1.5" : "gap-2.5 px-2.5 py-1.5",
               practice
-                ? cx("mt-1.5 border-charcoal font-bold text-cream shadow-[3px_3px_0_#37343A]", active ? "bg-rose-deep" : "bg-rose hover:bg-rose-deep")
+                ? cx("mt-1.5 border-charcoal font-bold text-on-accent shadow-[3px_3px_0_#37343A]", active ? "bg-accent-hover" : "bg-accent hover:bg-accent-hover")
                 : active
-                  ? "border-charcoal bg-rose font-bold text-cream shadow-[2px_2px_0_#37343A]"
+                  ? "border-charcoal bg-nav font-bold text-on-nav shadow-[2px_2px_0_#37343A]"
                   : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
             )}
           >
@@ -162,7 +169,7 @@ function LeftSidebar({ pathname }: { pathname: string }) {
             {!collapsed && (
               <span className="leading-tight">
                 <span className="block font-bold tracking-wide">{n.label}</span>
-                <span className={cx("block text-[10.5px] font-normal", active || practice ? "text-cream/85" : "text-charcoal/55")}>{n.sub}</span>
+                <span className={cx("block text-[10.5px] font-normal", practice ? "text-on-accent/85" : active ? "text-on-nav/80" : "text-charcoal/55")}>{n.sub}</span>
               </span>
             )}
           </Link>
@@ -173,6 +180,32 @@ function LeftSidebar({ pathname }: { pathname: string }) {
         <ShortcutsButton compact={collapsed} />
       </div>
     </aside>
+  );
+}
+
+/** 🔊 Auto-play ON/OFF: whether picking a word also says it (the headword's 🔊 always plays). */
+export function WordAutoPlayToggle() {
+  const enabled = useWordAutoPlay((s) => s.enabled);
+  const toggle = useWordAutoPlay((s) => s.toggle);
+  const hydrate = useWordAutoPlay((s) => s.hydrate);
+  useEffect(hydrate, [hydrate]);
+  const label = enabled ? L("Tự phát âm khi bấm từ: BẬT", "Auto-play word audio: ON") : L("Tự phát âm khi bấm từ: TẮT", "Auto-play word audio: OFF");
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={enabled}
+      aria-label={label}
+      title={label}
+      data-testid="word-autoplay-toggle"
+      className={cx(
+        "press flex h-6 shrink-0 items-center gap-1 rounded-full border-[1.5px] border-charcoal px-1.5 font-mono text-[10px] font-bold shadow-[1px_1px_0_#37343A]",
+        enabled ? "bg-cream text-charcoal" : "bg-paper text-charcoal/50",
+      )}
+    >
+      <span aria-hidden>{enabled ? "🔊" : "🔇"}</span>
+      {enabled ? "ON" : "OFF"}
+    </button>
   );
 }
 
@@ -189,7 +222,8 @@ function RightSidebar() {
     >
       <div className={cx("flex h-[49px] shrink-0 items-center gap-2 border-b-[1.5px] border-charcoal bg-blush", collapsed ? "justify-center px-1" : "px-2.5")}>
         <EdgeToggle label={collapsed ? L("Mở từ điển", "Open dictionary") : L("Thu gọn từ điển", "Collapse dictionary")} icon={collapsed ? "chevrons-left" : "chevrons-right"} text={collapsed ? undefined : L("Từ điển", "Dictionary")} onClick={toggle} shortcut="]" />
-        {!collapsed && <span className="truncate font-pixel text-[12px] tracking-wide">{t("dict.title")}</span>}
+        {!collapsed && <span className="min-w-0 flex-1 truncate font-pixel text-[12px] tracking-wide">{t("dict.title")}</span>}
+        {!collapsed && <WordAutoPlayToggle />}
       </div>
       {collapsed ? (
         <button type="button" onClick={toggle} className="flex flex-1 flex-col items-center gap-2 pt-4 text-charcoal/50 hover:bg-blush-soft" aria-label={L("Mở từ điển", "Open dictionary")}>
@@ -212,6 +246,7 @@ function MobileDictionarySheet() {
     <div className="fixed inset-x-0 bottom-14 z-40 flex max-h-[62dvh] flex-col border-t-[1.5px] border-charcoal bg-paper shadow-[0_-3px_0_#37343A] md:bottom-0 lg:hidden" role="dialog" aria-label={L("Từ điển", "Dictionary")}>
       <div className="titlebar bg-blush">
         <span className="flex-1">{t("dict.title")}</span>
+        <WordAutoPlayToggle />
         <button type="button" onClick={() => close(true)} aria-label={t("common.close")} className="press flex h-[18px] w-[22px] items-center justify-center border border-charcoal bg-cream font-mono text-[10px]">
           ×
         </button>
@@ -246,8 +281,28 @@ function RecordingBadge() {
       setInPageVisible(false);
     };
   }, [recording]);
+  // An error auto-hides after 10 s.
+  useEffect(() => {
+    if (!error || recording) return;
+    const t = setTimeout(() => useRecorder.setState({ error: null }), 10_000);
+    return () => clearTimeout(t);
+  }, [error, recording]);
   if (!recording && !error) return null;
   if (recording && inPageVisible) return null;
+  // Errors sit at the TOP of the page, never over the Speak [M] controls at the bottom.
+  if (!recording)
+    return (
+      <div
+        role="alert"
+        data-testid="mic-error"
+        className="fixed left-1/2 top-14 z-50 flex max-w-[min(92vw,640px)] -translate-x-1/2 items-start gap-2 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2 text-sm font-bold text-charcoal shadow-[3px_3px_0_#37343A]"
+      >
+        <span className="min-w-0 flex-1">⚠ {error}</span>
+        <button type="button" onClick={() => useRecorder.setState({ error: null })} aria-label={t("common.close")} className="press shrink-0 px-1 leading-none">
+          ×
+        </button>
+      </div>
+    );
   return (
     <button
       type="button"
@@ -255,7 +310,7 @@ function RecordingBadge() {
       title={recording ? L("Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay", "Stops by itself after 3 s of silence (if on) · click to stop now") : t("common.close")}
       className={cx(
         "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#37343A] md:bottom-6",
-        recording ? "bg-rose text-cream" : "bg-tile-bad text-charcoal",
+        recording ? "bg-accent text-on-accent" : "bg-tile-bad text-charcoal",
       )}
     >
       {recording ? (
@@ -265,7 +320,7 @@ function RecordingBadge() {
           <PixelMeter />
           <PixelIcon name="stop" />
           <span>{L("Dừng & Chấm điểm", "Stop & Score")}</span>
-          <Kbd className="border-cream text-cream">M</Kbd>
+          <Kbd className="border-cream text-cream">G</Kbd>
         </>
       ) : (
         <>⚠ {error}</>
@@ -277,7 +332,7 @@ function RecordingBadge() {
 const noopSubscribe = () => () => {};
 
 /** Pages outside the vi workspace (or before the browser has chosen one) wait for the browser: their copy is client-side. */
-const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
+const WORKSPACE_TITLE_ZH: Partial<Record<WorkspaceId, string>> = {
   en: "Gaia Chinese Studio — Learn Chinese in context",
   ja: "Gaia Chinese Studio — 文脈で学ぶ中国語",
   ko: "Gaia Chinese Studio — 맥락으로 배우는 중국어",
@@ -296,8 +351,12 @@ const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = {
   da: "Gaia Chinese Studio — Lær kinesisk i kontekst",
   tl: "Gaia Chinese Studio — Matuto ng Tsino sa konteksto",
 };
+/** The same titles for the running edition ("Gaia Japanese Studio — Learn Japanese in context"). */
+const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = Object.fromEntries(
+  Object.entries(WORKSPACE_TITLE_ZH).map(([ws, title]) => [ws, editionize(title!, ws as WorkspaceId)]),
+);
 
-export function WorkspaceLoading({ label = "Gaia Chinese Studio" }: { label?: string }) {
+export function WorkspaceLoading({ label = EDITION.appName }: { label?: string }) {
   return (
     <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
       <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[3px_3px_0_#37343A]">{label}</span>
@@ -365,6 +424,10 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pickNonce > 0) useLayout.getState().setRight(false);
   }, [pickNonce]);
+  // …and says the word (🔊 Auto-play) inside the click itself, before the dictionary lookup starts.
+  useEffect(() => onWordPick((target) => playPickedWord(target.token)), []);
+  // Words in view are fetched and decoded in idle time, so the first click is instant too.
+  useEffect(() => startWordPrefetch(), []);
 
   useEffect(() => {
     void hydrate();
@@ -415,7 +478,7 @@ function Shell({ children }: { children: ReactNode }) {
         {[...NAV, PRACTICE].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-rose text-cream" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
+            <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center py-2 text-[10px] font-bold", active ? "bg-nav text-on-nav" : n === PRACTICE ? "bg-blush text-rose-deep" : "text-charcoal/65")}>
               <PixelIcon name={n.icon} size={20} />
               {n.label}
             </Link>

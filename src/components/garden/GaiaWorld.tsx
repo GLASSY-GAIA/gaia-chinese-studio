@@ -121,7 +121,7 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                   onClick={() => (open ? onPick(c.id) : setToast(L(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`, `Reach ${c.unlockXp} speaking XP to unlock ${c.nameVi}!`)))}
                   className={cx(
                     "press relative flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] bg-paper p-3 pt-7 text-center",
-                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_#DDD0D6] hover:bg-cream",
+                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-cream",
                   )}
                 >
                   <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">{L("Hạng", "Tier")} {tier.tier} · {tier.name}</span>
@@ -545,7 +545,7 @@ export function GaiaWorld() {
               </p>
             </div>
             <div className="flex gap-2 sm:flex-col">
-              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3.5 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
+              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
                 {L("🎙 Luyện nói", "🎙 Practise speaking")}
               </Link>
               <Button size="md" variant="ghost" onClick={() => setPicking(true)}>

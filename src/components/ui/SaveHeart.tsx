@@ -1,4 +1,5 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import type { MouseEvent } from "react";
 import { PixelIcon } from "./PixelIcon";
@@ -40,7 +41,7 @@ function RowHeartIcon({ filled }: { filled: boolean }) {
   return (
     <svg width={13} height={13} viewBox="0 -2 16 16" shapeRendering="crispEdges" aria-hidden className="block">
       {rects.map(([x, y, w, ch]) => (
-        <rect key={`${x}-${y}-${ch}`} x={x} y={y} width={w} height={1} fill={ch === "o" ? "currentColor" : "#D77992"} />
+        <rect key={`${x}-${y}-${ch}`} x={x} y={y} width={w} height={1} fill={ch === "o" ? "currentColor" : EDITION.palette.mid} />
       ))}
     </svg>
   );
@@ -65,9 +66,9 @@ export function SaveHeartButton({ saved, onToggle, rowActive = false, className 
       className={cx(
         "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-1 shadow-none transition-[opacity,color] duration-150",
         saved
-          ? "text-[#D77992] opacity-100"
+          ? "text-rose opacity-100"
           : cx(
-              "text-[#B5AEB9] hover:!text-[#D77992] hover:!opacity-100 focus-visible:opacity-100",
+              "text-[#B5AEB9] hover:!text-rose hover:!opacity-100 focus-visible:opacity-100",
               rowActive ? "opacity-85" : "opacity-45 group-hover/sentence:opacity-85 group-hover/row:opacity-85",
             ),
         className,
@@ -79,4 +80,4 @@ export function SaveHeartButton({ saved, onToggle, rowActive = false, className 
 }
 
 /** The "Đã lưu" pill used on ĐÃ LƯU cards and the sentence action row. */
-export const savedPillClass = "border-2 border-charcoal bg-[#FADCE4] text-rose-deep";
+export const savedPillClass = "border-2 border-charcoal bg-saved text-rose-deep";

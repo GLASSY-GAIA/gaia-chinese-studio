@@ -1,3 +1,4 @@
+import { TARGET_RE } from "@/lib/lang/script";
 import { dropPinyinLines } from "./cleanSubtitles";
 import { normalizeChineseText } from "../chinese/normalizeChineseText";
 /**
@@ -35,7 +36,7 @@ export function parseTimestamp(ts: string): number {
   return ((Number(h ?? 0) * 60 + Number(mi)) * 60 + Number(s)) * 1000 + ms;
 }
 
-const HAN = /\p{Script=Han}/u;
+const HAN = TARGET_RE;
 
 /** Join the lines of one cue: no space between CJK runs, one space between Latin words. */
 function joinLines(lines: string[]): string {

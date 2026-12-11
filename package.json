@@ -1,5 +1,5 @@
 {
-  "name": "gaia-studio",
+  "name": "gaia-chinese-studio",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,7 +11,13 @@
     "typecheck": "tsc --noEmit",
     "db:verify": "bash scripts/verify-migrations.sh",
     "e2e:smoke": "node scripts/e2e-smoke.mjs",
-    "postinstall": "node scripts/copy-wasm.mjs"
+    "postinstall": "node scripts/copy-wasm.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "build:cloudflare": "node scripts/next-build-cloudflare.mjs",
+    "cf:build": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -19,9 +25,12 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@node-rs/jieba": "^2.0.4",
+    "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "es-hangul": "^2.4.0",
     "framer-motion": "^15.0.1",
+    "hangul-writer": "^1.0.1",
     "hanzi-writer": "^3.7.3",
     "idb": "^8.0.4",
     "jieba-wasm": "^2.4.0",
@@ -38,6 +47,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@johnmorrisdotca/jisho": "^2.12.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -53,6 +63,7 @@
     "opencc-js": "^1.4.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
   }
 }

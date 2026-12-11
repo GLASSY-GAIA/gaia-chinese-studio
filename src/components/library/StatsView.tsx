@@ -1,4 +1,6 @@
 "use client";
+import { EDITION } from "@/config/appEdition";
+import { levelLabel } from "@/config/editions";
 import { L } from "@/i18n/messages";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
@@ -146,7 +148,7 @@ function VocabRow({ v, titleOf }: { v: VocabInsight; titleOf: (contentId: string
         <span className="block text-xs text-charcoal/70">{v.pinyin}</span>
         {v.gloss && <span className="block truncate text-[11px] text-charcoal/55">{v.gloss}</span>}
       </span>
-      {v.hsk && <Tag className="bg-lavender">HSK {v.hsk}</Tag>}
+      {v.hsk && <Tag className="bg-lavender">{levelLabel(EDITION, v.hsk)}</Tag>}
       <span className="w-16 text-right font-mono text-[11px] tabular-nums text-charcoal/65" title={L("Số lần gặp trong nội dung của bạn", "Times seen in your content")}>
         {L("gặp", "seen")} {v.encounters}×
       </span>
@@ -191,7 +193,7 @@ export function StatsView() {
       <WindowCard title={L("Thống kê", "Stats")} tone="lavender">
         <div className="space-y-3 p-6 text-center">
           <p className="text-sm text-charcoal/70">{L("Chưa có lượt luyện nói nào. Thống kê, phân tích thanh điệu và từ vựng sẽ xuất hiện sau lượt đầu tiên.", "No speaking attempts yet. Stats, tone analysis and vocabulary appear after your first attempt.")}</p>
-          <Link href="/practice" role="button" className="press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3.5 text-sm font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep">
+          <Link href="/practice" role="button" className="press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
             {L("🎙 Bắt đầu luyện nói", "🎙 Start speaking practice")}
           </Link>
         </div>

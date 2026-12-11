@@ -1,6 +1,7 @@
 "use client";
 import { L } from "@/i18n/messages";
 import { GoalPicker } from "./GoalPicker";
+import { MicPicker } from "./MicPicker";
 import { normalizeWeights } from "@/lib/speech/scoring";
 import { useSettings } from "@/lib/state/settings";
 import type { ScoreWeights } from "@/lib/types/domain";
@@ -13,7 +14,7 @@ const LABELS: Array<{ key: keyof ScoreWeights; label: string }> = [
   { key: "completeness", label: L("Đầy đủ", "Completeness") },
 ];
 
-/** Body of the "🎙 Cài đặt luyện nói" popup (SPEAKING_WEIGHTS.CFG): score weights, auto-stop, daily goal. */
+/** Body of the "🎙 Cài đặt luyện nói" popup (SPEAKING_WEIGHTS.CFG): score weights, microphone, auto-stop, daily goal. */
 export function SpeakingSettings() {
   const s = useSettings((x) => x.settings);
   const update = useSettings((x) => x.update);
@@ -44,6 +45,9 @@ export function SpeakingSettings() {
             {L("Khôi phục 40 / 30 / 20 / 10", "Reset to 40 / 30 / 20 / 10")}
           </button>
         </Field>
+        <Field label={L("Micro", "Microphone")}>
+          <MicPicker />
+        </Field>
         <Field label={L("Tự dừng ghi âm khi im lặng 3 giây", "Auto-stop recording after 3 s of silence")}>
           <Segmented<"on" | "off">
             label={L("Tự dừng", "Auto-stop")}
@@ -51,7 +55,7 @@ export function SpeakingSettings() {
             onChange={(v) => update({ autoStopOnSilence: v === "on" })}
             options={[
               { value: "on", label: L("Bật", "On") },
-              { value: "off", label: L("Tắt (bấm M để dừng)", "Off (press M to stop)") },
+              { value: "off", label: L("Tắt (bấm G để dừng)", "Off (press G to stop)") },
             ]}
           />
         </Field>

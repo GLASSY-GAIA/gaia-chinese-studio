@@ -68,7 +68,47 @@ function ScoreMeta({ practice, r, gained, isBest }: { practice: SentencePractice
           {L("(điểm ước lượng)", "(estimated score)")}
         </span>
       )}
+      <RecognitionBadge r={r} />
     </div>
+  );
+}
+
+const LANG_NAME: Record<string, () => string> = {
+  "zh-CN": () => L("tiếng Trung", "Chinese"),
+  "zh-TW": () => L("tiếng Trung", "Chinese"),
+  "ja-JP": () => L("tiếng Nhật", "Japanese"),
+  "ko-KR": () => L("tiếng Hàn", "Korean"),
+};
+
+/** What the app's speech recognizer heard (zh-CN / ja-JP / ko-KR), or "Acoustic mode" without one. */
+export function RecognitionBadge({ r }: { r: AssessmentResult }) {
+  const rec = r.recognition;
+  if (!rec) return null;
+  const lang = LANG_NAME[rec.lang]?.() ?? rec.lang;
+  if (rec.mode === "acoustic")
+    return (
+      <span data-testid="acoustic-mode">
+        <Tag
+          className="bg-cream font-mono text-[10px]"
+          title={L(
+            `Trình duyệt không nhận dạng được giọng ${lang} (không hỗ trợ hoặc bị chặn) — điểm được chấm từ âm thanh: cao độ, số âm tiết và nhịp.`,
+            `The browser couldn't run ${lang} speech recognition (unsupported or blocked), so this score comes from the audio alone: pitch, syllable count and timing.`,
+          )}
+        >
+          {L("Chế độ âm học", "Acoustic mode")}
+        </Tag>
+      </span>
+    );
+  if (!rec.transcript) return null;
+  return (
+    <span
+      data-testid="recognized-text"
+      className={cx("min-w-0 max-w-full truncate", rec.languageOk === false ? "font-semibold text-rose-deep" : "text-charcoal/70")}
+      title={rec.transcript}
+    >
+      {rec.languageOk === false ? L(`⚠ Không phải ${lang} — nghe được: `, `⚠ Not ${lang}. Heard: `) : L(`🎙 Nghe được (${rec.lang}): `, `🎙 Heard (${rec.lang}): `)}
+      <span lang={rec.lang}>「{rec.transcript}」</span>
+    </span>
   );
 }
 
@@ -81,8 +121,8 @@ function NoisyTip({ practice, onRetry }: { practice: SentencePractice; onRetry: 
         {L("Môi trường hơi ồn — hãy đưa mic lại gần hơn để chấm chuẩn nhất", "It's a little noisy here. Bring the mic closer for the most accurate score")}
         {practice.snrDb !== undefined && practice.snrDb > 0 && <span className="ml-1.5 font-mono text-[10.5px] text-[#6E6875]">SNR {practice.snrDb.toFixed(0)} dB</span>}
       </span>
-      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-rose px-3 py-1 text-xs font-bold text-cream shadow-[2px_2px_0_#37343A]">
-        🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
+      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
+        🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
       </button>
     </div>
   );
@@ -172,7 +212,7 @@ function XpFloat({ xp, id }: { xp: number; id: number }) {
       initial={{ y: 0, opacity: 1 }}
       animate={{ y: -36, opacity: 0 }}
       transition={{ duration: 0.95, ease: "easeOut" }}
-      className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-pixel text-[12px] text-[#D77992]"
+      className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 font-pixel text-[12px] text-rose"
     >
       +{xp} XP ♥
     </motion.span>
@@ -180,7 +220,7 @@ function XpFloat({ xp, id }: { xp: number; id: number }) {
 }
 
 const retryCls =
-  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-rose px-3 text-[12.5px] font-bold text-cream shadow-[2px_2px_0_#37343A] hover:bg-rose-deep";
+  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3 text-[12.5px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
 const nextCls =
   "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[12.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
 
@@ -215,8 +255,8 @@ export function SpeakingResultCard({
     return (
       <div className="mt-2 flex items-center gap-3 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2.5 text-sm text-charcoal" role="alert">
         ⚠ {practice.error ?? L("Không chấm được bản ghi này.", "Couldn't score this recording.")}
-        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-rose px-3 py-1 text-xs font-bold text-cream shadow-[2px_2px_0_#37343A]">
-          🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">M</Kbd>
+        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
+          🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
         </button>
       </div>
     );
@@ -326,7 +366,7 @@ export function SpeakingResultCard({
           <ScoreMeta practice={practice} r={r} gained={gained} isBest={isBest} />
           <div className="ml-auto flex shrink-0 flex-wrap gap-1.5">
             <button type="button" onClick={onRetry} className={retryCls}>
-              🎙 {L("Thử lại", "Try again")} <Kbd className="border-cream text-cream">M</Kbd>
+              🎙 {L("Thử lại", "Try again")} <Kbd className="border-cream text-cream">G</Kbd>
             </button>
             {onNext && (
               <button type="button" onClick={onNext} className={nextCls}>

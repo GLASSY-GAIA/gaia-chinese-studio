@@ -168,10 +168,10 @@ describe("floating music mini player", () => {
   });
   it("starts bottom-right, drags by its header, remembers its spot and collapses", () => {
     const src = read("src/components/shell/YouTubeBgm.tsx");
-    expect(src).toMatch(/gaia_studio_bgm_pos/);
+    expect(src).toMatch(/\$\{NS\}_bgm_pos/);
     expect(src).not.toMatch(/fixed bottom-3 left-3/);
     expect(src).toMatch(/w-\[228px\]/);
-    expect(src).toMatch(/bg-\[#F7F3FB\]/);
+    expect(src).toMatch(/bg-\[color-mix\(in_srgb,var\(--accent-alt\)_35%,#FFFDF9\)\]/);
     expect(src).toMatch(/cursor-grab/);
     expect(src).toMatch(/bgm-collapse/);
     expect(read("src/lib/hooks/useFloatingPosition.ts")).toMatch(/localStorage\.setItem\(key/);

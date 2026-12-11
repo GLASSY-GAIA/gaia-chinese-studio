@@ -1,4 +1,5 @@
 "use client";
+import { STORAGE_NS as NS } from "@/config/storageNs";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { Chapter } from "./bgm-catalog";
 
@@ -22,8 +23,8 @@ export interface CustomFile {
   size: number;
 }
 
-const YT_KEY = "gaia_studio_custom_yt_bgm";
-const FILE_KEY = "gaia_studio_custom_bgm_files";
+const YT_KEY = `${NS}_custom_yt_bgm`;
+const FILE_KEY = `${NS}_custom_bgm_files`;
 
 function read<T>(key: string): T[] {
   try {
@@ -51,7 +52,7 @@ interface BgmDB extends DBSchema {
 }
 let dbp: Promise<IDBPDatabase<BgmDB>> | null = null;
 const db = () =>
-  (dbp ??= openDB<BgmDB>("gaia_studio_bgm_files", 1, {
+  (dbp ??= openDB<BgmDB>(`${NS}_bgm_files`, 1, {
     upgrade(d) {
       d.createObjectStore("files");
     },
