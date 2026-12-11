@@ -290,7 +290,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
             : (recallLineFor(event, memory) ?? variant.npcLine);
   // Lines may name what the story remembers ({party}, {soup}, {dishes}…).
-  const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawNpcLine, memory]);
+  // Keyed by the line's text, not its identity: the auto-advance and wrong-pick lines are rebuilt each render.
+  const rawKey = `${rawNpcLine.chinese}|${JSON.stringify(rawNpcLine.translationsByLang)}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawKey, memory]);
   const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
@@ -1090,7 +1093,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("@container relative flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
           {play.isReplay && showChoices && !exploring && (
-            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap rounded-full border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]" data-testid="replay-badge" data-play={play.count + 1}>
+            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]" data-testid="replay-badge" data-play={play.count + 1}>
               {L(replayBadgeText(play.count).vi, replayBadgeText(play.count).en)}
             </span>
           )}

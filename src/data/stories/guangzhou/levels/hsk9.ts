@@ -271,6 +271,11 @@ export const GZM_HSK9: ArcSrc[] = [
           ["没有瑶柱的话，用干香菇提鲜可以吗？", "Without dried scallops, can dried shiitake add the 鲜 instead?", "Không có sò điệp khô, dùng nấm hương khô tăng vị ngọt được không?"],
           ["蜜枣换成红枣，汤会不会太甜或者不够甜？", "Swapping candied dates for red dates: will the soup be too sweet or not sweet enough?", "Đổi táo mật sang táo đỏ, canh có bị quá ngọt hay không đủ ngọt?"],
         ],
+        replies: {
+          0: ["会有一点差别，瑶柱是海味的鲜，香菇是山味的香。", "A little: dried scallop is the sea's savouriness, mushroom the mountain's aroma.", "Sẽ khác một chút, sò điệp khô là vị ngọt biển, nấm là hương núi."],
+          1: ["可以，香菇提鲜也很好，放三四朵就够。", "Sure, mushrooms lift the flavour too; three or four are enough.", "Được, nấm cũng tăng vị ngọt, bỏ ba bốn tai là đủ."],
+          2: ["红枣淡一点，放三粒，去核，不然会燥。", "Red dates are milder; use three, pitted, or it gets heaty.", "Táo đỏ nhạt hơn, bỏ ba quả, bỏ hạt, không thì nóng."],
+        },
         wrong: [
           ["用辣椒代替陈皮，一样的。", "Chilli instead of chenpi, same thing.", "Dùng ớt thay trần bì, như nhau thôi."],
           ["味道变不变无所谓，我不喝。", "Doesn't matter if it changes, I won't drink it.", "Vị có đổi hay không chẳng sao, tôi không uống."],
@@ -314,6 +319,11 @@ export const GZM_HSK9: ArcSrc[] = [
           ["虾今天比上次贵了不少，换成花甲会不会好一点？", "Shrimp's much dearer than last time; would clams be better?", "Tôm hôm nay đắt hơn lần trước nhiều, đổi sang nghêu có tốt hơn không?"],
           ["石斑先不要，鲈鱼加一斤虾，大概多少？", "Skip the grouper: a sea bass plus a jin of shrimp, about how much?", "Không lấy cá mú, cá vược thêm một cân tôm, khoảng bao nhiêu?"],
         ],
+        replies: {
+          0: ["可以，半斤虾加一斤花甲，一样丰富。", "Sure, half a jin of prawns plus a jin of clams, just as generous.", "Được, nửa cân tôm thêm một cân nghêu, vẫn phong phú."],
+          1: ["花甲炒豉椒，十二一斤，又平又好送饭。", "Clams with black bean and pepper, twelve a jin, cheap and great with rice.", "Nghêu xào tàu xì ớt, mười hai một cân, rẻ mà đưa cơm."],
+          2: ["鲈鱼四十二，虾六十五，一共一百零七。", "Sea bass forty-two, prawns sixty-five, a hundred and seven altogether.", "Cá vược bốn mươi hai, tôm sáu mươi lăm, tổng một trăm lẻ bảy."],
+        },
         wrong: [
           ["价格贵了我就不付钱。", "If it's dearer I won't pay.", "Đắt hơn thì tôi không trả tiền."],
           ["把所有海鲜都给我，钱以后再说。", "Give me all the seafood; we'll talk money later.", "Đưa hết hải sản cho tôi, tiền tính sau."],
@@ -336,6 +346,9 @@ export const GZM_HSK9: ArcSrc[] = [
           ["这些食材最好分开包装，方便回去准备。", "Best to pack these separately so they're easy to prep at home.", "Mấy thứ này nên đóng gói riêng, về nhà dễ chuẩn bị."],
           ["排骨先焯一下水可以吗？还有，瘦肉帮我腌一点点盐。", "Could you blanch the ribs? And a pinch of salt on the lean pork, please.", "Sườn chần qua nước được không? Còn thịt nạc ướp giúp chút muối."],
         ],
+        replies: {
+          2: ["焯水我们这里不做，不过腌一点盐没问题。", "We don't blanch here, but a pinch of salt is no problem.", "Trụng nước bên tôi không làm, nhưng ướp chút muối thì được."],
+        },
         wrong: [
           ["全部剁成肉末，混在一起。", "Mince everything and mix it together.", "Băm hết thành thịt vụn trộn chung."],
           ["不用切，我回家用手撕。", "No need to cut; I'll tear it by hand at home.", "Không cần cắt, về nhà tôi xé bằng tay."],
@@ -478,6 +491,9 @@ export const GZM_HSK9: ArcSrc[] = [
           ["我们尽量保留原本的风味，但不一定非要使用同一种材料。", "We'll keep the original flavour as far as possible, but it needn't be the same ingredient.", "Chúng tôi cố giữ hương vị ban đầu, nhưng không nhất thiết phải dùng đúng nguyên liệu đó."],
           ["附近哪个摊可能还有莲藕？没有的话我再换。", "Which nearby stall might still have lotus root? If none, I'll switch.", "Sạp nào gần đây có thể còn củ sen? Không có thì tôi đổi."],
         ],
+        replies: {
+          2: ["后面阿婆那个摊可能有，你去问问，没有再回来。", "The auntie's stall at the back might have some; ask, and come back if not.", "Sạp bà cụ phía sau có thể còn, bạn hỏi thử, không có thì quay lại."],
+        },
         wrong: [
           ["没有莲藕，今天的饭不做了。", "No lotus root, no dinner today.", "Không có củ sen thì hôm nay khỏi nấu."],
           ["你为什么不早点告诉我？都怪你！", "Why didn't you tell me earlier? It's all your fault!", "Sao bạn không nói sớm? Tại bạn hết!"],
@@ -500,6 +516,9 @@ export const GZM_HSK9: ArcSrc[] = [
           ["虾涨了这么多，是因为这几天风大出不了海吗？", "Shrimp's up a lot: is it because the wind's kept boats in?", "Tôm tăng nhiều thế, có phải mấy hôm nay gió to không ra khơi được?"],
           ["那虾要半斤就好，省下来的钱买好一点的陈皮。", "Then just half a jin of shrimp; I'll put the savings toward better chenpi.", "Vậy lấy nửa cân tôm thôi, tiền tiết kiệm mua trần bì ngon hơn."],
         ],
+        replies: {
+          1: ["系啊，打风出不了海，过几天就回落。", "Yep, the typhoon kept boats in; it'll drop in a few days.", "Đúng vậy, bão nên không ra khơi được, vài hôm nữa sẽ giảm."],
+        },
         wrong: [
           ["涨价了我就把你的虾放走。", "If prices are up I'll set your shrimp free.", "Tăng giá thì tôi thả tôm của bạn đi."],
           ["预算不管了，全部买最贵的。", "Forget the budget, buy the dearest of everything.", "Mặc kệ ngân sách, mua hết loại đắt nhất."],

@@ -1,4 +1,5 @@
-import { expandLevel, type ArcSrc, type Duo } from "@/data/story/author";
+import { expandLevel, withReplays, type ArcSrc, type Duo } from "@/data/story/author";
+import { GZM_REPLAYS } from "./guangzhou/replays";
 import type { HskStage, StoryLevel } from "@/types/story";
 import { GZM_HSK1 } from "./guangzhou/levels/hsk1";
 import { GZM_HSK2 } from "./guangzhou/levels/hsk2";
@@ -44,7 +45,7 @@ let cache: StoryLevel[] | null = null;
 
 /** The whole campaign (expanded once, then cached). */
 export function guangzhouMarketCampaign(): StoryLevel[] {
-  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, arcs, MARKET_GLOSSARY, GZM_PREFIX));
+  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, withReplays(arcs, GZM_REPLAYS[level] ?? {}), MARKET_GLOSSARY, GZM_PREFIX));
   return cache;
 }
 

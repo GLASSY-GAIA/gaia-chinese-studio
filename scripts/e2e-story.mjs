@@ -235,6 +235,8 @@ await shot("13-sauce-bar");
 await page.locator('[data-testid="prop-confirm"]').click();
 const sauceReply = (await page.locator('[data-testid="option-chinese"]').allInnerTexts()).join(" ").replace(/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s]/g, "");
 check(/芝麻酱/.test(sauceReply), "sauce picks injected");
+// The bill lists what the story remembers (pot, dishes, party); clear that so the authored fallback bill shows.
+await page.evaluate(() => { const k = "gaia_zh_studio_story_progress"; const p = JSON.parse(localStorage.getItem(k) || "{}"); p.memory = { ...(p.memory || {}), orderedDishes: [], selectedSoupBase: null, partySize: null }; localStorage.setItem(k, JSON.stringify(p)); });
 await openEvent(4, "hsk4-arc1-e5");
 await page.locator('[data-testid="bill-scan"]').click();
 await page.waitForTimeout(1800);

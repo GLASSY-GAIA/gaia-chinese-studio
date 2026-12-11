@@ -67,6 +67,11 @@ export const GZM_HSK5: ArcSrc[] = [
           ["就两个人吃，{qty}够吗？", "Just two of us eating; is {qty} enough?", "Chỉ hai người ăn, {qty} đủ không?"],
           ["少来一点就行，半斤吧。", "Just a little, half a jin.", "Lấy ít thôi, nửa cân."],
         ],
+        replies: {
+          0: ["两个人的话，半斤牛肉炒菜心刚好。", "For two, half a jin of beef stir-fried with choy sum is just right.", "Hai người thì nửa cân bò xào cải ngồng là vừa."],
+          1: ["两个人，半斤够了，炒一碟刚好。", "For two, half a jin is enough for one plate.", "Hai người, nửa cân là đủ, xào một đĩa vừa."],
+          2: ["好，半斤，二十二块五，够吃就好。", "OK, half a jin, twenty-two fifty. Enough is enough.", "Được, nửa cân, hai mươi hai tệ rưỡi, đủ ăn là được."],
+        },
         wrong: [
           ["我们人不多，来五斤吧。", "There aren't many of us, five jin then.", "Nhà tôi ít người, lấy năm cân."],
           ["分量是什么颜色？", "What colour is the quantity?", "Số lượng màu gì?"],
@@ -135,6 +140,10 @@ export const GZM_HSK5: ArcSrc[] = [
           ["可以用支付宝吗？", "Can I use Alipay?", "Dùng Alipay được không?"],
           ["我用环保袋，不用塑料袋了。", "I've got a reusable bag, no plastic needed.", "Tôi dùng túi vải, không cần túi ni lông."],
         ],
+        replies: {
+          1: ["可以，扫这个码就行。收到了，慢走啊。", "Sure, scan this code. Got it, take care.", "Được, quét mã này là được. Nhận rồi, đi cẩn thận nhé."],
+          2: ["好习惯！肉和菜我给你分开装。", "Good habit! I'll bag the meat and veg separately.", "Thói quen tốt! Thịt và rau tôi để riêng cho bạn."],
+        },
         wrong: [
           ["我扫一下你的脸。", "I'll scan your face.", "Tôi quét mặt bạn nhé."],
           ["付款是明年的事。", "Paying is next year's business.", "Trả tiền là chuyện năm sau."],
@@ -237,6 +246,11 @@ export const GZM_HSK5: ArcSrc[] = [
           ["家里人不太能吃辣，有什么清淡的推荐？", "My family can't handle spice. Any light suggestions?", "Người nhà không ăn cay được, có món thanh đạm nào gợi ý không?"],
           ["有没有适合白灼的菜？", "Any veg good for blanching?", "Có rau nào hợp để chần không?"],
         ],
+        replies: {
+          0: ["清淡的话，白灼菜心最好，淋点蚝油就行。", "For something light, blanched choy sum is best, just add oyster sauce.", "Muốn thanh đạm thì cải ngồng luộc là nhất, rưới chút dầu hào."],
+          1: ["不吃辣就做白灼菜心或者西红柿炒蛋，老人小孩都爱吃。", "No chilli? Blanched choy sum or tomato and egg; young and old love them.", "Không ăn cay thì cải ngồng luộc hoặc cà chua xào trứng, già trẻ đều thích."],
+          2: ["白灼的话，菜心和生菜都行，焯一下就好。", "For blanching, choy sum or lettuce both work, just a quick dip.", "Luộc thì cải ngồng hay xà lách đều được, trụng qua là xong."],
+        },
         wrong: [
           ["我想做一道最辣最油的清淡菜。", "I want the spiciest, oiliest light dish.", "Tôi muốn món thanh đạm cay nhất, nhiều dầu nhất."],
           ["清淡是什么动物？", "What animal is qingdan?", "Thanh đạm là con gì?"],
