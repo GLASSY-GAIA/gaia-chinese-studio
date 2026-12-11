@@ -38,6 +38,11 @@ function loadCache(ws: string): Record<string, string> {
 
 let queue: string[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
+let trContext = "Haidilao hot pot restaurant dialogue";
+/** The active story's context for runtime translation. */
+export function setStoryTrContext(ctx: string) {
+  trContext = ctx;
+}
 
 function enqueue(ws: string, chinese: string) {
   const { pending } = useStoryTr.getState();
@@ -59,7 +64,7 @@ async function flush(ws: string) {
     const res = await fetch("/api/translate", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ sentences: batch, targetLang: ws, contextTitle: "Haidilao hot pot restaurant dialogue" }),
+      body: JSON.stringify({ sentences: batch, targetLang: ws, contextTitle: trContext }),
     });
     const json = (await res.json()) as { translations?: Array<string | null> };
     const got: Record<string, string> = {};

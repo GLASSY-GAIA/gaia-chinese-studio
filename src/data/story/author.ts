@@ -4,16 +4,22 @@ import type {
   DialogueVariant,
   HskStage,
   InteractivePropConfig,
+  MeiyijiaZoneId,
+  MemoryPatch,
   NpcExpression,
   MenuCategory,
   NpcId,
   PlayerChoiceOption,
+  ServiceKey,
   PropType,
   SceneHotspot,
+  ServiceStatus,
+  StoreService,
   StoryArc,
   StoryEvent,
   StoryLevel,
   StoryLine,
+  ZoneId,
 } from "@/types/story";
 import { HOTSPOT_SLOTS, NPC_WORD } from "./scenes";
 
@@ -48,11 +54,29 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory };
+  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: MeiyijiaZoneId; targets?: string[] };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
+  /** Authored replies that do NOT fit the turn (shown as the distractor instead of a borrowed one). */
+  wrong?: Tri[];
   v: VariantSrc[];
+  /** Branch services this scene depends on (stage status pill). */
+  services?: Partial<Record<StoreService, ServiceStatus>>;
+  /** Rush hour: background queue silhouettes. */
+  rush?: boolean;
+  /** Listening flavour note, [English, Vietnamese]. */
+  flavor?: Duo;
+  /** Restaurant area (🗺️ explore overlay). */
+  zone?: ZoneId;
+  /** Branch perk the scene depends on (availability badge). */
+  service?: ServiceKey;
+  /** Memory written by the reply at this index of `opts`. */
+  mem?: Record<number, MemoryPatch>;
+  /** NPC opening lines that react to memory; may use {party} {allergy} {soup}. */
+  recall?: Array<{ when: string; npc: Tri }>;
+  /** HSK 7–9: Sichuan-flavoured version of the opening line (listening challenge). */
+  sichuan?: Tri;
 }
 
 export interface ArcSrc {
@@ -79,6 +103,7 @@ const JOIN: Array<[RegExp, string]> = [
   [/lāo pài/g, "lāopài"],
   [/xiā huá/g, "xiāhuá"],
   [/guō dǐ/g, "guōdǐ"],
+  [/měi yí jiā/gi, "Měiyíjiā"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -154,12 +179,16 @@ const HUH_POOL: Record<"low" | "mid" | "high", Tri[]> = {
 
 const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
-export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], glossary: Glossary): StoryLevel {
+/**
+ * Expand one level. `prefix` keeps event ids unique across stories (Haidilao has none for
+ * backward-compatible progress; later stories use e.g. "myj-").
+ */
+export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], glossary: Glossary, prefix = ""): StoryLevel {
   return {
     level,
     competencyByLang: { en: competency[0], vi: competency[1] },
     arcs: arcs.map((a, ai) => {
-      const arcId = `hsk${level}-${a.id}`;
+      const arcId = `${prefix}hsk${level}-${a.id}`;
       const arc: StoryArc = {
         id: arcId,
         level,
@@ -179,7 +208,11 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
   const variants: DialogueVariant[] = e.v.map((v, vi) => ({
     variantId: `${id}-v${vi + 1}`,
     npcLine: line(v.npc),
-    options: (v.opts ?? e.opts).map((o, oi) => option(o, `${id}-v${vi + 1}-o${oi + 1}`)),
+    options: [
+      ...(v.opts ?? e.opts).map((o, oi) => option(o, `${id}-v${vi + 1}-o${oi + 1}`)),
+      // Authored distractors: one per variant, rotating, so each turn has exactly one wrong reply.
+      ...(e.wrong?.length ? [{ ...option(e.wrong[vi % e.wrong.length], `${id}-v${vi + 1}-w`), isCorrect: false }] : []),
+    ],
     npcFollowUpSuccess: line(v.ok),
     npcFollowUpConfused: line(v.huh ?? pool[(index + vi) % pool.length]),
   }));
@@ -200,6 +233,8 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         promptLabelByLang: { en: e.prop.prompt[0], vi: e.prop.prompt[1] },
         ...(e.prop.n ? { requiredSelections: e.prop.n } : {}),
         ...(e.prop.cat ? { presetCategory: e.prop.cat } : {}),
+        ...(e.prop.zone ? { startZone: e.prop.zone } : {}),
+        ...(e.prop.targets ? { targets: e.prop.targets } : {}),
       }
     : undefined;
   return {
@@ -212,6 +247,14 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     hotspots,
     ...(prop ? { interactiveProp: prop } : {}),
     ...(e.mood ? { introExpression: e.mood } : {}),
+    ...(e.services ? { services: e.services } : {}),
+    ...(e.rush ? { rush: true } : {}),
+    ...(e.flavor ? { flavorNoteByLang: { en: e.flavor[0], vi: e.flavor[1] } } : {}),
+    ...(e.zone ? { zone: e.zone } : {}),
+    ...(e.service ? { service: e.service } : {}),
+    ...(e.mem ? { memoryByOption: e.mem } : {}),
+    ...(e.recall ? { recall: e.recall.map((r) => ({ when: r.when, line: line(r.npc) })) } : {}),
+    ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
     variants,
   };
 }

@@ -1,0 +1,848 @@
+"use client";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { L } from "@/i18n/messages";
+import { findStoryEvent } from "@/data/stories";
+import { menuById } from "@/data/story/menu";
+import { NPC_BOUNDS, NPC_WORD } from "@/data/story/scenes";
+import { awardBonusLocally } from "@/lib/xp/local-ledger";
+import { useProgress } from "@/lib/state/progress";
+import { usePopover } from "@/lib/state/popover";
+import { usePracticeFocus } from "@/lib/state/practice-focus";
+import { targetFor, useRecorder } from "@/lib/state/recorder";
+import { useSpeaking } from "@/lib/state/speaking";
+import { speakWord } from "@/lib/services/speak-word";
+import { activeWorkspace } from "@/lib/workspace/workspace";
+import { choicesFor } from "@/lib/story/choiceValidator";
+import { setActiveStory, storySentence, storySource, toggleStorySnippet, useStoryProgress } from "@/lib/story/progressStore";
+import { captureStoryScene } from "@/lib/story/sceneShot";
+import { playSfx, startSoundscape, stopSoundscape } from "@/lib/story/soundscapeEngine";
+import {
+  AUTO_ADVANCE_LINE,
+  eventAfter,
+  fillTemplate,
+  initialEventState,
+  isLevelUnlocked,
+  MAX_FAILS,
+  optionChinese,
+  PASS_SCORE,
+  scaffoldingFor,
+  SLOT_FALLBACK,
+  slotValues,
+  SLOW_RATE,
+  storyReducer,
+  variantIndexFor,
+  wrongLineFor,
+} from "@/lib/story/storyEngine";
+import { eventFeedback } from "@/lib/story/eventFeedback";
+import type { Earned } from "@/lib/story/rewards";
+import { emptyMemory, optionIndex, recallLineFor } from "@/lib/story/scenarioMemory";
+import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
+import { prefetchNpcLines, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
+import { DIMENSION_LABEL, feedbackFor } from "@/lib/story/feedbackEngine";
+import { itemById } from "@/data/stories/meiyijiaStory";
+import type { MeiyijiaZoneId, PlayerChoiceOption, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
+import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
+import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
+import { DictionaryPanel } from "../sentence/DictionaryPanel";
+import { PixelIcon } from "../ui/PixelIcon";
+import { cx, Kbd, TitleBar, WindowCard } from "../ui/primitives";
+import { InteractiveProp } from "./InteractiveProps";
+import { ServiceBadge, ZoneExplorer } from "./ZoneExplorer";
+import { ScenarioStage } from "./ScenarioStage";
+import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
+import { StoreExploreOverlay } from "./StoreExploreOverlay";
+import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
+
+/*
+ * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the top part
+ * like a cover image, with only the dialogue (and the HUD / an in-scene prop) floating over it:
+ *   HUD          ← · arc/scene · service badge · 🗺️ / 拼 / 译 / 📖 / 🎵
+ *   middle       empty (clicks reach the scene), or the tablet / sauce bar / kiosk / bill
+ *   dialogue     NPC line, soft corners, 80% opaque
+ * Below the scene, a solid dock: 2–4 replies (≥1 right, ≥1 wrong) and a fixed-height feedback bar,
+ * or the 🗺️ area explorer. The dictionary opens beside the scene (below it on phones).
+ */
+
+const NO_ZONES: string[] = [];
+
+function useLineSentence(key: string, chinese: string, map: Record<string, string> | undefined) {
+  const version = useStoryTrVersion();
+  const tr = storyTr(map, chinese);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => ({ sentence: storySentence(key, chinese, tr), translation: tr }), [key, chinese, tr, version]);
+}
+
+function optionTranslation(o: PlayerChoiceOption, sel: PropSelection | null, chinese: string): string | null {
+  const ws = activeWorkspace();
+  if (ws === "zh") return null;
+  if (o.translationsByLang[ws]) return fillTemplate(o.translationsByLang[ws], slotValues(sel, ws), SLOT_FALLBACK[ws] ?? SLOT_FALLBACK.en);
+  const runtime = storyTr({}, chinese, ws);
+  return runtime ?? fillTemplate(o.translationsByLang.en, slotValues(sel, "en"), SLOT_FALLBACK.en);
+}
+
+function ChoiceCard({
+  o,
+  index,
+  eventId,
+  sel,
+  selected,
+  wrong,
+  pinyin,
+  showTr,
+  showNote,
+  level,
+  disabled,
+  onChoose,
+}: {
+  o: StoryChoice;
+  index: number;
+  eventId: string;
+  sel: PropSelection | null;
+  selected: boolean;
+  wrong: boolean;
+  pinyin: boolean;
+  showTr: boolean;
+  showNote: boolean;
+  level: StoryLevel["level"];
+  disabled: boolean;
+  onChoose(): void;
+}) {
+  useStoryTrVersion();
+  const [noteOpen, setNoteOpen] = useState(false);
+  const chinese = optionChinese(o, sel);
+  const tr = optionTranslation(o, sel, chinese);
+  const sentence = storySentence(`${eventId}:${o.id}:${chinese}`, chinese, tr);
+  const note = o.pragmaticNoteByLang ? storyLabel(o.pragmaticNoteByLang) : null;
+  return (
+    <div
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-pressed={selected}
+      aria-disabled={disabled || undefined}
+      onClick={() => !disabled && onChoose()}
+      onKeyDown={(e) => {
+        if (!disabled && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+          e.preventDefault();
+          onChoose();
+        }
+      }}
+      data-testid="story-option"
+      data-option={o.id}
+      data-correct={o.isCorrect || undefined}
+      data-selected={selected || undefined}
+      data-wrong={wrong || undefined}
+      className={cx(
+        "flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-left transition-colors",
+        selected
+          ? "bg-blush shadow-[2px_2px_0_#37343A]"
+          : wrong
+            ? "bg-cream-deep text-charcoal/50"
+            : "bg-paper/95 shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
+        disabled && !selected && "cursor-default",
+      )}
+    >
+      <span className={cx("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border-[1.5px] border-charcoal font-mono text-[12px] font-bold", selected ? "bg-accent text-on-accent" : wrong ? "bg-cream-deep text-charcoal/50" : "bg-paper text-charcoal")}>
+        {wrong ? "✗" : String.fromCharCode(65 + index)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <RubyLine sentence={sentence} pinyin={pinyin} size="sm" testId="option-chinese" lookup={selected || Boolean(disabled)} />
+        {showTr && tr && <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/70" data-testid="option-translation">{tr}</p>}
+        {showNote && note && noteOpen && <p className="mt-1 whitespace-normal break-words border-l-2 border-accent pl-2 text-[12.5px] leading-relaxed text-charcoal/75" data-testid="option-note">{note}</p>}
+      </div>
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        {showNote && note && (
+          <button type="button" className={cx(pill, "h-7 px-2 text-[12px]")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }}>
+            💡
+          </button>
+        )}
+        {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
+      </span>
+    </div>
+  );
+}
+
+export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLevel[]; event: StoryEvent; onExit(): void; onPlay(e: StoryEvent): void }) {
+  const found = findStoryEvent(event.id)!;
+  const story = found.story;
+  const store = story.stage === "meiyijia";
+  const level = found.level.level;
+  const sc = scaffoldingFor(level);
+  const npcRate = story.npcRate?.(level) ?? sc.npcRate;
+  const npcId = useClerkId(event.npcId);
+  useEffect(() => setActiveStory(story), [story]);
+  const complete = useStoryProgress((s) => s.complete);
+  const setLast = useStoryProgress((s) => s.setLast);
+  const [variantIndex] = useState(() => variantIndexFor(event, useStoryProgress.getState().progress));
+  const variant = event.variants[variantIndex];
+  const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
+  const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
+  const [pinyin, setPinyin] = useState(sc.pinyin);
+  const [showTr, setShowTr] = useState(sc.optionTranslations);
+  const [npcTr, setNpcTr] = useState(sc.mode !== "immersion");
+  const [dict, setDict] = useState(false);
+  const [details, setDetails] = useState(false);
+  const dictTarget = usePopover((s) => s.target);
+  const closeDict = usePopover((s) => s.close);
+  const ws = activeWorkspace();
+  const translationsShown = ws !== "zh";
+  const markZone = useStoryProgress((s) => s.exploreZone);
+  const explored = useStoryProgress((s) => s.progress.exploredZones ?? NO_ZONES);
+  const [memory] = useState(() => useStoryProgress.getState().progress.memory ?? emptyMemory());
+  // First time a scene's area comes up, the explorer opens before the dialogue starts.
+  const [zonesOpen, setZonesOpen] = useState(() => Boolean(!store && event.zone && story.zones?.some((z) => z.id === event.zone) && !useStoryProgress.getState().progress.exploredZones?.includes(event.zone)));
+  const [earned, setEarned] = useState<Earned | null>(null);
+  const closeExplorer = () => {
+    if (event.zone) markZone(event.zone);
+    setZonesOpen(false);
+  };
+  const service = event.service ? story.branch?.services[event.service] : undefined;
+
+  const option = choices.find((o) => o.id === state.selectedOptionId) ?? null;
+  const spokenZh = option ? optionChinese(option, state.propSelection) : "";
+  const spokenTr = option ? optionTranslation(option, state.propSelection, spokenZh) : null;
+  const spokenSentence = useMemo(() => (option ? storySentence(`${event.id}:${option.id}:${spokenZh}`, spokenZh, spokenTr) : null), [event.id, option, spokenZh, spokenTr]);
+  const target = useMemo(() => (spokenSentence ? targetFor(spokenSentence) : null), [spokenSentence]);
+
+  const wrongLine = wrongLineFor(state);
+  const npcLine =
+    state.npcSays === "success"
+      ? variant.npcFollowUpSuccess
+      : state.npcSays === "confused"
+        ? variant.npcFollowUpConfused
+        : state.npcSays === "auto_advance"
+          ? { chinese: AUTO_ADVANCE_LINE.chinese, pinyin: "", translationsByLang: { en: AUTO_ADVANCE_LINE.en, vi: AUTO_ADVANCE_LINE.vi } }
+          : state.npcSays === "wrong"
+            ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
+            : (recallLineFor(event, memory) ?? variant.npcLine);
+  const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
+
+  // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
+  const [replays, setReplays] = useState(0);
+  const sayNpc = useCallback((slow = false) => speakNpcLine(npcLine.chinese, npcId, slow ? SLOW_RATE : npcRate), [npcLine.chinese, npcId, npcRate]);
+  const replayNpc = (slow = false) => {
+    setReplays((n) => n + 1);
+    void sayNpc(slow);
+  };
+  const held = zonesOpen && state.phase === "INTRO_NPC_SPEAKS";
+  useEffect(() => {
+    if (held) return;
+    let alive = true;
+    const intro = state.phase === "INTRO_NPC_SPEAKS";
+    const timer = intro ? setTimeout(() => alive && dispatch({ type: "NPC_DONE" }), 7000) : null;
+    void sayNpc().then(() => {
+      if (alive && intro) dispatch({ type: "NPC_DONE" });
+    });
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [npcLine.chinese, held]);
+  useEffect(() => {
+    prefetchNpcLines([variant.npcFollowUpSuccess.chinese, variant.npcFollowUpConfused.chinese], npcId, npcRate);
+  }, [variant, npcId, npcRate]);
+  useEffect(() => {
+    startSoundscape(story.soundscape);
+    if (store && (event.backgroundId === "myj_storefront" || event.order === 1)) setTimeout(() => playSfx("door_chime"), 250);
+    return () => {
+      stopNpc();
+      stopSoundscape();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // The queue-call tone at reception and in the waiting area.
+  useEffect(() => {
+    if (event.backgroundId !== "reception_desk" && event.backgroundId !== "waiting_area") return;
+    const t = setTimeout(() => playSfx("queue"), 600);
+    return () => clearTimeout(t);
+  }, [event.backgroundId]);
+  useEffect(() => setLast(event.id), [event.id, setLast]);
+
+  // Speaking: recording start → EVALUATE_SPEECH; a fresh result → SCORED / UNSCORED.
+  const recording = useRecorder((s) => s.recording && s.targetKey === target?.key);
+  const recError = useRecorder((s) => s.error);
+  const practice = useSpeaking((s) => (target ? s.byKey[target.key] : undefined));
+  const handledAt = useRef(0);
+  useEffect(() => {
+    if (recording) dispatch({ type: "SPEAK_START" });
+  }, [recording]);
+  useEffect(() => {
+    if (!practice || practice.at <= handledAt.current) return;
+    if (practice.status === "done" && practice.result) {
+      handledAt.current = practice.at;
+      const score = practice.result.overallScore;
+      playSfx(score >= PASS_SCORE ? "correct" : "wrong");
+      dispatch({ type: "SCORED", score });
+    } else if (practice.status === "noisy" || practice.status === "error") {
+      handledAt.current = practice.at;
+      dispatch({ type: "UNSCORED" });
+    }
+  }, [practice]);
+  useEffect(() => {
+    if (recError && !recording) dispatch({ type: "UNSCORED" });
+  }, [recError, recording]);
+
+  // Scene finished: record progress (+ Needs Practice), a one-off story XP bonus, a service chime.
+  const recorded = useRef(false);
+  const xpPerEvent = story.rewards?.xpPerEvent ?? 10;
+  useEffect(() => {
+    if (!state.completed || recorded.current) return;
+    recorded.current = true;
+    setTimeout(() => playSfx(store && event.backgroundId === "myj_cashier" ? "pay_chime" : "chime"), 450);
+    complete(event.id, state.lastScore, state.needsPractice);
+    const st = useStoryProgress.getState();
+    const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
+    st.remember(event.memoryByOption?.[idx]);
+    const picked = state.propSelection?.ids?.map((id) => id.replace(/:half$/, "")) ?? [];
+    if (event.interactiveProp?.type === "ordering_tablet" && picked.length) {
+      const names = picked.map((id) => menuById(id)?.zh).filter((x): x is string => Boolean(x));
+      const soup = picked.map((id) => menuById(id)).find((d) => d?.category === "broths");
+      st.remember({ order: names.filter((n) => n !== soup?.zh), ...(soup ? { soup: soup.zh } : {}) });
+    }
+    const got = st.reward(story, levels);
+    if (got.coins || got.achievements.length) {
+      queueMicrotask(() => setEarned(got));
+      setTimeout(() => playSfx("correct"), 900);
+    }
+    if (state.needsPractice && spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
+    if (!state.needsPractice)
+      void awardBonusLocally("quest", xpPerEvent, `story:${event.id}`, { once: true })
+        .then(({ awarded, stats }) => {
+          if (awarded) useProgress.getState().apply(stats, [{ source: "quest", xp: xpPerEvent }]);
+        })
+        .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels]);
+
+  const next = eventAfter(levels, event.id);
+  const nextOpen = next ? isLevelUnlocked(levels, findStoryEvent(next.id)!.level.level, useStoryProgress.getState().progress) : false;
+  const goNext = useCallback(() => {
+    if (next && nextOpen) onPlay(next);
+    else onExit();
+  }, [next, nextOpen, onPlay, onExit]);
+
+  const speak = useCallback(() => {
+    if (!target) return;
+    stopNpc();
+    void useRecorder.getState().toggle(target);
+  }, [target]);
+
+  const choose = (o: StoryChoice) => {
+    if (o.isCorrect) {
+      playSfx("clink");
+      dispatch({ type: "CHOOSE", optionId: o.id });
+    } else {
+      playSfx("wrong");
+      dispatch({ type: "WRONG_CHOICE", optionId: o.id });
+    }
+  };
+
+  // Lock the page behind the full-screen scene.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // Cover-fit the 16:9 scene to the screen, keeping the NPC's face in view: on narrow screens the scene
+  // slides to the NPC, and when the dialogue would hide the face it zooms in and lifts the face above it.
+  const frame = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0, dock: 0 });
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight, dock: bottom.current?.offsetHeight ?? 0 });
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (bottom.current) ro.observe(bottom.current);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+  const cover = useMemo(() => {
+    if (!box.w || !box.h) return null;
+    const FACE = 0.4; // the NPC's face, as a fraction of the stage height
+    const dockTop = box.h - box.dock;
+    let h = Math.max(box.h, (box.w * 9) / 16);
+    let top = (box.h - h) * 0.3;
+    if (top + (FACE + 0.08) * h > dockTop - 8) {
+      const target = Math.max(96, dockTop * 0.5);
+      h = Math.max(h, (box.h - target) / (1 - FACE));
+      top = Math.min(0, target - FACE * h);
+    }
+    const w = (h * 16) / 9;
+    const npcAt = (NPC_BOUNDS.x + NPC_BOUNDS.w / 2) / 100;
+    const want = box.w < 640 ? 0.56 : 0.7;
+    const left = Math.round(Math.min(0, Math.max(box.w - w, want * box.w - npcAt * w)));
+    top = Math.round(Math.max(box.h - h, top));
+    return { w, h, left, top, view: { x: -left, y: -top, w: box.w, h: box.h } };
+  }, [box.w, box.h, box.dock]);
+
+  const choosing = state.phase === "PLAYER_CHOOSES_RESPONSE" || state.phase === "PLAYER_SPEAKS" || state.phase === "EVENT_RETRY";
+  const showChoices = state.phase !== "INTRO_NPC_SPEAKS" && state.phase !== "PROP_INTERACTION";
+  const done = state.completed;
+  const inProp = state.phase === "PROP_INTERACTION" && event.interactiveProp;
+  const npcSpeaking = useNpcVoice((s) => s.speaking);
+
+  // 逛便利店: the store walk. "discover" is the pre-dialogue phase of product-finding scenes; "overlay" is
+  // the HUD pill during any turn (the dialogue state is untouched underneath).
+  const storeProp = event.interactiveProp?.type === "store_explore" ? event.interactiveProp : null;
+  const discover = Boolean(inProp && storeProp);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const exploring = store && (discover || overlayOpen);
+  const exploreMode = discover ? "discover" : "overlay";
+  const homeZone = (store ? event.backgroundId : "myj_storefront") as MeiyijiaZoneId;
+  const [exploreZone, setExploreZone] = useState<MeiyijiaZoneId>(() => (storeProp?.startZone as MeiyijiaZoneId | undefined) ?? homeZone);
+  const [selected, setSelected] = useState<SceneHotspot | null>(null);
+  const [foundIds, setFoundIds] = useState<string[]>([]);
+  const [wordsSeen, setWordsSeen] = useState<string[]>([]);
+  const sawWord = (w: string) => setWordsSeen((ws) => (ws.includes(w) ? ws : [...ws, w]));
+  const [panX, setPanX] = useState(0);
+  const switchZone = (z: MeiyijiaZoneId) => {
+    playSfx("clink");
+    setExploreZone(z);
+    setSelected(null);
+    setPanX(0);
+  };
+  const pickProduct = (h: SceneHotspot) => {
+    sawWord(h.word);
+    setSelected(h);
+    stopNpc();
+    void speakProduct(h.word, npcId);
+    const item = itemForHotspot(h);
+    if (item && storeProp?.targets?.includes(item.id)) setFoundIds((f) => (f.includes(item.id) ? f : [...f, item.id]));
+  };
+  // The store walk frames the shelves (the left two-thirds of the zone; the assistant is hidden) below the
+  // HUD. When they are wider than the scene area (tablet, phone) the learner pans with ‹ ›.
+  const exploreCover = useMemo(() => {
+    if (!box.w || !box.h) return null;
+    const HUD = 52;
+    const dockTop = box.h - box.dock;
+    let h = Math.max((dockTop - HUD) / 0.72, (box.w * 9) / 16);
+    if (h > box.h * 1.6) h = box.h * 1.6;
+    const w = (h * 16) / 9;
+    const top = Math.round(Math.min(0, HUD - 0.09 * h));
+    const maxPan = Math.max(0, Math.min(w - box.w, 0.66 * w - box.w + 24));
+    const left = -Math.round(Math.min(maxPan, Math.max(0, panX)));
+    return { w, h, left, top, maxPan, view: { x: -left, y: -top, w: box.w, h: box.h } };
+  }, [box.w, box.h, box.dock, panX]);
+  const pan = (dir: 1 | -1) => setPanX((x) => Math.max(0, Math.min(exploreCover?.maxPan ?? 0, x + dir * Math.round(box.w * 0.6))));
+  const stageBox = exploring ? exploreCover : cover;
+  const finishExplore = useCallback(() => {
+    setSelected(null);
+    if (discover) {
+      const names = foundIds.map((id) => itemById(id)).filter(Boolean);
+      playSfx("clink");
+      dispatch({
+        type: "PROP_CONFIRM",
+        selection: { zh: names.map((i) => i!.productName).join("、"), byLang: { en: names.map((i) => i!.en).join(", "), vi: names.map((i) => i!.vi).join(", ") }, ids: foundIds },
+      });
+    } else setOverlayOpen(false);
+  }, [discover, foundIds]);
+
+  // Keyboard: G speak, R replay the NPC, Space hear the chosen line, D next scene.
+  useEffect(() => {
+    const canSpeak = state.phase === "PLAYER_SPEAKS" || state.phase === "EVENT_RETRY" || state.phase === "EVALUATE_SPEECH";
+    usePracticeFocus.getState().focus(canSpeak ? target : null, {
+      onRepeat: () => void sayNpc(),
+      onPlay: spokenZh ? () => void speakWord(spokenZh) : undefined,
+      onNext: state.completed ? goNext : exploring ? finishExplore : undefined,
+    });
+    return () => usePracticeFocus.getState().clear();
+  }, [target, state.phase, state.completed, sayNpc, spokenZh, goNext, exploring, finishExplore]);
+
+
+  const pick = (h: SceneHotspot) => {
+    const s = storySentence(`hotspot:${h.word}`, h.word, null);
+    const token = { ...s.tokens[0], text: h.word, start: 0, end: h.word.length, isHan: true, pinyin: s.tokens.flatMap((t) => t.pinyin), hsk: (Math.min(h.hskLevel, 7) as 1 | 2 | 3 | 4 | 5 | 6 | 7) };
+    sawWord(h.word);
+    usePopover.getState().open({ sentence: { ...s, tokens: [token] }, token, tokenIndex: 0, sourceTitle: storySource() });
+  };
+
+  const optimal = choices.find((o) => o.isOptimal && o.isCorrect);
+  const arcEvents = found.arc.events;
+
+  const scorecard = useMemo(
+    () =>
+      store && done
+        ? feedbackFor({ level, wrongPicks: state.wrongPicks.length, replays, score: state.lastScore, needsPractice: state.needsPractice, chosen: option, optimal: optimal ?? null, wordsSeen, event })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, done],
+  );
+
+  /* ------------------------------------------------------------ feedback bar */
+  let feedback: React.ReactNode;
+  if (state.phase === "INTRO_NPC_SPEAKS")
+    feedback = (
+      <>
+        <span className="min-w-0 flex-1 truncate-none text-[13px] text-charcoal/65">{L(`${NPC_WORD[npcId].name} đang nói…`, `${NPC_WORD[npcId].name} is speaking…`)}</span>
+        <button type="button" className={cx(pill, "h-9")} onClick={() => { stopNpc(); dispatch({ type: "NPC_DONE" }); }} data-testid="skip-intro">
+          {L("Bỏ qua", "Skip")} ›
+        </button>
+      </>
+    );
+  else if (inProp)
+    feedback = <span className="min-w-0 flex-1 text-[13px] leading-snug text-charcoal/70" data-testid="prop-hint">◆ {storyLabel(event.interactiveProp!.promptLabelByLang)}</span>;
+  else if (done)
+    feedback = (
+      <>
+        <span className="min-w-0 flex-1 text-[13.5px] leading-snug" data-testid="event-done" data-needs-practice={state.needsPractice || undefined}>
+          {state.needsPractice
+            ? `△ ${L("Câu này đã vào LUYỆN NÓI với nhãn Cần luyện thêm.", "This line went to SPEAKING review, tagged Needs Practice.")}`
+            : `★ ${L(`Xuất sắc! ${state.lastScore} điểm · +${xpPerEvent} XP câu chuyện`, `Well done! ${state.lastScore} pts · +${xpPerEvent} story XP`)}`}
+        </span>
+        {practice?.status === "done" && (
+          <button type="button" className={cx(pill, "h-9 max-sm:hidden")} onClick={() => setDetails(true)} data-testid="score-details">
+            {L("Chi tiết", "Details")}
+          </button>
+        )}
+        <button type="button" onClick={goNext} className={cx(primaryPill, "h-10")} data-testid="next-event">
+          {next && nextOpen ? L("Tiếp tục →", "Continue →") : L("Về bản đồ", "Back to map")}
+          <Kbd className="max-sm:hidden">D</Kbd>
+        </button>
+      </>
+    );
+  else if (option)
+    feedback = (
+      <>
+        <button type="button" onClick={speak} className={cx(primaryPill, "h-10")} data-rec-stop={recording || undefined} data-testid="story-speak">
+          {recording ? (
+            <>
+              <span className="animate-blink">●</span>
+              <RecElapsed />
+              <PixelMeter />
+              {L("Dừng & Chấm", "Stop & Score")}
+            </>
+          ) : (
+            <>
+              <PixelIcon name="mic" /> {state.phase === "EVENT_RETRY" ? L("Nói lại", "Say it again") : L("Nói", "Speak")}
+            </>
+          )}
+          <Kbd className="max-sm:hidden">G</Kbd>
+        </button>
+        <button type="button" onClick={() => void speakWord(spokenZh)} className={cx(pill, "h-10")} title={L("Nghe mẫu (Space)", "Hear it (Space)")} data-testid="hear-it">
+          ▸ <span className="max-sm:hidden">{L("Nghe mẫu", "Hear it")}</span>
+        </button>
+        <span className="min-w-0 flex-1 text-right font-mono text-[12px] leading-tight text-charcoal/60" data-testid="fails">
+          {state.phase === "EVENT_RETRY" && state.lastScore != null ? `${state.lastScore}/100 · ` : ""}
+          {state.consecutiveFails > 0 ? L(`Thử lại ${state.consecutiveFails}/${MAX_FAILS}`, `Retry ${state.consecutiveFails}/${MAX_FAILS}`) : L(`Cần ${PASS_SCORE}+ điểm`, `Need ${PASS_SCORE}+ to pass`)}
+        </span>
+        {practice?.status === "done" && state.phase === "EVENT_RETRY" && (
+          <button type="button" className={cx(pill, "h-9 max-sm:hidden")} onClick={() => setDetails(true)} data-testid="score-details">
+            {L("Chi tiết", "Details")}
+          </button>
+        )}
+      </>
+    );
+  else
+    feedback =
+      state.npcSays === "wrong" ? (
+        <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-accent" role="status" data-testid="wrong-feedback">
+          ✗ {L("Câu này chưa hợp với tình huống. Chọn câu khác nhé.", "That reply doesn't fit this moment. Try another one.")}
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 text-[13.5px] text-charcoal/65">{L("Chọn câu trả lời phù hợp", "Choose the reply that fits")}</span>
+      );
+
+  const dictOpen = dict || Boolean(dictTarget);
+  const closeDictionary = () => {
+    setDict(false);
+    closeDict();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[45] flex h-[100dvh] w-screen flex-col overflow-hidden bg-paper lg:flex-row"
+      data-testid="event-player"
+      data-event={event.id}
+      data-phase={state.phase}
+      data-variant={variantIndex}
+      data-fails={state.consecutiveFails}
+      role="dialog"
+      aria-label={storyTr(event.titleByLang, event.titleByLang.zh) ?? event.titleByLang.zh}
+    >
+      {/* Left (or top): the game scene with only the dialogue over it, then a dedicated reply dock. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div ref={frame} className={cx("relative min-h-0 flex-1 overflow-hidden", exploring ? "bg-[#D9DEE2]" : "bg-charcoal")} data-testid="scene-area">
+          {/* The scene fills its area (cropped like a cover image, the NPC kept in view). */}
+          {stageBox && (
+            <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
+              {exploring ? (
+                <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={zoneHotspots(exploreZone)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : store ? (
+                <MeiyijiaStage
+                  event={event}
+                  backgroundId={event.backgroundId}
+                  npcId={event.npcId}
+                  expression={state.expression}
+                  intro={state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={event.hotspots}
+                  onPick={pick}
+                  view={stageBox.view}
+                />
+              ) : (
+                <ScenarioStage
+                  backgroundId={event.backgroundId}
+                  npcId={event.npcId}
+                  expression={state.expression}
+                  intro={state.phase === "INTRO_NPC_SPEAKS"}
+                  hotspots={event.hotspots}
+                  onPick={pick}
+                  view={stageBox.view}
+                />
+              )}
+            </div>
+          )}
+
+          {/* HUD, prop and dialogue float over the scene; empty space lets clicks through to it. */}
+          <div className="pointer-events-none absolute inset-0 flex flex-col">
+            <div className="flex shrink-0 items-center gap-2 p-2 sm:p-3">
+              <button type="button" onClick={onExit} className={cx(pill, "pointer-events-auto h-9 px-3")} data-testid="back-to-map" aria-label={L("Quay lại", "Back")} title={L("Quay lại", "Back")}>
+                ←
+              </button>
+              <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-2 px-2.5")} data-testid="scene-indicator" title={L("Mỗi lần chơi lại, nhân vật nói theo cách khác", "Each replay, the character words it differently")}>
+                <span className="shrink-0 font-mono text-[12px] text-charcoal/70">
+                  {found.arc.order} · {event.order}/{arcEvents.length}
+                </span>
+                <span lang="zh-Hans" className="min-w-0 truncate font-zh text-[14px] font-bold max-sm:hidden">{event.titleByLang.zh}</span>
+              </span>
+              {service && event.service && (
+                <span className={cx(overlayCard, "pointer-events-auto flex h-9 min-w-0 items-center gap-1.5 px-2 max-sm:hidden")} data-testid="scene-service" title={storyLabel({ en: "Branch service this scene uses (simulated data)", vi: "Dịch vụ của chi nhánh mà cảnh này dùng (dữ liệu mô phỏng)" })}>
+                  <ServiceBadge status={service} compact />
+                </span>
+              )}
+              <span className="flex-1" />
+              <span className="pointer-events-auto flex items-center gap-2">
+                {!store && story.zones && (
+                  <IconPill label={L("Khám phá nhà hàng", "Explore the restaurant")} active={zonesOpen} onClick={() => (zonesOpen ? closeExplorer() : setZonesOpen(true))} testId="explore-toggle">
+                    <span aria-hidden>🗺️</span>
+                  </IconPill>
+                )}
+                <IconPill label={pinyin ? L("Ẩn pinyin", "Hide pinyin") : L("Hiện pinyin", "Show pinyin")} active={pinyin} onClick={() => setPinyin((v) => !v)} testId="toggle-pinyin">
+                  <span lang="zh-Hans" className="font-zh">拼</span>
+                </IconPill>
+                {translationsShown && (
+                  <IconPill
+                    label={showTr ? L("Ẩn bản dịch", "Hide translation") : L("Hiện bản dịch", "Show translation")}
+                    active={showTr}
+                    onClick={() => {
+                      setShowTr((v) => !v);
+                      setNpcTr(true);
+                    }}
+                    testId="toggle-hint"
+                  >
+                    <span lang="zh-Hans" className="font-zh">译</span>
+                  </IconPill>
+                )}
+                <IconPill label={L("Từ điển", "Dictionary")} active={dictOpen} onClick={() => (dictOpen ? closeDictionary() : setDict(true))} testId="toggle-dictionary">
+                  <span aria-hidden>📖</span>
+                </IconPill>
+                {store && !discover && (
+                  <button
+                    type="button"
+                    aria-pressed={overlayOpen}
+                    title={overlayOpen ? L("Quay lại cuộc trò chuyện", "Back to the conversation") : L("Dạo cửa hàng", "Walk the store")}
+                    onClick={() => (overlayOpen ? finishExplore() : (setExploreZone(homeZone), setPanX(0), setOverlayOpen(true)))}
+                    data-testid="explore-toggle"
+                    className={cx(pillBase, "h-9 gap-1 px-2.5 max-sm:w-9 max-sm:px-0", overlayOpen ? pillWarm : pillIdle)}
+                  >
+                    <span aria-hidden>🗺️</span>
+                    <span lang="zh-Hans" className="font-zh text-[13px] max-sm:hidden">逛便利店</span>
+                  </button>
+                )}
+                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : undefined} />
+              </span>
+            </div>
+
+            {/* Middle: the prop (tablet, sauce bar, kiosk, bill) when the scene needs one */}
+            <div className="relative min-h-0 flex-1 [container-type:size]">
+              {exploring && exploreCover && exploreCover.maxPan > 0 && (
+                <>
+                  <button type="button" onClick={() => pan(-1)} disabled={panX <= 0} className={cx(pill, "pointer-events-auto absolute left-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang trái", "Look left")} data-testid="pan-left">
+                    ‹
+                  </button>
+                  <button type="button" onClick={() => pan(1)} disabled={panX >= exploreCover.maxPan} className={cx(pill, "pointer-events-auto absolute right-2 top-1/2 h-11 w-9 -translate-y-1/2 px-0 text-[18px] disabled:opacity-40")} aria-label={L("Sang phải", "Look right")} data-testid="pan-right">
+                    ›
+                  </button>
+                </>
+              )}
+              {store && !exploring && (
+                <div className="absolute left-2 top-1 sm:left-3">
+                  <ServiceBadges zone={event.backgroundId as MeiyijiaZoneId} event={event} />
+                </div>
+              )}
+              {inProp && !storeProp && (
+                <div className="pointer-events-auto absolute inset-x-2 inset-y-1 flex justify-center">
+                  <InteractiveProp config={event.interactiveProp!} eventId={event.id} onConfirm={(sel) => { playSfx("clink"); dispatch({ type: "PROP_CONFIRM", selection: sel }); }} />
+                </div>
+              )}
+            </div>
+
+            {/* The dialogue is the only thing over the scene: soft corners, 80% opaque. */}
+            <div ref={bottom} className={cx("shrink-0 px-2 pb-2 pt-3 sm:px-4 sm:pb-3", zonesOpen && "invisible")}>
+              {!exploring && (
+              <section
+                data-soft-corners
+                className="pointer-events-auto relative mx-auto w-full max-w-3xl rounded-2xl border border-charcoal/30 bg-paper/80 px-3 pb-2 pt-3 sm:px-4"
+                data-testid="npc-subtitle"
+                data-says={state.npcSays}
+              >
+                <span data-soft-corners lang="zh-Hans" className="absolute -top-3 left-4 rounded-full bg-accent px-2.5 py-0.5 font-zh text-[12px] font-bold leading-none text-on-accent" title={storyTr({ en: NPC_WORD[npcId].en, vi: NPC_WORD[npcId].vi }, NPC_WORD[npcId].word) ?? undefined}>
+                  {NPC_WORD[npcId].name}
+                  {npcSpeaking && <span className="ml-1 animate-blink" aria-hidden>●</span>}
+                </span>
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
+                    {translationsShown && npc.translation && (npcTr ? (
+                      <p className="whitespace-normal break-words font-vi text-[13.5px] leading-relaxed text-charcoal/75" data-testid="npc-translation">{npc.translation}</p>
+                    ) : (
+                      <button type="button" onClick={() => setNpcTr(true)} className="press rounded-sm text-[12px] text-charcoal/60 underline">
+                        {L("Hiện bản dịch", "Show translation")}
+                      </button>
+                    ))}
+                    {done && option && !option.isOptimal && optimal && !state.needsPractice && (
+                      <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/75" data-testid="optimal-tip">
+                        {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
+                      </p>
+                    )}
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5 pt-1">
+                    <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
+                      🔊
+                    </button>
+                    <button type="button" onClick={() => replayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
+                      🐢
+                    </button>
+                    {level >= 7 && event.sichuan && (
+                      <button type="button" onClick={() => void speakNpcLine(event.sichuan!.chinese, event.npcId, 1.05)} className={cx(pill, "h-8 w-8 px-0")} title={L("Thử thách nghe: giọng Tứ Xuyên", "Listening challenge: Sichuan-style")} aria-label={L("Nghe giọng Tứ Xuyên", "Sichuan-style listening")} data-testid="npc-sichuan">
+                        🎧
+                      </button>
+                    )}
+                    <HeartButton sentence={npc.sentence} level={level} testId="save-npc" compact />
+                  </span>
+                </div>
+              </section>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
+        <div className={cx("flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
+          {exploring ? (
+            <StoreExploreOverlay
+              mode={exploreMode}
+              zone={exploreZone}
+              onZone={switchZone}
+              selected={selected}
+              targets={discover ? storeProp?.targets : undefined}
+              found={foundIds}
+              prompt={discover ? storyLabel(storeProp!.promptLabelByLang) : undefined}
+              event={event}
+              onHear={(h) => void speakProduct(h.word, npcId)}
+              onDone={finishExplore}
+            />
+          ) : zonesOpen && story.zones ? (
+            <ZoneExplorer
+              zones={story.zones}
+              services={story.branch?.services}
+              current={event.zone}
+              explored={explored}
+              onVisit={markZone}
+              onClose={closeExplorer}
+              note={story.branch ? L("Giá, ưu đãi và dịch vụ là dữ liệu mô phỏng để luyện tập, chưa xác minh với chi nhánh thật.", "Prices, offers and services are simulated for practice, not verified with a real branch.") : undefined}
+            />
+          ) : (
+          <>
+          {showChoices && (
+            <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2" aria-label={L("Chọn câu trả lời", "Choose your reply")} data-testid="choice-dock">
+              {choices.map((o, i) => (
+                <ChoiceCard
+                  key={o.id}
+                  o={o}
+                  index={i}
+                  eventId={event.id}
+                  sel={state.propSelection}
+                  selected={o.id === state.selectedOptionId}
+                  wrong={state.wrongPicks.includes(o.id)}
+                  pinyin={pinyin}
+                  showTr={translationsShown && (showTr || (done && o.id === state.selectedOptionId))}
+                  showNote={sc.notesBeforeTurn || done}
+                  level={level}
+                  disabled={!choosing || recording || state.wrongPicks.includes(o.id)}
+                  onChoose={() => choose(o)}
+                />
+              ))}
+            </div>
+          )}
+
+          {scorecard && (
+            <div className={cx(softCard, "mx-auto grid w-full max-w-3xl grid-cols-2 gap-x-3 gap-y-1 px-3 py-1.5 sm:grid-cols-4")} data-testid="scorecard" data-overall={scorecard.overall}>
+              {scorecard.dims.map((d) => (
+                <span key={d.dim} className="flex min-w-0 items-center gap-1.5 text-[12.5px]" title={storyLabel(d.tip)} data-testid="score-dim" data-dim={d.dim} data-stars={d.stars}>
+                  <span lang="zh-Hans" className="shrink-0 font-zh font-bold">{DIMENSION_LABEL[d.dim].zh}</span>
+                  <span className="shrink-0 tracking-tight text-accent" aria-label={`${d.stars}/3`}>{"★".repeat(d.stars)}<span className="text-charcoal/25">{"★".repeat(3 - d.stars)}</span></span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {done && !store && (
+            <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-1.5" data-testid="event-feedback">
+              {eventFeedback(state, option).map((d) => (
+                <span key={d.dim} className="inline-flex items-center gap-1 border-[1.5px] border-charcoal bg-paper px-1.5 py-0.5 text-[11.5px]" data-testid="feedback-dim" data-dim={d.dim} data-stars={d.stars} title={storyLabel({ en: d.en, vi: d.vi })}>
+                  <span lang="zh-Hans" className="font-zh font-bold">{d.zh}</span>
+                  <span className="text-[#E2A33A]" aria-label={`${d.stars}/3`}>{"★".repeat(d.stars)}<span className="text-charcoal/20">{"★".repeat(3 - d.stars)}</span></span>
+                </span>
+              ))}
+              {earned && (earned.coins > 0 || earned.achievements.length > 0) && (
+                <span className="inline-flex min-w-0 items-center gap-1.5 border-[1.5px] border-charcoal bg-blush px-1.5 py-0.5 text-[11.5px] font-bold" data-testid="earned">
+                  {earned.coins > 0 && <span>🪙 +{earned.coins}</span>}
+                  {earned.card && story.cards?.[earned.card] && <span lang="zh-Hans" className="font-zh">🃏 {story.cards[earned.card].zh}</span>}
+                  {earned.achievements.map((id) => {
+                    const a = story.achievements?.find((x) => x.id === id);
+                    return a ? <span key={id} lang="zh-Hans" className="font-zh" data-testid="achievement-new">{a.icon} {a.name.zh}</span> : null;
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className={cx(softCard, "mx-auto flex h-12 w-full max-w-3xl items-center gap-2 px-2 sm:px-3")} data-testid="feedback-bar">
+            {feedback}
+          </div>
+          </>
+          )}
+        </div>
+      </div>
+
+      {/* The dictionary sits beside the scene (below it on small screens), never on top of it. */}
+      {dictOpen && (
+        <aside
+          className="flex shrink-0 flex-col border-charcoal bg-paper max-lg:h-[48dvh] max-lg:border-t-[1.5px] lg:w-[320px] lg:border-l-[1.5px]"
+          aria-label={L("Từ điển", "Dictionary")}
+          data-testid="story-dictionary"
+        >
+          <TitleBar title={L("Từ điển", "Dictionary")} icon="📖" onClose={closeDictionary} />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <DictionaryPanel />
+          </div>
+        </aside>
+      )}
+
+      {details && practice && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-charcoal/40 p-3 sm:items-center" onClick={() => setDetails(false)} role="presentation">
+          <div className="max-h-[80dvh] w-full max-w-xl overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={L("Chi tiết", "Details")}>
+            <WindowCard title={L("Chi tiết", "Details")} raised onClose={() => setDetails(false)} bodyClassName="p-3">
+              <SpeakingResultCard practice={practice} onRetry={() => { setDetails(false); speak(); }} layout="wide" />
+            </WindowCard>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

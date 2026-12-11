@@ -431,6 +431,24 @@ export function PracticeView() {
                   />
                 </div>
               </div>
+            ) : item.frameImageUrl ? (
+              // Story snippets: the scene screenshot beside the line, like a video cut-scene.
+              <div className="flex min-h-[136px] items-center gap-4 px-4 py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.frameImageUrl} alt={item.sourceTitle ?? ""} className="aspect-video w-[240px] shrink-0 border-[1.5px] border-charcoal object-cover" data-testid="snippet-scene" />
+                <div className="flex min-w-0 flex-1 flex-col justify-center">
+                  <InteractiveChineseSentence
+                    sentence={sentence}
+                    variant="subtitle"
+                    sourceTitle={item.sourceTitle}
+                    translationMode={showVi ? "sentence" : "hidden"}
+                    showHanViet={false}
+                    showActions={false}
+                    showPractice={false}
+                    practiceTarget={target}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="px-6 py-4">
                 <InteractiveChineseSentence

@@ -1,0 +1,203 @@
+"use client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { L } from "@/i18n/messages";
+import { useStoryAudio } from "@/lib/story/audioSettings";
+import { storySource, toggleStorySnippet } from "@/lib/story/progressStore";
+import { captureStoryScene } from "@/lib/story/sceneShot";
+import { usePopover } from "@/lib/state/popover";
+import { useSaved } from "@/lib/state/saved";
+import type { ContentSentence } from "@/lib/types/domain";
+import type { HskStage } from "@/types/story";
+import { PixelIcon } from "../ui/PixelIcon";
+import { cx } from "../ui/primitives";
+
+/* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, hard print shadows. */
+export const softCard = "border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]";
+/** A card floating over the full-screen scene: same paper and ink, a stronger print shadow. */
+export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[3px_3px_0_#37343A]";
+/** Button shape without colours: pair with `pillIdle` or an active set (cx() doesn't merge conflicting classes). */
+export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[2px_2px_0_#37343A] disabled:cursor-not-allowed disabled:opacity-50";
+export const pillIdle = "bg-paper text-charcoal hover:bg-blush-soft";
+export const pillWarm = "bg-blush text-charcoal";
+export const pillOn = "bg-accent text-on-accent";
+export const pill = `${pillBase} ${pillIdle}`;
+export const primaryPill =
+  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover disabled:opacity-50";
+
+/** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
+/** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */
+export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true }: { sentence: ContentSentence; pinyin: boolean; size?: "sm" | "md" | "lg"; testId?: string; lookup?: boolean }) {
+  const open = usePopover((s) => s.open);
+  return (
+    <span
+      lang="zh-Hans"
+      className={cx(
+        "font-zh whitespace-normal break-words text-charcoal",
+        pinyin ? "leading-[2.05]" : "leading-relaxed",
+        size === "lg" ? "text-[18px] sm:text-[20px]" : size === "sm" ? "text-[15px]" : "text-[16px] sm:text-[17px]",
+      )}
+      data-testid={testId}
+    >
+      {sentence.tokens.map((t, i) =>
+        t.isHan && !lookup ? (
+          <span key={i} className="px-[1px]">
+            {pinyin ? (
+              <ruby>
+                {t.text}
+                <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
+              </ruby>
+            ) : (
+              t.text
+            )}
+          </span>
+        ) : t.isHan ? (
+          <button
+            key={i}
+            type="button"
+            className="press rounded-sm px-[1px] hover:bg-blush"
+            onClick={(e) => {
+              e.stopPropagation();
+              open({ sentence, token: t, tokenIndex: i, sourceTitle: storySource() });
+            }}
+          >
+            {pinyin ? (
+              <ruby>
+                {t.text}
+                <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
+              </ruby>
+            ) : (
+              t.text
+            )}
+          </button>
+        ) : (
+          <span key={i}>{t.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+export function HeartButton({ sentence, level, testId, compact }: { sentence: ContentSentence; level: HskStage; testId: string; compact?: boolean }) {
+  const saved = useSaved((s) => Boolean(s.bySentence[sentence.id]));
+  const [busy, setBusy] = useState(false);
+  const label = saved ? L("Đã lưu vào ĐÃ LƯU và LUYỆN NÓI", "Saved to SAVED and SPEAKING review") : L("Lưu câu vào ĐÃ LƯU và LUYỆN NÓI", "Save line to SAVED and SPEAKING review");
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      data-testid={testId}
+      aria-pressed={saved}
+      aria-label={label}
+      title={label}
+      onClick={async (e) => {
+        e.stopPropagation();
+        setBusy(true);
+        try {
+          // Saving keeps a screenshot of the scene, like a video snippet's frame.
+          const frame = saved ? null : await captureStoryScene();
+          await toggleStorySnippet(sentence, level, { frame });
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className={cx(pillBase, "h-8 shrink-0 px-2.5", saved ? pillWarm : pillIdle)}
+    >
+      <PixelIcon name={saved ? "heart" : "heart-empty"} />
+      {!compact && <span>{saved ? L("Đã lưu", "Saved") : L("Lưu câu", "Save Snippet")}</span>}
+    </button>
+  );
+}
+
+/** A small round icon pill for the top bar (progressive disclosure of helpers). */
+export function IconPill({ label, active, onClick, children, testId }: { label: string; active?: boolean; onClick(): void; children: ReactNode; testId?: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cx(pillBase, "h-9 w-9 px-0", active ? pillWarm : pillIdle)}>
+      {children}
+    </button>
+  );
+}
+
+function Row({ label, on, value, onToggle, onValue, testId }: { label: string; on: boolean; value: number; onToggle(): void; onValue(v: number): void; testId: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 py-2" data-testid={testId}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-semibold text-charcoal">{label}</span>
+        <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className={cx(
+            "press relative h-6 w-11 shrink-0 rounded-none border-[1.5px] border-charcoal transition-colors after:absolute after:top-[2px] after:h-4 after:w-4 after:border-[1.5px] after:border-charcoal after:bg-paper after:transition-[left] after:content-['']",
+            on ? "bg-accent after:left-[21px]" : "bg-cream-deep after:left-[2px]",
+          )}
+        />
+      </div>
+      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={label} className="w-full accent-[var(--accent-primary)] disabled:opacity-40" />
+    </div>
+  );
+}
+
+/** 🎵 Audio: NPC voice, background music & restaurant sound, sound effects. */
+export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoice?: boolean; ambienceLabel?: string } = {}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const a = useStoryAudio();
+  useEffect(() => useStoryAudio.getState().hydrate(), []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={wrap} className="relative">
+      <IconPill label={L("Âm thanh", "Audio")} active={open} onClick={() => setOpen((v) => !v)} testId="audio-toggle">
+        <span aria-hidden>🎵</span>
+      </IconPill>
+      {open && (
+        <div className={cx(overlayCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
+          <Row label={L("Giọng nhân vật", "NPC voice")} on={a.voiceOn} value={a.voiceVolume} onToggle={() => a.set({ voiceOn: !a.voiceOn })} onValue={(v) => a.set({ voiceVolume: v })} testId="audio-voice" />
+          {clerkChoice && (
+            <div className="flex items-center justify-between gap-3 py-2" data-testid="audio-clerk">
+              <span className="text-[13px] font-semibold">{L("Giọng nhân viên 店员", "Shop assistant voice 店员")}</span>
+              <span className="flex gap-1.5" role="radiogroup">
+                {(["female", "male"] as const).map((g) => (
+                  <button key={g} type="button" role="radio" aria-checked={a.clerkVoice === g} data-testid={`clerk-${g}`} onClick={() => a.set({ clerkVoice: g })} className={cx(pillBase, "h-8 px-2.5 text-[12px]", a.clerkVoice === g ? pillOn : pillIdle)}>
+                    {g === "female" ? L("Nữ", "Female") : L("Nam", "Male")}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          <Row label={ambienceLabel ?? L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The story switcher icon: a hot pot, or a little red-and-white corner store. */
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" }) {
+  if (icon === "store")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <rect x={10} y={30} width={80} height={60} fill="#F4F4F2" stroke="#2B2438" strokeWidth={4} />
+        <rect x={6} y={18} width={88} height={20} fill="#E1251B" stroke="#2B2438" strokeWidth={4} />
+        <rect x={38} y={52} width={24} height={38} fill="#8FD0E8" stroke="#2B2438" strokeWidth={4} />
+        <rect x={16} y={48} width={16} height={18} fill="#8FD0E8" stroke="#2B2438" strokeWidth={3} />
+        <rect x={68} y={48} width={16} height={18} fill="#8FD0E8" stroke="#2B2438" strokeWidth={3} />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+      <path d="M30 30 q-6 -10 0 -18 M50 28 q-6 -10 0 -18 M70 30 q-6 -10 0 -18" stroke="#C9B7A8" strokeWidth={5} fill="none" strokeLinecap="round" />
+      <path d="M12 46 h76 v14 q0 24 -38 24 q-38 0 -38 -24z" fill="#C9CDD2" />
+      <ellipse cx={50} cy={46} rx={38} ry={10} fill="#E2553A" />
+      <path d="M50 37 C 42 41, 58 51, 50 55 A 38 10 0 0 0 88 46 A 38 10 0 0 0 50 37z" fill="#F38A5C" />
+      <rect x={2} y={48} width={12} height={6} fill="#A9AEB4" />
+      <rect x={86} y={48} width={12} height={6} fill="#A9AEB4" />
+    </svg>
+  );
+}

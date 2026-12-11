@@ -83,7 +83,7 @@ describe("auto-translated CC-CEDICT senses", () => {
 describe("section icons", () => {
   it("one icon per section, shared by nav and pane titles", () => {
     expect(SECTION_ICON).toEqual({ read: "book", video: "clapper", saved: "heart", library: "sprout", speaking: "mic", story: "hotpot" });
-    for (const f of ["src/components/shell/AppShell.tsx", "src/components/text/TextStudio.tsx", "src/components/video/VideoStudio.tsx", "src/components/save/SaveView.tsx", "src/components/library/LibraryView.tsx", "src/components/practice/PracticeView.tsx", "src/components/story/StoryView.tsx"]) {
+    for (const f of ["src/components/shell/AppShell.tsx", "src/components/text/TextStudio.tsx", "src/components/video/VideoStudio.tsx", "src/components/save/SaveView.tsx", "src/components/library/LibraryView.tsx", "src/components/practice/PracticeView.tsx", "src/components/story/StoryHub.tsx"]) {
       expect(readFileSync(join(ROOT, f), "utf8")).toMatch(/SectionIcon|SECTION_ICON/);
     }
   });

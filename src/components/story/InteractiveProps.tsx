@@ -2,11 +2,12 @@
 import { useMemo, useState } from "react";
 import { L } from "@/i18n/messages";
 import { MENU, MENU_TABS, SAUCE_FEE, SAUCES, menuById } from "@/data/story/menu";
+import { useStoryProgress } from "@/lib/story/progressStore";
 import { storyLabel, storyTr } from "@/lib/story/storyText";
 import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
-import { PixelIconSvg } from "./PixelStageRenderer";
+import { PropIcon } from "./art/PropArt";
 
 /*
  * In-scene Haidilao props. Each one hands a PropSelection back to the dialogue so the learner's
@@ -67,7 +68,7 @@ function DishCard({ d, pick, onToggle, onHalf }: { d: MenuItem; pick: TabletPick
   return (
     <div className={cx("flex flex-col items-center gap-0.5 border-[1.5px] border-charcoal p-1.5 text-center", on ? "bg-[var(--brand-tint-bg,#FFF0EB)] shadow-[2px_2px_0_#FF3737]" : "bg-paper")} data-testid="tablet-dish" data-dish={d.id} data-picked={on || undefined}>
       <button type="button" onClick={onToggle} className="press flex flex-col items-center rounded-md" aria-pressed={on} aria-label={`${d.zh} ${d.pinyin}`}>
-        <PixelIconSvg icon={d.icon} size={40} />
+        <PropIcon icon={d.icon} size={40} />
         <span lang="zh-Hans" className="font-zh text-[13px] font-bold leading-tight text-charcoal">{d.zh}</span>
         <span className="text-[9.5px] leading-tight text-ruby">{d.pinyin}</span>
         {name && <span className="line-clamp-1 text-[9.5px] leading-tight text-charcoal/60">{name}</span>}
@@ -143,12 +144,32 @@ export function sauceSelection(ids: string[]): PropSelection {
   };
 }
 
+/** Layer colours in the dipping-bowl preview. */
+const SAUCE_COLOR: Record<string, string> = {
+  sesame_oil: "#F2B544",
+  garlic: "#F6E2A6",
+  cilantro: "#8CC56B",
+  scallion: "#4E8A3A",
+  sesame: "#7A4A2E",
+  soy: "#4A2A1E",
+  oyster: "#6B3A22",
+  chili: "#FF3737",
+  peanut: "#D9A15E",
+  vinegar: "#8A5A3C",
+  chili_powder: "#C0392B",
+};
+
 export function SauceBar({ config, onConfirm }: { config: InteractivePropConfig; onConfirm(sel: PropSelection): void }) {
   const [ids, setIds] = useState<string[]>([]);
+  // Scenario memory: things the learner said they don't eat or are allergic to.
+  const memory = useStoryProgress((s) => s.progress.memory);
+  const avoid = new Set([...(memory?.dislikedIngredients ?? []), ...(memory?.allergies ?? [])]);
+  const avoided = (zh: string) => avoid.has(zh) || [...avoid].some((a) => a.length > 1 && zh.includes(a));
+  const warn = ids.map((id) => SAUCES.find((x) => x.id === id)!).find((x) => x && avoided(x.zh));
   const need = config.requiredSelections ?? 2;
   const sel = sauceSelection(ids);
   const toggle = (id: string, zh: string) => {
-    setIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 5 ? p : [...p, id]));
+    setIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 6 ? p : [...p, id]));
     void speakWord(zh);
   };
   return (
@@ -161,8 +182,9 @@ export function SauceBar({ config, onConfirm }: { config: InteractivePropConfig;
         {SAUCES.map((s) => {
           const on = ids.includes(s.id);
           return (
-            <button key={s.id} type="button" onClick={() => toggle(s.id, s.zh)} aria-pressed={on} data-testid="sauce-bowl" data-sauce={s.id} className={cx("press flex flex-col items-center rounded-md border-[1.5px] p-1.5", on ? "border-charcoal bg-[#FFF0EB] shadow-[2px_2px_0_#FF3737]" : "border-charcoal/25 bg-paper hover:border-charcoal")}>
-              <PixelIconSvg icon={s.icon} size={36} />
+            <button key={s.id} type="button" onClick={() => toggle(s.id, s.zh)} aria-pressed={on} data-testid="sauce-bowl" data-sauce={s.id} data-avoid={avoided(s.zh) || undefined} className={cx("press relative flex flex-col items-center rounded-md border-[1.5px] p-1", on ? "border-charcoal bg-[#FFF0EB] shadow-[2px_2px_0_#FF3737]" : "border-charcoal/25 bg-paper hover:border-charcoal")}>
+              {avoided(s.zh) && <span className="absolute right-0.5 top-0.5 text-[10px]" title={L("Bạn đã nói không ăn món này", "You said you don't eat this")} aria-hidden>🚫</span>}
+              <PropIcon icon={s.icon} size={46} />
               <span lang="zh-Hans" className="font-zh text-[12.5px] font-bold">{s.zh}</span>
               <span className="text-[9.5px] text-ruby">{s.pinyin}</span>
               <span className="line-clamp-1 text-[9.5px] text-charcoal/60">{storyTr(s.nameByLang, s.zh)}</span>
@@ -172,8 +194,8 @@ export function SauceBar({ config, onConfirm }: { config: InteractivePropConfig;
         <div className="flex flex-col items-center justify-center border-[1.5px] border-dashed border-charcoal p-1" aria-label={L("Chén nước chấm", "Your dipping bowl")} data-testid="sauce-mix">
           <svg width={44} height={30} viewBox="0 0 22 15" shapeRendering="crispEdges" aria-hidden>
             <rect x={1} y={3} width={20} height={1} fill="#37343A" />
-            {ids.map((id, i) => {
-              const color = { sesame: "#7A4A2E", garlic: "#F6E2A6", cilantro: "#8CC56B", scallion: "#4E8A3A", chili: "#FF3737", beef_bits: "#B8231F", sesame_oil: "#F2B544" }[id] ?? "#C9C2BC";
+            {ids.slice(0, 5).map((id, i) => {
+              const color = SAUCE_COLOR[id] ?? "#C9C2BC";
               return <rect key={id} x={2} y={4 + i} width={18} height={1} fill={color} />;
             })}
             <rect x={2} y={9} width={18} height={3} fill="#FFFDF9" />
@@ -185,7 +207,13 @@ export function SauceBar({ config, onConfirm }: { config: InteractivePropConfig;
         </div>
       </div>
       <div className="flex items-center gap-2 border-[1.5px] border-charcoal bg-[#FFF0EB] px-2 py-1">
-        <span lang="zh-Hans" className="min-w-0 flex-1 truncate font-zh text-[12px]" data-testid="sauce-summary">{sel.zh || "—"}</span>
+        {warn ? (
+          <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-accent" role="status" data-testid="sauce-warning">
+            <span lang="zh-Hans" className="font-zh">记得您不吃{warn.zh}</span> · {L(`Bạn đã nói không ăn ${warn.nameByLang.vi}`, `You said no ${warn.nameByLang.en}`)}
+          </span>
+        ) : (
+          <span lang="zh-Hans" className="min-w-0 flex-1 truncate font-zh text-[12px]" data-testid="sauce-summary">{sel.zh || "—"}</span>
+        )}
         <button type="button" disabled={ids.length < need} onClick={() => onConfirm(sel)} data-testid="prop-confirm" className={cx(btn, "bg-accent text-on-accent disabled:opacity-50")}>
           {L("Pha xong", "Mix it")} {ids.length < need ? `${ids.length}/${need}` : `(${ids.length})`}
         </button>
@@ -247,34 +275,21 @@ export interface BillLine {
   duplicate?: boolean;
 }
 
-/** The bill shown for an event: a duplicate Wagyu line in the HSK 7 billing-correction arc. */
+/**
+ * The bill shown for an event. Prices are simulated for practice (see menu.ts), never presented as
+ * a real branch's prices. HSK 6 arc 2 has a duplicate tripe line to spot; HSK 5 and HSK 9 split a
+ * group bill.
+ */
 export function billFor(eventId: string): BillLine[] {
   const d = (id: string) => menuById(id)!;
-  if (eventId.startsWith("hsk7-arc5"))
-    return [
-      { zh: d("yuanyang_pot").zh, qty: 1, price: d("yuanyang_pot").price },
-      { zh: d("wagyu").zh, qty: 1, price: d("wagyu").price },
-      { zh: d("wagyu").zh, qty: 1, price: d("wagyu").price, duplicate: true },
-      { zh: d("beef_aorta").zh, qty: 1, price: d("beef_aorta").price },
-      { zh: "小料费", qty: 4, price: SAUCE_FEE },
-    ];
-  if (eventId.startsWith("hsk5-arc3"))
-    return [
-      { zh: d("yuanyang_pot").zh, qty: 1, price: d("yuanyang_pot").price },
-      { zh: d("fatty_beef").zh, qty: 1, price: d("fatty_beef").price },
-      { zh: d("shrimp_paste").zh, qty: 1, price: d("shrimp_paste").price },
-      { zh: d("beef_tripe").zh, qty: 1, price: d("beef_tripe").price },
-      { zh: d("sour_plum").zh, qty: 3, price: d("sour_plum").price },
-      { zh: "小料费", qty: 3, price: SAUCE_FEE },
-    ];
-  return [
-    { zh: d("tomato_pot").zh, qty: 1, price: d("tomato_pot").price },
-    { zh: d("fatty_beef").zh, qty: 1, price: d("fatty_beef").price },
-    { zh: d("baby_cabbage").zh, qty: 1, price: d("baby_cabbage").price },
-    { zh: d("potato_slices").zh, qty: 1, price: d("potato_slices").price },
-    { zh: d("sour_plum").zh, qty: 2, price: d("sour_plum").price },
-    { zh: "小料费", qty: 2, price: SAUCE_FEE },
-  ];
+  const row = (id: string, qty = 1, duplicate = false): BillLine => ({ zh: d(id).zh, qty, price: d(id).price, ...(duplicate ? { duplicate } : {}) });
+  if (eventId.startsWith("hsk6-arc2"))
+    return [row("yuanyang_pot"), row("beef_tripe"), row("beef_tripe", 1, true), row("fatty_beef", 2), row("shrimp_paste"), row("duck_intestine"), { zh: "小料费", qty: 7, price: SAUCE_FEE }];
+  if (eventId.startsWith("hsk5-arc1"))
+    return [row("yuanyang_pot"), row("fatty_beef"), row("shrimp_paste"), row("beef_tripe"), row("sour_plum", 3), { zh: "小料费", qty: 5, price: SAUCE_FEE }];
+  if (eventId.startsWith("hsk9-arc3"))
+    return [row("butter_pot"), row("beef_tripe"), row("shrimp_paste"), row("lettuce"), row("beer", 2), { zh: "小料费", qty: 2, price: SAUCE_FEE }];
+  return [row("tomato_pot"), row("fatty_beef"), row("napa_cabbage"), row("potato_slices"), row("sour_plum", 2), { zh: "小料费", qty: 2, price: SAUCE_FEE }];
 }
 
 export const billTotal = (lines: BillLine[]) => lines.reduce((s, l) => s + l.qty * l.price, 0);
@@ -293,7 +308,7 @@ export function BillScanner({ config, eventId, onConfirm }: { config: Interactiv
         {!scanned ? (
           <div className="flex flex-col items-center gap-2 p-3">
             <div className="relative">
-              <PixelIconSvg icon="qr" size={72} />
+              <PropIcon icon="qr" size={72} />
               <span className="story-scanline absolute inset-x-0 top-0 h-[2px] bg-[var(--brand-strong,#FF3737)]" aria-hidden />
             </div>
             <button type="button" onClick={() => setScanned(true)} data-testid="bill-scan" className={cx(btn, "bg-accent text-on-accent")}>
