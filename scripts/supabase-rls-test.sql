@@ -49,3 +49,36 @@ do $$ declare st public.user_stats; n int; begin
   if n <> 2 then raise exception 'XP writer FAILED: % attempts', n; end if;
   raise notice 'OK: server XP writer (13 XP, negative award dropped, uncounted take kept streak)';
 end $$;
+
+-- Phase 4: saved-item search is per user, and the SRS jsonb drives srs_schedule + mastery.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.saved_items (id,user_id,item_type,content_id,raw_text,pinyin,vi_translation)
+  values ('bbbbbbbb-0000-0000-0000-000000000001','11111111-1111-1111-1111-111111111111','sentence','aaaaaaaa-0000-0000-0000-000000000001','我喜欢安静。','wǒ xǐhuan ānjìng','Tôi thích yên tĩnh.');
+insert into public.saved_item_search (saved_item_id,user_id,hanzi,pinyin_compact,vi_text,vi_plain,tokens)
+  values ('bbbbbbbb-0000-0000-0000-000000000001','11111111-1111-1111-1111-111111111111','我喜欢安静。','woxihuananjing','tôi thích yên tĩnh.','toi thich yen tinh.','{我,喜欢,安静}');
+update public.saved_items set srs_schedule = '{"attempts":3,"consecutiveSuccesses":3,"recentScores":[82,88,91],"stability":1.6,"difficulty":0.2,"averageScore":87,"lastScore":91,"nextReviewAt":"2026-12-20T00:00:00Z"}'
+  where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+do $$ declare n int; m text; d timestamptz; begin
+  select count(*) into n from public.search_saved_items('yên tĩnh');
+  if n <> 1 then raise exception 'search FAILED (vi): %', n; end if;
+  select count(*) into n from public.search_saved_items('anjing');
+  if n <> 1 then raise exception 'search FAILED (pinyin): %', n; end if;
+  select count(*) into n from public.search_saved_items('安静');
+  if n <> 1 then raise exception 'search FAILED (hanzi): %', n; end if;
+  select mastery_status::text into m from public.saved_items where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+  if m <> 'strong' then raise exception 'mastery FAILED: %', m; end if;
+  raise notice 'OK: search by Vietnamese / pinyin / hanzi, SRS -> strong';
+end $$;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ declare n int; begin
+  select count(*) into n from public.search_saved_items('yên tĩnh');
+  if n <> 0 then raise exception 'RLS FAILED: B searched A''s saved items'; end if;
+  raise notice 'OK: B cannot search A''s saved items';
+end $$;
+reset role;
+do $$ declare d timestamptz; begin
+  select next_review_at into d from public.srs_schedule where saved_item_id = 'bbbbbbbb-0000-0000-0000-000000000001';
+  if d is distinct from '2026-12-20T00:00:00Z'::timestamptz then raise exception 'srs mirror FAILED: %', d; end if;
+  raise notice 'OK: srs_schedule mirrors saved_items.srs_schedule';
+end $$;

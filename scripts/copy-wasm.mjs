@@ -20,3 +20,8 @@ for (const f of ["ffmpeg-core.js", "ffmpeg-core.wasm"]) copyFileSync(path.join(c
 const lib = path.join(path.dirname(require.resolve("@ffmpeg/ffmpeg")), "../esm");
 mkdirSync("public/ffmpeg/lib", { recursive: true });
 for (const f of readdirSync(lib)) if (f.endsWith(".js")) copyFileSync(path.join(lib, f), path.join("public/ffmpeg/lib", f));
+
+// sql.js (browser build): writes the Anki .apkg collection (SQLite) on SAVE → Xuất Anki.
+const sqljs = path.join(path.dirname(require.resolve("sql.js")), "sql-wasm-browser.wasm");
+mkdirSync("public/sqljs", { recursive: true });
+copyFileSync(sqljs, "public/sqljs/sql-wasm-browser.wasm");
