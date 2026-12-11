@@ -4,6 +4,9 @@ import { isGmail, normalizeEmail } from "@/lib/auth/gmail";
 import { d1Store, PROGRESS_CHUNK, type D1Like } from "@/lib/auth/store.server";
 import { applyTombstones, decodeSnapshot, encodeSnapshot } from "@/lib/sync/progressSync";
 
+// Route handlers call connection() so Next never prerenders them; outside a request it throws.
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), connection: async () => {} }));
+
 describe("Gmail rules", () => {
   it("normalises and only accepts @gmail.com / @googlemail.com", () => {
     expect(normalizeEmail("  Susan.Nguyen@GMAIL.com ")).toBe("susan.nguyen@gmail.com");

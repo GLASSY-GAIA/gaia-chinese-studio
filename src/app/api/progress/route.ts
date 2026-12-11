@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { authContext, fail, noStore, sessionUser } from "@/lib/auth/server";
 
 /**
@@ -8,6 +9,7 @@ import { authContext, fail, noStore, sessionUser } from "@/lib/auth/server";
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export async function GET(req: Request) {
+  await connection();
   const ctx = await authContext();
   if (!ctx.ok) return ctx.res;
   const user = await sessionUser(req, ctx.secret);
