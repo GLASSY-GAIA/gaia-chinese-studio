@@ -421,7 +421,7 @@ function PropDrawing({ art, r, word }: { art: PropArtKind; r: Rect; word: string
 
 function AmbientPerson({ x, y, s = 1, coat = "#9CA6B8", hair = "#4A4452", bag }: { x: number; y: number; s?: number; coat?: string; hair?: string; bag?: string }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} opacity={0.5}>
+    <g data-surface="customer" transform={`translate(${x} ${y}) scale(${s})`} opacity={0.5}>
       <circle cx={0} cy={-150} r={20} fill="#D8B9A0" />
       <path d="M-20 -156 q20 -30 40 0 q-4 -14 -20 -14 q-16 0 -20 14z" fill={hair} />
       <path d="M-30 -122 q30 -12 60 0 l8 92 h-76z" fill={coat} />
@@ -527,7 +527,7 @@ function CafeWall({ g }: { g: string }) {
 
 function Counter({ top }: { top: number }) {
   return (
-    <g>
+    <g data-surface="bar">
       <rect x={0} y={top} width={800} height={24} fill={LK.oak} {...LINE} />
       <rect x={0} y={top + 24} width={790} height={478 - top - 24} fill={LK.white} {...LINE} />
       <rect x={0} y={top + 40} width={790} height={8} fill={LK.cobalt} />

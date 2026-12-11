@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { surfaceAt } from "@/data/story/surfaces";
+import { drawnSurfaceAt } from "./hitProbe";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
@@ -55,25 +56,6 @@ export function iconForHotspot(h: SceneHotspot, store = false, market = false): 
   if (market) return MARKET_WORD_ICON[h.word] ?? "";
   if (store) return MEIYIJIA_WORD_ICON[h.word] ?? WORD_ICON[h.word] ?? "gift";
   return WORD_ICON[h.word] ?? SLOT_FALLBACK[h.id.split("-").pop()!] ?? "gift";
-}
-
-/**
- * The data-surface key of the drawn object under a viewport point (poster, door, lantern…), or null.
- * Art layers are mostly pointer-events none, so a probe class makes them hit-testable for this one call.
- */
-export function drawnSurfaceAt(root: HTMLElement | null, cx: number, cy: number): string | null {
-  if (!root || typeof document === "undefined") return null;
-  root.classList.add("story-hit-probe");
-  try {
-    for (const el of document.elementsFromPoint(cx, cy)) {
-      if (!root.contains(el) || !(el instanceof SVGElement)) continue;
-      const tagged = el.closest("[data-surface]");
-      if (tagged && root.contains(tagged)) return tagged.getAttribute("data-surface");
-    }
-    return null;
-  } finally {
-    root.classList.remove("story-hit-probe");
-  }
 }
 
 /** Hotspot ids end with their slot ("…-g1"); explore-mode products carry it in `slot:` form. */

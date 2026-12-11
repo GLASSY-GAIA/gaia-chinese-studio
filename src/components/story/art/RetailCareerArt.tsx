@@ -74,7 +74,7 @@ function Skyline({ b, dusk }: { b: Box; dusk?: boolean }) {
   const [x, y, w, h] = b;
   const blds: Array<[number, number, number]> = [[0.02, 0.5, 0.1], [0.13, 0.3, 0.09], [0.23, 0.45, 0.12], [0.36, 0.18, 0.08], [0.45, 0.4, 0.13], [0.6, 0.28, 0.1], [0.71, 0.52, 0.12], [0.84, 0.36, 0.14]];
   return (
-    <g>
+    <g data-surface="skyline">
       <rect x={x} y={y} width={w} height={h} fill={dusk ? "#F3D3B5" : "#CFE3EE"} />
       <rect x={x} y={y + h * 0.55} width={w} height={h * 0.45} fill={dusk ? "#E9C1A0" : "#BBD5E3"} />
       {blds.map(([bx, by, bw], i) => (
@@ -89,7 +89,7 @@ function Skyline({ b, dusk }: { b: Box; dusk?: boolean }) {
 
 function CeilingLights({ y, n = 4, x0 = 60, span = 1080 }: { y: number; n?: number; x0?: number; span?: number }) {
   return (
-    <g>
+    <g data-surface="lamp">
       {Array.from({ length: n }, (_, i) => (
         <rect key={i} x={x0 + (span / n) * i + span / n / 2 - 70} y={y - 14} width={140} height={10} rx={3} fill="#FFFFFF" opacity={0.9} />
       ))}
@@ -142,18 +142,21 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           {/* a monitor on a desk: the job board is on screen */}
+          <g data-surface="screen">
           <rect x={80} y={50} width={540} height={350} rx={14} fill="#2F3440" />
           <rect x={90} y={60} width={520} height={330} rx={6} fill="#F7F8FA" />
           <rect x={90} y={60} width={520} height={26} rx={6} fill="#E3E8EE" />
           {[104, 118, 132].map((cx, i) => <circle key={cx} cx={cx} cy={73} r={5} fill={["#E66A5C", "#F2C14E", "#5BB974"][i]} />)}
           <rect x={150} y={67} width={300} height={12} rx={6} fill="#FFFFFF" />
           <path d="M330 400 l-30 40 h120 l-30 -40z" fill="#2F3440" />
+          </g>
         </>
       );
       break;
     case "rj_chat":
       extra = (
         <>
+          <g data-surface="screen">
           <rect x={50} y={40} width={1130} height={490} rx={16} fill="#2F3440" />
           <rect x={60} y={50} width={1110} height={470} rx={8} fill="#F3F5F8" />
           <rect x={60} y={50} width={1110} height={30} rx={8} fill="#E1E6EC" />
@@ -163,6 +166,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
           <rect x={780} y={60} width={380} height={140} rx={12} fill="#E8D9C6" />
           <rect x={1010} y={92} width={110} height={80} rx={4} fill="#BFA68A" />
           <circle cx={1145} cy={490} r={12} fill="#E5484D" />
+          </g>
         </>
       );
       break;
@@ -171,8 +175,8 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
         <>
           <Skyline b={[700, 50, 260, 230]} dusk />
           <rect x={692} y={42} width={276} height={246} fill="none" stroke="#FFFFFF" strokeWidth={10} />
-          <rect x={0} y={470} width={800} height={24} fill="#8E6A48" />
-          <rect x={0} y={494} width={800} height={66} fill="#7A5A3C" />
+          <g data-surface="table"><rect x={0} y={470} width={800} height={24} fill="#8E6A48" />
+          <rect x={0} y={494} width={800} height={66} fill="#7A5A3C" /></g>
         </>
       );
       break;
@@ -181,7 +185,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
         <>
           <Skyline b={[790, 40, 380, 360]} />
           <rect x={150} y={150} width={420} height={6} fill={BRAND} opacity={0.5} />
-          <rect x={580} y={100} width={190} height={330} fill="#C9D0D6" />
+          <rect x={580} y={100} width={190} height={330} fill="#C9D0D6" data-surface="pillar" />
         </>
       );
       break;
@@ -189,9 +193,9 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <Skyline b={[790, 50, 380, 330]} />
-          <rect x={120} y={400} width={560} height={22} fill="#8B6B4E" />
+          <g data-surface="table"><rect x={120} y={400} width={560} height={22} fill="#8B6B4E" />
           <rect x={150} y={422} width={20} height={48} fill="#6F5640" />
-          <rect x={630} y={422} width={20} height={48} fill="#6F5640" />
+          <rect x={630} y={422} width={20} height={48} fill="#6F5640" /></g>
         </>
       );
       break;
@@ -199,7 +203,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <Skyline b={[790, 40, 380, 360]} />
-          <rect x={40} y={50} width={560} height={210} rx={4} fill="#CDD4DB" />
+          <rect x={40} y={50} width={560} height={210} rx={4} fill="#CDD4DB" data-surface="whiteboard" />
         </>
       );
       break;
@@ -212,7 +216,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
           {Array.from({ length: 12 }, (_, i) => <rect key={i} x={i * 100 + 20} y={r.ceilingY + 6} width={60} height={10} rx={3} fill="#FFFFFF" opacity={0.5} />)}
           {/* far shelves behind */}
           {[790, 990].map((x) => (
-            <g key={x}>
+            <g key={x} data-surface="goodsShelf">
               <rect x={x} y={150} width={180} height={320} fill="#E3DDCF" />
               {[200, 260, 320, 380].map((y) => <rect key={y} x={x} y={y} width={180} height={6} fill="#BDB5A3" />)}
               {[180, 240, 300, 360, 420].map((y, j) => <rect key={y} x={x + 10 + (j % 2) * 20} y={y} width={150} height={18} fill={["#F2C14E", "#E66A5C", "#6FB1A0", "#9DB4D6", "#F0A35E"][j]} opacity={0.55} />)}
@@ -227,9 +231,9 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
     case "rj_case_room":
       extra = (
         <>
-          <rect x={60} y={360} width={660} height={22} fill="#C9C2B6" />
+          <g data-surface="table"><rect x={60} y={360} width={660} height={22} fill="#C9C2B6" />
           <rect x={90} y={382} width={16} height={88} fill="#9C9488" />
-          <rect x={674} y={382} width={16} height={88} fill="#9C9488" />
+          <rect x={674} y={382} width={16} height={88} fill="#9C9488" /></g>
         </>
       );
       break;
@@ -240,9 +244,9 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <Skyline b={[790, 50, 380, 330]} />
-          <rect x={60} y={370} width={700} height={22} fill="#B89B7E" />
+          <g data-surface="table"><rect x={60} y={370} width={700} height={22} fill="#B89B7E" />
           <rect x={90} y={392} width={18} height={78} fill="#8E765F" />
-          <rect x={712} y={392} width={18} height={78} fill="#8E765F" />
+          <rect x={712} y={392} width={18} height={78} fill="#8E765F" /></g>
         </>
       );
       break;

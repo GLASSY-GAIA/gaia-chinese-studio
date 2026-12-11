@@ -6,6 +6,8 @@ import { playSfx } from "@/lib/story/soundscapeEngine";
 import { storyLabel } from "@/lib/story/storyText";
 import { auditStageHitboxes } from "@/lib/story/auditStageHitboxes";
 import { toPinyin } from "@/data/story/author";
+import { surfaceWord } from "@/data/story/surfaces";
+import { drawnSurfaceAt } from "./hitProbe";
 import type { MixueZoneId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { MixueBackdrop, MixueNpc, MixuePropArt, MXC } from "./art/MixueArt";
 import { moodFor } from "./art/NpcCharacter";
@@ -147,7 +149,7 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
     const r = box.current!.getBoundingClientRect();
     const x = (e.clientX - r.left - ox) / s;
     const y = (e.clientY - r.top - oy) / s;
-    const [word, en, vi, hsk] = mixueSurfaceAt(zone, x, y);
+    const [word, en, vi, hsk] = surfaceWord(drawnSurfaceAt(box.current, e.clientX, e.clientY)) ?? mixueSurfaceAt(zone, x, y);
     const h: SceneHotspot = { id: `mixue_surface_${word}`, word, pinyin: toPinyin(word), glossByLang: { en, vi }, hskLevel: hsk, bounds: toPct({ x: x - 8, y: y - 8, w: 16, h: 16 }) };
     setPinned(null);
     setSurface(h);

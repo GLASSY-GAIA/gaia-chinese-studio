@@ -257,7 +257,7 @@ function Rider({ r }: { r: Rect }) {
   const { x, y, w, h } = r;
   const wheelY = y + h - 26;
   return (
-    <g>
+    <g data-surface="customer">
       <ellipse cx={x + w / 2} cy={y + h - 4} rx={w * 0.46} ry={6} fill={MXC.ink} opacity={0.14} />
       {/* scooter */}
       <circle cx={x + w * 0.2} cy={wheelY} r={22} fill="#3A3640" />
@@ -621,7 +621,7 @@ export function MixuePropArt({ art, r, word, face }: { art: MixueArtKind; r: Rec
 
 function Tree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g>
+    <g data-surface="tree">
       <rect x={x - 6 * s} y={y} width={12 * s} height={90 * s} fill="#9A7350" />
       <circle cx={x} cy={y - 20 * s} r={52 * s} fill="#8FC79A" />
       <circle cx={x - 34 * s} cy={y + 6 * s} r={36 * s} fill="#7DB98A" />
@@ -632,7 +632,7 @@ function Tree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 function AmbientPerson({ x, y, s = 1, coat = "#9CA6B8", hair = "#4A4452" }: { x: number; y: number; s?: number; coat?: string; hair?: string }) {
   return (
-    <g opacity={0.5}>
+    <g data-surface="customer" opacity={0.5}>
       <circle cx={x} cy={y} r={16 * s} fill="#E8C4A6" />
       <path d={`M${x - 17 * s} ${y - 2 * s} Q${x} ${y - 26 * s} ${x + 17 * s} ${y - 2 * s}z`} fill={hair} />
       <path d={`M${x - 26 * s} ${y + 92 * s} L${x - 20 * s} ${y + 24 * s} Q${x} ${y + 14 * s} ${x + 20 * s} ${y + 24 * s} L${x + 26 * s} ${y + 92 * s}z`} fill={coat} />
@@ -704,7 +704,7 @@ function ShopWall({ tile = false }: { tile?: boolean }) {
 
 function BackCounter({ top }: { top: number }) {
   return (
-    <g>
+    <g data-surface="counter">
       <rect x={0} y={top} width={800} height={500 - top} fill={MXC.white} stroke={MXC.ink} strokeWidth={2} />
       <rect x={0} y={top} width={800} height={14} fill={MXC.steel} />
       <rect x={0} y={top + 40} width={800} height={10} fill={MXC.red} opacity={0.85} />

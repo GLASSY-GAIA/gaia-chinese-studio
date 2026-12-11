@@ -103,10 +103,13 @@ const W = {
   cloud: ["云", "cloud", "mây", 3],
   ebike: ["电动车", "e-bike", "xe điện", 5],
   sauceBar: ["调料台", "sauce bar", "quầy nước chấm", 6],
+  whiteboard: ["白板", "whiteboard", "bảng trắng", 6],
 } as const satisfies Record<string, Word>;
 
 export type SurfaceKey = keyof typeof W;
 export const isSurfaceKey = (k: string | null | undefined): k is SurfaceKey => Boolean(k && k in W);
+/** [word, en, vi, hsk] for a data-surface key (stages with their own surface tables use this first). */
+export const surfaceWord = (k: string | null | undefined) => (isSurfaceKey(k) ? W[k] : null);
 
 const z = (x: number, y: number, w: number, h: number, word: Word): Zone => ({ x, y, w, h, word });
 
