@@ -58,8 +58,8 @@ export function useGlobalShortcuts() {
       const path = window.location.pathname;
       // Letters by their lower-case form (Caps Lock / Shift don't matter): g speak · r repeat · a d s.
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      // SAVE list / Luyện nói stage: keys act on the single focused card only.
-      if (path.startsWith("/practice") || path.startsWith("/save")) {
+      // SAVE list / Luyện nói stage / STORY: keys act on the single focused card only.
+      if (path.startsWith("/practice") || path.startsWith("/save") || path.startsWith("/story")) {
         const f = usePracticeFocus.getState();
         switch (key) {
           case "g":
@@ -88,6 +88,11 @@ export function useGlobalShortcuts() {
             if (!f.onSkip) return;
             e.preventDefault();
             f.onSkip();
+            return;
+          case "r":
+            if (!f.onRepeat) return;
+            e.preventDefault();
+            f.onRepeat();
             return;
           case "Escape":
             usePopover.getState().close(true);

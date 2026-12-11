@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MicPicker } from "../speaking/MicPicker";
 import { SpeakingSettings } from "../speaking/SpeakingSettings";
 import { ReadingSettings } from "../text/ReadingSettings";
+import { StoryQaToggle } from "../story/StoryQaToggle";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx, Field, RetroPopup } from "../ui/primitives";
 
@@ -42,6 +43,7 @@ export function GlobalSettings() {
             <MicPicker />
           </Field>
         </div>
+        <StoryQaToggle />
       </RetroPopup>
       <RetroPopup
         open={open === "speak"}
