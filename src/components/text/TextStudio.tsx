@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCoreDictionary } from "@/lib/dictionary";
+import { loadHskData } from "@/lib/nlp/hsk";
 import { ingestText } from "@/lib/pipeline/ingest";
+import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
+import { getLLMClient } from "@/lib/services/llm-client";
 import { SAMPLE_TEXT, SAMPLE_TITLE } from "@/lib/samples";
 import { usePlayer } from "@/lib/state/player";
 import { getRepository } from "@/lib/storage/repository";
@@ -110,6 +113,7 @@ function ReadingCanvas() {
   const paragraphs: Array<typeof sentences> = [];
   for (const s of sentences) (paragraphs[s.paragraphIndex] ??= []).push(s);
   const processing = content.status === "processing";
+  const translated = sentences.filter((s) => s.viTranslation).length;
 
   return (
     <article ref={containerRef} className="mt-4">
@@ -122,9 +126,14 @@ function ReadingCanvas() {
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-charcoal/60">
             <Tag>{content.sentenceCount} câu</Tag>
             {content.hskEstimate && <Tag className="bg-lavender">≈ HSK {content.hskEstimate}</Tag>}
-            {processing && (
+            {processing && content.processedSentences < content.sentenceCount && (
               <Tag className="bg-tile-warn">
                 <span className="animate-blink">▮</span> Đang xử lý {content.processedSentences}/{content.sentenceCount} — đọc trước được
+              </Tag>
+            )}
+            {processing && content.processedSentences >= content.sentenceCount && (
+              <Tag className="bg-cream-deep">
+                <span className="animate-blink">▮</span> Đang dịch câu {translated}/{content.sentenceCount} — vẫn đọc, nghe, tra từ bình thường
               </Tag>
             )}
             {content.status === "error" && <Tag className="bg-tile-bad">Lỗi xử lý</Tag>}
@@ -145,6 +154,7 @@ function ReadingCanvas() {
                     variant="book"
                     sourceTitle={content.title}
                     active={isActive}
+                    translating={processing}
                     speakingChar={isActive ? speakingChar : -1}
                     playing={isActive && playing}
                     onActivate={() => setActive(i)}
@@ -177,9 +187,11 @@ export function TextStudio() {
 
   const refreshRecent = useCallback(() => void getRepository().listContent().then(setRecent), []);
   useEffect(refreshRecent, [refreshRecent]);
+  // Fetch the HSK list while the learner is still pasting, so ingestion never waits on it.
+  useEffect(() => void loadHskData(), []);
   // Warm the dictionary shards for the open text so the first hover is instant.
   useEffect(() => {
-    if (current) void getCoreDictionary().warmForText(current.rawText.slice(0, 20000)).catch(() => undefined);
+    if (current) getCoreDictionary().warmInBackground(current.rawText.slice(0, 20000));
   }, [current]);
 
   // Load the selected content and poll while it's still processing (chunked ingestion).
@@ -193,12 +205,19 @@ export function TextStudio() {
       if (!alive || !item) return;
       if (first || usePlayer.getState().content?.id !== item.id) open(item, sentences);
       else append(item, sentences);
-      if (item.status === "processing") timer = setTimeout(() => void load(false), 700);
+      clearTimeout(timer);
+      // Same-tab ingestion pushes updates instantly; the slow poll only covers other tabs.
+      if (item.status === "processing") timer = setTimeout(() => void load(false), 1500);
+      if (first) void resumeTranslations(item, sentences, getLLMClient());
     };
     void load(true);
+    const unsub = subscribeContentUpdates((id) => {
+      if (id === contentId && usePlayer.getState().content?.id === id) void load(false);
+    });
     return () => {
       alive = false;
       clearTimeout(timer);
+      unsub();
     };
   }, [contentId, open, append]);
 

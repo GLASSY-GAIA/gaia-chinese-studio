@@ -101,7 +101,11 @@ export const useVideo = create<VideoState>((set, get) => ({
   appendSentences(content, more) {
     if (get().content?.id !== content.id) return;
     const map = new Map(get().sentences.map((s) => [s.seqIndex, s]));
-    for (const s of more) map.set(s.seqIndex, s);
+    for (const s of more) {
+      const old = map.get(s.seqIndex);
+      if (old && old.id === s.id && old.viTranslation === s.viTranslation && old.pinyinText === s.pinyinText) continue;
+      map.set(s.seqIndex, s);
+    }
     set({ content, sentences: [...map.values()].sort((a, b) => a.seqIndex - b.seqIndex) });
   },
   close() {

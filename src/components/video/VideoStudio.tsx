@@ -1,5 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
+import { resumeTranslations, subscribeContentUpdates } from "@/lib/pipeline/run";
+import { getLLMClient } from "@/lib/services/llm-client";
 import { useCallback, useEffect, useState } from "react";
 import { getCoreDictionary } from "@/lib/dictionary";
 import { ingestVideo, probeDuration } from "@/lib/pipeline/ingest-video";
@@ -200,7 +202,7 @@ export function VideoStudio() {
   useEffect(refresh, [refresh]);
 
   useEffect(() => {
-    if (current) void getCoreDictionary().warmForText(current.rawText.slice(0, 20000)).catch(() => undefined);
+    if (current) getCoreDictionary().warmInBackground(current.rawText.slice(0, 20000));
   }, [current]);
 
   useEffect(() => {
@@ -217,12 +219,18 @@ export function VideoStudio() {
         const at = Number.isFinite(t) ? sentences.findIndex((s) => (s.endMs ?? 0) > t) : -1;
         open(at >= 0 ? { ...item, progressCursor: at } : item, sentences);
       } else append(item, sentences);
-      if (item.status === "processing") timer = setTimeout(() => void load(false), 700);
+      clearTimeout(timer);
+      if (item.status === "processing") timer = setTimeout(() => void load(false), 1500);
+      if (first) void resumeTranslations(item, sentences, getLLMClient());
     };
     void load(true);
+    const unsub = subscribeContentUpdates((id) => {
+      if (id === contentId && useVideo.getState().content?.id === id) void load(false);
+    });
     return () => {
       alive = false;
       clearTimeout(timer);
+      unsub();
     };
   }, [contentId, seekParam, open, append]);
 
