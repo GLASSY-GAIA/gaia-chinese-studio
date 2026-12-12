@@ -734,8 +734,9 @@ const LOOKS: Record<string, Look> = {
   ls_jie: { skin: "#EDBE9A", shade: "#D49E78", hair: "#1E1A1A", hairStyle: "short", lips: "#B0604E", sleeve: "#5B7FA6", edge: "#3E5C7E", top: "#F4F1EA", vest: "#5B7FA6", glasses: true, prop: "tablet" },
   // 婷婷: friend, bob, peach cardigan, phone-in-hand energy
   ls_tingting: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#5A3A2A", hairStyle: "bob", lips: "#D45C66", sleeve: "#FFC193", edge: "#E9A274", top: "#FFFDF9", vest: "#FFC193", prop: "notepad" },
-  // 主播小美: livestream host, bun, bright red top
-  ls_host: { skin: "#F4CDB0", shade: "#DDAE8E", hair: "#1E1A1A", hairStyle: "bun", lips: "#E2453C", sleeve: "#FF3737", edge: "#B3261E", top: "#FF3737" },
+  // 主播小美: livestream host, straight bangs and a long braid, red tassel earrings,
+  // cream qipao with a gold-trimmed mandarin collar and red cloud-and-dragon embroidery
+  ls_host: { skin: "#F8DDCB", shade: "#E7BDA4", hair: "#1C1719", hairStyle: "braid", lips: "#D9473A", sleeve: "#F6EBDA", edge: "#D8C3A2", top: "#F6EBDA", iris: "#8A5A30", liner: "bold", earrings: "#D8332B", beautyMark: true, qipao: { trim: "#C99A3B", motif: "#C4302B" } },
   // 客服小陈: customer service, crop, navy uniform, headset
   ls_cs: { skin: "#EDC3A2", shade: "#D3A482", hair: "#2B211F", hairStyle: "bob", lips: "#C9566A", sleeve: "#2F4A6E", edge: "#1E3350", top: "#F4F1EA", vest: "#2F4A6E", headset: true },
   // 王阿姨: neighbour, grey bun, plum cardigan
