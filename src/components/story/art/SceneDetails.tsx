@@ -8,6 +8,7 @@
  */
 import type { ReactNode } from "react";
 import type { BackgroundId } from "@/types/story";
+import { propIconSurface } from "@/data/story/surfaces";
 import { Lantern, PropArt } from "./PropArt";
 import { Plant, Silhouette, Steam } from "./SceneArt";
 
@@ -280,9 +281,9 @@ const FOREGROUND: Partial<Record<BackgroundId, () => ReactNode>> = {
  * Extra food and table-top things in full colour (midground, watercolour like the props), placed
  * clear of the clickable prop slots so the table looks laid for a real hotpot dinner.
  */
-const DRESSING: Partial<Record<BackgroundId, Array<[icon: string, x: number, y: number, size: number]>>> = {
+export const DRESSING: Partial<Record<BackgroundId, Array<[icon: string, x: number, y: number, size: number]>>> = {
   dining_booth: [
-    ["tofu", 138, 376, 104],
+    ["tofu", 250, 372, 104],
     ["enoki", 704, 368, 104],
     ["sauce_sesame", 383, 529, 85],
     ["sauce_chili", 607, 529, 85],
@@ -300,19 +301,17 @@ const DRESSING: Partial<Record<BackgroundId, Array<[icon: string, x: number, y: 
     ["sauce_beef", 890, 539, 91],
   ],
   checkout_counter: [
-    ["snack", 306, 385, 109],
-    ["fruit", 1001, 418, 78],
+    ["snack", 306, 398, 109],
+    ["fruit", 1001, 432, 78],
   ],
 };
 
-/** The word a dressing dish answers to when clicked (sauce dishes are all 蘸料). */
-const DRESSING_WORD: Record<string, string> = { tofu: "tofu", enoki: "enoki", chopsticks: "chopsticks", greens: "greens", snack: "snack", fruit: "fruit" };
 
 export function SceneDressing({ id }: { id: BackgroundId }) {
   return (
-    <g pointerEvents="none" aria-hidden>
+    <g pointerEvents="none" aria-hidden data-testid="scene-dressing">
       {(DRESSING[id] ?? []).map(([icon, x, y, size], i) => (
-        <g key={i} data-surface={DRESSING_WORD[icon] ?? "dip"}>
+        <g key={i} data-surface={propIconSurface(icon) ?? "dip"}>
           <PropArt icon={icon} x={x} y={y} w={size} h={size} />
         </g>
       ))}

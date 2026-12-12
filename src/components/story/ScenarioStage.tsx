@@ -1,8 +1,8 @@
 "use client";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
-import { surfaceAt } from "@/data/story/surfaces";
-import { drawnSurfaceAt } from "./hitProbe";
+import { propIconSurface, surfaceAt } from "@/data/story/surfaces";
+import { drawnTagAt } from "./hitProbe";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
@@ -34,7 +34,7 @@ import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
 /** Things the background already draws (no separate prop on top). */
 const DRAWN_BY_SCENE = new Set(["sign", "door", "screen", "hours"]);
 
-const DEFAULT_SLOT_ICON: Partial<Record<BackgroundId, Record<string, string>>> = {
+export const DEFAULT_SLOT_ICON: Partial<Record<BackgroundId, Record<string, string>>> = {
   entrance_facade: { lantern: "lantern" },
   reception_desk: { lantern: "lantern", tablet: "tablet", receipt: "receipt" },
   waiting_area: { lantern: "lantern", snack: "snack", drink: "lemon_water", fruit: "watermelon", nail: "nail" },
@@ -52,7 +52,7 @@ export const isFoodIcon = (icon: string) => FOOD.test(icon) || Boolean(BROTH[ico
 export const isMeiyijiaZone = (bg: BackgroundId): bg is MeiyijiaZoneId => bg.startsWith("myj_");
 
 /** What a slot shows when its word has no drawing of its own (an abstract word on the tablet, a slip…). */
-const SLOT_FALLBACK: Record<string, string> = { tablet: "tablet", receipt: "receipt", card: "card", scanner: "qr", item: "receipt", lantern: "lantern", drink: "lemon_water", pot: "pot_twin", plate_l: "beef_slices", plate_r: "cabbage", snack: "snack", noodles: "noodle_long", bowl: "sauce_sesame", sauce_l: "sauce_sesame", sauce_m: "sauce_garlic", sauce_r: "sauce_chili", fruit: "fruit", nail: "nail" };
+export const SLOT_FALLBACK: Record<string, string> = { tablet: "tablet", receipt: "receipt", card: "card", scanner: "qr", item: "receipt", lantern: "lantern", drink: "lemon_water", pot: "pot_twin", plate_l: "beef_slices", plate_r: "cabbage", snack: "snack", noodles: "noodle_long", bowl: "sauce_sesame", sauce_l: "sauce_sesame", sauce_m: "sauce_garlic", sauce_r: "sauce_chili", fruit: "fruit", nail: "nail" };
 
 export function iconForHotspot(h: SceneHotspot, store = false, market = false): string {
   if (market) return MARKET_WORD_ICON[h.word] ?? "";
@@ -154,6 +154,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   }, [pinned, surface]);
   const slots = HOTSPOT_SLOTS[backgroundId];
   const art = slotArt(backgroundId, hotspots);
+  const slotHot: Record<string, SceneHotspot> = Object.fromEntries(hotspots.filter((h) => !h.isNpc).map((h) => [slotOf(h), h]));
   const npc = HOTSPOT_SLOTS.npc;
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
@@ -222,7 +223,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
               return (
                 <Fragment key={slot}>
                   <ContactShadow bg={backgroundId} slot={slot} {...px(b)} />
-                  <g data-slot={slot} className={sil(slot === hotSlot)}>
+                  <g data-slot={slot} data-surface={store ? undefined : propIconSurface(icon)} data-hotspot={slotHot[slot]?.id} data-word={slotHot[slot]?.word} className={sil(slot === hotSlot)}>
                     <MarketProduct icon={icon} priced={!isCarrySlot(slot)} gift={isGiftSlot(slot)} {...px(b)} />
                   </g>
                 </Fragment>
@@ -278,7 +279,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           return (
             <Fragment key={slot}>
             {icon !== "lantern" && <ContactShadow bg={backgroundId} slot={slot} {...r} />}
-            <g data-slot={slot} className={sil(slot === hotSlot)}>
+            <g data-slot={slot} data-surface={store ? undefined : propIconSurface(icon)} data-hotspot={slotHot[slot]?.id} data-word={slotHot[slot]?.word} className={sil(slot === hotSlot)}>
               {store ? (
                 <MeiyijiaProduct icon={icon} {...r} />
               ) : slot === "noodles" ? (
@@ -341,7 +342,17 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         aria-hidden
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, drawnSurfaceAt(box.current, e.clientX, e.clientY));
+          const tag = drawnTagAt(box.current, e.clientX, e.clientY);
+          // A prop the current line asks about answers with its own hotspot wherever its drawing is hit.
+          const own = hotspots.find((x) => x.id === tag?.getAttribute("data-hotspot"));
+          if (own) {
+            setSurface(null);
+            setPinned(own.id);
+            playSfx(!own.isNpc && isFoodIcon(iconForHotspot(own)) ? "sizzle" : "clink");
+            onPick(own);
+            return;
+          }
+          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, tag?.getAttribute("data-surface") ?? null);
           setPinned(null);
           setSurface(h);
           playSfx("clink");

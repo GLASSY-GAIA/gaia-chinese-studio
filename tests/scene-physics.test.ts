@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
-import { checkScene, type Box, type PhysicsIssue } from "@/lib/story/scenePhysics";
+import { checkScene, pctBox, type Box, type PhysicsIssue } from "@/lib/story/scenePhysics";
+import { DRESSING } from "@/components/story/art/SceneDetails";
 import { STORIES } from "@/data/stories";
 
 /*
@@ -26,6 +27,23 @@ describe("scene physics: every prop in every story background", () => {
       const slots = HOTSPOT_SLOTS[bg as keyof typeof HOTSPOT_SLOTS] as Record<string, Box>;
       const issues = checkScene(bg, slots, phys!);
       expect(issues, fmt(issues)).toEqual([]);
+    });
+  }
+});
+
+describe("scene physics: the table dressing (extra dishes the backdrop lays out)", () => {
+  for (const [bg, dishes] of Object.entries(DRESSING)) {
+    const phys = SCENE_PHYSICS[bg as keyof typeof SCENE_PHYSICS];
+    it.skipIf(!phys?.surfaces)(`${bg}: every dish stands inside a table or counter top`, () => {
+      const bad = (dishes ?? []).flatMap(([icon, x, y, size], i) => {
+        const box = pctBox([x, y, size, size], 1600, 900);
+        // It stands if some surface of the scene holds it (same rules as a prop put on that surface).
+        const fits = Object.keys(phys!.surfaces!).some(
+          (s) => checkScene(bg, { d: box }, { ...phys!, squareArt: false, decor: [], props: { d: [s, 10, "item"] } }).filter((x) => x.rule !== "scale").length === 0,
+        );
+        return fits ? [] : [`${bg}: dressing #${i} ${icon} at (${x}, ${y}) size ${size} rests on no table or counter`];
+      });
+      expect(bad, bad.join("\n")).toEqual([]);
     });
   }
 });

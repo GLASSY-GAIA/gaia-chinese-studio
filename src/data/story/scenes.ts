@@ -49,11 +49,11 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   },
   dining_booth: {
     lantern: { x: 29.5, y: 11.5, w: 8, h: 19 },
-    tablet: { x: 5, y: 34, w: 10, h: 13 },
+    tablet: { x: 5, y: 37, w: 10, h: 13 },
     pot: { x: 22, y: 40, w: 22, h: 22 },
     plate_l: { x: 5, y: 52, w: 15, h: 13 },
     plate_r: { x: 46, y: 52, w: 15, h: 13 },
-    drink: { x: 52, y: 32, w: 7, h: 15 },
+    drink: { x: 52, y: 36, w: 7, h: 15 },
     item: { x: 46, y: 22, w: 11, h: 11 },
   },
   sauce_bar: {
@@ -76,7 +76,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   checkout_counter: {
     sign: { x: 18, y: 11.1, w: 30, h: 11 },
     lantern: { x: 51, y: 11.5, w: 10, h: 17.5 },
-    scanner: { x: 28, y: 40, w: 11, h: 15 },
+    scanner: { x: 28, y: 42, w: 11, h: 15 },
     receipt: { x: 42, y: 44, w: 10, h: 13 },
     gift: { x: 6, y: 42, w: 13, h: 15 },
     card: { x: 54, y: 50, w: 9, h: 9 },
