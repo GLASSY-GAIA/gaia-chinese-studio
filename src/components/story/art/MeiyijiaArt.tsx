@@ -468,6 +468,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
         <g className={headClass(mood, speaking)}>
           <Face
             seed={id}
+            gender={gender}
             skin={skin}
             shade={shade}
             brow={hair}
