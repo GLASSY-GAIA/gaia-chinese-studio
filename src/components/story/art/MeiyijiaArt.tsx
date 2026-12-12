@@ -391,10 +391,14 @@ export function MeiyijiaProduct({ icon, x, y, w, h }: { icon: string; x: number;
   const draw = PRODUCT[icon];
   if (!draw) return null;
   const s = Math.min(w, h) / 100;
-  // Drawn through the watercolor ink filter (defined by WatercolorDefs in the stage).
+  // Crisp cel-shaded vector, like the other stories: ink-lined shapes (.myj-prop) under a hard-stop
+  // light/shade ramp drawn over the same shapes (.myj-vol); styles and the ramp live in MeiyijiaScenes.
   return (
     <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>
-      <g filter="url(#myjInk)">{draw()}</g>
+      <g className="myj-prop">{draw()}</g>
+      <g className="myj-vol" pointerEvents="none" aria-hidden>
+        {draw()}
+      </g>
     </g>
   );
 }
