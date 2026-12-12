@@ -1,4 +1,5 @@
 "use client";
+import "./app-sheet.css";
 import { pinyin as pinyinPro } from "pinyin-pro";
 import { useMemo, useState } from "react";
 import type { StoryZone } from "@/data/stories/types";
@@ -110,7 +111,7 @@ export function ZoneExplorer({
             ))}
           </div>
         )}
-        <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5" data-testid="zone-items">
+        <div className="app-sheet-scroll grid max-h-[clamp(100px,17vh,150px)] grid-cols-3 gap-1 overflow-y-auto overscroll-contain pr-0.5 sm:grid-cols-4 lg:grid-cols-5" data-testid="zone-items">
           {group?.items.map((item) => {
             const status = item.service ? services?.[item.service] : undefined;
             return (

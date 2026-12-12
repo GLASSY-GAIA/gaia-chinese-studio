@@ -7,6 +7,7 @@ import { storyLabel, storyTr } from "@/lib/story/storyText";
 import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
+import { AppSheet } from "./AppSheet";
 
 /*
  * 城市出行记 widgets, drawn as retro stationery over the stage: sharp corners, 1.5px ink borders,
@@ -45,18 +46,9 @@ function Word({ t, big }: { t: Tri; big?: boolean }) {
 
 function Sheet({ id, title, tone = "#FF8383", prompt, children, footer }: { id: string; title: Tri; tone?: string; prompt: Record<string, string>; children: ReactNode; footer: ReactNode }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[70%]" data-testid={`prop-${id}`}>
-      <div className="flex max-h-[96%] w-[min(94%,380px)] flex-col border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]">
-        <div className="flex items-center gap-2 border-b-[1.5px] border-charcoal px-2 py-1 text-charcoal" style={{ background: tone }}>
-          <span lang="zh-Hans" className="font-zh text-[13px] font-bold">{title.zh}</span>
-          <span className="text-[10px] opacity-75">{toPinyin(title.zh)}</span>
-          <span className="ml-auto truncate text-[10.5px]">{tr(title)}</span>
-        </div>
-        <p className="border-b-[1.5px] border-dashed border-charcoal/40 bg-[#FFF0EB] px-2 py-1 text-[11px] leading-snug text-charcoal/80">◆ {storyLabel(prompt)}</p>
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2.5">{children}</div>
-        <div className="flex items-center justify-end gap-2 border-t-[1.5px] border-charcoal bg-[#FFF0EB] px-2 py-1.5">{footer}</div>
-      </div>
-    </div>
+    <AppSheet testId={`prop-${id}`} title={title.zh} pinyin={toPinyin(title.zh)} sub={tr(title)} tone={tone} ink="#2E2A33" prompt={<>◆ {storyLabel(prompt)}</>} footer={footer}>
+      {children}
+    </AppSheet>
   );
 }
 

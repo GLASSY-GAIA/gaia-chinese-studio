@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 /**
  * Strict corner rule: only <button> elements (or elements with role="button") may use a
  * rounded-* utility other than rounded-none. Everything else must be square, except elements marked
- * data-soft-corners (the story dialogue that floats over the game scene, by request).
+ * data-soft-corners (the story dialogue that floats over the game scene, and the in-scene app
+ * screens and machines, by request).
  */
 
 function* walk(dir: string): Generator<string> {
