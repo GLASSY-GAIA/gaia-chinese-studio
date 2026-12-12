@@ -580,6 +580,9 @@ vercel-live-feedback,
   filter: drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 1.5px #37343a) drop-shadow(0 0 2.5px #ff3737) brightness(1.06) saturate(1.22);
   transform: scale(1.035);
 }
+/* Hover outlines the NPC's figure only: the speaking rim-glow oval behind them is hidden while lit
+   (inside the drop-shadow filter it showed as a big red bubble). */
+.story-silhouette [data-rim-glow], .md-npc[data-hot="1"] [data-rim-glow] { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .story-steam, .story-flicker, .story-bounce, .story-noodle, .story-scanline, .story-wisp, .npc-breathe, .npc-blink, .npc-nod, .npc-wave, .npc-sparkle path, .npc-glow, .npc-talk, .npc-brow-talk { animation: none; }
   .story-sil { transition: none; }
