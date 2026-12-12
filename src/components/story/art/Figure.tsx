@@ -723,3 +723,32 @@ export function headClass(mood: FigureMood, speaking: boolean) {
   if (speaking) return "npc-talk";
   return mood === "thoughtful" ? "npc-tilt" : mood === "welcoming" ? "npc-nod" : mood === "attentive" ? "npc-lean" : undefined;
 }
+
+/** The neck pivot every head turns around, in the 400 × 640 figure box. */
+const HEAD_PIVOT = "200px 300px";
+
+/**
+ * Class and style for a head movement (talk, nod, tilt, lean). Every part of the head uses the
+ * same fixed neck pivot, so the face, the front hair and the hair drawn behind the body move as
+ * one piece. `follow` makes loose hair trail the head by a few frames (a little secondary sway).
+ */
+export function headMotion(mood: FigureMood, speaking: boolean, follow = false): { className?: string; style?: CSSProperties } {
+  const className = headClass(mood, speaking);
+  if (!className) return {};
+  const style: CSSProperties = { transformBox: "view-box", transformOrigin: HEAD_PIVOT };
+  if (follow) Object.assign(style, { animationDelay: "0.07s", transitionDelay: "0.05s" });
+  return { className, style };
+}
+
+/** The head: face, features and front hair. */
+export function Head({ mood, speaking, children }: { mood: FigureMood; speaking: boolean; children: ReactNode }) {
+  return <g {...headMotion(mood, speaking)}>{children}</g>;
+}
+
+/**
+ * Hair drawn behind the body (ponytails, buns, long hair). It sits behind the torso in the
+ * drawing order but still turns with the head, trailing it slightly.
+ */
+export function BackHair({ mood, speaking, children }: { mood: FigureMood; speaking: boolean; children: ReactNode }) {
+  return <g data-part="back-hair" {...headMotion(mood, speaking, true)}>{children}</g>;
+}

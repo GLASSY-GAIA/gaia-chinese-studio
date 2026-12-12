@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch } from "./Figure";
 import { MeiyijiaBack, MeiyijiaMid } from "./MeiyijiaScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 
@@ -442,7 +442,11 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        {female && <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L300 300 Q280 316 256 300 L144 300 Q120 316 100 300z" fill={hair} />}
+        {female && (
+          <BackHair mood={mood} speaking={speaking}>
+            <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L300 300 Q280 316 256 300 L144 300 Q120 316 100 300z" fill={hair} />
+          </BackHair>
+        )}
         {/* white polo, placket and collar */}
         <path d={torso} fill={WHITE} />
         <path d="M200 336 V420" stroke="#E2E2DE" strokeWidth={3} />
@@ -465,7 +469,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
         <rect x={186} y={476} width={16} height={18} fill="#F2C2A0" />
         <rect x={186} y={500} width={28} height={4} fill={RED} />
         <rect x={186} y={508} width={20} height={3} fill="#9AA0A6" />
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face
             seed={id}
             gender={gender}
@@ -494,7 +498,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
               )
             }
           />
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={WHITE} skin={skin} shade={shade} outline="#B8B4AC" prop="scanner" />
       </g>
       <MoodAccent mood={mood} />
