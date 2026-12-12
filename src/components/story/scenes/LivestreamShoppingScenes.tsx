@@ -460,7 +460,7 @@ const STUDIO_DRAW: Record<string, Draw> = {
       b,
       "#2B2226",
       <>
-        {["这个颜色好好看！", "主播，包邮吗？", "已拍，期待！", "有保修吗？"].map((t, i) => text(b.x + 12, b.y + 28 + i * 26, t, 15, i % 2 ? "#FFC193" : "#FFFFFF", "start", 600))}
+        {["这个颜色好好看！", "主播，包邮吗？", "已拍，期待！", "有保修吗？"].map((t, i) => <g key={t}>{text(b.x + 12, b.y + 28 + i * 26, t, 15, i % 2 ? "#FFC193" : "#FFFFFF", "start", 600)}</g>)}
       </>,
     ),
   cart: (b) => board(b, "#FFFDF9", <>{text(b.x + b.w / 2, b.y + b.h / 2 + 9, "🛒 购物车", 22, "#FF3737")}</>),
