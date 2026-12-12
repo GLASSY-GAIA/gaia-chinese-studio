@@ -36,7 +36,7 @@ export interface StoryMeta {
   /** "How it works" text on the hub. */
   aboutByLang?: Record<string, string>;
   /** Icon id for the story switcher (see StoryIcon). */
-  icon: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career";
+  icon: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" | "home";
   /** Source label on saved snippets ("Story · Haidilao") and the tag added to them. */
   source: string;
   tag: string;
@@ -47,7 +47,7 @@ export interface StoryMeta {
   /** Whether pinyin shows by default at a level (defaults to the engine's scaffolding). */
   pinyinFor?(level: HskStage): boolean;
   /** Story-specific stage (store exploration, service badges); default is the plain scene. */
-  stage?: "meiyijia" | "market" | "luckin" | "mixue" | "retail";
+  stage?: "meiyijia" | "market" | "luckin" | "mixue" | "retail" | "pku";
   /** Story-specific soundscape profile. */
   soundscape?: SoundProfile;
   /** Per-scene soundscape (e.g. HQ offices vs the shop floor); falls back to `soundscape`. */

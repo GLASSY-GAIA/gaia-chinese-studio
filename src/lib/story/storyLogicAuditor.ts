@@ -57,6 +57,18 @@ Object.assign(NPC_ZONES, {
   rjob_liu: ["rj_boardroom", "rj_case_room", "rj_hr_room", "rj_reception"],
   rjob_friend: [...RJ_ONLINE, "rj_home"],
 } satisfies Partial<Record<NpcId, BackgroundId[]>>);
+/* 北京大学租房记: each role only speaks where that person would be. */
+Object.assign(NPC_ZONES, {
+  pku_wang: ["pku_campus", "pku_guestroom", "pku_shared", "pku_forum"],
+  pku_li: ["pku_weigongcun", "pku_shared", "pku_studio", "pku_legal"],
+  pku_zhang: ["pku_agency", "pku_studio", "pku_forum"],
+  pku_chen: ["pku_shared"],
+  pku_anna: ["pku_campus", "pku_guestroom", "pku_shared", "pku_forum"],
+  pku_wuye: ["pku_property"],
+  pku_neighbor: ["pku_shared"],
+  pku_legal: ["pku_legal"],
+  pku_office: ["pku_campus", "pku_forum"],
+} satisfies Partial<Record<NpcId, BackgroundId[]>>);
 const SHARED_MARKET: BackgroundId[] = ["gzm_entrance", "gzm_scale", "gzm_pay"];
 
 /** Textbook phrasing nobody says at a counter, with what people actually say. */

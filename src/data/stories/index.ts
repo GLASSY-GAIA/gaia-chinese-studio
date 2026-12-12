@@ -5,12 +5,13 @@ import { MEIYIJIA_STORY } from "./meiyijiaStory";
 import { RJ_STORY } from "./retailJobInterviewStory";
 import { LUCKIN_STORY } from "./luckinCoffeeStory";
 import { MIXUE_STORY } from "./mixueStory";
+import { PKU_STORY } from "./pkuRentalStory";
 import type { StoryMeta } from "./types";
 
 export type { StoryBadge, StoryMeta, StoryRewards } from "./types";
 
 /** Every story in the hub, in display order. */
-export const STORIES: StoryMeta[] = [HAIDILAO_STORY, MEIYIJIA_STORY, GZM_STORY, LUCKIN_STORY, MIXUE_STORY, RJ_STORY];
+export const STORIES: StoryMeta[] = [HAIDILAO_STORY, MEIYIJIA_STORY, GZM_STORY, LUCKIN_STORY, MIXUE_STORY, RJ_STORY, PKU_STORY];
 
 export const DEFAULT_STORY_ID = STORIES[0].id;
 

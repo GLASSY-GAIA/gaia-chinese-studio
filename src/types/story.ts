@@ -17,7 +17,11 @@ export type NpcExpression =
   | "happy_delighted" // Big grin / waving hand on score >= 65
   | "explaining" // Pointing toward menu / pot / sauce bar
   | "surprised" // Wide eyes on unexpected mishap
-  | "confused"; // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
+  | "confused" // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
+  // 北京大学租房记: a landlord who is firm about upkeep, sorry about a mix-up, or doubtful of a claim.
+  | "strict"
+  | "apologetic"
+  | "skeptical";
 
 export type NpcId =
   | "greeter_xiaolin"
@@ -64,7 +68,17 @@ export type NpcId =
   | "mx_manager"
   | "mx_rider"
   | "mx_club_lead"
-  | "mx_club_member";
+  | "mx_club_member"
+  // 北京大学租房记: nine roles in Haidian, one speaking per scene.
+  | "pku_wang"
+  | "pku_li"
+  | "pku_zhang"
+  | "pku_chen"
+  | "pku_anna"
+  | "pku_wuye"
+  | "pku_neighbor"
+  | "pku_legal"
+  | "pku_office";
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -215,10 +229,24 @@ export type LuckinZoneId = "lk_outside" | "lk_inside" | "lk_pickup" | "lk_office
 /** The four 蜜雪冰城 environments (src/data/stories/mixue/catalog.ts): A outside, B inside, C ordering counter, D pickup. */
 export type MixueZoneId = "mx_outside" | "mx_inside" | "mx_counter" | "mx_pickup";
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId;
+/** The 北京大学租房记 scenes (src/data/stories/pku/world.ts): campus, guesthouse, flats, agency, property office, legal aid, forum. */
+export type PkuBackgroundId = "pku_campus" | "pku_guestroom" | "pku_weigongcun" | "pku_shared" | "pku_agency" | "pku_studio" | "pku_property" | "pku_legal" | "pku_forum";
+
+/** The Haidian neighbourhoods the 北京大学租房记 story compares. */
+export type PkuNeighborhood = "Peking University" | "Wudaokou" | "Zhongguancun" | "Weigongcun" | "Yuanmingyuan" | "Haidian Huangzhuang";
+
+/** The five 北京大学租房记 housing mini-widgets (src/components/story/PkuRentalProps.tsx). */
+export type RentalPropType =
+  | "beike_listing_browser" // filter listing cards, compare rent / area / distance, spot fake low-price ads
+  | "lease_contract_inspector" // tap and inspect clauses: 押一付三, 提前退租, 违约赔偿, 自然损耗, 住宿登记
+  | "move_in_photo_checklist" // photograph desk scratches, floor marks and meters on move-in day (evidence later)
+  | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
+  | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order";
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType;
 
 /** 蜜雪冰城 order simulator: how far the learner has to go before the dialogue continues. */
 export type MixueOrderStep = "product" | "cart" | "paid";
@@ -262,6 +290,8 @@ export interface InteractivePropConfig {
   luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number };
   /** mixue_order: the step that completes the prop, the promotions on offer, the product opened first, items needed. */
   mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
+  /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */
+  pku?: { mode: string };
 }
 
 export interface PlayerChoiceOption {
@@ -337,6 +367,11 @@ export interface StoryEvent {
   /** Memory written when the scene is finished, whatever the reply. */
   memoryOnDone?: MemoryPatch;
   variants: DialogueVariant[]; // Minimum 3 paraphrased variants per event for replay novelty
+  /**
+   * Multi-turn scenes: the exchanges after the first, in order. Each turn has its own paraphrase
+   * variants; a play uses the same variant index in every turn (wrapping when a turn has fewer).
+   */
+  followUps?: DialogueVariant[][];
 }
 
 export interface StoryArc {
