@@ -1,4 +1,5 @@
 "use client";
+import "./app-sheet.css";
 import type { ReactNode } from "react";
 import { L } from "@/i18n/messages";
 import { cx } from "../ui/primitives";
@@ -82,7 +83,7 @@ export function ExplorePanel({
         {right && <div className="shrink-0">{right}</div>}
       </div>
       {grid}
-      {children && <div className="border-t-[1.5px] border-[#37343A]/15 px-3.5 py-2">{children}</div>}
+      {children && <div className="app-sheet-scroll max-h-[clamp(110px,22vh,220px)] overflow-y-auto overscroll-contain border-t-[1.5px] border-[#37343A]/15 px-3.5 py-2" data-testid="explore-body">{children}</div>}
       <div className="flex items-center justify-between gap-3 border-t-[1.5px] border-[#37343A] px-3.5 py-2" data-testid="explore-actions">
         <div className="min-w-0 flex-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#5F5B63]">{note}</div>
         <div className="shrink-0">{action}</div>

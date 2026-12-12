@@ -1,0 +1,48 @@
+/*
+ * In-scene app screens (ticket machine, DiDi, 贝壳, 大众点评, bill scanner…) were written with 9–11px
+ * text for a tiny card. Inside the larger rounded .app-sheet card everything reads one step bigger,
+ * without touching each widget's markup.
+ */
+.app-sheet .text-\[9px\],
+.app-sheet .text-\[9\.5px\] {
+  font-size: 11px;
+}
+.app-sheet .text-\[10px\],
+.app-sheet .text-\[10\.5px\] {
+  font-size: 11.5px;
+}
+.app-sheet .text-\[11px\] {
+  font-size: 12px;
+}
+.app-sheet .text-\[11\.5px\] {
+  font-size: 12.5px;
+}
+.app-sheet .text-\[12px\],
+.app-sheet .text-\[12\.5px\] {
+  font-size: 13px;
+}
+.app-sheet .text-\[13px\] {
+  font-size: 14px;
+}
+/* Square pixel buttons and rows become soft app controls. */
+.app-sheet button.border-\[1\.5px\],
+.app-sheet label.border-\[1\.5px\] {
+  border-radius: 10px;
+}
+.app-sheet button.rounded-full {
+  border-radius: 9999px;
+}
+/* Thin, quiet scrollbars inside scroll areas. */
+.app-sheet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 62, 62, 0.35) transparent;
+}
+/* Rows and panels inside a sheet: soft corners and a warm hairline instead of black pixel borders. */
+.app-sheet div.border-\[1\.5px\],
+.app-sheet li.border-\[1\.5px\],
+.app-sheet label.border-\[1\.5px\] {
+  border-radius: 12px;
+}
+.app-sheet .border-\[1\.5px\].border-charcoal:not(.bg-charcoal):not([aria-pressed="true"]):not([aria-selected="true"]) {
+  border-color: #e6d6cd;
+}

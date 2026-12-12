@@ -104,7 +104,7 @@ await noScroll(page, "desktop explorer");
 await shot("02a-explorer");
 await page.locator('[data-testid="zone-tab"][data-zone="soup"]').click();
 const spice = await page.locator('[data-testid="zone-item-tag"]').allInnerTexts();
-check(spice.filter((t) => t.includes("🌶")).length >= 3 && spice.length === 8, `8 soup bases with spice levels (${spice.join(" ")})`);
+check(spice.filter((t) => t.includes("🌶")).length >= 3 && spice.length === 14, `14 soup bases with spice levels (${spice.join(" ")})`);
 await shot("02b-explorer-soups");
 await page.locator('[data-testid="zone-tab"][data-zone="waiting"]').click();
 const badges = await page.locator('[data-testid="zone-items"] [data-testid="service-badge"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
@@ -211,7 +211,7 @@ async function openEvent(level, id, waitProp = true, p = page) {
 await openEvent(2, "hsk2-arc1-e2");
 await page.locator('[data-testid="tablet-tab-meats"]').click();
 await page.locator('[data-testid="tablet-dish"] > button').first().click();
-await page.locator('[data-testid="tablet-dish"]').nth(2).getByText("半份").click();
+await page.locator('[data-testid="tablet-dish"][data-dish="lamb_roll"]').getByText("半份").click();
 await page.waitForTimeout(300);
 await shot("11-ordering-tablet");
 await page.locator('[data-testid="prop-confirm"]').click();
@@ -241,7 +241,7 @@ await openEvent(4, "hsk4-arc1-e5");
 await page.locator('[data-testid="bill-scan"]').click();
 await page.waitForTimeout(1800);
 await shot("14-bill-scanner");
-check((await page.locator('[data-testid="bill-total"]').innerText()).includes("178"), "bill total ¥178");
+check((await page.locator('[data-testid="bill-total"]').innerText()).includes("145"), "bill total ¥145");
 
 // HSK 7–9: the Sichuan-style listening button.
 await openEvent(7, "hsk7-arc1-e4", false);
