@@ -73,7 +73,9 @@ const NPC_Y = STAGE_H - 640 * NPC_SCALE;
  * red rim, scale 1.035, livelier colour). On top of it the PKU art's own ink lines (data-ink, drawn at
  * stroke-width 1.6–7) get +0.8px while lit.
  */
-const INK_CSS = [1.6, 1.8, 2, 3, 4, 5, 7].map((w) => `.story-silhouette [data-ink][stroke-width="${w}"] { stroke-width: ${Math.round((w + 0.8) * 10) / 10}px; }`).join("\n");
+const INK_CSS = [1.6, 1.8, 2, 3, 4, 5, 7].map((w) => `.story-silhouette [data-ink][stroke-width="${w}"] { stroke-width: ${Math.round((w + 0.8) * 10) / 10}px; }`).join("\n") +
+  // Sticker-sheet look: every prop sits on a white die-cut contour with a soft, warm drop shadow.
+  "\n.pku-sticker { filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 4px 3px rgba(120,72,80,0.22)); }";
 
 export function PkuRentalStage({ event, backgroundId, npcId, expression, intro = false, hotspots, onPick, view, className }: ScenarioStageProps & { event?: StoryEvent }) {
   const bg = backgroundId as PkuBackgroundId;

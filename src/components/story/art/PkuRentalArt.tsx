@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { NpcExpression, NpcId, PkuBackgroundId } from "@/types/story";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
-import type { PkuProp } from "@/data/stories/pku/world";
+import { pkuSceneById, type PkuProp } from "@/data/stories/pku/world";
 import { BodyShade, Face, HairShine, headClass, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 
 /*
@@ -16,11 +16,11 @@ import { BodyShade, Face, HairShine, headClass, Pose, RimGlow, Stitch, type Figu
 export const PW = 1200;
 export const PH = 675;
 const INK = "#37343A";
-const CORAL = "#FF8383";
-const CORAL_D = "#FF3737";
-const PEACH = "#FFC193";
+const CORAL = "#F8AAAA";
+const CORAL_D = "#F47676";
+const PEACH = "#F9D2B5";
 const CREAM = "#FFFDF9";
-const TINT = "#FFF0EB";
+const TINT = "#FEF4F1";
 
 /* ------------------------------------------------------------------ rooms (surfaces) */
 
@@ -39,15 +39,15 @@ interface RoomSpec {
 }
 
 export const PKU_ROOMS: Record<PkuBackgroundId, RoomSpec> = {
-  pku_campus: { outdoor: true, floorY: 320, wall: "#BFE3F2", wallLow: "#D9EEF5", floor: "#D8CFC0", trees: [[780, 0, 420, 330]] },
-  pku_guestroom: { floorY: 480, wall: "#F6E6D6", wallLow: "#EED6BF", floor: "#B98F6A", windows: [[580, 40, 190, 170]], tables: [[40, 382, 520, 98]] },
-  pku_weigongcun: { floorY: 480, wall: "#E7EEE6", wallLow: "#D3DFD2", floor: "#B5825A", windows: [[320, 36, 260, 150]] },
-  pku_shared: { floorY: 480, wall: "#FBEBDD", wallLow: "#F2D8C3", floor: "#C99D74", tables: [[196, 400, 390, 80]] },
-  pku_agency: { floorY: 480, wall: "#EEF2F6", wallLow: "#DCE4EC", floor: "#A9ADB3", windows: [[790, 30, 400, 420]], tables: [[50, 460, 720, 20]] },
-  pku_studio: { floorY: 480, wall: "#F4ECE2", wallLow: "#E8DCCB", floor: "#C49A6C", windows: [[300, 30, 240, 180]] },
-  pku_property: { floorY: 480, wall: "#DDE6E1", wallLow: "#C9D6CF", floor: "#9DA39F", tables: [[270, 460, 410, 20]] },
-  pku_legal: { floorY: 480, wall: "#EFE4D2", wallLow: "#C8A57A", floor: "#8E6A4E", windows: [[700, 40, 90, 200]], tables: [[270, 460, 510, 20]] },
-  pku_forum: { floorY: 470, wall: "#E9DDD3", wallLow: "#D8C4B4", floor: "#9C6B55" },
+  pku_campus: { outdoor: true, floorY: 320, wall: "#D2E9F3", wallLow: "#E4F2F6", floor: "#E1DBD2", trees: [[780, 0, 420, 330]] },
+  pku_guestroom: { floorY: 480, wall: "#F7ECE2", wallLow: "#F0E1D2", floor: "#C7AC95", windows: [[580, 40, 190, 170]], tables: [[40, 382, 520, 98]] },
+  pku_weigongcun: { floorY: 480, wall: "#EEF2ED", wallLow: "#DFE7DE", floor: "#C3A38A", windows: [[320, 36, 260, 150]] },
+  pku_shared: { floorY: 480, wall: "#FAF0E8", wallLow: "#F3E2D5", floor: "#D2B79D", tables: [[196, 400, 390, 80]] },
+  pku_agency: { floorY: 480, wall: "#F3F5F8", wallLow: "#E6EBF0", floor: "#C0C2C6", windows: [[790, 30, 400, 420]], tables: [[50, 460, 720, 20]] },
+  pku_studio: { floorY: 480, wall: "#F6F1EB", wallLow: "#ECE5DA", floor: "#CEB497", windows: [[300, 30, 240, 180]] },
+  pku_property: { floorY: 480, wall: "#E6ECE9", wallLow: "#D8E0DC", floor: "#B7BBB8", tables: [[270, 460, 410, 20]] },
+  pku_legal: { floorY: 480, wall: "#F2EBDF", wallLow: "#D2BCA1", floor: "#AE9079", windows: [[700, 40, 90, 200]], tables: [[270, 460, 510, 20]] },
+  pku_forum: { floorY: 470, wall: "#EDE6E0", wallLow: "#E0D4C9", floor: "#B49283" },
 };
 
 const inBox = (b: Box, x: number, y: number) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
@@ -68,7 +68,7 @@ const T = ({ x, y, s = 14, c = INK, w = 700, a = "middle", children }: { x: numb
   </text>
 );
 
-const Lines = ({ x, y, w, n, gap = 11, c = "#C9BFB6", h = 4 }: { x: number; y: number; w: number; n: number; gap?: number; c?: string; h?: number }) => (
+const Lines = ({ x, y, w, n, gap = 11, c = "#D6D0CA", h = 4 }: { x: number; y: number; w: number; n: number; gap?: number; c?: string; h?: number }) => (
   <g>
     {Array.from({ length: n }, (_, i) => <rect key={i} x={x} y={y + i * gap} width={w * (i % 3 === 2 ? 0.6 : 1)} height={h} rx={2} fill={c} />)}
   </g>
@@ -88,31 +88,31 @@ function Window({ b, view = "brick" }: { b: Box; view?: "brick" | "trees" | "str
   const [x, y, w, h] = b;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} fill="#CFE8F4" />
+      <rect x={x} y={y} width={w} height={h} fill="#DEEDF5" />
       {view === "brick" && (
         <g>
-          <rect x={x} y={y + h * 0.35} width={w * 0.55} height={h * 0.65} fill="#B7654E" />
-          <rect x={x + w * 0.6} y={y + h * 0.5} width={w * 0.4} height={h * 0.5} fill="#A65A45" />
-          {Array.from({ length: 4 }, (_, i) => <rect key={i} x={x + 12 + i * (w * 0.12)} y={y + h * 0.48} width={w * 0.07} height={h * 0.14} fill="#F7E4B5" stroke={INK} strokeWidth={1} />)}
-          {Array.from({ length: 3 }, (_, i) => <rect key={i} x={x + w * 0.64 + i * (w * 0.11)} y={y + h * 0.62} width={w * 0.07} height={h * 0.12} fill="#E9F1F4" stroke={INK} strokeWidth={1} />)}
-          <path d={`M${x} ${y + h * 0.35} h${w * 0.55}`} stroke="#8E4A38" strokeWidth={4} />
+          <rect x={x} y={y + h * 0.35} width={w * 0.55} height={h * 0.65} fill="#C49082" />
+          <rect x={x + w * 0.6} y={y + h * 0.5} width={w * 0.4} height={h * 0.5} fill="#BD8576" />
+          {Array.from({ length: 4 }, (_, i) => <rect key={i} x={x + 12 + i * (w * 0.12)} y={y + h * 0.48} width={w * 0.07} height={h * 0.14} fill="#F5E9CC" stroke={INK} strokeWidth={1} />)}
+          {Array.from({ length: 3 }, (_, i) => <rect key={i} x={x + w * 0.64 + i * (w * 0.11)} y={y + h * 0.62} width={w * 0.07} height={h * 0.12} fill="#EFF4F6" stroke={INK} strokeWidth={1} />)}
+          <path d={`M${x} ${y + h * 0.35} h${w * 0.55}`} stroke="#B67361" strokeWidth={4} />
         </g>
       )}
       {view === "trees" && (
         <g>
-          <circle cx={x + w * 0.25} cy={y + h * 0.75} r={h * 0.35} fill="#8FC49A" />
-          <circle cx={x + w * 0.7} cy={y + h * 0.8} r={h * 0.3} fill="#7DB58A" />
+          <circle cx={x + w * 0.25} cy={y + h * 0.75} r={h * 0.35} fill="#AFD0B6" />
+          <circle cx={x + w * 0.7} cy={y + h * 0.8} r={h * 0.3} fill="#A2C5AA" />
         </g>
       )}
       {view === "street" && (
         <g>
-          {[0.05, 0.3, 0.55, 0.78].map((k, i) => <rect key={k} x={x + w * k} y={y + h * (0.25 + (i % 2) * 0.12)} width={w * 0.18} height={h} fill={i % 2 ? "#A9BCCB" : "#95ABBD"} />)}
-          {[0.05, 0.3, 0.55, 0.78].map((k) => Array.from({ length: 6 }, (_, j) => <rect key={`${k}${j}`} x={x + w * k + 8} y={y + h * 0.32 + j * 44} width={w * 0.12} height={10} fill="#F4F8FA" opacity={0.7} />))}
-          <rect x={x} y={y + h * 0.82} width={w} height={h * 0.18} fill="#7F8A93" />
+          {[0.05, 0.3, 0.55, 0.78].map((k, i) => <rect key={k} x={x + w * k} y={y + h * (0.25 + (i % 2) * 0.12)} width={w * 0.18} height={h} fill={i % 2 ? "#C1CDD7" : "#B3C1CC"} />)}
+          {[0.05, 0.3, 0.55, 0.78].map((k) => Array.from({ length: 6 }, (_, j) => <rect key={`${k}${j}`} x={x + w * k + 8} y={y + h * 0.32 + j * 44} width={w * 0.12} height={10} fill="#F7FAFB" opacity={0.7} />))}
+          <rect x={x} y={y + h * 0.82} width={w} height={h * 0.18} fill="#A1A8AE" />
         </g>
       )}
       <path d={`M${x} ${y} h${w} v${h} h${-w}z M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}`} stroke={INK} strokeWidth={5} fill="none" />
-      <rect x={x - 8} y={y + h} width={w + 16} height={10} fill="#E9E1D6" stroke={INK} strokeWidth={2} />
+      <rect x={x - 8} y={y + h} width={w + 16} height={10} fill="#EEE9E2" stroke={INK} strokeWidth={2} />
     </g>
   );
 }
@@ -131,9 +131,9 @@ function Wall({ r }: { r: RoomSpec }) {
 function Willow({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M60 330 Q70 200 40 120 M60 330 Q90 220 140 150" stroke="#6C5241" strokeWidth={16} fill="none" strokeLinecap="round" />
-      <ellipse cx={90} cy={110} rx={150} ry={100} fill="#9FCB8E" />
-      {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${-50 + i * 18} ${110 + (i % 3) * 8} q${4 - (i % 2) * 8} 70 ${(i % 2 ? -6 : 6)} ${130 + (i % 4) * 18}`} stroke={i % 2 ? "#7FB46F" : "#90C27E"} strokeWidth={6} fill="none" strokeLinecap="round" />)}
+      <path d="M60 330 Q70 200 40 120 M60 330 Q90 220 140 150" stroke="#9D7D68" strokeWidth={16} fill="none" strokeLinecap="round" />
+      <ellipse cx={90} cy={110} rx={150} ry={100} fill="#B9D5AF" />
+      {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${-50 + i * 18} ${110 + (i % 3) * 8} q${4 - (i % 2) * 8} 70 ${(i % 2 ? -6 : 6)} ${130 + (i % 4) * 18}`} stroke={i % 2 ? "#A2C498" : "#AFCEA3"} strokeWidth={6} fill="none" strokeLinecap="round" />)}
     </g>
   );
 }
@@ -146,8 +146,8 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       <g pointerEvents="none">
         <defs>
           <linearGradient id="pku-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#9ED3EE" />
-            <stop offset="1" stopColor="#E6F4F8" />
+            <stop offset="0" stopColor="#BCDDEE" />
+            <stop offset="1" stopColor="#EDF6F9" />
           </linearGradient>
         </defs>
         <rect x={0} y={0} width={PW} height={r.floorY} fill="url(#pku-sky)" />
@@ -158,15 +158,15 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
           </g>
         ))}
         {/* distant campus: low roofs, a pagoda-like silhouette (generic), trees */}
-        <path d="M0 300 L0 250 Q120 220 240 250 L360 240 Q480 210 600 245 L760 230 Q900 200 1200 240 L1200 300z" fill="#A9CFA1" />
-        <path d="M640 250 v-60 h-12 l18 -14 l-6 0 l20 -16 l20 16 l-6 0 l18 14 h-12 v60z" fill="#8A9AA6" opacity={0.6} />
+        <path d="M0 300 L0 250 Q120 220 240 250 L360 240 Q480 210 600 245 L760 230 Q900 200 1200 240 L1200 300z" fill="#C1D9BC" />
+        <path d="M640 250 v-60 h-12 l18 -14 l-6 0 l20 -16 l20 16 l-6 0 l18 14 h-12 v60z" fill="#AAB4BC" opacity={0.6} />
         <rect x={0} y={r.floorY} width={PW} height={PH - r.floorY} fill={r.floor} />
-        {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M0 ${r.floorY + 30 + i * 36} H${PW}`} stroke="#B9AE9C" strokeWidth={2} opacity={0.6} />)}
-        {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY} L${i * 100 - 60} ${PH}`} stroke="#B9AE9C" strokeWidth={2} opacity={0.5} />)}
+        {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M0 ${r.floorY + 30 + i * 36} H${PW}`} stroke="#CAC3B7" strokeWidth={2} opacity={0.6} />)}
+        {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY} L${i * 100 - 60} ${PH}`} stroke="#CAC3B7" strokeWidth={2} opacity={0.5} />)}
         <Willow x={820} y={-10} s={1.2} />
         {/* flower bed */}
-        <rect x={600} y={480} width={200} height={20} fill="#8A6A4E" />
-        {[620, 650, 680, 710, 740, 770].map((x, i) => <circle key={x} cx={x} cy={478} r={8} fill={i % 2 ? CORAL : "#F7D154"} stroke={INK} strokeWidth={1} />)}
+        <rect x={600} y={480} width={200} height={20} fill="#AC9179" />
+        {[620, 650, 680, 710, 740, 770].map((x, i) => <circle key={x} cx={x} cy={478} r={8} fill={i % 2 ? CORAL : "#F0D88A"} stroke={INK} strokeWidth={1} />)}
       </g>
     );
   let extra: ReactNode = null;
@@ -175,12 +175,12 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="trees" />
-          <rect x={40} y={378} width={520} height={14} fill="#A77B57" stroke={INK} strokeWidth={2} />
-          <rect x={60} y={392} width={16} height={88} fill="#8D6646" />
-          <rect x={524} y={392} width={16} height={88} fill="#8D6646" />
+          <rect x={40} y={378} width={520} height={14} fill="#BA9E87" stroke={INK} strokeWidth={2} />
+          <rect x={60} y={392} width={16} height={88} fill="#B08D71" />
+          <rect x={524} y={392} width={16} height={88} fill="#B08D71" />
           {/* bed edge, right */}
-          <rect x={800} y={380} width={400} height={100} fill="#F4F0EA" stroke={INK} strokeWidth={2} />
-          <rect x={800} y={360} width={400} height={30} fill="#C9DDF0" />
+          <rect x={800} y={380} width={400} height={100} fill="#F6F4F0" stroke={INK} strokeWidth={2} />
+          <rect x={800} y={360} width={400} height={30} fill="#D9E6F2" />
         </g>
       );
       break;
@@ -189,9 +189,9 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
         <g>
           <Window b={r.windows![0]} view="brick" />
           {/* kitchen doorway with tiles, right */}
-          <rect x={780} y={60} width={240} height={420} fill="#F4F1EA" stroke={INK} strokeWidth={3} />
-          {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M780 ${100 + i * 46} h240`} stroke="#DAD3C6" strokeWidth={2} />)}
-          <rect x={800} y={300} width={200} height={180} fill="#D8CBB8" stroke={INK} strokeWidth={2} />
+          <rect x={780} y={60} width={240} height={420} fill="#F6F4F0" stroke={INK} strokeWidth={3} />
+          {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M780 ${100 + i * 46} h240`} stroke="#E3DED6" strokeWidth={2} />)}
+          <rect x={800} y={300} width={200} height={180} fill="#E0D8CC" stroke={INK} strokeWidth={2} />
           <path d="M0 30 H1200" stroke="#000" strokeOpacity={0.06} strokeWidth={6} />
         </g>
       );
@@ -201,12 +201,12 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
         <g>
           {/* tiled backsplash behind the counter */}
           <rect x={196} y={220} width={390} height={50} fill="#FFFFFF" />
-          {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${196 + i * 30} 220 v50`} stroke="#E4DCD2" strokeWidth={2} />)}
-          <rect x={196} y={396} width={390} height={84} fill="#E3C9A8" stroke={INK} strokeWidth={2} />
+          {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${196 + i * 30} 220 v50`} stroke="#EAE5DF" strokeWidth={2} />)}
+          <rect x={196} y={396} width={390} height={84} fill="#E7D7C2" stroke={INK} strokeWidth={2} />
           {[260, 390, 520].map((x) => <circle key={x} cx={x} cy={430} r={4} fill={INK} />)}
           {/* hallway door, right */}
-          <rect x={820} y={70} width={210} height={410} fill="#E9D3BC" stroke={INK} strokeWidth={3} />
-          <circle cx={1004} cy={290} r={7} fill="#C9A44E" stroke={INK} strokeWidth={1.5} />
+          <rect x={820} y={70} width={210} height={410} fill="#ECDED0" stroke={INK} strokeWidth={3} />
+          <circle cx={1004} cy={290} r={7} fill="#D0B983" stroke={INK} strokeWidth={1.5} />
           {/* rug */}
           <ellipse cx={680} cy={560} rx={260} ry={42} fill={PEACH} opacity={0.7} />
         </g>
@@ -218,11 +218,11 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
           <Window b={r.windows![0]} view="street" />
           <rect x={0} y={0} width={PW} height={24} fill={CORAL} />
           <T x={60} y={18} s={14} c="#FFFFFF" a="start">安居地产 · 海淀中关村门店</T>
-          <rect x={40} y={456} width={740} height={20} fill="#F7F7F7" stroke={INK} strokeWidth={2} />
-          <rect x={60} y={476} width={700} height={60} fill="#D9DEE4" stroke={INK} strokeWidth={2} />
+          <rect x={40} y={456} width={740} height={20} fill="#F9F9F9" stroke={INK} strokeWidth={2} />
+          <rect x={60} y={476} width={700} height={60} fill="#E3E7EA" stroke={INK} strokeWidth={2} />
           {/* pot plant */}
-          <rect x={720} y={404} width={40} height={52} fill="#C96E4E" stroke={INK} strokeWidth={1.5} />
-          <ellipse cx={740} cy={392} rx={30} ry={24} fill="#7DB58A" stroke={INK} strokeWidth={1.5} />
+          <rect x={720} y={404} width={40} height={52} fill="#D09783" stroke={INK} strokeWidth={1.5} />
+          <ellipse cx={740} cy={392} rx={30} ry={24} fill="#A2C5AA" stroke={INK} strokeWidth={1.5} />
         </g>
       );
       break;
@@ -232,8 +232,8 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
           <Window b={r.windows![0]} view="street" />
           <rect x={300} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
           <rect x={522} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
-          <rect x={780} y={300} width={140} height={180} fill="#DDBB91" stroke={INK} strokeWidth={2} />
-          <rect x={790} y={310} width={120} height={70} fill="#E8CBA6" stroke={INK} strokeWidth={1.5} />
+          <rect x={780} y={300} width={140} height={180} fill="#E2CCB2" stroke={INK} strokeWidth={2} />
+          <rect x={790} y={310} width={120} height={70} fill="#EAD8C1" stroke={INK} strokeWidth={1.5} />
         </g>
       );
       break;
@@ -241,10 +241,10 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           {/* counter */}
-          <rect x={260} y={458} width={430} height={22} fill="#7E8A84" stroke={INK} strokeWidth={2} />
-          <rect x={270} y={480} width={410} height={60} fill="#B8C4BE" stroke={INK} strokeWidth={2} />
+          <rect x={260} y={458} width={430} height={22} fill="#A0A8A4" stroke={INK} strokeWidth={2} />
+          <rect x={270} y={480} width={410} height={60} fill="#CBD3CF" stroke={INK} strokeWidth={2} />
           {/* door to the boiler room */}
-          <rect x={20} y={130} width={240} height={350} fill="#6E7A74" stroke={INK} strokeWidth={3} />
+          <rect x={20} y={130} width={240} height={350} fill="#949D98" stroke={INK} strokeWidth={3} />
           <T x={140} y={124} s={14}>锅炉房</T>
           <rect x={800} y={60} width={260} height={110} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
           <T x={930} y={100} s={18}>物业服务中心</T>
@@ -256,29 +256,29 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="trees" />
-          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY * 0.7} v${r.floorY * 0.3}`} stroke="#A9865C" strokeWidth={3} />)}
-          <rect x={270} y={456} width={510} height={22} fill="#7A5638" stroke={INK} strokeWidth={2} />
-          <rect x={290} y={478} width={470} height={70} fill="#94704F" stroke={INK} strokeWidth={2} />
+          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY * 0.7} v${r.floorY * 0.3}`} stroke="#BBA58B" strokeWidth={3} />)}
+          <rect x={270} y={456} width={510} height={22} fill="#AB815D" stroke={INK} strokeWidth={2} />
+          <rect x={290} y={478} width={470} height={70} fill="#B1957B" stroke={INK} strokeWidth={2} />
         </g>
       );
       break;
     case "pku_forum":
       extra = (
         <g>
-          <rect x={0} y={0} width={PW} height={24} fill="#C6544A" />
-          <rect x={0} y={24} width={PW} height={8} fill="#E8B04A" />
+          <rect x={0} y={0} width={PW} height={24} fill="#CE8680" />
+          <rect x={0} y={24} width={PW} height={8} fill="#E5C282" />
           {/* audience rows */}
           {[500, 560, 620].map((y, i) => (
             <g key={y}>
               {Array.from({ length: 13 }, (_, j) => (
                 <g key={j}>
-                  <rect x={20 + j * 92 + (i % 2) * 40} y={y} width={70} height={40} rx={6} fill="#8E3B36" stroke={INK} strokeWidth={1.5} />
+                  <rect x={20 + j * 92 + (i % 2) * 40} y={y} width={70} height={40} rx={6} fill="#B7645E" stroke={INK} strokeWidth={1.5} />
                   {(i + j) % 3 !== 0 && <circle cx={55 + j * 92 + (i % 2) * 40} cy={y - 6} r={16} fill={j % 2 ? "#3B2E2A" : "#5A4034"} />}
                 </g>
               ))}
             </g>
           ))}
-          <rect x={0} y={466} width={800} height={12} fill="#7A4A38" />
+          <rect x={0} y={466} width={800} height={12} fill="#AB735D" />
         </g>
       );
       break;
@@ -288,9 +288,60 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       <Wall r={r} />
       <Floor r={r} />
       {extra}
+      <Sparkles id={id} />
     </g>
   );
 }
+
+/* ------------------------------------------------------------------ sticker touches */
+
+/** A tiny four-point sparkle and a heart, the sticker-sheet accents. */
+const Spark = ({ x, y, s = 1, c = "#FFFFFF" }: { x: number; y: number; s?: number; c?: string }) => (
+  <path d={`M${x} ${y - 9 * s} Q${x + 1.5 * s} ${y - 1.5 * s} ${x + 9 * s} ${y} Q${x + 1.5 * s} ${y + 1.5 * s} ${x} ${y + 9 * s} Q${x - 1.5 * s} ${y + 1.5 * s} ${x - 9 * s} ${y} Q${x - 1.5 * s} ${y - 1.5 * s} ${x} ${y - 9 * s}z`} fill={c} opacity={0.9} />
+);
+const Heart = ({ x, y, s = 1, c = "#FFB3BE" }: { x: number; y: number; s?: number; c?: string }) => (
+  <path d={`M${x} ${y + 6 * s} C${x - 10 * s} ${y - 1 * s} ${x - 7 * s} ${y - 10 * s} ${x} ${y - 4 * s} C${x + 7 * s} ${y - 10 * s} ${x + 10 * s} ${y - 1 * s} ${x} ${y + 6 * s}z`} fill={c} stroke="#FFFFFF" strokeWidth={1.5} />
+);
+
+/** Candidate accent spots (left of the NPC), kept only where no prop is drawn. */
+const ACCENTS: Array<[number, number, "s" | "h"]> = [
+  [40, 40, "s"], [300, 30, "h"], [560, 46, "s"], [740, 120, "s"], [120, 210, "h"], [470, 190, "s"],
+  [660, 300, "h"], [30, 420, "s"], [250, 470, "s"], [720, 480, "h"], [400, 360, "s"], [600, 140, "h"],
+];
+
+function Sparkles({ id }: { id: PkuBackgroundId }) {
+  const props = pkuSceneById(id).props;
+  const free = ACCENTS.filter(([x, y]) => !props.some((p) => x > p.r[0] - 24 && x < p.r[0] + p.r[2] + 24 && y > p.r[1] - 24 && y < p.r[1] + p.r[3] + 24)).slice(0, 6);
+  return (
+    <g aria-hidden data-decor="sparkles">
+      {free.map(([x, y, k], i) => (k === "h" ? <Heart key={i} x={x} y={y} s={0.9} c={i % 2 ? "#FFC4CC" : "#FFD9A8"} /> : <Spark key={i} x={x} y={y} s={i % 2 ? 1 : 1.35} c={i % 3 === 0 ? "#FFD86B" : i % 3 === 1 ? "#FFB8C6" : "#A8D8F0"} />))}
+    </g>
+  );
+}
+
+/** A kawaii face for household appliances, as on the sticker sheets. */
+function Cute({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  return (
+    <g aria-hidden data-decor="face">
+      <ellipse cx={cx - 11 * s} cy={cy} rx={2.6 * s} ry={3.4 * s} fill={INK} />
+      <ellipse cx={cx + 11 * s} cy={cy} rx={2.6 * s} ry={3.4 * s} fill={INK} />
+      <circle cx={cx - 10.2 * s} cy={cy - 1.2 * s} r={0.9 * s} fill="#FFFFFF" />
+      <circle cx={cx + 11.8 * s} cy={cy - 1.2 * s} r={0.9 * s} fill="#FFFFFF" />
+      <ellipse cx={cx - 18 * s} cy={cy + 6 * s} rx={4.5 * s} ry={2.6 * s} fill="#FFAFBD" opacity={0.85} />
+      <ellipse cx={cx + 18 * s} cy={cy + 6 * s} rx={4.5 * s} ry={2.6 * s} fill="#FFAFBD" opacity={0.85} />
+      <path d={`M${cx - 4 * s} ${cy + 5 * s} q${2 * s} ${3 * s} ${4 * s} 0 q${2 * s} ${3 * s} ${4 * s} 0`} stroke={INK} strokeWidth={1.6 * s} fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/** Where the appliances wear their faces (relative to the prop rectangle). */
+const FACES: Record<string, (x: number, y: number, w: number, h: number) => [number, number, number]> = {
+  "pku_weigongcun:washer": (x, y, w, h) => [x + w / 2, y + h * 0.56, Math.min(1.1, w / 110)],
+  "pku_shared:fridge": (x, y, w, h) => [x + w * 0.5, y + h * 0.2, Math.min(1.2, w / 100)],
+  "pku_weigongcun:ac": (x, y, w, h) => [x + w * 0.42, y + (h - 14) * 0.42, 0.9],
+  "pku_property:boiler": (x, y, w) => [x + w / 2, y + 95, 1.3],
+  "pku_shared:washer": (x, y, w, h) => [x + w / 2, y + h * 0.56, Math.min(1.1, w / 110)],
+};
 
 /* ------------------------------------------------------------------ props */
 
@@ -307,7 +358,7 @@ const Paper = ({ x, y, w, h, title, lines = 4, tilt = 0, stamp }: { x: number; y
   </g>
 );
 
-const Key = ({ x, y, c = "#E3B341" }: { x: number; y: number; c?: string }) => (
+const Key = ({ x, y, c = "#E1C37B" }: { x: number; y: number; c?: string }) => (
   <g>
     <circle data-ink cx={x} cy={y} r={11} fill={c} stroke={INK} strokeWidth={1.8} />
     <circle cx={x} cy={y} r={4} fill={CREAM} />
@@ -319,12 +370,12 @@ const Key = ({ x, y, c = "#E3B341" }: { x: number; y: number; c?: string }) => (
 function Meter({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
     <g>
-      <rect data-ink x={x} y={y} width={w} height={h} rx={0} fill="#E6E9EA" stroke={INK} strokeWidth={2} />
+      <rect data-ink x={x} y={y} width={w} height={h} rx={0} fill="#EDEFEF" stroke={INK} strokeWidth={2} />
       <rect x={x + 8} y={y + 8} width={w / 2 - 12} height={h - 30} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} />
       <rect x={x + w / 2 + 4} y={y + 8} width={w / 2 - 12} height={h - 30} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} />
-      <circle cx={x + w / 4 + 2} cy={y + h / 2 - 12} r={Math.min(w, h) / 7} fill="#BFE0F2" stroke={INK} strokeWidth={1.5} />
+      <circle cx={x + w / 4 + 2} cy={y + h / 2 - 12} r={Math.min(w, h) / 7} fill="#D2E7F3" stroke={INK} strokeWidth={1.5} />
       <rect x={x + w / 2 + 10} y={y + h / 2 - 20} width={w / 2 - 24} height={14} fill="#2D3A33" />
-      <T x={x + w * 0.75 - 4} y={y + h / 2 - 9} s={10} c="#7CF2A0" w={600}>
+      <T x={x + w * 0.75 - 4} y={y + h / 2 - 9} s={10} c="#A5EFBB" w={600}>
         0421.6
       </T>
       <T x={x + w / 4 + 2} y={y + h - 8} s={11}>
@@ -342,10 +393,10 @@ function Radiator({ x, y, w, h }: { x: number; y: number; w: number; h: number }
   return (
     <g>
       {Array.from({ length: n }, (_, i) => (
-        <rect data-ink key={i} x={x + i * (w / n) + 2} y={y + 6} width={w / n - 4} height={h - 12} rx={6} fill="#F0F2F2" stroke={INK} strokeWidth={1.8} />
+        <rect data-ink key={i} x={x + i * (w / n) + 2} y={y + 6} width={w / n - 4} height={h - 12} rx={6} fill="#F4F5F5" stroke={INK} strokeWidth={1.8} />
       ))}
-      <rect x={x} y={y + 14} width={w} height={8} fill="#D8DCDC" stroke={INK} strokeWidth={1.2} />
-      <rect x={x} y={y + h - 22} width={w} height={8} fill="#D8DCDC" stroke={INK} strokeWidth={1.2} />
+      <rect x={x} y={y + 14} width={w} height={8} fill="#E2E5E5" stroke={INK} strokeWidth={1.2} />
+      <rect x={x} y={y + h - 22} width={w} height={8} fill="#E2E5E5" stroke={INK} strokeWidth={1.2} />
       <circle cx={x + w - 8} cy={y + h - 10} r={7} fill={CORAL} stroke={INK} strokeWidth={1.5} />
     </g>
   );
@@ -354,10 +405,10 @@ function Radiator({ x, y, w, h }: { x: number; y: number; w: number; h: number }
 function Desk({ x, y, w, h, scratches }: { x: number; y: number; w: number; h: number; scratches?: boolean }) {
   return (
     <g>
-      <rect data-ink x={x} y={y} width={w} height={18} fill="#C89A6A" stroke={INK} strokeWidth={2} />
-      <rect data-ink x={x + 10} y={y + 18} width={w * 0.38} height={h - 18} fill="#B88958" stroke={INK} strokeWidth={2} />
-      {[0.35, 0.7].map((k) => <rect key={k} x={x + 20} y={y + 18 + (h - 18) * k - 18} width={w * 0.38 - 20} height={8} rx={2} fill="#8F6440" />)}
-      <rect x={x + w - 22} y={y + 18} width={12} height={h - 18} fill="#B88958" stroke={INK} strokeWidth={2} />
+      <rect data-ink x={x} y={y} width={w} height={18} fill="#D1B496" stroke={INK} strokeWidth={2} />
+      <rect data-ink x={x + 10} y={y + 18} width={w * 0.38} height={h - 18} fill="#C5A889" stroke={INK} strokeWidth={2} />
+      {[0.35, 0.7].map((k) => <rect key={k} x={x + 20} y={y + 18 + (h - 18) * k - 18} width={w * 0.38 - 20} height={8} rx={2} fill="#B38C6B" />)}
+      <rect x={x + w - 22} y={y + 18} width={12} height={h - 18} fill="#C5A889" stroke={INK} strokeWidth={2} />
       {scratches && <path d={`M${x + w * 0.55} ${y + 6} l30 6 M${x + w * 0.6} ${y + 11} l22 3`} stroke="#6B4529" strokeWidth={1.6} />}
     </g>
   );
@@ -375,14 +426,14 @@ function Laptop({ x, y, w, h, listing }: { x: number; y: number; w: number; h: n
           <T x={x + w * 0.12} y={y + 26} s={13} c="#FFFFFF" a="start">找房 · 海淀区</T>
           {[0, 1, 2].map((i) => (
             <g key={i}>
-              <rect x={x + w * 0.12} y={y + 42 + i * 48} width={60} height={40} fill={["#C9DDF0", "#F7D9B8", "#D5E8C8"][i]} stroke={INK} strokeWidth={1} />
+              <rect x={x + w * 0.12} y={y + 42 + i * 48} width={60} height={40} fill={["#D9E6F2", "#F6E3CE", "#E0ECD8"][i]} stroke={INK} strokeWidth={1} />
               <Lines x={x + w * 0.12 + 70} y={y + 46 + i * 48} w={w * 0.5} n={2} gap={12} />
               <T x={x + w * 0.88} y={y + 62 + i * 48} s={13} c={CORAL_D} a="end">¥{[3600, 3900, 3300][i]}</T>
             </g>
           ))}
         </g>
       )}
-      <path data-ink d={`M${x} ${y + sh} h${w} l-14 ${h - sh} h${-w + 28}z`} fill="#BFC4CB" stroke={INK} strokeWidth={2} />
+      <path data-ink d={`M${x} ${y + sh} h${w} l-14 ${h - sh} h${-w + 28}z`} fill="#D0D3D8" stroke={INK} strokeWidth={2} />
     </g>
   );
 }
@@ -392,8 +443,8 @@ function Lamp({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
     <g>
       <path data-ink d={`M${x + w * 0.15} ${y + h * 0.42} L${x + w * 0.35} ${y} H${x + w * 0.75} L${x + w * 0.95} ${y + h * 0.42}z`} fill={PEACH} stroke={INK} strokeWidth={2} />
       <path d={`M${x + w * 0.55} ${y + h * 0.42} v${h * 0.48}`} stroke={INK} strokeWidth={5} />
-      <ellipse data-ink cx={x + w * 0.55} cy={y + h - 6} rx={w * 0.38} ry={7} fill="#8E8A86" stroke={INK} strokeWidth={1.8} />
-      <path d={`M${x + w * 0.15} ${y + h * 0.42} L${x} ${y + h * 0.9} H${x + w} L${x + w * 0.95} ${y + h * 0.42}z`} fill="#FFE9A8" opacity={0.35} />
+      <ellipse data-ink cx={x + w * 0.55} cy={y + h - 6} rx={w * 0.38} ry={7} fill="#ABA8A6" stroke={INK} strokeWidth={1.8} />
+      <path d={`M${x + w * 0.15} ${y + h * 0.42} L${x} ${y + h * 0.9} H${x + w} L${x + w * 0.95} ${y + h * 0.42}z`} fill="#FAECC3" opacity={0.35} />
     </g>
   );
 }
@@ -403,13 +454,28 @@ function Contract({ x, y, w, h }: { x: number; y: number; w: number; h: number }
     <g>
       <Paper x={x + 14} y={y + 6} w={w - 20} h={h - 12} tilt={4} lines={0} />
       <Paper x={x + 4} y={y + 2} w={w - 20} h={h - 10} title="租赁合同" lines={5} stamp />
-      <path d={`M${x + w - 50} ${y + h - 30} l40 -20`} stroke="#2E4E9E" strokeWidth={5} strokeLinecap="round" />
+      <path d={`M${x + w - 50} ${y + h - 30} l40 -20`} stroke="#5977C3" strokeWidth={5} strokeLinecap="round" />
     </g>
   );
 }
 
 /** One prop, drawn inside its rectangle. */
+/**
+ * One prop, drawn as a die-cut sticker: the drawing sits on a white contour with a soft drop shadow
+ * (.pku-sticker in PkuRentalStage), and appliances get a little face.
+ */
 export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
+  const [x, y, w, h] = prop.r;
+  const face = FACES[`${scene}:${prop.slot}`]?.(x, y, w, h);
+  return (
+    <g className="pku-sticker">
+      <PropBody scene={scene} prop={prop} />
+      {face && <Cute cx={face[0]} cy={face[1]} s={face[2]} />}
+    </g>
+  );
+}
+
+function PropBody({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
   const [x, y, w, h] = prop.r;
   const k = `${scene}:${prop.slot}`;
   switch (k) {
@@ -417,21 +483,21 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
       return (
         <g>
           {/* generic grey-tile gateway with red columns; no real university's gate or seal */}
-          <path data-ink d={`M${x} ${y + 60} Q${x + w / 2} ${y + 20} ${x + w} ${y + 60} L${x + w - 18} ${y + 80} H${x + 18}z`} fill="#4A5560" stroke={INK} strokeWidth={2} />
-          <path d={`M${x + 30} ${y + 46} Q${x + w / 2} ${y + 6} ${x + w - 30} ${y + 46}`} stroke="#5D6B77" strokeWidth={10} fill="none" />
-          <rect data-ink x={x + 24} y={y + 80} width={w - 48} height={30} fill="#3A7D6C" stroke={INK} strokeWidth={2} />
-          {Array.from({ length: 8 }, (_, i) => <rect key={i} x={x + 34 + i * ((w - 68) / 8)} y={y + 86} width={(w - 68) / 8 - 6} height={18} fill={i % 2 ? "#E8B04A" : "#4F95B5"} />)}
-          {[0.12, 0.38, 0.62, 0.88].map((k2) => <rect data-ink key={k2} x={x + w * k2 - 12} y={y + 110} width={24} height={h - 110} fill="#B8322C" stroke={INK} strokeWidth={2} />)}
-          <rect data-ink x={x + w / 2 - 60} y={y + 116} width={120} height={36} fill="#2E2A2A" stroke="#E8B04A" strokeWidth={3} />
-          <T x={x + w / 2} y={y + 142} s={20} c="#E8B04A">
+          <path data-ink d={`M${x} ${y + 60} Q${x + w / 2} ${y + 20} ${x + w} ${y + 60} L${x + w - 18} ${y + 80} H${x + 18}z`} fill="#73818F" stroke={INK} strokeWidth={2} />
+          <path d={`M${x + 30} ${y + 46} Q${x + w / 2} ${y + 6} ${x + w - 30} ${y + 46}`} stroke="#85929C" strokeWidth={10} fill="none" />
+          <rect data-ink x={x + 24} y={y + 80} width={w - 48} height={30} fill="#60AC99" stroke={INK} strokeWidth={2} />
+          {Array.from({ length: 8 }, (_, i) => <rect key={i} x={x + 34 + i * ((w - 68) / 8)} y={y + 86} width={(w - 68) / 8 - 6} height={18} fill={i % 2 ? "#E5C282" : "#82AEC3"} />)}
+          {[0.12, 0.38, 0.62, 0.88].map((k2) => <rect data-ink key={k2} x={x + w * k2 - 12} y={y + 110} width={24} height={h - 110} fill="#CD6560" stroke={INK} strokeWidth={2} />)}
+          <rect data-ink x={x + w / 2 - 60} y={y + 116} width={120} height={36} fill="#2E2A2A" stroke="#E5C282" strokeWidth={3} />
+          <T x={x + w / 2} y={y + 142} s={20} c="#E5C282">
             迎新
           </T>
-          <rect x={x} y={y + h - 10} width={w} height={10} fill="#9A8E7E" />
+          <rect x={x} y={y + h - 10} width={w} height={10} fill="#B3ABA1" />
           {/* stone lions, simplified */}
           {[x + 4, x + w - 40].map((lx) => (
             <g key={lx}>
-              <rect data-ink x={lx} y={y + h - 50} width={36} height={40} fill="#BDB6AA" stroke={INK} strokeWidth={1.6} />
-              <circle cx={lx + 18} cy={y + h - 58} r={14} fill="#CBC4B8" stroke={INK} strokeWidth={1.6} />
+              <rect data-ink x={lx} y={y + h - 50} width={36} height={40} fill="#CDC9C1" stroke={INK} strokeWidth={1.6} />
+              <circle cx={lx + 18} cy={y + h - 58} r={14} fill="#D7D3CC" stroke={INK} strokeWidth={1.6} />
             </g>
           ))}
         </g>
@@ -441,7 +507,7 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
         <g>
           <path d={`M${x} ${y + 4} v${h} M${x + w} ${y + 4} v${h}`} stroke={INK} strokeWidth={3} />
           <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 16} fill={CORAL_D} stroke={INK} strokeWidth={2} />
-          <T x={x + w / 2} y={y + h / 2 + 8} s={24} c="#FFF7E0">
+          <T x={x + w / 2} y={y + h / 2 + 8} s={24} c="#FDF8EA">
             欢迎新同学 · 迎新季
           </T>
         </g>
@@ -449,10 +515,10 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_campus:board":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h - 30} fill="#B98A5E" stroke={INK} strokeWidth={2} />
-          <rect x={x + 8} y={y + 8} width={w - 16} height={h - 46} fill="#E9D4B2" />
+          <rect data-ink x={x} y={y} width={w} height={h - 30} fill="#C6A98D" stroke={INK} strokeWidth={2} />
+          <rect x={x + 8} y={y + 8} width={w - 16} height={h - 46} fill="#ECDEC9" />
           <T x={x + w / 2} y={y + 28} s={15}>租房信息</T>
-          {[[x + 14, y + 38, -4, "#FFFFFF"], [x + 80, y + 42, 3, TINT], [x + 146, y + 36, -2, "#FFF6C9"], [x + 40, y + 96, 2, "#E2F0FB"], [x + 116, y + 94, -3, "#FFFFFF"]].map(([px, py, t, c], i) => (
+          {[[x + 14, y + 38, -4, "#FFFFFF"], [x + 80, y + 42, 3, TINT], [x + 146, y + 36, -2, "#FCF6DA"], [x + 40, y + 96, 2, "#EBF4FB"], [x + 116, y + 94, -3, "#FFFFFF"]].map(([px, py, t, c], i) => (
             <g key={i} transform={`rotate(${t} ${Number(px) + 25} ${Number(py) + 24})`}>
               <rect x={px as number} y={py as number} width={54} height={50} fill={c as string} stroke={INK} strokeWidth={1.2} />
               <Lines x={(px as number) + 6} y={(py as number) + 8} w={42} n={3} gap={11} />
@@ -465,10 +531,10 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_campus:map":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h - 26} fill="#F7F2E5" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y} width={w} height={h - 26} fill="#F8F5ED" stroke={INK} strokeWidth={2} />
           <T x={x + w / 2} y={y + 20} s={14}>校园地图</T>
-          <rect x={x + 12} y={y + 30} width={w - 24} height={h - 66} fill="#D9ECD0" />
-          <ellipse cx={x + w * 0.62} cy={y + h * 0.5} rx={24} ry={16} fill="#9ED3EE" stroke={INK} strokeWidth={1} />
+          <rect x={x + 12} y={y + 30} width={w - 24} height={h - 66} fill="#E3EFDE" />
+          <ellipse cx={x + w * 0.62} cy={y + h * 0.5} rx={24} ry={16} fill="#BCDDEE" stroke={INK} strokeWidth={1} />
           {[[0.25, 0.4], [0.3, 0.65], [0.75, 0.35]].map(([a, b]) => <rect key={a} x={x + w * a - 12} y={y + h * b - 8} width={24} height={14} fill={CORAL} stroke={INK} strokeWidth={1} />)}
           <path d={`M${x + 12} ${y + h * 0.55} H${x + w - 12} M${x + w * 0.45} ${y + 30} V${y + h - 36}`} stroke="#FFFFFF" strokeWidth={5} />
           <circle cx={x + w * 0.45} cy={y + h * 0.55} r={6} fill={CORAL_D} stroke={INK} strokeWidth={1.5} />
@@ -484,9 +550,9 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
               <circle cx={cx} cy={y + h - 36} r={4} fill={INK} />
             </g>
           ))}
-          <path data-ink d={`M${x + 38} ${y + h - 36} L${x + 86} ${y + h - 80} L${x + w - 60} ${y + h - 80} L${x + w - 38} ${y + h - 36} M${x + 86} ${y + h - 80} L${x + 100} ${y + h - 36} L${x + w - 60} ${y + h - 80}`} stroke="#E07B39" strokeWidth={7} fill="none" strokeLinejoin="round" />
+          <path data-ink d={`M${x + 38} ${y + h - 36} L${x + 86} ${y + h - 80} L${x + w - 60} ${y + h - 80} L${x + w - 38} ${y + h - 36} M${x + 86} ${y + h - 80} L${x + 100} ${y + h - 36} L${x + w - 60} ${y + h - 80}`} stroke="#DF9F76" strokeWidth={7} fill="none" strokeLinejoin="round" />
           <path d={`M${x + 80} ${y + h - 92} h22 M${x + w - 62} ${y + h - 80} l-8 -30 h24`} stroke={INK} strokeWidth={5} strokeLinecap="round" />
-          <rect data-ink x={x + w - 58} y={y + 4} width={44} height={30} fill="#C9DDF0" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + w - 58} y={y + 4} width={44} height={30} fill="#D9E6F2" stroke={INK} strokeWidth={2} />
         </g>
       );
     case "pku_campus:desk":
@@ -496,18 +562,18 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
           <rect x={x + 8} y={y + 40} width={w - 16} height={26} fill="#FFFFFF" />
           <T x={x + w / 2} y={y + 59} s={16} c={CORAL_D}>新生咨询台</T>
           <rect data-ink x={x - 6} y={y + 18} width={w + 12} height={12} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
-          <rect x={x + 30} y={y} width={60} height={18} fill="#9ED3EE" stroke={INK} strokeWidth={1.5} />
-          <rect x={x + 110} y={y + 4} width={40} height={14} fill="#FFF6C9" stroke={INK} strokeWidth={1.5} />
-          <circle cx={x + w - 50} cy={y + 8} r={10} fill="#F7D154" stroke={INK} strokeWidth={1.5} />
+          <rect x={x + 30} y={y} width={60} height={18} fill="#BCDDEE" stroke={INK} strokeWidth={1.5} />
+          <rect x={x + 110} y={y + 4} width={40} height={14} fill="#FCF6DA" stroke={INK} strokeWidth={1.5} />
+          <circle cx={x + w - 50} cy={y + 8} r={10} fill="#F0D88A" stroke={INK} strokeWidth={1.5} />
         </g>
       );
     case "pku_campus:handbook":
       return (
         <g>
-          <rect data-ink x={x + 10} y={y + h - 54} width={w - 20} height={54} fill="#E2D6C6" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 10} y={y + h - 54} width={w - 20} height={54} fill="#E8E0D6" stroke={INK} strokeWidth={2} />
           {[0, 1, 2].map((i) => (
             <g key={i}>
-              <rect data-ink x={x + 18 + i * 4} y={y + 6 + i * 16} width={w - 44} height={h - 70} fill={i === 2 ? "#4F95B5" : "#7FB2CB"} stroke={INK} strokeWidth={1.8} />
+              <rect data-ink x={x + 18 + i * 4} y={y + 6 + i * 16} width={w - 44} height={h - 70} fill={i === 2 ? "#82AEC3" : "#A4C5D4"} stroke={INK} strokeWidth={1.8} />
             </g>
           ))}
           <T x={x + w / 2 + 4} y={y + 64} s={12} c="#FFFFFF">留学生手册</T>
@@ -531,8 +597,8 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
       return (
         <g>
           <path d={`M${x + w / 2 - 26} ${y + 30} v-26 h52 v26`} stroke={INK} strokeWidth={6} fill="none" />
-          <rect data-ink x={x + 10} y={y + 30} width={w - 20} height={h - 52} rx={14} fill="#FF8383" stroke={INK} strokeWidth={2} />
-          {[0.3, 0.55, 0.8].map((k2) => <path key={k2} d={`M${x + 10 + (w - 20) * k2} ${y + 40} v${h - 72}`} stroke="#E25B5B" strokeWidth={4} />)}
+          <rect data-ink x={x + 10} y={y + 30} width={w - 20} height={h - 52} rx={14} fill="#F8AAAA" stroke={INK} strokeWidth={2} />
+          {[0.3, 0.55, 0.8].map((k2) => <path key={k2} d={`M${x + 10 + (w - 20) * k2} ${y + 40} v${h - 72}`} stroke="#E28D8D" strokeWidth={4} />)}
           <rect x={x + 30} y={y + 80} width={46} height={30} fill="#FFFFFF" stroke={INK} strokeWidth={1.4} transform={`rotate(-8 ${x + 53} ${y + 95})`} />
           {[x + 30, x + w - 30].map((cx) => <circle key={cx} cx={cx} cy={y + h - 12} r={10} fill={INK} />)}
         </g>
@@ -540,34 +606,34 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_guestroom:card":
       return (
         <g>
-          <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 16} rx={0} fill="#B8322C" stroke={INK} strokeWidth={2} />
-          <rect x={x + 16} y={y + 18} width={34} height={40} fill="#F7E6D0" stroke={INK} strokeWidth={1} />
+          <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 16} rx={0} fill="#CD6560" stroke={INK} strokeWidth={2} />
+          <rect x={x + 16} y={y + 18} width={34} height={40} fill="#F7ECDE" stroke={INK} strokeWidth={1} />
           <T x={x + 90} y={y + 34} s={13} c="#FFFFFF">校园卡</T>
-          <Lines x={x + 60} y={y + 42} w={56} n={2} c="#F2B7B0" gap={9} />
+          <Lines x={x + 60} y={y + 42} w={56} n={2} c="#F2CDC8" gap={9} />
         </g>
       );
     case "pku_guestroom:notes":
       return (
         <g>
-          <rect data-ink x={x + 6} y={y + 10} width={w - 12} height={h - 20} fill="#FFF6C9" stroke={INK} strokeWidth={2} transform={`rotate(-3 ${x + w / 2} ${y + h / 2})`} />
+          <rect data-ink x={x + 6} y={y + 10} width={w - 12} height={h - 20} fill="#FCF6DA" stroke={INK} strokeWidth={2} transform={`rotate(-3 ${x + w / 2} ${y + h / 2})`} />
           <T x={x + w / 2} y={y + 32} s={12} a="middle">预算 ¥4000 · 近地铁</T>
-          <path d={`M${x + w - 30} ${y + 18} l18 40`} stroke="#2E4E9E" strokeWidth={5} strokeLinecap="round" />
+          <path d={`M${x + w - 30} ${y + 18} l18 40`} stroke="#5977C3" strokeWidth={5} strokeLinecap="round" />
         </g>
       );
     case "pku_weigongcun:ac":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h - 14} rx={12} fill="#FBFBFA" stroke={INK} strokeWidth={2} />
-          <path d={`M${x + 16} ${y + h - 30} h${w - 32}`} stroke="#C8C8C4" strokeWidth={6} />
-          <rect x={x + w - 46} y={y + 14} width={30} height={10} fill="#7CF2A0" stroke={INK} strokeWidth={1} />
-          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 50 + i * 60} ${y + h - 8} q10 8 0 14`} stroke="#9ED3EE" strokeWidth={3} fill="none" />)}
+          <rect data-ink x={x} y={y} width={w} height={h - 14} rx={12} fill="#FCFCFB" stroke={INK} strokeWidth={2} />
+          <path d={`M${x + 16} ${y + h - 30} h${w - 32}`} stroke="#D6D6D4" strokeWidth={6} />
+          <rect x={x + w - 46} y={y + 14} width={30} height={10} fill="#A5EFBB" stroke={INK} strokeWidth={1} />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 50 + i * 60} ${y + h - 8} q10 8 0 14`} stroke="#BCDDEE" strokeWidth={3} fill="none" />)}
         </g>
       );
     case "pku_weigongcun:receipt":
       return (
         <g>
           <path d={`M${x + w / 2} ${y} v10`} stroke={INK} strokeWidth={3} />
-          <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 10} fill="#C9A16A" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 10} fill="#D2B996" stroke={INK} strokeWidth={2} />
           <rect x={x + 12} y={y + 14} width={w - 24} height={h - 22} fill={CREAM} stroke={INK} strokeWidth={1.2} />
           <T x={x + w / 2} y={y + 34} s={13}>收 据</T>
           <T x={x + w / 2} y={y + 54} s={11} w={500}>押金 ¥3600</T>
@@ -578,11 +644,11 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_studio:keys":
       return (
         <g>
-          <rect data-ink x={x + 6} y={y + 6} width={w - 12} height={16} fill="#B88958" stroke={INK} strokeWidth={1.8} />
+          <rect data-ink x={x + 6} y={y + 6} width={w - 12} height={16} fill="#C5A889" stroke={INK} strokeWidth={1.8} />
           {[x + w * 0.32, x + w * 0.68].map((kx, i) => (
             <g key={kx}>
               <path d={`M${kx} ${y + 22} v8`} stroke={INK} strokeWidth={3} />
-              <Key x={kx} y={y + 40} c={i ? "#C9CED2" : "#E3B341"} />
+              <Key x={kx} y={y + 40} c={i ? "#D8DBDD" : "#E1C37B"} />
             </g>
           ))}
         </g>
@@ -594,7 +660,7 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
       return (
         <g>
           <Desk x={x} y={y} w={w} h={h} />
-          <rect x={x + w * 0.55} y={y - 30} width={70} height={30} fill="#E6D7BE" stroke={INK} strokeWidth={1.5} />
+          <rect x={x + w * 0.55} y={y - 30} width={70} height={30} fill="#EAE1D1" stroke={INK} strokeWidth={1.5} />
         </g>
       );
     case "pku_studio:desk":
@@ -604,28 +670,28 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
         <g>
           <path d={`M${x + 30} ${y + 20} l-10 -18 M${x + w - 30} ${y + 20} l10 -18`} stroke={INK} strokeWidth={4} strokeLinecap="round" />
           <rect data-ink x={x + 10} y={y + 18} width={w - 20} height={h - 22} rx={6} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
-          {[0, 1, 2, 3].map((i) => <circle key={i} cx={x + 30 + i * 18} cy={y + h - 14} r={3.5} fill={i < 3 ? "#4BC27A" : "#C8C8C4"} />)}
+          {[0, 1, 2, 3].map((i) => <circle key={i} cx={x + 30 + i * 18} cy={y + h - 14} r={3.5} fill={i < 3 ? "#80CB9E" : "#D6D6D4"} />)}
         </g>
       );
     case "pku_weigongcun:washer":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} rx={0} fill="#F7F7F5" stroke={INK} strokeWidth={2} />
-          <rect x={x} y={y} width={w} height={30} fill="#E4E6E6" stroke={INK} strokeWidth={1.5} />
-          <circle cx={x + w - 24} cy={y + 15} r={8} fill="#C8C8C4" stroke={INK} strokeWidth={1.2} />
-          <circle data-ink cx={x + w / 2} cy={y + h * 0.58} r={w * 0.32} fill="#BFE0F2" stroke={INK} strokeWidth={3} />
-          <circle cx={x + w / 2} cy={y + h * 0.58} r={w * 0.22} fill="#9ECDE7" />
+          <rect data-ink x={x} y={y} width={w} height={h} rx={0} fill="#F9F9F8" stroke={INK} strokeWidth={2} />
+          <rect x={x} y={y} width={w} height={30} fill="#EBECEC" stroke={INK} strokeWidth={1.5} />
+          <circle cx={x + w - 24} cy={y + 15} r={8} fill="#D6D6D4" stroke={INK} strokeWidth={1.2} />
+          <circle data-ink cx={x + w / 2} cy={y + h * 0.58} r={w * 0.32} fill="#D2E7F3" stroke={INK} strokeWidth={3} />
+          <circle cx={x + w / 2} cy={y + h * 0.58} r={w * 0.22} fill="#BBD9E9" />
           <path d={`M${x + w * 0.35} ${y + h * 0.6} q${w * 0.15} -14 ${w * 0.3} 0`} stroke="#FFFFFF" strokeWidth={3} fill="none" />
         </g>
       );
     case "pku_shared:fridge":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} rx={10} fill="#E9F1F4" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y} width={w} height={h} rx={10} fill="#EFF4F6" stroke={INK} strokeWidth={2} />
           <path d={`M${x} ${y + h * 0.36} h${w}`} stroke={INK} strokeWidth={2} />
-          <rect x={x + w - 22} y={y + 30} width={8} height={50} rx={4} fill="#A9B4BA" />
-          <rect x={x + w - 22} y={y + h * 0.42} width={8} height={70} rx={4} fill="#A9B4BA" />
-          <rect x={x + 16} y={y + h * 0.48} width={44} height={36} fill="#FFF6C9" stroke={INK} strokeWidth={1} transform={`rotate(-5 ${x + 38} ${y + h * 0.52})`} />
+          <rect x={x + w - 22} y={y + 30} width={8} height={50} rx={4} fill="#C0C7CB" />
+          <rect x={x + w - 22} y={y + h * 0.42} width={8} height={70} rx={4} fill="#C0C7CB" />
+          <rect x={x + 16} y={y + h * 0.48} width={44} height={36} fill="#FCF6DA" stroke={INK} strokeWidth={1} transform={`rotate(-5 ${x + 38} ${y + h * 0.52})`} />
           <circle cx={x + 38} cy={y + h * 0.48} r={4} fill={CORAL_D} />
         </g>
       );
@@ -642,7 +708,7 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
             <g key={i}>
               <T x={x + 14} y={y + 50 + i * 28} s={11} a="start" w={500}>{`第${i + 1}周`}</T>
               <T x={x + w - 14} y={y + 50 + i * 28} s={12} a="end">{n}</T>
-              <path d={`M${x + 8} ${y + 58 + i * 28} h${w - 16}`} stroke="#E4DCD2" strokeWidth={1.5} />
+              <path d={`M${x + 8} ${y + 58 + i * 28} h${w - 16}`} stroke="#EAE5DF" strokeWidth={1.5} />
             </g>
           ))}
         </g>
@@ -650,9 +716,9 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_shared:agreement":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#C9A16A" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#D2B996" stroke={INK} strokeWidth={2} />
           <Paper x={x + 14} y={y + 10} w={w * 0.55} h={h - 20} title="合租协议" lines={5} />
-          <rect x={x + w * 0.66} y={y + 18} width={w * 0.26} height={44} fill="#FFF6C9" stroke={INK} strokeWidth={1.2} transform={`rotate(6 ${x + w * 0.79} ${y + 40})`} />
+          <rect x={x + w * 0.66} y={y + 18} width={w * 0.26} height={44} fill="#FCF6DA" stroke={INK} strokeWidth={1.2} transform={`rotate(6 ${x + w * 0.79} ${y + 40})`} />
           <circle cx={x + 22} cy={y + 14} r={4} fill={CORAL_D} />
         </g>
       );
@@ -660,28 +726,28 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
       return (
         <g>
           <rect data-ink x={x} y={y + h - 30} width={w} height={30} fill="#3B3F46" stroke={INK} strokeWidth={2} />
-          {[x + w * 0.28, x + w * 0.72].map((cx) => <ellipse key={cx} cx={cx} cy={y + h - 22} rx={28} ry={6} fill="#5A5F68" stroke="#1F2126" strokeWidth={2} />)}
-          <path data-ink d={`M${x + w * 0.12} ${y + h - 40} h${w * 0.36} v-34 q0 -14 -14 -14 h${-w * 0.36 + 28} q-14 0 -14 14z`} fill="#C8CDD2" stroke={INK} strokeWidth={2} />
+          {[x + w * 0.28, x + w * 0.72].map((cx) => <ellipse key={cx} cx={cx} cy={y + h - 22} rx={28} ry={6} fill="#838891" stroke="#1F2126" strokeWidth={2} />)}
+          <path data-ink d={`M${x + w * 0.12} ${y + h - 40} h${w * 0.36} v-34 q0 -14 -14 -14 h${-w * 0.36 + 28} q-14 0 -14 14z`} fill="#D7DADD" stroke={INK} strokeWidth={2} />
           <path d={`M${x + w * 0.48} ${y + h - 64} h40`} stroke={INK} strokeWidth={5} strokeLinecap="round" />
           <path data-ink d={`M${x + w * 0.58} ${y + h - 40} q0 -46 36 -46 q36 0 36 46z`} fill={CORAL} stroke={INK} strokeWidth={2} />
-          <path d={`M${x + w * 0.3} ${y + 6} q-8 12 0 24 M${x + w * 0.38} ${y + 2} q-8 12 0 24`} stroke="#C9C9C9" strokeWidth={3} fill="none" />
+          <path d={`M${x + w * 0.3} ${y + 6} q-8 12 0 24 M${x + w * 0.38} ${y + 2} q-8 12 0 24`} stroke="#D7D7D7" strokeWidth={3} fill="none" />
         </g>
       );
     case "pku_shared:sink":
       return (
         <g>
-          <path d={`M${x + w / 2 + 20} ${y + 10} v30 q0 10 -14 10 h-10`} stroke="#9AA3A9" strokeWidth={7} fill="none" strokeLinecap="round" />
-          <rect data-ink x={x + 6} y={y + h - 54} width={w - 12} height={50} fill="#D9E2E6" stroke={INK} strokeWidth={2} />
-          {[0, 1, 2, 3].map((i) => <ellipse data-ink key={i} cx={x + 40 + (i % 2) * 14} cy={y + h - 60 - i * 9} rx={28} ry={7} fill={i % 2 ? "#FFFFFF" : "#F0EAE0"} stroke={INK} strokeWidth={1.6} />)}
-          <ellipse cx={x + w - 40} cy={y + h - 58} rx={20} ry={10} fill="#F2E4C7" stroke={INK} strokeWidth={1.5} />
-          <path d={`M${x + w - 54} ${y + h - 70} l-10 -30 M${x + w - 46} ${y + h - 70} l-4 -32`} stroke="#8F6440" strokeWidth={3} />
+          <path d={`M${x + w / 2 + 20} ${y + 10} v30 q0 10 -14 10 h-10`} stroke="#B5BBBF" strokeWidth={7} fill="none" strokeLinecap="round" />
+          <rect data-ink x={x + 6} y={y + h - 54} width={w - 12} height={50} fill="#E4E9EC" stroke={INK} strokeWidth={2} />
+          {[0, 1, 2, 3].map((i) => <ellipse data-ink key={i} cx={x + 40 + (i % 2) * 14} cy={y + h - 60 - i * 9} rx={28} ry={7} fill={i % 2 ? "#FFFFFF" : "#F3EFE9"} stroke={INK} strokeWidth={1.6} />)}
+          <ellipse cx={x + w - 40} cy={y + h - 58} rx={20} ry={10} fill="#F3EAD8" stroke={INK} strokeWidth={1.5} />
+          <path d={`M${x + w - 54} ${y + h - 70} l-10 -30 M${x + w - 46} ${y + h - 70} l-4 -32`} stroke="#B38C6B" strokeWidth={3} />
         </g>
       );
     case "pku_shared:sofa":
       return (
         <g>
-          <rect data-ink x={x + 10} y={y + 10} width={w - 20} height={70} rx={14} fill="#7FB2CB" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x} y={y + 60} width={w} height={60} rx={14} fill="#6AA2BE" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 10} y={y + 10} width={w - 20} height={70} rx={14} fill="#A4C5D4" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y + 60} width={w} height={60} rx={14} fill="#95B9CA" stroke={INK} strokeWidth={2} />
           <rect x={x + 30} y={y + 30} width={50} height={40} rx={8} fill={PEACH} stroke={INK} strokeWidth={1.5} transform={`rotate(-10 ${x + 55} ${y + 50})`} />
           {[x + 20, x + w - 20].map((lx) => <rect key={lx} x={lx - 5} y={y + 120} width={10} height={h - 120} fill={INK} />)}
         </g>
@@ -695,7 +761,7 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
           {[0, 1, 2, 3].map((i) => (
             <g key={i}>
               <rect x={x + 12 + (i % 2) * ((w - 24) / 2)} y={y + 42 + Math.floor(i / 2) * 76} width={(w - 36) / 2} height={68} fill={CREAM} />
-              <rect x={x + 18 + (i % 2) * ((w - 24) / 2)} y={y + 48 + Math.floor(i / 2) * 76} width={50} height={36} fill={["#C9DDF0", "#F7D9B8", "#D5E8C8", "#E7D4F0"][i]} />
+              <rect x={x + 18 + (i % 2) * ((w - 24) / 2)} y={y + 48 + Math.floor(i / 2) * 76} width={50} height={36} fill={["#D9E6F2", "#F6E3CE", "#E0ECD8", "#EDE1F2"][i]} />
               <T x={x + 6 + (i % 2) * ((w - 24) / 2) + (w - 36) / 2} y={y + 102 + Math.floor(i / 2) * 76} s={13} c={CORAL_D} a="end">¥{[4600, 4900, 3700, 4100][i]}</T>
             </g>
           ))}
@@ -706,9 +772,9 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
         <g>
           <rect data-ink x={x} y={y} width={w} height={h} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
           <T x={x + w / 2} y={y + 20} s={13}>地铁线路图（示意）</T>
-          <path d={`M${x + 40} ${y + 34} V${y + h - 14}`} stroke="#2CA79A" strokeWidth={6} />
-          <path d={`M${x + 14} ${y + 80} H${x + w - 14}`} stroke="#00A3E0" strokeWidth={6} />
-          <path d={`M${x + 100} ${y + 34} Q${x + 160} ${y + 60} ${x + w - 20} ${y + 40}`} stroke="#F2C230" strokeWidth={6} fill="none" />
+          <path d={`M${x + 40} ${y + 34} V${y + h - 14}`} stroke="#5AC7BC" strokeWidth={6} />
+          <path d={`M${x + 14} ${y + 80} H${x + w - 14}`} stroke="#3BBEEF" strokeWidth={6} />
+          <path d={`M${x + 100} ${y + 34} Q${x + 160} ${y + 60} ${x + w - 20} ${y + 40}`} stroke="#EBCC71" strokeWidth={6} fill="none" />
           {[[40, 80, "海淀黄庄"], [40, 130, "魏公村"], [120, 80, "知春路"], [150, 50, "五道口"]].map(([dx, dy, n]) => (
             <g key={n as string}>
               <circle cx={x + (dx as number)} cy={y + (dy as number)} r={6} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
@@ -721,10 +787,10 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_agency:photo":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#E6D7BE" stroke={INK} strokeWidth={2} />
-          <rect x={x + 10} y={y + 10} width={w - 20} height={h - 20} fill="#F7EFE6" />
-          <rect x={x + 18} y={y + 20} width={60} height={48} fill="#CFE8F4" stroke={INK} strokeWidth={1} />
-          <rect x={x + 18} y={y + 80} width={w - 36} height={30} fill="#9ED3EE" stroke={INK} strokeWidth={1} />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#EAE1D1" stroke={INK} strokeWidth={2} />
+          <rect x={x + 10} y={y + 10} width={w - 20} height={h - 20} fill="#F8F3ED" />
+          <rect x={x + 18} y={y + 20} width={60} height={48} fill="#DEEDF5" stroke={INK} strokeWidth={1} />
+          <rect x={x + 18} y={y + 80} width={w - 36} height={30} fill="#BCDDEE" stroke={INK} strokeWidth={1} />
           <rect x={x + 92} y={y + 40} width={46} height={40} fill={PEACH} stroke={INK} strokeWidth={1} />
         </g>
       );
@@ -735,20 +801,20 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
       return (
         <g>
           <rect data-ink x={x + 10} y={y + 4} width={w - 20} height={h - 8} rx={8} fill="#3B3F46" stroke={INK} strokeWidth={2} />
-          <rect x={x + 18} y={y + 12} width={w - 36} height={22} fill="#C6E8C9" />
+          <rect x={x + 18} y={y + 12} width={w - 36} height={22} fill="#D7ECD9" />
           <T x={x + w - 22} y={y + 28} s={13} a="end" w={600}>4600</T>
-          {Array.from({ length: 12 }, (_, i) => <rect key={i} x={x + 18 + (i % 3) * ((w - 36) / 3)} y={y + 42 + Math.floor(i / 3) * 14} width={(w - 36) / 3 - 4} height={10} rx={2} fill={i === 11 ? CORAL : "#C8CDD2"} />)}
+          {Array.from({ length: 12 }, (_, i) => <rect key={i} x={x + 18 + (i % 3) * ((w - 36) / 3)} y={y + 42 + Math.floor(i / 3) * 14} width={(w - 36) / 3 - 4} height={10} rx={2} fill={i === 11 ? CORAL : "#D7DADD"} />)}
         </g>
       );
     case "pku_agency:computer":
       return (
         <g>
           <rect data-ink x={x + 10} y={y} width={w - 20} height={h - 50} rx={6} fill="#2F3440" stroke={INK} strokeWidth={2} />
-          <rect x={x + 18} y={y + 8} width={w - 36} height={h - 66} fill="#EEF2F6" />
+          <rect x={x + 18} y={y + 8} width={w - 36} height={h - 66} fill="#F3F5F8" />
           <rect x={x + 18} y={y + 8} width={w - 36} height={18} fill={CORAL} />
-          <Lines x={x + 28} y={y + 36} w={w - 60} n={5} gap={14} c="#B9C4CF" />
+          <Lines x={x + 28} y={y + 36} w={w - 60} n={5} gap={14} c="#CCD3DA" />
           <path d={`M${x + w / 2} ${y + h - 50} v26`} stroke={INK} strokeWidth={10} />
-          <rect data-ink x={x + w / 2 - 40} y={y + h - 26} width={80} height={10} fill="#8E949B" stroke={INK} strokeWidth={1.5} />
+          <rect data-ink x={x + w / 2 - 40} y={y + h - 26} width={80} height={10} fill="#ACB0B4" stroke={INK} strokeWidth={1.5} />
         </g>
       );
     case "pku_agency:card":
@@ -764,20 +830,20 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_studio:bed":
       return (
         <g>
-          <rect data-ink x={x} y={y + 10} width={34} height={h - 10} fill="#B88958" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x + 20} y={y + 44} width={w - 20} height={56} fill="#F7F4EE" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x + 90} y={y + 38} width={w - 90} height={62} rx={8} fill="#C9DDF0" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y + 10} width={34} height={h - 10} fill="#C5A889" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 20} y={y + 44} width={w - 20} height={56} fill="#F9F7F3" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 90} y={y + 38} width={w - 90} height={62} rx={8} fill="#D9E6F2" stroke={INK} strokeWidth={2} />
           <rect x={x + 34} y={y + 28} width={56} height={26} rx={8} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} />
-          <rect x={x + 20} y={y + 100} width={w - 20} height={h - 100} fill="#B88958" stroke={INK} strokeWidth={2} />
+          <rect x={x + 20} y={y + 100} width={w - 20} height={h - 100} fill="#C5A889" stroke={INK} strokeWidth={2} />
         </g>
       );
     case "pku_studio:door":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#D9B98F" stroke={INK} strokeWidth={3} />
-          <rect x={x + 18} y={y + 20} width={w - 36} height={h * 0.38} fill="#CDAA7C" stroke={INK} strokeWidth={1.5} />
-          <rect x={x + 18} y={y + h * 0.48} width={w - 36} height={h * 0.45} fill="#CDAA7C" stroke={INK} strokeWidth={1.5} />
-          <circle cx={x + w - 24} cy={y + h * 0.5} r={8} fill="#C9A44E" stroke={INK} strokeWidth={1.5} />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#DFCBB0" stroke={INK} strokeWidth={3} />
+          <rect x={x + 18} y={y + 20} width={w - 36} height={h * 0.38} fill="#D6BFA3" stroke={INK} strokeWidth={1.5} />
+          <rect x={x + 18} y={y + h * 0.48} width={w - 36} height={h * 0.45} fill="#D6BFA3" stroke={INK} strokeWidth={1.5} />
+          <circle cx={x + w - 24} cy={y + h * 0.5} r={8} fill="#D0B983" stroke={INK} strokeWidth={1.5} />
           <rect x={x + w / 2 - 30} y={y + 40} width={60} height={22} fill="#FFFFFF" stroke={INK} strokeWidth={1} />
           <T x={x + w / 2} y={y + 56} s={12}>502</T>
         </g>
@@ -785,21 +851,21 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_property:pipe":
       return (
         <g>
-          <rect data-ink x={x} y={y + 6} width={w} height={18} fill="#C2C8C4" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x} y={y + 30} width={w} height={18} fill="#B05A4B" stroke={INK} strokeWidth={2} />
-          {[0.15, 0.45, 0.75].map((k2) => <rect key={k2} x={x + w * k2} y={y} width={16} height={54} fill="#8E949B" stroke={INK} strokeWidth={1.5} />)}
+          <rect data-ink x={x} y={y + 6} width={w} height={18} fill="#D2D6D3" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y + 30} width={w} height={18} fill="#C0887E" stroke={INK} strokeWidth={2} />
+          {[0.15, 0.45, 0.75].map((k2) => <rect key={k2} x={x + w * k2} y={y} width={16} height={54} fill="#ACB0B4" stroke={INK} strokeWidth={1.5} />)}
         </g>
       );
     case "pku_property:boiler":
       return (
         <g>
-          <rect data-ink x={x + 20} y={y + 20} width={w - 40} height={h - 40} rx={30} fill="#9FB0B8" stroke={INK} strokeWidth={2} />
-          <rect x={x + 40} y={y + 60} width={w - 80} height={70} fill="#7E8E96" stroke={INK} strokeWidth={1.5} />
+          <rect data-ink x={x + 20} y={y + 20} width={w - 40} height={h - 40} rx={30} fill="#B9C4C9" stroke={INK} strokeWidth={2} />
+          <rect x={x + 40} y={y + 60} width={w - 80} height={70} fill="#A1ABB0" stroke={INK} strokeWidth={1.5} />
           <circle cx={x + w / 2} cy={y + 180} r={30} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
           <path d={`M${x + w / 2} ${y + 180} l18 -14`} stroke={CORAL_D} strokeWidth={4} />
           <rect x={x + w / 2 - 30} y={y + 230} width={60} height={30} fill="#3B3F46" />
-          <rect x={x + w / 2 - 22} y={y + 238} width={44} height={14} fill="#FF9B4A" opacity={0.8} />
-          <rect x={x + w / 2 - 10} y={y} width={20} height={24} fill="#8E949B" stroke={INK} strokeWidth={1.5} />
+          <rect x={x + w / 2 - 22} y={y + 238} width={44} height={14} fill="#F5B683" opacity={0.8} />
+          <rect x={x + w / 2 - 10} y={y} width={20} height={24} fill="#ACB0B4" stroke={INK} strokeWidth={1.5} />
         </g>
       );
     case "pku_property:thermo":
@@ -825,12 +891,12 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_property:keybox":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#8E949B" stroke={INK} strokeWidth={2} />
-          <rect x={x + 10} y={y + 10} width={w - 20} height={h - 20} fill="#E9EEF0" />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#ACB0B4" stroke={INK} strokeWidth={2} />
+          <rect x={x + 10} y={y + 10} width={w - 20} height={h - 20} fill="#EFF2F4" />
           {Array.from({ length: 12 }, (_, i) => (
             <g key={i}>
               <circle cx={x + 30 + (i % 4) * ((w - 60) / 3)} cy={y + 34 + Math.floor(i / 4) * 46} r={4} fill={INK} />
-              {i % 3 !== 1 && <Key x={x + 30 + (i % 4) * ((w - 60) / 3)} y={y + 48 + Math.floor(i / 4) * 46} c={i % 2 ? "#C9CED2" : "#E3B341"} />}
+              {i % 3 !== 1 && <Key x={x + 30 + (i % 4) * ((w - 60) / 3)} y={y + 48 + Math.floor(i / 4) * 46} c={i % 2 ? "#D8DBDD" : "#E1C37B"} />}
             </g>
           ))}
         </g>
@@ -842,12 +908,12 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_legal:shelf":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#7A5638" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#AB815D" stroke={INK} strokeWidth={2} />
           {[0, 1, 2, 3].map((r) => (
             <g key={r}>
               <rect x={x + 8} y={y + 8 + r * ((h - 16) / 4)} width={w - 16} height={(h - 16) / 4 - 8} fill="#5E412A" />
               {Array.from({ length: 9 }, (_, i) => (
-                <rect key={i} x={x + 14 + i * ((w - 30) / 9)} y={y + 18 + r * ((h - 16) / 4) + (i % 3) * 4} width={(w - 30) / 9 - 3} height={(h - 16) / 4 - 28 - (i % 3) * 4} fill={["#B8322C", "#2E4E9E", "#E8B04A", "#3A7D6C", "#F2E4C7"][(i + r) % 5]} stroke={INK} strokeWidth={1} />
+                <rect key={i} x={x + 14 + i * ((w - 30) / 9)} y={y + 18 + r * ((h - 16) / 4) + (i % 3) * 4} width={(w - 30) / 9 - 3} height={(h - 16) / 4 - 28 - (i % 3) * 4} fill={["#CD6560", "#5977C3", "#E5C282", "#60AC99", "#F3EAD8"][(i + r) % 5]} stroke={INK} strokeWidth={1} />
               ))}
             </g>
           ))}
@@ -856,18 +922,18 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_legal:sign":
       return (
         <g>
-          <rect data-ink x={x} y={y} width={w} height={h} fill="#2E4E9E" stroke={INK} strokeWidth={2} />
-          <rect x={x + 6} y={y + 6} width={w - 12} height={h - 12} fill="none" stroke="#E8B04A" strokeWidth={2} />
+          <rect data-ink x={x} y={y} width={w} height={h} fill="#5977C3" stroke={INK} strokeWidth={2} />
+          <rect x={x + 6} y={y + 6} width={w - 12} height={h - 12} fill="none" stroke="#E5C282" strokeWidth={2} />
           <T x={x + w / 2} y={y + 50} s={28} c="#FFFFFF">法律援助</T>
-          <T x={x + w / 2} y={y + 80} s={13} c="#E8B04A" w={500}>免费咨询 · 学生优先</T>
+          <T x={x + w / 2} y={y + 80} s={13} c="#E5C282" w={500}>免费咨询 · 学生优先</T>
         </g>
       );
     case "pku_legal:book":
       return (
         <g>
-          <rect data-ink x={x + 8} y={y + h - 34} width={w - 16} height={30} fill="#B8322C" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x + 14} y={y + h - 62} width={w - 28} height={28} fill="#2E4E9E" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x + 4} y={y + 10} width={w - 8} height={h - 72} fill="#F2E4C7" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 8} y={y + h - 34} width={w - 16} height={30} fill="#CD6560" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 14} y={y + h - 62} width={w - 28} height={28} fill="#5977C3" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 4} y={y + 10} width={w - 8} height={h - 72} fill="#F3EAD8" stroke={INK} strokeWidth={2} />
           <path d={`M${x + w / 2} ${y + 10} v${h - 72}`} stroke={INK} strokeWidth={1.5} />
           <Lines x={x + 12} y={y + 22} w={w / 2 - 18} n={3} gap={10} />
           <Lines x={x + w / 2 + 6} y={y + 22} w={w / 2 - 18} n={3} gap={10} />
@@ -900,8 +966,8 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_forum:podium":
       return (
         <g>
-          <path data-ink d={`M${x} ${y} h${w} l-14 ${h} h${-w + 28}z`} fill="#8E5B3E" stroke={INK} strokeWidth={2} />
-          <rect data-ink x={x - 6} y={y - 4} width={w + 12} height={16} fill="#A46C4A" stroke={INK} strokeWidth={2} />
+          <path data-ink d={`M${x} ${y} h${w} l-14 ${h} h${-w + 28}z`} fill="#B48368" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x - 6} y={y - 4} width={w + 12} height={16} fill="#BB927A" stroke={INK} strokeWidth={2} />
           <rect x={x + 26} y={y + 50} width={w - 52} height={60} fill={CORAL_D} stroke={INK} strokeWidth={1.5} />
           <T x={x + w / 2} y={y + 88} s={16} c="#FFFFFF">租房论坛</T>
         </g>
@@ -909,10 +975,10 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_forum:guide":
       return (
         <g>
-          <rect data-ink x={x + 20} y={y + h - 30} width={w - 40} height={30} fill="#A46C4A" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 20} y={y + h - 30} width={w - 40} height={30} fill="#BB927A" stroke={INK} strokeWidth={2} />
           {[0, 1].map((i) => (
             <g key={i} transform={`rotate(${i ? 6 : -4} ${x + w / 2} ${y + h / 2})`}>
-              <rect data-ink x={x + 16 + i * 30} y={y + 6} width={w * 0.6} height={h - 40} fill={i ? "#7FB2CB" : CORAL} stroke={INK} strokeWidth={2} />
+              <rect data-ink x={x + 16 + i * 30} y={y + 6} width={w * 0.6} height={h - 40} fill={i ? "#A4C5D4" : CORAL} stroke={INK} strokeWidth={2} />
               {!i && (
                 <>
                   <T x={x + 16 + w * 0.3} y={y + 40} s={15} c="#FFFFFF">租房指南</T>
@@ -926,11 +992,11 @@ export function PkuPropArt({ scene, prop }: { scene: PkuBackgroundId; prop: PkuP
     case "pku_forum:box":
       return (
         <g>
-          <rect data-ink x={x + 10} y={y + 20} width={w - 20} height={h - 20} fill="#3A7D6C" stroke={INK} strokeWidth={2} />
+          <rect data-ink x={x + 10} y={y + 20} width={w - 20} height={h - 20} fill="#60AC99" stroke={INK} strokeWidth={2} />
           <rect x={x + w / 2 - 30} y={y + 32} width={60} height={8} fill={INK} />
           <rect x={x + 22} y={y + 54} width={w - 44} height={30} fill="#FFFFFF" stroke={INK} strokeWidth={1.2} />
           <T x={x + w / 2} y={y + 75} s={15}>意见箱</T>
-          <rect x={x + w / 2 - 20} y={y + 4} width={36} height={26} fill="#FFF6C9" stroke={INK} strokeWidth={1.2} transform={`rotate(-12 ${x + w / 2} ${y + 17})`} />
+          <rect x={x + w / 2 - 20} y={y + 4} width={36} height={26} fill="#FCF6DA" stroke={INK} strokeWidth={1.2} transform={`rotate(-12 ${x + w / 2} ${y + 17})`} />
         </g>
       );
     default:
