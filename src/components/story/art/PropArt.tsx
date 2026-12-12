@@ -4,6 +4,7 @@
  * 100×100 box; <PropArt> scales it into any slot. Ids match the menu/sauce/word icon ids.
  */
 import { useId, type ReactNode } from "react";
+import { kawaiiProp } from "./KawaiiFood";
 
 const INK = "#3A2E2A";
 const LINE = "rgba(58,46,42,0.28)";
@@ -468,12 +469,13 @@ export function Lantern({ cx, cy, r, glow = true }: { cx: number; cy: number; r:
       </defs>
       {glow && <circle cx={cx} cy={cy} r={r * 2.4} fill={`url(#${gl})`} className="story-flicker" />}
       <path d={`M${cx} ${cy - r * 1.9} V${cy - r * 0.9}`} stroke="#3A2E2A" strokeWidth={r * 0.06} />
-      <rect x={cx - r * 0.42} y={cy - r * 0.98} width={r * 0.84} height={r * 0.18} fill="#E8B04B" />
-      <ellipse cx={cx} cy={cy} rx={r} ry={r * 0.86} fill={`url(#${g})`} />
+      <rect x={cx - r * 0.42} y={cy - r * 0.98} width={r * 0.84} height={r * 0.18} fill="#E8B04B" stroke="#7A4A1E" strokeWidth={r * 0.03} />
+      <ellipse cx={cx} cy={cy} rx={r} ry={r * 0.86} fill={`url(#${g})`} stroke="#7A1E1E" strokeWidth={r * 0.05} />
+      <ellipse cx={cx - r * 0.38} cy={cy - r * 0.34} rx={r * 0.2} ry={r * 0.12} fill="#FFFFFF" opacity={0.35} />
       {[-0.6, -0.3, 0, 0.3, 0.6].map((k) => (
         <path key={k} d={`M${cx + k * r * 0.4} ${cy - r * 0.82} Q ${cx + k * r * 1.35} ${cy} ${cx + k * r * 0.4} ${cy + r * 0.82}`} stroke="rgba(120,20,20,0.35)" strokeWidth={r * 0.035} fill="none" />
       ))}
-      <rect x={cx - r * 0.42} y={cy + r * 0.8} width={r * 0.84} height={r * 0.18} fill="#E8B04B" />
+      <rect x={cx - r * 0.42} y={cy + r * 0.8} width={r * 0.84} height={r * 0.18} fill="#E8B04B" stroke="#7A4A1E" strokeWidth={r * 0.03} />
       <path d={`M${cx} ${cy + r * 0.98} v${r * 0.6}`} stroke="#E8B04B" strokeWidth={r * 0.1} />
       <path d={`M${cx - r * 0.12} ${cy + r * 1.5} h${r * 0.24} l${r * 0.06} ${r * 0.5} h-${r * 0.36}z`} fill="#D7282F" />
     </g>
@@ -513,9 +515,11 @@ export const SCENE_WATERCOLOR = "story-watercolor";
 
 export function PropArt({ icon, x, y, w, h }: { icon: string; x: number; y: number; w: number; h: number }) {
   const s = Math.min(w, h) / 100;
+  // Crisp kawaii line art (the ordering tablet's style) where it exists; the watercolour drawing otherwise.
+  const crisp = kawaiiProp(icon);
   return (
-    <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`}>
-      <g filter={`url(#${SCENE_WATERCOLOR})`}>{propDrawing(icon)}</g>
+    <g transform={`translate(${x + (w - 100 * s) / 2} ${y + (h - 100 * s)}) scale(${s})`} data-prop-style={crisp ? "kawaii" : "watercolor"}>
+      {crisp ?? <g filter={`url(#${SCENE_WATERCOLOR})`}>{propDrawing(icon)}</g>}
     </g>
   );
 }

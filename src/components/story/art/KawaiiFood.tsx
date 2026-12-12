@@ -901,3 +901,333 @@ export function KawaiiSauce({ color, topping = "none", size = 48 }: { color: str
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ scene props */
+
+/**
+ * The hot pot as it sits on the table in a scene: a three-quarter view with the pot's side, two
+ * handles and the broth (split for 鸳鸯, a grid for 四宫格). The table already draws the cooker and
+ * the steam.
+ */
+function ScenePot({ id }: { id: string }) {
+  const b = BROTHS[id] ?? BROTHS.clear_pot;
+  const cx = 50;
+  const cy = 52;
+  return (
+    // Drawn 14 units low so the pot's base sits on the cooker at the bottom of its slot.
+    <g transform="translate(0 14)">
+      {/* handles */}
+      <path d="M7 54 q-6 -1 -6 5 q0 6 8 5" fill="#C7CCD6" {...o} />
+      <path d="M93 54 q6 -1 6 5 q0 6 -8 5" fill="#C7CCD6" {...o} />
+      {/* body */}
+      <path d={`M6 ${cy} q2 26 44 28 q42 -2 44 -28z`} fill="#C7CCD6" {...o} />
+      <path d={`M12 ${cy + 10} q38 18 76 0`} stroke="#E6E9EF" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d={`M18 ${cy + 18} q32 12 64 0`} stroke="#A9AFBB" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      {/* rim + broth */}
+      <ellipse cx={cx} cy={cy} rx={44} ry={17} fill="#E6E9EF" {...o} />
+      <ellipse cx={cx} cy={cy + 0.5} rx={38.5} ry={13.5} fill={b.a} stroke={OL} strokeWidth={1.6} />
+      {b.b && !b.c && <path d={`M${cx} ${cy - 13.5} C${cx - 20} ${cy - 6} ${cx + 20} ${cy + 6} ${cx} ${cy + 14} A38.5 13.5 0 0 0 ${cx} ${cy - 13.5}z`} fill={b.b} stroke={OL} strokeWidth={1.6} />}
+      {b.c && (
+        <g>
+          <path d={`M${cx} ${cy} L${cx} ${cy - 13.5} A38.5 13.5 0 0 1 ${cx + 38.5} ${cy}z`} fill={b.b} />
+          <path d={`M${cx} ${cy} L${cx + 38.5} ${cy} A38.5 13.5 0 0 1 ${cx} ${cy + 13.5}z`} fill={b.c} />
+          <path d={`M${cx} ${cy} L${cx} ${cy + 13.5} A38.5 13.5 0 0 1 ${cx - 38.5} ${cy}z`} fill={b.d} />
+          <path d={`M${cx} ${cy - 13.5} v27 M${cx - 38.5} ${cy} h77`} stroke={OL} strokeWidth={2.2} />
+        </g>
+      )}
+      <g transform={`translate(0 ${cy}) scale(1 0.62) translate(0 ${-cy})`}>
+        {!b.c && <Bits kind={b.bits} cx={b.b ? cx - 14 : cx} cy={cy} />}
+        {b.b && !b.c && <Shiitake x={cx + 16} y={cy + 4} s={0.5} face={false} />}
+      </g>
+      {/* bubbles and a glint on the rim */}
+      {[[30, cy - 4], [66, cy + 4], [44, cy + 6]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.6} fill="#FFFFFF" opacity={0.7} />)}
+      <path d={`M18 ${cy - 8} q10 -6 22 -8`} stroke="#FFFFFF" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.9} />
+    </g>
+  );
+}
+
+/** A dish seen on the table: the top-down drawing, squashed to the table's perspective. */
+function OnTable({ children, k = 0.72 }: { children: ReactNode; k?: number }) {
+  return <g transform={`translate(0 92) scale(1 ${k}) translate(0 -92)`}>{children}</g>;
+}
+
+const SCENE_DISH: Record<string, string> = {
+  beef_slices: "fatty_beef",
+  wagyu: "snowflake_beef",
+  pork_slices: "pork_belly",
+  beef_bowl: "tender_beef",
+  tripe: "beef_tripe",
+  aorta: "beef_aorta",
+  duck_intestine: "duck_intestine",
+  duck_blood: "duck_blood",
+  fish_slices: "fish_slices",
+  shrimp_paste: "shrimp_paste",
+  tofu: "tofu",
+  tofu_roll: "tofu_skin",
+  cabbage: "napa_cabbage",
+  greens: "spinach",
+  potato: "potato_slices",
+  enoki: "enoki",
+  corn: "corn",
+  dumplings: "egg_dumplings",
+  ciba: "brown_sugar_ciba",
+  gluten_puff: "mini_youtiao",
+  squid: "squid",
+  lotus: "lotus_root",
+  meatballs: "beef_balls",
+};
+const SCENE_BOWL: Record<string, string> = { noodles: "wide_noodles", rice: "rice", noodle_long: "hand_pulled" };
+const SCENE_DRINK: Record<string, string> = { sour_plum: "sour_plum", lemon_water: "lemon_water", soy_milk: "soy_milk", beer: "beer" };
+const SCENE_POT: Record<string, string> = {
+  pot_twin: "yuanyang_pot",
+  pot_mala: "mala_pot",
+  pot_clear: "clear_pot",
+  pot_tomato: "tomato_pot",
+  pot_quad: "quad_pot",
+  pot_mushroom: "mushroom_pot",
+  pot_chicken: "sanxian_pot",
+  pot_butter: "butter_pot",
+};
+const SCENE_SAUCE: Record<string, [string, Parameters<typeof KawaiiSauce>[0]["topping"]]> = {
+  sauce_sesame: ["#C98A4B", "seeds"],
+  sauce_garlic: ["#F6E2A6", "garlic"],
+  sauce_cilantro: ["#8CC56B", "leaves"],
+  sauce_scallion: ["#4E8A3A", "leaves"],
+  sauce_chili: ["#E8452E", "chili"],
+  sauce_beef: ["#8A4A2A", "oil"],
+  sauce_oil: ["#6B3A22", "oil"],
+};
+
+function SauceBowlArt({ color, topping }: { color: string; topping: Parameters<typeof KawaiiSauce>[0]["topping"] }) {
+  // The same bowl as <KawaiiSauce>, laid out on the 100×100 prop box (base at y≈92).
+  return (
+    <g transform="translate(14 30) scale(0.72)">
+      <path d="M14 48 h72 q-2 34 -36 36 q-34 -2 -36 -36z" fill="#FFFFFF" {...o} />
+      <path d="M20 62 h60" stroke="#C9E3F6" strokeWidth={4.5} strokeLinecap="round" />
+      <ellipse cx={50} cy={48} rx={36} ry={10} fill="#FFFFFF" {...o} />
+      <ellipse cx={50} cy={48.5} rx={30} ry={7.2} fill={color} />
+      <ellipse cx={40} cy={46.5} rx={7} ry={1.8} fill="#FFFFFF" opacity={0.45} />
+      {topping === "seeds" && [[38, 49], [46, 47], [56, 50], [62, 47], [50, 51]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={1.4} ry={0.9} fill="#FFF3CF" />)}
+      {topping === "leaves" && [[38, 48], [50, 50], [61, 47]].map(([x, y], i) => <path key={i} d={`M${x - 3} ${y} q3 -4 6 0 q-3 3 -6 0z`} fill="#3E9F4E" stroke={OL} strokeWidth={0.8} />)}
+      {topping === "chili" && [[38, 48], [47, 50], [56, 47], [63, 50]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2} fill={i % 2 ? "#FF3737" : "#4FAE4F"} stroke={OL} strokeWidth={0.7} />)}
+      {topping === "garlic" && [[40, 48], [50, 50], [59, 47]].map(([x, y], i) => <rect key={i} x={x - 2} y={y - 1.5} width={4} height={3} rx={1} fill="#FFFBEA" stroke={OL} strokeWidth={0.7} />)}
+      {topping === "oil" && <circle cx={58} cy={48} r={3} fill="#FFE08A" opacity={0.8} />}
+      <Face x={50} y={70} s={0.75} />
+    </g>
+  );
+}
+
+/** Non-food scene props, drawn in the same kawaii line on a 100×100 box (base near the bottom). */
+function thing(icon: string): ReactNode {
+  switch (icon) {
+    case "rice":
+      return (
+        <Bowl band="#C9E3F6">
+          <ellipse cx={50} cy={50} rx={33} ry={8.5} fill="#FFFFFF" />
+          {[[36, 48], [44, 50], [52, 47], [60, 50], [66, 48], [42, 46], [56, 45]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={2.2} ry={1.2} fill="#F1EBDD" />)}
+          <Face x={50} y={74} s={0.9} />
+        </Bowl>
+      );
+    case "chopsticks":
+      return (
+        <g>
+          <rect x={30} y={80} width={14} height={7} rx={3} fill="#F2B04E" {...o} strokeWidth={1.8} />
+          <path d="M10 76 L92 66 M12 82 L94 74" stroke={OL} strokeWidth={6} strokeLinecap="round" />
+          <path d="M10 76 L92 66 M12 82 L94 74" stroke="#C98A4B" strokeWidth={3.2} strokeLinecap="round" />
+          <path d="M70 69 L92 66 M72 76.5 L94 74" stroke="#E8312F" strokeWidth={3.2} strokeLinecap="round" />
+        </g>
+      );
+    case "ladle":
+      return (
+        <g>
+          <path d="M20 40 L66 78" stroke={OL} strokeWidth={6} strokeLinecap="round" />
+          <path d="M20 40 L66 78" stroke="#C7CCD6" strokeWidth={3.2} strokeLinecap="round" />
+          <ellipse cx={74} cy={82} rx={16} ry={8} fill="#C7CCD6" {...o} />
+          <ellipse cx={74} cy={80} rx={11} ry={4.5} fill="#E5452E" />
+        </g>
+      );
+    case "towel":
+    case "napkin":
+    case "apron": {
+      const c = icon === "towel" ? "#FFFFFF" : icon === "napkin" ? "#FFF1EE" : "#E8312F";
+      return (
+        <g>
+          <rect x={18} y={56} width={64} height={30} rx={8} fill={c} {...o} />
+          <path d="M18 66 h64 M18 76 h64" stroke={icon === "apron" ? "#FFB3A8" : "#E6D6CD"} strokeWidth={2} />
+          {icon === "towel" && <rect x={20} y={48} width={60} height={10} rx={5} fill="#FFFFFF" {...o} strokeWidth={1.8} />}
+          {icon !== "apron" && <Face x={50} y={70} s={0.7} />}
+        </g>
+      );
+    }
+    case "mask":
+      return (
+        <g>
+          <path d="M20 62 q-10 -4 -10 6 q0 8 12 8 M80 62 q10 -4 10 6 q0 8 -12 8" stroke={OL} strokeWidth={2} fill="none" />
+          <rect x={20} y={54} width={60} height={32} rx={10} fill="#E9F3FF" {...o} />
+          <path d="M24 64 h52 M24 72 h52" stroke="#BFD2EA" strokeWidth={2} />
+        </g>
+      );
+    case "snack":
+      return (
+        <Bowl band="#FFC98A">
+          {[[34, 46], [44, 42], [54, 46], [64, 43], [40, 50], [58, 50], [50, 48]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={5} fill="#FFF6DE" stroke={OL} strokeWidth={1.4} />
+          ))}
+          <Face x={50} y={74} s={0.9} />
+        </Bowl>
+      );
+    case "fruit":
+    case "watermelon":
+      return (
+        <OnTable>
+          <Plate cy={68} />
+          {icon === "watermelon" ? (
+            [[30, 66], [50, 62], [70, 66]].map(([x, y], i) => (
+              <g key={i}>
+                <path d={`M${x - 12} ${y} a12 12 0 0 0 24 0z`} fill="#FF6B6B" stroke={OL} strokeWidth={1.8} />
+                <path d={`M${x - 12} ${y} a12 12 0 0 0 24 0`} stroke="#5FBF6A" strokeWidth={3} fill="none" />
+                {[-4, 0, 4].map((d) => <ellipse key={d} cx={x + d} cy={y + 4} rx={0.9} ry={1.4} fill="#3A2E2A" />)}
+              </g>
+            ))
+          ) : (
+            <g>
+              <circle cx={36} cy={62} r={9} fill="#FF9A3D" {...o} strokeWidth={1.8} />
+              <circle cx={56} cy={58} r={10} fill="#FF5A5A" {...o} strokeWidth={1.8} />
+              <path d="M56 48 q2 -4 6 -4" stroke="#5FBF6A" strokeWidth={2.4} strokeLinecap="round" fill="none" />
+              <g transform="translate(70 68)">
+                {[[0, 0], [5, -3], [5, 3], [10, 0]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3.4} fill="#9B6BD6" stroke={OL} strokeWidth={1} />)}
+              </g>
+              <Face x={56} y={59} s={0.5} />
+            </g>
+          )}
+        </OnTable>
+      );
+    case "cake":
+      return (
+        <g>
+          <ellipse cx={50} cy={86} rx={34} ry={6} fill="#FFFFFF" {...o} />
+          <rect x={22} y={50} width={56} height={34} rx={8} fill="#FFE3EC" {...o} />
+          <path d="M22 62 q7 6 14 0 t14 0 t14 0 t14 0" stroke="#FF9AB5" strokeWidth={3} fill="none" />
+          <rect x={47} y={34} width={6} height={16} rx={2} fill="#9DD3FF" stroke={OL} strokeWidth={1.4} />
+          <path d="M50 26 q4 4 0 8 q-4 -4 0 -8z" fill="#FFD66B" stroke={OL} strokeWidth={1} />
+          <Face x={50} y={72} s={0.8} />
+        </g>
+      );
+    case "gift":
+    case "box":
+      return (
+        <g>
+          <rect x={22} y={46} width={56} height={40} rx={6} fill={icon === "gift" ? "#E8312F" : "#E9C79A"} {...o} />
+          <rect x={18} y={38} width={64} height={12} rx={4} fill={icon === "gift" ? "#FF5A4E" : "#F2D8B2"} {...o} />
+          <path d="M50 38 v48" stroke={icon === "gift" ? "#FFD66B" : "#C9A27A"} strokeWidth={6} />
+          {icon === "gift" && <path d="M50 38 q-14 -14 -18 -4 q-2 6 18 4 q14 -14 18 -4 q2 6 -18 4" fill="#FFD66B" stroke={OL} strokeWidth={1.6} />}
+          <Face x={50} y={70} s={0.7} />
+        </g>
+      );
+    case "receipt":
+      return (
+        <g>
+          <path d="M28 30 h44 v56 l-5.5 -4 l-5.5 4 l-5.5 -4 l-5.5 4 l-5.5 -4 l-5.5 4 l-5.5 -4 l-5.5 4z" fill="#FFFFFF" {...o} />
+          {[40, 48, 56, 64].map((y) => <path key={y} d={`M34 ${y} h22 M62 ${y} h4`} stroke="#C9C2BC" strokeWidth={2.4} strokeLinecap="round" />)}
+          <path d="M34 74 h32" stroke="#E8312F" strokeWidth={2.6} strokeLinecap="round" />
+        </g>
+      );
+    case "card":
+      return (
+        <g>
+          <rect x={16} y={52} width={68} height={40} rx={7} fill="#4C6FD8" {...o} />
+          <rect x={24} y={62} width={14} height={10} rx={2} fill="#FFD66B" stroke={OL} strokeWidth={1.2} />
+          <path d="M24 82 h40" stroke="#C9D6FF" strokeWidth={3} strokeLinecap="round" />
+        </g>
+      );
+    case "qr":
+      return (
+        <g>
+          <rect x={28} y={86} width={44} height={6} rx={3} fill="#C9C2BC" {...o} strokeWidth={1.6} />
+          <path d="M44 86 l2 -10 h8 l2 10z" fill="#E6E9EF" {...o} strokeWidth={1.6} />
+          <rect x={24} y={18} width={52} height={60} rx={8} fill="#FFFFFF" {...o} />
+          <rect x={24} y={18} width={52} height={12} rx={6} fill="#2FB36B" {...o} strokeWidth={1.8} />
+          {[[32, 36], [56, 36], [32, 58]].map(([x, y], i) => (
+            <g key={i}>
+              <rect x={x} y={y} width={12} height={12} fill="#2E2A33" />
+              <rect x={x + 3} y={y + 3} width={6} height={6} fill="#FFFFFF" />
+            </g>
+          ))}
+          {[[48, 38], [50, 46], [58, 52], [48, 58], [58, 62], [64, 58], [50, 66]].map(([x, y], i) => <rect key={i} x={x} y={y} width={4} height={4} fill="#2E2A33" />)}
+        </g>
+      );
+    case "tablet":
+    case "kiosk":
+    case "phone": {
+      const phone = icon === "phone";
+      const [x, y, w, h] = phone ? [34, 24, 32, 62] : icon === "kiosk" ? [26, 14, 48, 64] : [14, 30, 72, 48];
+      return (
+        <g>
+          {!phone && <path d={icon === "kiosk" ? "M44 78 h12 v10 h-12z M34 88 h32" : "M40 78 l-6 10 h32 l-6 -10z"} fill="#5B5560" {...o} strokeWidth={1.8} />}
+          <rect x={x} y={y} width={w} height={h} rx={7} fill="#2E2A33" {...o} />
+          <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={4} fill="#FFFAF6" />
+          <rect x={x + 4} y={y + 4} width={w - 8} height={7} rx={3} fill="#E8312F" />
+          {Array.from({ length: phone ? 3 : 6 }, (_, i) => {
+            const cols = phone ? 1 : 3;
+            const cw = (w - 8 - (cols + 1) * 3) / cols;
+            const cx2 = x + 7 + (i % cols) * (cw + 3);
+            const cy2 = y + 14 + Math.floor(i / cols) * ((h - 22) / (phone ? 3 : 2));
+            const ch = (h - 26) / (phone ? 3 : 2) - 2;
+            return <rect key={i} x={cx2} y={cy2} width={cw} height={ch} rx={2} fill={["#FFD3C9", "#C9EBC4", "#FFE7A8", "#D6E4FF", "#FFD3C9", "#C9EBC4"][i]} />;
+          })}
+        </g>
+      );
+    }
+    case "kettle":
+      return (
+        <g>
+          <path d="M26 46 q-14 4 -16 -8" stroke={OL} strokeWidth={6} fill="none" strokeLinecap="round" />
+          <path d="M26 46 q-14 4 -16 -8" stroke="#C7CCD6" strokeWidth={3} fill="none" strokeLinecap="round" />
+          <path d="M28 40 h44 q6 46 -22 46 q-28 0 -22 -46z" fill="#C7CCD6" {...o} />
+          <path d="M70 48 q14 0 12 18 q-2 12 -12 10" stroke={OL} strokeWidth={3} fill="none" />
+          <rect x={36} y={32} width={28} height={10} rx={4} fill="#9DA4B2" {...o} strokeWidth={1.8} />
+          <Face x={50} y={64} s={0.8} />
+        </g>
+      );
+    case "nail":
+      return (
+        <g>
+          <rect x={38} y={30} width={24} height={20} rx={4} fill="#2E2A33" {...o} />
+          <path d="M34 50 h32 q4 36 -16 36 q-20 0 -16 -36z" fill="#FF7AA8" {...o} />
+          <ellipse cx={42} cy={64} rx={3} ry={7} fill="#FFFFFF" opacity={0.6} />
+          <Face x={50} y={70} s={0.7} />
+        </g>
+      );
+    case "shoe":
+      return (
+        <g>
+          <path d="M14 82 q0 -22 12 -26 l14 -4 q6 12 22 14 q24 4 26 16z" fill="#FFFFFF" {...o} />
+          <path d="M12 82 h78 v6 h-78z" fill="#E8312F" {...o} strokeWidth={1.8} />
+          <path d="M36 60 l6 6 M42 58 l6 6" stroke={OL} strokeWidth={1.6} />
+        </g>
+      );
+    case "stove":
+      return (
+        <g>
+          <rect x={12} y={70} width={76} height={16} rx={5} fill="#2E2A33" {...o} />
+          <ellipse cx={50} cy={72} rx={30} ry={7} fill="#3B3540" stroke="#FF6A3D" strokeWidth={2} />
+          <circle cx={78} cy={80} r={2.4} fill="#7FD1B9" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+/**
+ * The kawaii drawing for a scene prop icon (src/components/story/art/wordIcons.ts), or null when this
+ * style has no drawing for it (the caller falls back to the older prop art).
+ */
+export function kawaiiProp(icon: string): ReactNode | null {
+  if (SCENE_POT[icon]) return <ScenePot id={SCENE_POT[icon]} />;
+  if (SCENE_SAUCE[icon]) return <SauceBowlArt color={SCENE_SAUCE[icon][0]} topping={SCENE_SAUCE[icon][1]} />;
+  if (SCENE_DRINK[icon]) return dish(SCENE_DRINK[icon]);
+  if (SCENE_BOWL[icon]) return icon === "noodle_long" ? <OnTable>{dish(SCENE_BOWL[icon])}</OnTable> : SCENE_BOWL[icon] === "rice" ? thing("rice") : dish(SCENE_BOWL[icon]);
+  if (SCENE_DISH[icon]) return <OnTable>{dish(SCENE_DISH[icon])}</OnTable>;
+  return thing(icon);
+}
