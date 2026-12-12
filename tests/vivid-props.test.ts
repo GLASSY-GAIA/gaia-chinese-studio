@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import { STORIES } from "@/data/stories";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
-import { sceneHotspots, VIVID_PROPS, vividBox, vividHotspots, type VividProp } from "@/data/story/sceneHotspots";
+import { sceneHotspots, VIVID_PROPS, vividBox, vividHotspots, vividPropsFor, type VividProp } from "@/data/story/sceneHotspots";
 import { VIVID_ART } from "@/components/story/art/VividPropPrimitives";
 import { DEPTH } from "@/components/story/SceneDepthLayout";
 import { sceneById as sichuanScene } from "@/data/stories/sichuan/world";
@@ -45,7 +45,7 @@ const box = (p: VividProp) => {
 
 describe("vivid prop hotspots", () => {
   it("fill every story campaign the brief names", () => {
-    for (const bg of ["sc_noodle_shop", "sc_night_market", "dining_booth", "sauce_bar", "pku_weigongcun", "pku_studio", "chengdu_apartment_furnished", "douyin_livestream_studio", "metro_ticket_hall", "metro_platform_train", "dongguan_assembly_workshop", "dongguan_qc_testing_lab"]) expect(VIVID_PROPS[bg as never]?.length ?? 0, bg).toBeGreaterThan(0);
+    for (const bg of ["sc_noodle_shop", "sc_night_market", "dining_booth", "sauce_bar", "pku_weigongcun", "pku_studio", "chengdu_apartment_furnished", "douyin_livestream_studio", "metro_ticket_hall", "metro_platform_train", "dongguan_assembly_workshop", "dongguan_qc_testing_lab"]) expect(vividPropsFor(bg).length, bg).toBeGreaterThan(0);
   });
   for (const [bg, props] of scenes)
     it(`${bg}: word, pinyin, translations, anchor and foley for every prop`, () => {
