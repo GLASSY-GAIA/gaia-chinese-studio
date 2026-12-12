@@ -87,26 +87,30 @@ export interface FaceProps {
   hair?: ReactNode;
 }
 
-/** Men: a narrower, flatter eye under a thin lid line, no lashes or flick, one catchlight. */
-function MaleEye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
+/**
+ * Men, in a flat graphic style: a simple almond under one bold lid line, a clear crease line
+ * above it, a solid dark iris with a single small highlight, and a thin lower lid. No lashes.
+ */
+function MaleEye({ x, mood, lash, iris, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
   const out = flip ? 1 : -1; // outer corner direction
+  const ix = x - out * 16; // inner corner
+  const ox = x + out * 16; // outer corner
   if (mood === "pleased")
+    // closed, smiling: lid line and crease as two stacked arcs
     return (
-      <g>
-        <path d={`M${x - 15} 199 q15 -9 30 0`} stroke={lash} strokeWidth={4} fill="none" strokeLinecap="round" />
-        <path d={`M${x - 11} 208 q11 4 22 0`} stroke={SHADOW} strokeOpacity={0.16} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      <g fill="none" strokeLinecap="round">
+        <path d={`M${ix} 198 Q${x} 189 ${ox} 198`} stroke={lash} strokeWidth={4.4} />
+        <path d={`M${x - 13} 191 Q${x} 183 ${x + 13} 191`} stroke={lash} strokeOpacity={0.55} strokeWidth={2.2} />
       </g>
     );
-  const wide = mood === "attentive" ? 1.12 : 1;
-  const dx = mood === "thoughtful" ? -5 : 0;
-  const dy = mood === "thoughtful" ? -2 : 0;
-  const cid = `${irisId}m${x}`;
-  // almond: the outer corner sits a touch lower than the inner one, upper lid flatter than the lower
-  const ix = x - out * 15; // inner corner
-  const ox = x + out * 15; // outer corner
-  const top = 187.5 - (wide - 1) * 20;
-  const bot = 205.5 + (wide - 1) * 10;
-  const shape = `M${ix} 196 Q${x - out * 3} ${top - 2} ${ox} 197.5 Q${x} ${bot + 2} ${ix} 196z`;
+  const wide = mood === "attentive" ? 1.15 : 1;
+  const dx = mood === "thoughtful" ? -out * 4 - 2 : 0;
+  const top = 179.5 - (wide - 1) * 24;
+  const bot = 210 + (wide - 1) * 8;
+  const cid = `${x}m${flip ? 1 : 0}${mood}`;
+  const lid = `M${ix} 197 Q${x - out * 2} ${top} ${ox} 196`;
+  const shape = `${lid} Q${x + out * 2} ${bot} ${ix} 197z`;
+  const solid = mix(iris, "#140E0C", 0.55);
   return (
     <g>
       <defs>
@@ -114,21 +118,17 @@ function MaleEye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: Figur
           <path d={shape} />
         </clipPath>
       </defs>
-      <path d={shape} fill="#FBF5EC" />
+      <path d={shape} fill="#FFFDF8" />
       <g clipPath={`url(#${cid})`}>
-        <circle cx={x + dx} cy={197 + dy} r={9.2} fill={`url(#${irisId})`} />
-        <circle cx={x + dx} cy={197 + dy} r={9.2} fill="none" stroke={iris} strokeOpacity={0.9} strokeWidth={1.4} />
-        <circle cx={x + dx} cy={197 + dy} r={4.4} fill="#160F0D" />
-        {/* heavy upper-lid shadow: the lid covers the top of the iris */}
-        <ellipse cx={x} cy={188} rx={18} ry={6.5} fill={SHADOW} opacity={0.22} />
+        <circle cx={x + dx} cy={196} r={9} fill={solid} />
       </g>
-      <circle cx={x + dx + 3} cy={194 + dy} r={2.1} fill="#FFFFFF" opacity={0.9} />
-      {/* thin, even upper lid line */}
-      <path d={`M${ix} 196 Q${x - out * 3} ${top - 2} ${ox} 197.5`} stroke={lash} strokeWidth={3} fill="none" strokeLinecap="round" />
-      {/* faint lower lid */}
-      <path d={`M${x - 10} ${bot - 0.5} q10 3 20 0`} stroke={SHADOW} strokeOpacity={0.18} strokeWidth={1.8} fill="none" strokeLinecap="round" />
-      {/* deeper lid crease / brow-bone shadow */}
-      <path d={`M${ix} 187 Q${x} ${178} ${ox} 188`} stroke={SHADOW} strokeOpacity={0.2} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <circle cx={x + dx + 3} cy={192.5} r={2} fill="#FFFFFF" />
+      {/* bold upper lid, running a touch past the outer corner */}
+      <path d={`${lid} l${out * 2.5} 1`} stroke={lash} strokeWidth={4.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {/* thin lower lid */}
+      <path d={`M${x - 10} ${bot - 6} Q${x} ${bot - 2} ${x + 10} ${bot - 6}`} stroke={lash} strokeOpacity={0.4} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      {/* crease line */}
+      <path d={`M${x - out * 11} ${top + 6} Q${x + out * 1} ${top - 1 * wide} ${x + out * 13} ${top + 7}`} stroke={lash} strokeOpacity={0.5} strokeWidth={2} fill="none" strokeLinecap="round" />
     </g>
   );
 }
@@ -178,16 +178,23 @@ function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMoo
 /** One tapered brow (left side), mirrored for the right. */
 const BROW = "M146 172 q20 -15 40 -5 q1.5 4 -1.5 7 q-18 -8 -36.5 3 q-3 -1 -2 -5z";
 /** Men: a thick, nearly straight brow, square at the inner end, set a little lower. */
-const BROW_M = "M142 177 q18 -11 46 -9 l1.5 10 q-24 -2 -45 6 q-4 -2 -2.5 -7z";
+/** Men: a bold, flat brow with rounded ends, thickest toward the inner end, a slight arch. */
+const BROW_M = "M144 177 Q154 166 176 165 Q186 164.5 189 168 Q191.5 173 186 174.5 Q170 172.5 152 179 Q146 181 144 177z";
 
 function Brows({ mood, color, speaking, male }: { mood: FigureMood; color: string; speaking: boolean; male: boolean }) {
   const d = male ? BROW_M : BROW;
   const lift = mood === "attentive" ? -7 : mood === "welcoming" || mood === "pleased" ? -4 : 0;
   // thoughtful: inner ends raised (concern) on one side, the other a touch lower
-  const lt = mood === "thoughtful" ? "rotate(-9 184 170)" : mood === "attentive" ? "rotate(-3 184 170)" : "";
-  const rt = mood === "thoughtful" ? "translate(0 3)" : mood === "attentive" ? "rotate(-3 184 170)" : "";
+  let lt = mood === "thoughtful" ? "rotate(-9 184 170)" : mood === "attentive" ? "rotate(-3 184 170)" : "";
+  let rt = mood === "thoughtful" ? "translate(0 3)" : mood === "attentive" ? "rotate(-3 184 170)" : "";
+  // men: thoughtful knits both brows (inner ends down, with furrow lines); pleased arches them
+  if (male && mood === "thoughtful") lt = rt = "rotate(7 150 176)";
+  if (male && mood === "pleased") lt = rt = "rotate(-2 186 170)";
   return (
     <g className={speaking ? "npc-brow-talk" : undefined} fill={color}>
+      {male && mood === "thoughtful" && (
+        <path d="M195 166 l-1.5 -7 M200 165 v-8 M205 166 l1.5 -7" stroke={SHADOW} strokeOpacity={0.35} strokeWidth={2} strokeLinecap="round" fill="none" />
+      )}
       <g transform={`translate(0 ${lift})`}>
         <path d={d} transform={lt} />
         <g transform="translate(400 0) scale(-1 1)">
