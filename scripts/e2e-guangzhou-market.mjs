@@ -114,7 +114,7 @@ await page.waitForTimeout(800);
 await fits(page, "desktop dialogue");
 check((await page.getAttribute('[data-testid="npc-character"]', "data-npc")) === "gzm_fruit", "fruit vendor 阿芳 drawn");
 check((await page.locator('[data-testid="hotspot"]').count()) >= 8, "the stall is fully stocked (every good clickable)");
-check((await page.locator('[data-testid="npc-slow"]').count()) === 1 && (await page.locator('[data-testid="npc-repeat"]').count()) === 1, "🐢 0.75× and replay buttons");
+check((await page.locator('[data-testid="npc-speed"]').count()) === 1 && (await page.locator('[data-testid="npc-repeat"]').count()) === 1, "speed dropdown and replay buttons");
 await shot(page, "02-dialogue-fruit");
 await page.mouse.click(1240, 60);
 await page.waitForTimeout(400);
