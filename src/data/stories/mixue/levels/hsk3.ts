@@ -66,7 +66,7 @@ export const MX_HSK3: ArcSrc[] = [
         v: [
           { npc: ["你好，想喝点什么？", "Hi, what would you like?", "Chào bạn, muốn uống gì?"], ok: ["那我推荐冰鲜柠檬水，酸酸的，特别解渴。", "Then I'd recommend the fresh lemonade: tangy and really thirst-quenching.", "Vậy tôi gợi ý nước chanh tươi, chua chua, rất giải khát."] },
           {
-            npc: ["第一次来吗？不知道点什么可以问我。", "First time here? Ask me if you're not sure what to get.", "Lần đầu đến à? Không biết gọi gì thì cứ hỏi tôi."],
+            npc: ["又来啦？想试新口味的话，可以问我。", "Back again? If you want to try something new, just ask me.", "Lại đến à? Muốn thử vị mới thì cứ hỏi tôi."],
             ok: ["柠檬红茶不错，不太甜，比较清爽。", "The lemon black tea is good: not too sweet, quite refreshing.", "Hồng trà chanh ngon, không ngọt lắm, khá mát."],
             say: [
               ["对，有什么推荐吗？", "Yes, any recommendations?", "Đúng, có gợi ý gì không?", "polite"],

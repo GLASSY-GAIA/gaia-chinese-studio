@@ -32,7 +32,7 @@ export const LK_HSK2: ArcSrc[] = [
         ],
         mem: { 1: { coffee: { favoriteCategory: "coffee", preferredSweetness: "无糖" } }, 2: { coffee: { favoriteCategory: "latte" } } },
         v: [
-          { npc: ["生椰拿铁很有名，美式便宜一点。你喜欢哪个？", "The coconut latte is famous, the Americano is a bit cheaper. Which do you like?", "Latte dừa rất nổi tiếng, Americano rẻ hơn chút. Bạn thích cái nào?"], ok: ["好，那就点这个！", "OK, let's order that!", "Được, vậy gọi món này!"] },
+          { npc: ["上次的咖啡好喝吗？生椰拿铁很有名，美式便宜一点。你喜欢哪个？", "Did you like last time's coffee? The coconut latte is famous, the Americano is a bit cheaper. Which do you like?", "Cà phê lần trước ngon không? Latte dừa rất nổi tiếng, Americano rẻ hơn chút. Bạn thích cái nào?"], ok: ["好，那就点这个！", "OK, let's order that!", "Được, vậy gọi món này!"] },
           { npc: ["我每天都喝生椰拿铁。你也试试？", "I drink a coconut latte every day. Want to try one?", "Ngày nào mình cũng uống latte dừa. Bạn thử không?"], ok: ["可以啊，你喜欢就好。", "Sure, as long as you like it.", "Được chứ, bạn thích là được."] },
           { npc: ["你喜欢甜的还是苦的？", "Do you like sweet or bitter?", "Bạn thích ngọt hay đắng?"], ok: ["明白了，我帮你选。", "Got it, I'll help you choose.", "Hiểu rồi, mình chọn giúp bạn."] },
         ],

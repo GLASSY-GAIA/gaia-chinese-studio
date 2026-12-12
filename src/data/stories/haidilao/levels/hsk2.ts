@@ -25,7 +25,8 @@ export const HSK2: ArcSrc[] = [
           1: ["好，一边番茄，一边麻辣，记下了！", "OK, tomato on one side, mala on the other. Noted!", "Vâng, một bên cà chua, một bên cay tê, ghi rồi!"],
           2: ["可以！点鸳鸯锅就行，一边辣，一边不辣。", "Sure! Just get a twin pot: spicy on one side, mild on the other.", "Được! Gọi nồi uyên ương là được, một bên cay, một bên không cay."],
         },
-        v: [{ npc: ["你们有人能吃辣，有人不能吃辣，对吗？", "Some of you eat spicy food and some don't, right?", "Có người ăn cay được, có người không, đúng không?"], ok: ["那鸳鸯锅最合适！一边辣，一边不辣。", "Then a twin pot is perfect! Spicy on one side, mild on the other.", "Vậy nồi uyên ương là hợp nhất! Một bên cay, một bên không."] }],
+        recall: [{ when: "soup:番茄锅", npc: ["又来啦！上次您吃的是番茄锅。今天有人能吃辣吗？可以试试鸳鸯锅。", "Back again! Last time you had the tomato broth. Can anyone eat spicy today? You could try a twin pot.", "Lại đến rồi! Lần trước anh/chị ăn lẩu cà chua. Hôm nay có ai ăn cay được không? Có thể thử nồi uyên ương."] }],
+        v: [{ npc: ["又来啦！今天你们有人能吃辣，有人不能吃辣，对吗？", "Back again! Today some of you eat spicy food and some don't, right?", "Lại đến rồi! Hôm nay có người ăn cay được, có người không, đúng không?"], ok: ["那鸳鸯锅最合适！一边辣，一边不辣。", "Then a twin pot is perfect! Spicy on one side, mild on the other.", "Vậy nồi uyên ương là hợp nhất! Một bên cay, một bên không."] }],
       },
       {
         id: "e2",

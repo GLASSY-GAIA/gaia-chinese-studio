@@ -26,7 +26,7 @@ export const HSK4: ArcSrc[] = [
           1: ["麻辣锅香辣，菌汤锅鲜，番茄锅酸甜，清汤最清淡。", "Mala is hot and fragrant, mushroom is savoury, tomato is sweet and sour, clear broth is the lightest.", "Cay tê thơm cay, nấm ngọt thanh, cà chua chua ngọt, nước trong nhạt nhất."],
           2: ["可以！麻辣香、菌汤鲜，这样搭配很受欢迎。", "Sure! Mala is fragrant, mushroom is savoury. That combo is really popular.", "Được! Cay tê thơm, nước nấm ngọt, cách phối này rất được ưa chuộng."],
         },
-        v: [{ npc: ["我们有八种锅底，可以单选，也可以拼鸳鸯锅或者四宫格。", "We have eight broths. Pick one, or combine them in a twin pot or a four-grid pot.", "Quán có tám loại nước lẩu, chọn một hoặc ghép nồi uyên ương hay nồi bốn ngăn."], ok: ["麻辣香、菌汤鲜，这样搭配很受欢迎。", "Mala is fragrant, mushroom is savoury. That combo is really popular.", "Cay tê thơm, nước nấm ngọt, cách phối này rất được ưa chuộng."] }],
+        v: [{ npc: ["您是老顾客了，今天换个搭配吧？我们有八种锅底，可以单选，也可以拼鸳鸯锅或者四宫格。", "You're a regular now, so why not try a new combination? We have eight broths. Pick one, or combine them in a twin pot or a four-grid pot.", "Anh/chị là khách quen rồi, hôm nay đổi cách kết hợp nhé? Quán có tám loại nước lẩu, chọn một hoặc ghép nồi uyên ương hay nồi bốn ngăn."], ok: ["麻辣香、菌汤鲜，这样搭配很受欢迎。", "Mala is fragrant, mushroom is savoury. That combo is really popular.", "Cay tê thơm, nước nấm ngọt, cách phối này rất được ưa chuộng."] }],
       },
       {
         id: "e2",

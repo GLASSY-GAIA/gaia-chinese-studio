@@ -26,7 +26,7 @@ export const GZM_HSK6: ArcSrc[] = [
           ["聚餐取消了，帮我多买点。", "The dinner's cancelled, so buy me more.", "Bữa tiệc huỷ rồi, mua thêm giúp tôi."],
         ],
         v: [
-          { npc: ["今天买这么多啊？", "Buying a lot today?", "Hôm nay mua nhiều thế?"], ok: ["八个人啊，那青菜起码要三四斤。", "Eight people? Then at least three or four jin of greens.", "Tám người à, vậy rau ít nhất ba bốn cân."] },
+          { npc: ["哟，老熟人！今天买这么多啊？", "Oh, a familiar face! Buying a lot today?", "Ồ, người quen! Hôm nay mua nhiều thế?"], ok: ["八个人啊，那青菜起码要三四斤。", "Eight people? Then at least three or four jin of greens.", "Tám người à, vậy rau ít nhất ba bốn cân."] },
           { npc: ["家里来客人？", "Guests at home?", "Nhà có khách à?"], ok: ["好，人多就要准备几样不同的菜。", "Right, with a crowd you want a few different dishes.", "Được, đông người thì chuẩn bị vài món khác nhau."] },
           { npc: ["几个人吃饭？", "How many for dinner?", "Mấy người ăn?"], ok: ["明白，我帮你算一下分量。", "Got it, I'll help you work out the amounts.", "Hiểu rồi, để tôi tính giúp lượng."] },
         ],

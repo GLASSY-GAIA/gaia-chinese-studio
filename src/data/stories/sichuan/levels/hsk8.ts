@@ -27,7 +27,7 @@ export const SC_HSK8: ArcScenes[] = [
         t: [
           [
             [
-              ["房东说明年租金涨一半，不续约就得搬。儿子在上海做设计，不想接班。三代人的面馆，可能就到我这儿了。", "The landlord says rent rises by half next year; if I don't renew, I move. My son designs in Shanghai and doesn't want to take over. Three generations, and it may end with me.", "Chủ nhà nói sang năm tiền thuê tăng một nửa, không gia hạn thì phải dọn. Con trai làm thiết kế ở Thượng Hải, không muốn nối nghiệp. Quán ba đời, có lẽ đến tôi là hết."],
+              ["你又来了，坐。房东说明年租金涨一半，不续约就得搬。儿子在上海做设计，不想接班。三代人的面馆，可能就到我这儿了。", "You're back again; sit down. The landlord says rent rises by half next year; if I don't renew, I move. My son designs in Shanghai and doesn't want to take over. Three generations, and it may end with me.", "Cháu lại đến rồi, ngồi đi. Chủ nhà nói sang năm tiền thuê tăng một nửa, không gia hạn thì phải dọn. Con trai làm thiết kế ở Thượng Hải, không muốn nối nghiệp. Quán ba đời, có lẽ đến tôi là hết."],
               ["谢谢你，有人愿意听，心里就没那么堵了。", "Thank you. With someone listening, it doesn't weigh so heavily.", "Cảm ơn cháu, có người chịu nghe thì lòng cũng bớt nghẹn."],
               [
                 ["这种无奈我能理解。您愿意的话，我们可以先把面馆的故事记录下来，至少不让它消失。", "I understand how helpless that feels. If you're willing, we could record the shop's story first, so at least it won't vanish.", "Cháu hiểu sự bất lực này. Nếu chú muốn, mình có thể ghi lại câu chuyện của quán trước, ít nhất không để nó biến mất."],

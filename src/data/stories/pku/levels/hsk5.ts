@@ -24,7 +24,7 @@ export const PKU_HSK5: ArcSrc[] = [
           ["这部电影的结局太感人了。", "The film's ending was so moving.", "Kết phim cảm động quá."],
         ],
         v: [
-          { npc: ["你要搬走？合同不是到八月底吗？", "You're moving out? Doesn't the contract run to the end of August?", "Cháu dọn đi à? Hợp đồng chẳng phải đến cuối tháng Tám sao?"], ok: ["行，按合同来。月底前一天上午我来检查房子，没问题押金就退。", "Fine, by the contract. I'll inspect the morning before month-end; if all's well, the deposit comes back.", "Được, theo hợp đồng. Sáng trước ngày cuối tháng cô đến kiểm tra, không vấn đề thì trả cọc."] },
+          { npc: ["你在这儿住得好好的，又要搬走？合同不是到八月底吗？", "You've been settled here so nicely, and you're moving again? Doesn't the contract run to the end of August?", "Cháu ở đây đang ổn, lại muốn dọn đi à? Hợp đồng chẳng phải đến cuối tháng Tám sao?"], ok: ["行，按合同来。月底前一天上午我来检查房子，没问题押金就退。", "Fine, by the contract. I'll inspect the morning before month-end; if all's well, the deposit comes back.", "Được, theo hợp đồng. Sáng trước ngày cuối tháng cô đến kiểm tra, không vấn đề thì trả cọc."] },
           {
             npc: ["听说你找到实习了？要搬到哪儿去？", "I hear you've found an internship? Where are you moving?", "Nghe nói cháu có chỗ thực tập? Chuyển đi đâu?"],
             ok: ["你提前一个月说了，符合合同。我们定个交接时间。", "You gave a month's notice; that matches the contract. Let's set a handover time.", "Cháu báo trước một tháng, đúng hợp đồng. Mình định giờ bàn giao."],

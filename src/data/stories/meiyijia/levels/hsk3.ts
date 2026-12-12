@@ -27,7 +27,7 @@ export const MYJ_HSK3: ArcSrc[] = [
           ["这本书多少钱？", "How much is this book?", "Quyển sách này bao nhiêu tiền?"],
         ],
         v: [
-          { npc: ["中午人多，你要点什么？", "It's busy at lunchtime. What can I get you?", "Buổi trưa đông người, bạn cần gì?"], ok: ["便当和饭团都可以，便当比较饱。", "Bento or a rice ball both work; the bento is more filling.", "Cơm hộp hay cơm nắm đều được, cơm hộp no hơn."] },
+          { npc: ["你又来啦！中午人多，你要点什么？", "You again! It's busy at lunchtime. What can I get you?", "Bạn lại đến rồi! Buổi trưa đông người, bạn cần gì?"], ok: ["便当和饭团都可以，便当比较饱。", "Bento or a rice ball both work; the bento is more filling.", "Cơm hộp hay cơm nắm đều được, cơm hộp no hơn."] },
           { npc: ["你好，要买午饭吗？", "Hi, buying lunch?", "Chào bạn, mua bữa trưa à?"], ok: ["那边有便当、三明治，还有饭团。", "There are bentos, sandwiches and rice balls over there.", "Đằng kia có cơm hộp, bánh sandwich, cả cơm nắm nữa."] },
           { npc: ["吃的东西都在这边。", "The food is all over here.", "Đồ ăn đều ở bên này."], ok: ["推荐这个便当，热一下就能吃。", "I'd recommend this bento. Heat it up and it's ready.", "Gợi ý cơm hộp này, hâm nóng là ăn được."] },
         ],

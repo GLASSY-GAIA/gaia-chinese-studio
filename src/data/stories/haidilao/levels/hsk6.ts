@@ -20,7 +20,7 @@ export const HSK6: ArcSrc[] = [
           ["周六有八个人的大桌吗？", "Is there a big table for eight on Saturday?", "Thứ Bảy có bàn lớn cho tám người không?"],
         ],
         remember: { party: 8 },
-        v: [{ npc: ["您好，海底捞春熙路店，请问有什么可以帮您？", "Hello, Haidilao Chunxi Road. How can I help?", "Xin chào, Haidilao chi nhánh Xuân Hy, tôi giúp gì được ạ?"], ok: ["好的，周六晚上七点，八位，已经帮您订好了。", "Done: Saturday at seven, party of eight, you're booked.", "Vâng, bảy giờ tối thứ Bảy, tám người, đã đặt xong."] }],
+        v: [{ npc: ["您好，海底捞春熙路店。系统显示您是我们的老顾客，请问有什么可以帮您？", "Hello, Haidilao Chunxi Road. I can see you're one of our regulars. How can I help?", "Xin chào, Haidilao chi nhánh Xuân Hy. Hệ thống cho thấy anh/chị là khách quen, tôi giúp gì được ạ?"], ok: ["好的，周六晚上七点，八位，已经帮您订好了。", "Done: Saturday at seven, party of eight, you're booked.", "Vâng, bảy giờ tối thứ Bảy, tám người, đã đặt xong."] }],
       },
       {
         id: "e2",

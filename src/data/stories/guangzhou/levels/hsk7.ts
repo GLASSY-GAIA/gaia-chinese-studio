@@ -28,7 +28,7 @@ export const GZM_HSK7: ArcSrc[] = [
           ["早市太吵，我讨厌所有人。", "The morning market's too noisy, I hate everyone.", "Chợ sáng ồn quá, tôi ghét tất cả mọi người."],
         ],
         v: [
-          { npc: ["早晨！今天这么早啊？", "Morning! Early today?", "Chào buổi sáng! Hôm nay sớm thế?"], ok: ["是啊，周末大家都来买菜煲汤。", "Yep, weekends everyone comes to buy soup veg.", "Ừ, cuối tuần ai cũng đi chợ nấu canh."] },
+          { npc: ["早晨！老熟人，今天这么早啊？", "Morning, old friend! Early today?", "Chào buổi sáng, người quen! Hôm nay sớm thế?"], ok: ["是啊，周末大家都来买菜煲汤。", "Yep, weekends everyone comes to buy soup veg.", "Ừ, cuối tuần ai cũng đi chợ nấu canh."] },
           { npc: ["哟，又见面了！", "Oh, we meet again!", "Ồ, lại gặp nhau rồi!"], ok: ["还行，菜价稳，大家都爱来。", "Not bad, prices are steady and people keep coming.", "Cũng được, giá rau ổn định, ai cũng thích đến."] },
           { npc: ["早啊！吃了早餐没？", "Morning! Had breakfast?", "Chào! Ăn sáng chưa?"], ok: ["哈哈，早来早拣，晚来就冇啦。", "Ha, early birds pick first; come late and it's gone.", "Ha ha, đến sớm được chọn trước, đến muộn là hết."] },
         ],

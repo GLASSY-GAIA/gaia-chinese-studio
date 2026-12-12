@@ -26,7 +26,7 @@ export const GZM_HSK5: ArcSrc[] = [
           ["便宜的菜一般都不能吃吧。", "Cheap veg usually isn't edible, right?", "Rau rẻ thường không ăn được nhỉ."],
         ],
         v: [
-          { npc: ["今天买点什么？", "What are you after today?", "Hôm nay mua gì?"], ok: ["白菜和土豆最便宜，空心菜也划算。", "Cabbage and potatoes are cheapest; water spinach is good value too.", "Cải thảo và khoai tây rẻ nhất, rau muống cũng đáng tiền."] },
+          { npc: ["你常来，今天买点什么？", "You're a familiar face. What are you after today?", "Bạn hay ghé, hôm nay mua gì?"], ok: ["白菜和土豆最便宜，空心菜也划算。", "Cabbage and potatoes are cheapest; water spinach is good value too.", "Cải thảo và khoai tây rẻ nhất, rau muống cũng đáng tiền."] },
           { npc: ["一个人做饭还是一家人？", "Cooking for one or the family?", "Nấu cho một người hay cả nhà?"], ok: ["放心，一百块买菜够用了。", "Don't worry, a hundred is plenty for groceries.", "Yên tâm, một trăm tệ đi chợ là đủ."] },
           { npc: ["最近菜价有点涨。", "Veg prices have gone up a bit lately.", "Dạo này giá rau hơi tăng."], ok: ["当季的菜便宜，我给你挑几样。", "In-season veg is cheap. Let me pick a few for you.", "Rau đúng mùa rẻ, để tôi chọn vài thứ cho bạn."] },
         ],

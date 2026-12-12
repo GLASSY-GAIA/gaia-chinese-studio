@@ -26,7 +26,7 @@ export const PKU_HSK6: ArcSrc[] = [
           ["我在准备下个月的马拉松。", "I'm training for next month's marathon.", "Tôi đang chuẩn bị cho giải marathon tháng sau."],
         ],
         v: [
-          { npc: ["小林，阿姨不好意思，我儿子要结婚，这套房子得卖了。你下个月能搬走吗？合同上写了我可以随时收回。", "Xiao Lin, I'm sorry, my son's getting married and I have to sell the flat. Can you move out next month? The contract says I can take it back anytime.", "小林 à, cô ngại quá, con trai cô sắp cưới, căn này phải bán. Tháng sau cháu dọn được không? Hợp đồng ghi cô có thể lấy lại bất cứ lúc nào."], ok: ["……你说得也对。那我们好好谈谈，看怎么协商解除。", "…You have a point. Then let's talk properly about ending it by agreement.", "…Cháu nói cũng đúng. Vậy mình nói chuyện đàng hoàng xem thỏa thuận chấm dứt thế nào."] },
+          { npc: ["小林，咱们也是老熟人了，阿姨不好意思，我儿子要结婚，这套房子得卖了。你下个月能搬走吗？合同上写了我可以随时收回。", "Xiao Lin, we go back a long way, and I'm sorry, but my son's getting married and I have to sell the flat. Can you move out next month? The contract says I can take it back anytime.", "小林 à, cô cháu mình quen biết lâu rồi, cô ngại quá, con trai cô sắp cưới, căn này phải bán. Tháng sau cháu dọn được không? Hợp đồng ghi cô có thể lấy lại bất cứ lúc nào."], ok: ["……你说得也对。那我们好好谈谈，看怎么协商解除。", "…You have a point. Then let's talk properly about ending it by agreement.", "…Cháu nói cũng đúng. Vậy mình nói chuyện đàng hoàng xem thỏa thuận chấm dứt thế nào."] },
           {
             npc: ["房子我已经找到买家了，月底就要交房。", "I've found a buyer; the flat has to be handed over at month-end.", "Cô tìm được người mua rồi, cuối tháng phải giao nhà."],
             ok: ["行，那你说说你的条件。", "OK, tell me your terms.", "Được, cháu nói điều kiện của cháu đi."],

@@ -26,7 +26,7 @@ export const MYJ_HSK2: ArcSrc[] = [
           ["我是坐出租车来的。", "I came by taxi.", "Tôi đến bằng taxi."],
         ],
         v: [
-          { npc: ["中午好！想喝点什么？", "Good afternoon! What would you like to drink?", "Chào buổi trưa! Muốn uống gì?"], ok: ["冷柜里有可乐、绿茶、果汁，都是冰的。", "The fridge has cola, green tea and juice, all cold.", "Trong tủ có cô-ca, trà xanh, nước ép, đều lạnh cả."] },
+          { npc: ["又来啦！中午好，想喝点什么？", "Back again! Good afternoon, what would you like to drink?", "Lại đến rồi! Chào buổi trưa, muốn uống gì?"], ok: ["冷柜里有可乐、绿茶、果汁，都是冰的。", "The fridge has cola, green tea and juice, all cold.", "Trong tủ có cô-ca, trà xanh, nước ép, đều lạnh cả."] },
           { npc: ["今天太热了，要不要买瓶喝的？", "It's so hot today. Want to get something to drink?", "Hôm nay nóng quá, có mua chai gì uống không?"], ok: ["饮料都在冷柜里，可乐、茶、果汁都有。", "Drinks are all in the fridge: cola, tea, juice.", "Đồ uống đều ở trong tủ lạnh, cô-ca, trà, nước ép đều có."] },
           { npc: ["你好，找饮料吗？", "Hi, looking for a drink?", "Chào bạn, tìm đồ uống à?"], ok: ["左边是茶，右边是可乐和果汁。", "Tea on the left, cola and juice on the right.", "Bên trái là trà, bên phải là cô-ca và nước ép."] },
         ],
