@@ -53,7 +53,15 @@ beforeEach(() => {
   gated = false;
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  // Let every queued fetch finish so the next test starts with an idle queue.
+  gated = false;
+  for (let i = 0; i < 5; i++) {
+    gates.forEach((open) => open());
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  vi.unstubAllGlobals();
+});
 
 describe("NPC voice prefetch plan", () => {
   it("lists every line the NPC can say in a scene, from the current turn on, without repeats", async () => {
@@ -132,5 +140,21 @@ describe("NPC voice playback", () => {
     }
     await speaking;
     expect(started).toHaveLength(clauses.length);
+  });
+});
+
+describe("NPC voice speed warm-up", () => {
+  it("puts a line's other speeds ahead of the scene's queued lines", async () => {
+    const { prefetchNpcLines, prefetchNpcSpeeds } = await import("@/lib/story/ttsEngine");
+    vi.stubGlobal("window", {});
+    gated = true;
+    prefetchNpcLines(["甲桌。", "乙桌。", "丙桌。", "丁桌。", "戊桌。"], "greeter_xiaolin", 1.04);
+    prefetchNpcSpeeds("请慢用。", "greeter_xiaolin", [0.5, 2], "soon");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toEqual(["甲桌。", "乙桌。", "丙桌。"]);
+    // Finish one: the speed warm-up goes next, not 丁桌.
+    gates.get("甲桌。")!();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls[3]).toBe("请慢用。");
   });
 });

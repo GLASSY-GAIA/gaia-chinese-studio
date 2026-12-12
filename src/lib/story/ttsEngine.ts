@@ -225,10 +225,12 @@ function remember(key: string, p: Promise<AudioBuffer>) {
 }
 
 /**
- * The decoded clause. `urgent` (the line about to be spoken) starts at once, jumping the prefetch
- * queue; otherwise it waits its turn in the queue.
+ * The decoded clause. "now" (the line about to be spoken) starts at once, jumping the prefetch
+ * queue; "soon" goes to the front of the queue; "later" waits its turn.
  */
-function bufferFor(text: string, sig: VoiceSignature, rate: number, urgent = true): Promise<AudioBuffer> {
+type Priority = "now" | "soon" | "later";
+function bufferFor(text: string, sig: VoiceSignature, rate: number, priority: Priority = "now"): Promise<AudioBuffer> {
+  const urgent = priority === "now";
   const voice = neuralVoice(sig, rate);
   const key = keyFor(text, voice);
   const hit = decoded.get(key);
@@ -236,14 +238,14 @@ function bufferFor(text: string, sig: VoiceSignature, rate: number, urgent = tru
     // Most recently used goes to the end of the Map (the eviction order).
     decoded.delete(key);
     decoded.set(key, hit);
-    if (urgent) {
-      // Still queued behind other prefetches: run it now.
-      const i = queue.findIndex((j) => j.key === key);
-      if (i >= 0) {
-        const [job] = queue.splice(i, 1);
+    const i = priority === "later" ? -1 : queue.findIndex((j) => j.key === key);
+    if (i >= 0) {
+      // Still queued behind other prefetches: run it now, or move it to the front.
+      const [job] = queue.splice(i, 1);
+      if (urgent) {
         running++;
         job.start();
-      }
+      } else queue.unshift(job);
     }
     return hit;
   }
@@ -251,7 +253,7 @@ function bufferFor(text: string, sig: VoiceSignature, rate: number, urgent = tru
   if (urgent) p = fetchAndDecode(text, voice);
   else
     p = new Promise<AudioBuffer>((resolve, reject) => {
-      queue.push({
+      queue[priority === "soon" ? "unshift" : "push"]({
         key,
         start: () =>
           fetchAndDecode(text, voice)
@@ -274,7 +276,7 @@ function bufferFor(text: string, sig: VoiceSignature, rate: number, urgent = tru
  */
 async function speakCloud(clauses: string[], sig: VoiceSignature, rate: number, my: number): Promise<void> {
   const e = getAudioEngine();
-  const pending = clauses.map((c) => bufferFor(c, sig, rate, true));
+  const pending = clauses.map((c) => bufferFor(c, sig, rate, "now"));
   // Swallow late rejections of clauses we never reach (a newer line interrupted this one).
   pending.forEach((p) => p.catch(() => undefined));
   const first = await pending[0];
@@ -351,23 +353,25 @@ export async function speakNpcLine(text: string, npc: NpcId, rate = 1): Promise<
  * Warm the cache for lines the NPC may say next, so they start instantly. Lines are fetched in
  * the order given (put the likeliest first), a few at a time, and never delay a line being spoken.
  */
-export function prefetchNpcLines(texts: string[], npc: NpcId, rate = 1) {
+export function prefetchNpcLines(texts: string[], npc: NpcId, rate = 1, priority: Exclude<Priority, "now"> = "later") {
   if (typeof window === "undefined" || useSettings.getState().settings.ttsEngine === "device") return;
   const sig = signatureFor(npc);
   const seen = new Set<string>();
   for (const t of texts) {
     if (!t || seen.has(t)) continue;
     seen.add(t);
-    for (const c of splitClauses(t)) void bufferFor(c, sig, rate, false).catch(() => undefined);
+    const clauses = splitClauses(t);
+    // "soon" lines go to the front of the queue: add them last-first so they keep their order.
+    for (const c of priority === "soon" ? [...clauses].reverse() : clauses) void bufferFor(c, sig, rate, priority).catch(() => undefined);
   }
 }
 
 /**
  * Warm one line at other speeds (the slow replay, or a speed menu about to change), so picking a
- * new speed replays it at once. Queued after the scene's own lines.
+ * new speed replays it at once. `soon` puts it ahead of the scene's other lines.
  */
-export function prefetchNpcSpeeds(text: string, npc: NpcId, rates: readonly number[]) {
-  for (const r of rates) prefetchNpcLines([text], npc, r);
+export function prefetchNpcSpeeds(text: string, npc: NpcId, rates: readonly number[], priority: "soon" | "later" = "later") {
+  for (const r of [...rates].reverse()) prefetchNpcLines([text], npc, r, priority);
 }
 
 /* ------------------------------------------------------------------ 美宜佳 clerk */
