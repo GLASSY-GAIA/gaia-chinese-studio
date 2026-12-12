@@ -91,7 +91,7 @@ export const PKU_SCENES: PkuScene[] = [
     outdoor: true,
     props: [
       p("gate", "校门", "campus gate", "cổng trường", 4, [30, 70, 330, 250]),
-      p("banner", "横幅", "banner", "băng rôn", 6, [384, 34, 390, 60]),
+      p("banner", "横幅", "banner", "băng rôn", 6, [384, 78, 390, 48]),
       p("board", "租房信息栏", "housing notice board", "bảng tin cho thuê nhà", 5, [384, 118, 210, 200]),
       p("map", "校园地图", "campus map", "bản đồ trường", 3, [612, 124, 160, 196]),
       p("bike", "自行车", "bicycle", "xe đạp", 3, [40, 340, 200, 140]),
@@ -119,7 +119,7 @@ export const PKU_SCENES: PkuScene[] = [
     en: "Weigongcun walk-up flat",
     vi: "Căn hộ khu cũ Ngụy Công Thôn",
     props: [
-      p("ac", "空调", "air conditioner", "máy điều hòa", 2, [50, 56, 250, 84]),
+      p("ac", "空调", "air conditioner", "máy điều hòa", 2, [50, 78, 250, 67]),
       p("receipt", "押金收据", "deposit receipt", "biên lai tiền cọc", 5, [330, 262, 110, 68]),
       p("keys", "钥匙", "key", "chìa khóa", 3, [470, 200, 84, 88]),
       p("radiator", "暖气片", "radiator", "lò sưởi", 5, [40, 330, 230, 130]),
@@ -135,9 +135,9 @@ export const PKU_SCENES: PkuScene[] = [
     vi: "Căn hộ ở ghép: phòng khách và bếp",
     props: [
       p("fridge", "冰箱", "fridge", "tủ lạnh", 3, [36, 136, 150, 344]),
-      p("meter", "水电表", "water and electricity meters", "đồng hồ điện nước", 5, [206, 56, 160, 130]),
-      p("rota", "值日表", "cleaning rota", "bảng trực nhật", 5, [386, 56, 150, 160]),
-      p("agreement", "合租协议", "roommate agreement", "thỏa thuận ở ghép", 6, [556, 70, 200, 130]),
+      p("meter", "水电表", "water and electricity meters", "đồng hồ điện nước", 5, [206, 78, 160, 108]),
+      p("rota", "值日表", "cleaning rota", "bảng trực nhật", 5, [386, 78, 150, 138]),
+      p("agreement", "合租协议", "roommate agreement", "thỏa thuận ở ghép", 6, [556, 78, 200, 122]),
       p("stove", "灶台", "stove, cooktop", "bếp nấu", 6, [206, 290, 180, 106]),
       p("sink", "水池", "sink", "bồn rửa", 5, [420, 270, 150, 130]),
       p("sofa", "沙发", "sofa", "ghế sofa", 4, [580, 330, 200, 150]),
@@ -149,9 +149,9 @@ export const PKU_SCENES: PkuScene[] = [
     en: "Zhongguancun letting agency",
     vi: "Văn phòng môi giới Trung Quan Thôn",
     props: [
-      p("screen", "房源展示屏", "listings display", "màn hình giới thiệu nhà", 6, [40, 56, 300, 200]),
-      p("metro", "地铁线路图", "metro map", "sơ đồ tàu điện ngầm", 5, [360, 56, 230, 170]),
-      p("photo", "样板间照片", "show-flat photo", "ảnh căn hộ mẫu", 6, [606, 70, 170, 140]),
+      p("screen", "房源展示屏", "listings display", "màn hình giới thiệu nhà", 6, [40, 78, 300, 178]),
+      p("metro", "地铁线路图", "metro map", "sơ đồ tàu điện ngầm", 5, [360, 78, 230, 148]),
+      p("photo", "样板间照片", "show-flat photo", "ảnh căn hộ mẫu", 6, [606, 78, 170, 132]),
       p("contract", "租赁合同", "lease contract", "hợp đồng thuê nhà", 5, [70, 330, 190, 130]),
       p("calc", "计算器", "calculator", "máy tính bỏ túi", 4, [276, 350, 110, 110]),
       p("computer", "电脑", "computer", "máy tính", 1, [400, 280, 190, 180]),
@@ -195,7 +195,7 @@ export const PKU_SCENES: PkuScene[] = [
     props: [
       p("shelf", "书架", "bookshelf", "giá sách", 3, [36, 80, 220, 400]),
       p("lamp", "台灯", "desk lamp", "đèn bàn", 4, [290, 192, 100, 150]),
-      p("sign", "法律援助", "legal aid", "trợ giúp pháp lý", 6, [420, 70, 260, 110]),
+      p("sign", "法律援助", "legal aid", "trợ giúp pháp lý", 6, [420, 78, 260, 102]),
       p("book", "法律书", "law book", "sách luật", 5, [280, 340, 130, 120]),
       p("contract", "租赁合同", "lease contract", "hợp đồng thuê nhà", 5, [430, 340, 170, 120]),
       p("form", "咨询登记表", "consultation form", "phiếu đăng ký tư vấn", 6, [616, 350, 150, 110]),
@@ -207,8 +207,8 @@ export const PKU_SCENES: PkuScene[] = [
     en: "Student forum hall",
     vi: "Hội trường diễn đàn sinh viên",
     props: [
-      p("screen", "投影屏幕", "projection screen", "màn chiếu", 5, [50, 40, 410, 230]),
-      p("poster", "临时住宿登记表", "temporary residence registration form", "phiếu đăng ký tạm trú", 6, [636, 60, 140, 190]),
+      p("screen", "投影屏幕", "projection screen", "màn chiếu", 5, [50, 78, 410, 192]),
+      p("poster", "临时住宿登记表", "temporary residence registration form", "phiếu đăng ký tạm trú", 6, [636, 78, 140, 172]),
       p("mic", "话筒", "microphone", "micro", 4, [500, 188, 70, 70]),
       p("podium", "讲台", "lectern", "bục giảng", 4, [470, 258, 160, 212]),
       p("guide", "租房指南", "renting guide", "cẩm nang thuê nhà", 6, [60, 330, 170, 140]),

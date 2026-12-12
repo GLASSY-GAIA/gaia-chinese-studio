@@ -14,7 +14,7 @@ const WOOD = ["#7A4A30", "#8C5838", "#9C6642", "#6A3E28"];
 /** Steam wisps rising from a pot (GPU transform/opacity animation). */
 export function Steam({ x, y, w = 220 }: { x: number; y: number; w?: number }) {
   return (
-    <g aria-hidden pointerEvents="none">
+    <g aria-hidden data-decor pointerEvents="none">
       {[0, 1, 2, 3].map((i) => {
         const cx = x + (i - 1.5) * (w / 4);
         return (
@@ -45,7 +45,7 @@ function Slats({ x, y, w, h, gap = 34, colors = WOOD }: { x: number; y: number; 
   const n = Math.ceil(w / pw);
   const [a, b, c, d] = colors;
   return (
-    <g pointerEvents="none">
+    <g data-surface="wall" data-plane pointerEvents="none">
       <defs>
         <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={c} />
@@ -81,7 +81,7 @@ function Slats({ x, y, w, h, gap = 34, colors = WOOD }: { x: number; y: number; 
       })}
       {/* top cornice shadow + skirting */}
       <rect x={x} y={y} width={w} height={10} fill={d} opacity={0.25} />
-      <rect x={x} y={y + h - 12} width={w} height={12} fill={d} opacity={0.35} />
+      <rect data-surface="baseboard" x={x} y={y + h - 12} width={w} height={12} fill={d} opacity={0.35} />
     </g>
   );
 }
@@ -102,13 +102,14 @@ function Lattice({ x, y, w, h }: { x: number; y: number; w: number; h: number })
 
 function Floor({ y, color = "#C99A6E", line = "rgba(90,54,36,0.18)" }: { y: number; color?: string; line?: string }) {
   return (
-    <g>
+    <g data-surface="floor" data-plane data-depth-floor>
       <rect x={0} y={y} width={VW} height={VH - y} fill={color} />
       {Array.from({ length: 13 }, (_, i) => {
         const bx = i * 140 - 40;
         return <path key={i} d={`M${bx} ${VH} L${800 + (bx - 800) * 0.55} ${y}`} stroke={line} strokeWidth={3} />;
       })}
       {[0.25, 0.55, 0.85].map((k) => <path key={k} d={`M0 ${y + (VH - y) * k} H${VW}`} stroke={line} strokeWidth={3} />)}
+      <rect data-decor x={0} y={y} width={VW} height={22} fill="#2B1A12" opacity={0.12} />
     </g>
   );
 }
@@ -147,7 +148,7 @@ function Lighting() {
   const g = useSvgId("light");
   const v = `${g}v`;
   return (
-    <g pointerEvents="none">
+    <g data-warm-light pointerEvents="none">
       <defs>
         <radialGradient id={g} cx="42%" cy="18%" r="70%">
           <stop offset="0%" stopColor="#FFD9A0" stopOpacity={0.32} />
@@ -167,11 +168,13 @@ function Lighting() {
 function Entrance() {
   return (
     <g>
-      <rect width={VW} height={VH} fill="#F2E2CC" />
+      <rect data-surface="wall" width={VW} height={VH} fill="#F2E2CC" />
       {/* eave + facade */}
-      <rect x={0} y={0} width={VW} height={180} fill="#A81C23" />
-      <rect x={0} y={150} width={VW} height={30} fill="#6A3E28" />
-      {Array.from({ length: 24 }, (_, i) => <rect key={i} x={i * 70} y={150} width={40} height={30} fill="#7A4A30" />)}
+      <rect data-surface="storefront" x={0} y={0} width={VW} height={180} fill="#A81C23" />
+      <g data-surface="eaves">
+        <rect x={0} y={150} width={VW} height={30} fill="#6A3E28" />
+        {Array.from({ length: 24 }, (_, i) => <rect key={i} x={i * 70} y={150} width={40} height={30} fill="#7A4A30" />)}
+      </g>
       <SignBoard x={416} y={100} w={480} h={100} text="海底捞火锅" sub="HAIDILAO HOT POT" />
       <g data-surface="door">
       <rect x={460} y={196} width={392} height={444} fill="#5A3624" />
@@ -213,34 +216,42 @@ function Booth() {
       <Slats x={0} y={0} w={VW} h={420} gap={36} />
       <Lattice x={70} y={70} w={330} h={170} />
       {/* shelf for the little extras (item slot) */}
-      <rect x={700} y={297} width={260} height={14} fill="#5A3624" />
-      <rect x={712} y={311} width={10} height={24} fill="#5A3624" />
-      <rect x={938} y={311} width={10} height={24} fill="#5A3624" />
+      <g data-surface="shelf">
+        <rect x={700} y={297} width={260} height={14} fill="#5A3624" />
+        <rect x={712} y={311} width={10} height={24} fill="#5A3624" />
+        <rect x={938} y={311} width={10} height={24} fill="#5A3624" />
+      </g>
       {/* booth seat backrest */}
-      <rect x={0} y={250} width={1080} height={180} fill="#8E1E23" />
-      {Array.from({ length: 6 }, (_, i) => (
-        <rect key={i} x={10 + i * 178} y={262} width={164} height={160} fill="#B0262C" />
-      ))}
-      {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${30 + i * 178} 300 h124`} stroke="#C9363B" strokeWidth={6} />)}
+      <g data-surface="booth">
+        <rect x={0} y={250} width={1080} height={180} fill="#8E1E23" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <rect key={i} x={10 + i * 178} y={262} width={164} height={160} fill="#B0262C" />
+        ))}
+        {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${30 + i * 178} 300 h124`} stroke="#C9363B" strokeWidth={6} />)}
+      </g>
       {/* partition to the right */}
-      <rect x={1060} y={0} width={36} height={900} fill="#5A3624" />
+      <rect data-surface="partition" x={1060} y={0} width={36} height={900} fill="#5A3624" />
       <Slats x={1096} y={0} w={504} h={640} gap={40} colors={["#9C6642", "#A87148", "#B07A50", "#7A4A30"]} />
       <Floor y={640} color="#B58460" />
       {/* the table */}
-      <path d="M30 420 H1050 L1070 610 H10z" fill="#C88E5E" />
-      <path d="M30 420 H1050 L1053 446 H27z" fill="#DDA675" />
-      <rect x={10} y={610} width={1060} height={34} fill="#7A4A30" />
-      <rect x={10} y={644} width={1060} height={256} fill="#6E1A1F" />
-      {Array.from({ length: 6 }, (_, i) => <rect key={i} x={20 + i * 176} y={660} width={160} height={240} fill="#8E1E23" />)}
+      <g data-surface="table">
+        <path d="M30 420 H1050 L1070 610 H10z" fill="#C88E5E" />
+        <path d="M30 420 H1050 L1053 446 H27z" fill="#DDA675" />
+        <rect x={10} y={610} width={1060} height={34} fill="#7A4A30" />
+      </g>
+      <g data-surface="booth">
+        <rect x={10} y={644} width={1060} height={256} fill="#6E1A1F" />
+        {Array.from({ length: 6 }, (_, i) => <rect key={i} x={20 + i * 176} y={660} width={160} height={240} fill="#8E1E23" />)}
+      </g>
       {/* place settings */}
       {[220, 840].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="plates">
           <ellipse cx={x} cy={598} rx={56} ry={10} fill="#F3EEE8" />
           <path d={`M${x + 70} 560 l50 -10 M${x + 70} 570 l50 -6`} stroke="#B9824F" strokeWidth={5} strokeLinecap="round" />
         </g>
       ))}
       {/* the induction cooker set into the table top, right under the pot (pot slot 352–704 × 360–558) */}
-      <g data-testid="induction-cooker">
+      <g data-testid="induction-cooker" data-surface="stove">
         <ellipse cx={528} cy={552} rx={136} ry={26} fill="#2B2628" />
         <ellipse cx={528} cy={549} rx={124} ry={21} fill="#3B3436" stroke="#1C1A1B" strokeWidth={3} />
         <ellipse cx={528} cy={550} rx={104} ry={15} fill="none" stroke="#FF6A3D" strokeOpacity={0.55} strokeWidth={4} />
@@ -256,24 +267,32 @@ function Booth() {
 function SauceBarScene() {
   return (
     <g>
-      <rect width={VW} height={VH} fill="#F4ECE0" />
+      <rect data-surface="wall" width={VW} height={VH} fill="#F4ECE0" />
       {/* tiled backsplash */}
-      {Array.from({ length: 20 }, (_, i) =>
-        Array.from({ length: 7 }, (_, j) => <rect key={`${i}-${j}`} x={i * 82 + 2} y={140 + j * 40 + 2} width={78} height={36} fill={(i + j) % 2 ? "#FBF6EE" : "#F1E8DA"} />),
-      )}
-      <rect x={0} y={0} width={VW} height={140} fill="#7A4A30" />
+      <g data-surface="wallTiles">
+        {Array.from({ length: 20 }, (_, i) =>
+          Array.from({ length: 7 }, (_, j) => <rect key={`${i}-${j}`} x={i * 82 + 2} y={140 + j * 40 + 2} width={78} height={36} fill={(i + j) % 2 ? "#FBF6EE" : "#F1E8DA"} />),
+        )}
+      </g>
+      <rect data-surface="beam" x={0} y={0} width={VW} height={140} fill="#7A4A30" />
       <SignBoard x={192} y={100} w={512} h={99} text="自助小料台" />
       {/* sneeze guard */}
-      <rect x={40} y={300} width={1000} height={70} fill="#E6F2F7" opacity={0.55} />
-      <rect x={40} y={296} width={1000} height={8} fill="#B9C3CA" />
+      <g data-surface="sneezeGuard">
+        <rect x={40} y={300} width={1000} height={70} fill="#E6F2F7" opacity={0.55} />
+        <rect x={40} y={296} width={1000} height={8} fill="#B9C3CA" />
+      </g>
       {/* counter with steel tray */}
-      <rect x={20} y={410} width={1040} height={80} fill="#C9CDD2" />
-      <rect x={20} y={404} width={1040} height={12} fill="#E7EAED" />
-      {Array.from({ length: 10 }, (_, i) => <rect key={i} x={40 + i * 102} y={420} width={92} height={56} fill="#B4BAC1" />)}
-      <rect x={20} y={490} width={1040} height={150} fill="#8C5838" />
-      {Array.from({ length: 8 }, (_, i) => <rect key={i} x={30 + i * 130} y={505} width={118} height={120} fill="#9C6642" />)}
+      <g data-surface="tray2">
+        <rect x={20} y={410} width={1040} height={80} fill="#C9CDD2" />
+        <rect x={20} y={404} width={1040} height={12} fill="#E7EAED" />
+        {Array.from({ length: 10 }, (_, i) => <rect key={i} x={40 + i * 102} y={420} width={92} height={56} fill="#B4BAC1" />)}
+      </g>
+      <g data-surface="cabinet">
+        <rect x={20} y={490} width={1040} height={150} fill="#8C5838" />
+        {Array.from({ length: 8 }, (_, i) => <rect key={i} x={30 + i * 130} y={505} width={118} height={120} fill="#9C6642" />)}
+      </g>
       {/* front ledge for the learner's bowl */}
-      <rect x={10} y={628} width={1060} height={18} fill="#6A3E28" />
+      <rect data-surface="ledge" x={10} y={628} width={1060} height={18} fill="#6A3E28" />
       <Floor y={646} color="#CFA77E" />
       <Slats x={1080} y={140} w={520} h={506} gap={40} colors={["#B07A50", "#A87148", "#9C6642", "#7A4A30"]} />
     </g>
@@ -285,19 +304,23 @@ function NoodleStage() {
     <g>
       <Slats x={0} y={0} w={VW} h={560} gap={40} colors={["#7A4A30", "#6A3E28", "#845236", "#4E2E1E"]} />
       {/* mural panel behind the performance */}
-      <rect x={420} y={60} width={620} height={420} fill="#A81C23" />
-      <rect x={436} y={76} width={588} height={388} fill="#C8232B" stroke="#E8B04B" strokeWidth={5} />
-      <circle cx={730} cy={270} r={140} fill="#D7282F" stroke="#E8B04B" strokeWidth={4} />
-      <path d="M620 300 q60 -120 120 -40 t110 -20" stroke="#E8B04B" strokeWidth={8} fill="none" strokeLinecap="round" />
+      <g data-surface="painting">
+        <rect x={420} y={60} width={620} height={420} fill="#A81C23" />
+        <rect x={436} y={76} width={588} height={388} fill="#C8232B" stroke="#E8B04B" strokeWidth={5} />
+        <circle cx={730} cy={270} r={140} fill="#D7282F" stroke="#E8B04B" strokeWidth={4} />
+        <path d="M620 300 q60 -120 120 -40 t110 -20" stroke="#E8B04B" strokeWidth={8} fill="none" strokeLinecap="round" />
+      </g>
       <SignBoard x={96} y={198} w={288} h={108} text="捞面秀" />
       <Floor y={560} color="#B58460" />
       {/* spotlight */}
-      <path d="M700 0 L560 560 H1080 L860 0z" fill="#FFE7B0" opacity={0.14} />
+      <path data-decor d="M700 0 L560 560 H1080 L860 0z" fill="#FFE7B0" opacity={0.14} />
       {/* foreground table */}
-      <path d="M40 560 H1060 L1080 690 H20z" fill="#C88E5E" />
-      <path d="M40 560 H1060 L1063 584 H37z" fill="#DDA675" />
-      <rect x={20} y={690} width={1060} height={30} fill="#7A4A30" />
-      <rect x={20} y={720} width={1060} height={180} fill="#5A3624" />
+      <g data-surface="table">
+        <path d="M40 560 H1060 L1080 690 H20z" fill="#C88E5E" />
+        <path d="M40 560 H1060 L1063 584 H37z" fill="#DDA675" />
+        <rect x={20} y={690} width={1060} height={30} fill="#7A4A30" />
+        <rect x={20} y={720} width={1060} height={180} fill="#5A3624" />
+      </g>
       <Steam x={256} y={440} w={200} />
     </g>
   );
@@ -307,20 +330,27 @@ function Checkout() {
   return (
     <g>
       <Slats x={0} y={0} w={VW} h={520} gap={40} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
-      <rect x={0} y={0} width={VW} height={24} fill="#6A3E28" />
+      <rect data-surface="beam" x={0} y={0} width={VW} height={24} fill="#6A3E28" />
       <SignBoard x={288} y={100} w={480} h={99} text="收银台" />
       {/* gift shelves */}
-      {[220, 330].map((y) => (
-        <g key={y}>
-          <rect x={60} y={y} width={280} height={12} fill="#6A3E28" />
-        </g>
-      ))}
-      {[80, 150, 220, 290].map((x, i) => <rect key={x} x={x} y={170} width={44} height={50} fill={["#D7282F", "#F2C14E", "#E2553A", "#C99560"][i]} />)}
-      {[90, 170, 250].map((x, i) => <rect key={x} x={x} y={286} width={58} height={44} fill={["#F2C14E", "#D7282F", "#BFE08A"][i]} />)}
+      <g data-surface="shelf">
+        {[220, 330].map((y) => (
+          <g key={y}>
+            <rect x={60} y={y} width={280} height={12} fill="#6A3E28" />
+          </g>
+        ))}
+      </g>
+      <g data-surface="boxes">
+        {[80, 150, 220, 290].map((x, i) => <rect key={x} x={x} y={170} width={44} height={50} fill={["#D7282F", "#F2C14E", "#E2553A", "#C99560"][i]} />)}
+        {[90, 170, 250].map((x, i) => <rect key={x} x={x} y={286} width={58} height={44} fill={["#F2C14E", "#D7282F", "#BFE08A"][i]} />)}
+      </g>
       {/* menu board */}
-      <rect x={820} y={160} width={220} height={150} fill="#2E2A33" />
-      {[184, 214, 244, 274].map((y) => <path key={y} d={`M844 ${y} h${y % 60 ? 170 : 130}`} stroke="#F2E2CC" strokeWidth={6} strokeOpacity={0.7} />)}
+      <g data-surface="board">
+        <rect x={820} y={160} width={220} height={150} fill="#2E2A33" />
+        {[184, 214, 244, 274].map((y) => <path key={y} d={`M844 ${y} h${y % 60 ? 170 : 130}`} stroke="#F2E2CC" strokeWidth={6} strokeOpacity={0.7} />)}
+      </g>
       {/* counter */}
+      <g data-surface="checkout">
       <rect x={20} y={490} width={1060} height={44} fill="#F4EEE6" />
       <rect x={20} y={484} width={1060} height={10} fill="#FFFFFF" />
       <rect x={20} y={534} width={1060} height={366} fill="#C8232B" />
@@ -329,10 +359,13 @@ function Checkout() {
       <text x={550} y={736} textAnchor="middle" fontSize={56} fontWeight={800} fill="#FFE7B0" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
         谢谢
       </text>
+      </g>
       {/* POS register */}
-      <rect x={300} y={430} width={110} height={60} fill="#3A3340" />
-      <rect x={312} y={400} width={86} height={50} fill="#2E2836" transform="rotate(-8 355 425)" />
-      <rect x={318} y={406} width={74} height={38} fill="#8FD0E8" transform="rotate(-8 355 425)" />
+      <g data-surface="cashier">
+        <rect x={300} y={430} width={110} height={60} fill="#3A3340" />
+        <rect x={312} y={400} width={86} height={50} fill="#2E2836" transform="rotate(-8 355 425)" />
+        <rect x={318} y={406} width={74} height={38} fill="#8FD0E8" transform="rotate(-8 355 425)" />
+      </g>
       <Plant x={1540} y={520} s={0.9} />
     </g>
   );
@@ -372,11 +405,12 @@ function Reception() {
   return (
     <g>
       <Slats x={0} y={0} w={VW} h={600} gap={40} colors={["#8C5838", "#9C6642", "#A87148", "#6A3E28"]} />
-      <rect x={0} y={0} width={VW} height={28} fill="#5A3624" />
+      <rect data-surface="beam" x={0} y={0} width={VW} height={28} fill="#5A3624" />
       <SignBoard x={672} y={100} w={320} h={92} text="前台接待" />
       <QueueScreen x={120} y={90} w={460} h={250} />
       <Floor y={600} color="#C99A6E" />
       {/* the reception desk */}
+      <g data-surface="reception">
       <rect x={60} y={470} width={1000} height={36} fill="#F4EEE6" />
       <rect x={60} y={464} width={1000} height={10} fill="#FFFFFF" />
       <rect x={60} y={506} width={1000} height={394} fill="#B71F26" />
@@ -385,10 +419,13 @@ function Reception() {
       <text x={560} y={724} textAnchor="middle" fontSize={64} fontWeight={800} fill="#FFE7B0" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
         捞
       </text>
+      </g>
       {/* opening hours plaque */}
+      <g data-surface="hours">
       <rect x={720} y={190} width={240} height={150} fill="#F4EEE6" stroke="#6A3E28" strokeWidth={6} />
       <text x={840} y={240} textAnchor="middle" fontSize={30} fontWeight={700} fill="#6A3E28" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">营业时间</text>
       <text x={840} y={292} textAnchor="middle" fontSize={34} fill="#B71F26" fontFamily="system-ui,sans-serif">10:00 – 07:00</text>
+      </g>
       <Plant x={1540} y={600} s={0.9} />
     </g>
   );
@@ -398,7 +435,7 @@ function WaitingArea() {
   return (
     <g>
       <Slats x={0} y={0} w={VW} h={560} gap={44} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
-      <rect x={0} y={0} width={VW} height={28} fill="#6A3E28" />
+      <rect data-surface="beam" x={0} y={0} width={VW} height={28} fill="#6A3E28" />
       <SignBoard x={560} y={100} w={300} h={86} text="等位区" />
       <QueueScreen x={70} y={70} w={380} h={200} />
       <Lattice x={940} y={80} w={300} h={170} />
@@ -409,7 +446,7 @@ function WaitingArea() {
       <Silhouette x={940} y={520} s={0.85} tone="#6A4A3E" />
       {/* benches */}
       {[90, 760].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="bench">
           <rect x={x} y={500} width={420} height={36} fill="#B71F26" />
           <rect x={x} y={470} width={420} height={34} fill="#C8232B" />
           <rect x={x + 20} y={536} width={18} height={90} fill="#4A3B36" />
@@ -417,9 +454,11 @@ function WaitingArea() {
         </g>
       ))}
       {/* the snack table */}
-      <rect x={560} y={600} width={440} height={22} fill="#8C5838" />
-      <rect x={580} y={622} width={18} height={140} fill="#6A3E28" />
-      <rect x={962} y={622} width={18} height={140} fill="#6A3E28" />
+      <g data-surface="table">
+        <rect x={560} y={600} width={440} height={22} fill="#8C5838" />
+        <rect x={580} y={622} width={18} height={140} fill="#6A3E28" />
+        <rect x={962} y={622} width={18} height={140} fill="#6A3E28" />
+      </g>
       <Plant x={1540} y={560} s={0.9} />
     </g>
   );
@@ -453,7 +492,7 @@ export function SceneBackground({ id }: { id: BackgroundId }) {
       <S />
       {/* hung on long cords from the ceiling, below the HUD band */}
       {(AMBIENT_LANTERNS[id] ?? []).map(([x, y, r]) => (
-        <g key={`${x}`}>
+        <g key={`${x}`} data-surface="lantern">
           <path d={`M${x} 0 V${y - r * 1.9}`} stroke="#3A2E2A" strokeWidth={r * 0.06} />
           <Lantern cx={x} cy={y} r={r} />
         </g>

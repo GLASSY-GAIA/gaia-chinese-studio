@@ -24,7 +24,7 @@ import { AppSheet } from "./AppSheet";
  * rounded, and every button carries a gloss tooltip. Prices are simulated teaching data.
  */
 
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:opacity-40";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:opacity-40";
 const ZH_NUM = ["零", "一", "两", "三", "四", "五", "六", "七", "八", "九", "十"];
 const DIGIT = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 /** Counting number: 两 on its own (两串, 两块), 二 inside compounds (十二, 二十二). */

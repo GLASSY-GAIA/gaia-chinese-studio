@@ -96,7 +96,7 @@ const edgeCls = (vx: number) => (vx < 14 ? "left-0" : vx > 86 ? "right-0" : "lef
 
 function Tip({ e, vx }: { e: DioramaEntity; vx: number }) {
   return (
-    <span className={cx("pointer-events-none absolute bottom-[calc(100%+6px)] z-30 hidden whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 text-left text-[11px] leading-tight shadow-[2px_2px_0_#37343A] group-hover/ent:block group-focus-visible/ent:block", edgeCls(vx))}>
+    <span className={cx("pointer-events-none absolute bottom-[calc(100%+6px)] z-30 hidden whitespace-nowrap border-[1.5px] border-charcoal bg-paper px-2 py-1 text-left text-[11px] leading-tight shadow-[1.5px_1.5px_0_var(--ink-shadow)] group-hover/ent:block group-focus-visible/ent:block", edgeCls(vx))}>
       <b className="block">{e.name}</b>
       <span className="text-charcoal/70">
         {STAGE_NAME_VI[e.type][e.stage]} · {e.xp} XP{e.paused ? L(" · tạm dừng", " · paused") : ""}
@@ -114,7 +114,7 @@ function Inspect({ e, zone, onZone, onClose, left = 50, bubble }: { e: DioramaEn
       aria-label={L(`${e.name}: tăng trưởng và vị trí`, `${e.name}: growth and position`)}
       data-testid="garden-inspect"
       className={cx(
-        "absolute bottom-[calc(100%+6px)] z-40 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[3px_3px_0_#37343A]",
+        "absolute bottom-[calc(100%+6px)] z-40 w-56 cursor-default border-[1.5px] border-charcoal bg-paper p-2 text-left text-[11px] leading-snug shadow-[2px_2px_0_var(--ink-shadow)]",
         // Keep the card inside the scene near its left / right edges.
         left < 22 ? "left-0" : left > 78 ? "right-0" : "left-1/2 -translate-x-1/2",
       )}
@@ -310,7 +310,7 @@ function Entity({
       key={react.n}
       role="status"
       data-testid="garden-reaction-bubble"
-      className={cx("gaia-bubble pointer-events-none absolute bottom-[calc(100%+6px)] z-50 w-max max-w-[220px] border-[1.5px] border-charcoal bg-[#FFFDF9] px-2 py-0.5 text-[11.5px] font-semibold leading-snug text-charcoal shadow-[2px_2px_0_#37343A]", edgeCls(vx))}
+      className={cx("gaia-bubble pointer-events-none absolute bottom-[calc(100%+6px)] z-50 w-max max-w-[220px] border-[1.5px] border-charcoal bg-[#FFFDF9] px-2 py-0.5 text-[11.5px] font-semibold leading-snug text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]", edgeCls(vx))}
     >
       {react.line}
     </span>
@@ -633,7 +633,7 @@ export function GardenDiorama({
           disabled={off}
           onClick={() => panTo(target, true)}
           className={cx(
-            "press absolute top-1/2 z-[190] flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-paper/90 text-[13px] text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush disabled:pointer-events-none disabled:opacity-0",
+            "press absolute top-1/2 z-[190] flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-paper/90 text-[13px] text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush disabled:pointer-events-none disabled:opacity-0",
             side === "left" ? "left-2" : "right-2",
           )}
         >
@@ -642,7 +642,7 @@ export function GardenDiorama({
       ))}
       {/* Where am I: the three wings, with the visible window marked. */}
       <div className="absolute bottom-1.5 left-1/2 z-[190] -translate-x-1/2" data-testid="garden-pan-indicator">
-        <div className="flex border-[1.5px] border-charcoal bg-paper/90 shadow-[2px_2px_0_#37343A]" role="group" aria-label={L("Vị trí trong vườn", "Position in the garden")}>
+        <div className="flex border-[1.5px] border-charcoal bg-paper/90 shadow-[1.5px_1.5px_0_var(--ink-shadow)]" role="group" aria-label={L("Vị trí trong vườn", "Position in the garden")}>
           {ZONE_ORDER.map((z, i) => (
             <button
               key={z}

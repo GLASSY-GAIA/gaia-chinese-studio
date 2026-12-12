@@ -21,7 +21,7 @@ import { AppSheet } from "./AppSheet";
 
 const INK = "#37343A";
 const CORAL = "#F07A5E";
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:opacity-40";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:opacity-40";
 const go = cx(btn, "bg-[#F07A5E] text-white");
 const tr = (o: { en: string; vi: string }) => L(o.vi, o.en);
 const yuan = (n: number) => `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;

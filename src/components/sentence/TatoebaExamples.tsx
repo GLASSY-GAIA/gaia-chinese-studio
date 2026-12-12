@@ -71,7 +71,7 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
           onClick={() => void speakWord(e.zh)}
           aria-label={L("Nghe câu ví dụ", "Play example")}
           title={L("Nghe câu ví dụ", "Play example")}
-          className="press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9px] shadow-[1px_1px_0_#37343A]"
+          className="press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9px] shadow-[1px_1px_0_var(--ink-shadow)]"
         >
           🔊
         </button>

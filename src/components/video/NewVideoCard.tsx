@@ -340,7 +340,7 @@ export function NewVideoCard({ onCreated }: { onCreated: (id: string) => void })
           </div>
 
           {info && (
-            <div className="flex items-center gap-2.5 border-[1.5px] border-charcoal bg-paper p-1.5 shadow-[2px_2px_0_#37343A]" data-testid="source-pill">
+            <div className="flex items-center gap-2.5 border-[1.5px] border-charcoal bg-paper p-1.5 shadow-[1.5px_1.5px_0_var(--ink-shadow)]" data-testid="source-pill">
               {info.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={info.thumbnail} alt="" referrerPolicy="no-referrer" className="aspect-video w-24 shrink-0 border-[1.5px] border-charcoal object-cover" />
@@ -363,7 +363,7 @@ export function NewVideoCard({ onCreated }: { onCreated: (id: string) => void })
             </div>
           )}
           {video && (
-            <div className="flex items-center gap-2.5 border-[1.5px] border-charcoal bg-paper p-1.5 shadow-[2px_2px_0_#37343A]" data-testid="source-pill">
+            <div className="flex items-center gap-2.5 border-[1.5px] border-charcoal bg-paper p-1.5 shadow-[1.5px_1.5px_0_var(--ink-shadow)]" data-testid="source-pill">
               <span className="flex aspect-video w-24 shrink-0 items-center justify-center border-[1.5px] border-charcoal bg-lavender text-xl" aria-hidden>
                 🎞
               </span>

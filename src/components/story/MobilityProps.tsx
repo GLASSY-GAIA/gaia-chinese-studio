@@ -24,7 +24,7 @@ import { AppSheet } from "./AppSheet";
  */
 
 const INK = "#37343A";
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)]";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)]";
 const go = cx(btn, "bg-[#FF3737] text-white disabled:opacity-40");
 const chip = (on: boolean) => cx(btn, "h-auto min-h-8 py-1", on ? "bg-charcoal text-white" : "bg-[#FFFDF9] text-charcoal");
 

@@ -177,7 +177,7 @@ function LinkClip({ source, startMs, endMs, thumbnail, frame, title, autoPlay, h
           type="button"
           onClick={() => media.current?.pause()}
           aria-label={L("Tạm dừng clip", "Pause clip")}
-          className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-0 shadow-[2px_2px_0_#37343A] transition-opacity group-hover/clip:opacity-50 hover:opacity-85! focus-visible:opacity-85"
+          className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-0 shadow-[1.5px_1.5px_0_var(--ink-shadow)] transition-opacity group-hover/clip:opacity-50 hover:opacity-85! focus-visible:opacity-85"
           data-testid="clip-pause"
         >
           <PixelIcon name="pause" size={16} />
@@ -334,7 +334,7 @@ function PlayOverlay({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label={L("Phát clip", "Play clip")}
       data-testid="clip-play"
-      className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-50 shadow-[2px_2px_0_#37343A] transition-opacity hover:bg-blush hover:opacity-85"
+      className="press absolute left-1/2 top-1/2 z-20 flex h-[35px] w-[35px] -translate-x-1/2 -translate-y-1/2 scale-80 items-center justify-center rounded-full border-2 border-charcoal bg-cream opacity-50 shadow-[1.5px_1.5px_0_var(--ink-shadow)] transition-opacity hover:bg-blush hover:opacity-85"
     >
       <PixelIcon name="play" size={16} />
     </button>

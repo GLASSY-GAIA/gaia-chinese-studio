@@ -20,13 +20,13 @@ import { PixelIcon } from "../ui/PixelIcon";
  */
 
 export const stripBtn =
-  "press inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft aria-expanded:bg-lavender";
+  "press inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal bg-paper px-2 text-[11.5px] font-semibold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft aria-expanded:bg-lavender";
 
 const tinyBtn =
   "press inline-flex h-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper px-1.5 text-[11px] font-semibold hover:bg-lavender";
 
 const uploadBtn =
-  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-[12px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
+  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-[12px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover";
 
 /** Hidden file input behind a button. */
 function FilePick({
@@ -101,7 +101,7 @@ function SfxRow({
         title={`${s.on ? L("Tắt", "Turn off") : L("Bật", "Turn on")} ${label}${mine ? ` · ${L("file của bạn", "your file")}: ${mine}` : ""}`}
         className={cx(
           "press flex w-[150px] shrink-0 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-1.5 py-0.5 text-left text-[11.5px] font-semibold",
-          s.on ? "bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "bg-paper text-charcoal",
+          s.on ? "bg-accent text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "bg-paper text-charcoal",
         )}
       >
         <span aria-hidden className="w-4 text-center">{emoji}</span>
@@ -310,7 +310,7 @@ export function UtilityStrip() {
         aria-label={playing ? L("Tạm dừng nhạc nền", "Pause music") : L("Phát nhạc nền", "Play music")}
         aria-pressed={playing}
         className={cx(
-          "press flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal text-[11px] shadow-[2px_2px_0_#37343A]",
+          "press flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal text-[11px] shadow-[1.5px_1.5px_0_var(--ink-shadow)]",
           playing ? "bg-lavender text-cream" : "bg-paper text-charcoal",
         )}
       >

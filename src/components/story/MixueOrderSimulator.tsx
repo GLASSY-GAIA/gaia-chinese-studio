@@ -158,7 +158,7 @@ export function MixueOrderSimulator({ config, level, profile, onConfirm, onClose
   };
 
   return (
-    <div data-soft-corners className="app-sheet flex h-full max-h-full w-[min(100%,440px)] flex-col overflow-hidden rounded-[22px] border-[1.5px] border-charcoal bg-[#7E1414] p-1.5 shadow-[2px_2px_0_var(--color-ink-soft)]" data-testid="mixue-simulator" data-view={view} data-step={step ?? "free"}>
+    <div data-soft-corners className="app-sheet flex h-full max-h-full w-[min(100%,440px)] flex-col overflow-hidden rounded-[22px] border-[1.5px] border-charcoal bg-[#7E1414] p-1.5 shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="mixue-simulator" data-view={view} data-step={step ?? "free"}>
       <div data-soft-corners className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-[#FFF8EC]">
         <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 text-white" style={{ background: RED }}>
           <span aria-hidden className="text-[18px]">🍦</span>

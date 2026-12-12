@@ -180,7 +180,7 @@ export function SaveView() {
           <Link
             href="/practice"
             role="button"
-            className="press inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover"
+            className="press inline-flex h-9 items-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-sm font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover"
           >
             {L("🎙 Luyện tập ngay", "🎙 Practise now")}
             {dueCount > 0 && <span className="border border-cream/80 px-1 font-mono text-[10px] leading-4">{dueCount} {L("đến hạn", "due")}</span>}
@@ -260,7 +260,7 @@ export function SaveView() {
           <button
             type="button"
             onClick={resetFilters}
-            className="press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+            className="press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender"
           >
             {L("Xóa bộ lọc", "Clear filters")}
           </button>
@@ -271,7 +271,7 @@ export function SaveView() {
         <WindowCard title={L("Chưa có gì", "Nothing yet")} tone="cream">
           <div className="space-y-3 p-5 text-sm text-charcoal/70">
             <p>{L("Trong lúc đọc hoặc xem video, nhấn ♡ Lưu trên một câu (hoặc phím S) để thêm vào đây.", "While reading or watching, press ♡ Save on a sentence (or the S key) to add it here.")}</p>
-            <Link href="/text" role="button" className="press inline-flex h-9 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-4 font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
+            <Link href="/text" role="button" className="press inline-flex h-9 items-center rounded-md border-[1.5px] border-charcoal bg-accent px-4 font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover">
               {L("Đi tới Đọc & Nghe", "Go to READ")}
             </Link>
           </div>
