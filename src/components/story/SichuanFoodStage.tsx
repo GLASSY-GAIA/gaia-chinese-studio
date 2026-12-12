@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { toPinyin } from "@/data/story/author";
 import { surfaceWord } from "@/data/story/surfaces";
 import { SICHUAN_SLOTS, SICHUAN_SURFACES, sceneById, STAGE_H, STAGE_W, type SichuanProp } from "@/data/stories/sichuan/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { SceneHotspot, SichuanBackgroundId, StoryEvent } from "@/types/story";
 import { moodFor } from "./art/NpcCharacter";
 import { drawnSurfaceAt } from "./hitProbe";
@@ -99,7 +99,9 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
   const pickProp = (h: SceneHotspot, prop?: SichuanProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const pickSurface = (e: MouseEvent<SVGRectElement>) => {

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toPinyin } from "@/data/story/author";
 import { MOBILITY_SLOTS, PHONE_CALLS, STAGE_H, STAGE_W, mobilitySceneById, type MobilityProp } from "@/data/stories/metro/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { MobilityBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { moodFor } from "./art/NpcCharacter";
 import { Crowd, INK, MetroPropArt, MetroRoom } from "./art/MetroDidiArt";
@@ -127,7 +127,9 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
   const pick = (h: SceneHotspot, prop?: MobilityProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const keys = (h: SceneHotspot, prop?: MobilityProp) => (e: KeyboardEvent) => {

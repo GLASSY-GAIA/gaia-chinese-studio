@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toPinyin } from "@/data/story/author";
 import { PKU_SLOTS, PKU_SURFACES, pkuSceneById, STAGE_H, STAGE_W, type PkuProp } from "@/data/stories/pku/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { PkuBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { PkuPerson, PkuPropArt, PkuRoom, pkuSurfaceAt } from "./art/PkuRentalArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
@@ -119,7 +119,9 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
   const pickProp = (h: SceneHotspot, prop?: PkuProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const pickSurface = (e: MouseEvent<SVGRectElement>) => {

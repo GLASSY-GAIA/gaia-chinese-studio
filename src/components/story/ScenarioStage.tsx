@@ -4,7 +4,7 @@ import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { propIconSurface, surfaceAt } from "@/data/story/surfaces";
 import { drawnObjectAt } from "./hitProbe";
 import { toPinyin } from "@/data/story/author";
-import { playSfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx } from "@/lib/story/soundscapeEngine";
 import { vividHotspots } from "@/data/story/sceneHotspots";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
@@ -378,7 +378,8 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             const own = p.spot;
             setSurface(null);
             setPinned(own.id);
-            playSfx(!own.isNpc && isFoodIcon(iconForHotspot(own)) ? "sizzle" : "clink");
+            if (own.foleyId) playPropFoley(own.foleyId);
+            else playSfx(!own.isNpc && isFoodIcon(iconForHotspot(own)) ? "sizzle" : "clink");
             onPick(own);
             return;
           }
@@ -425,7 +426,8 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
             setSurface(listed ? null : hit);
             setPinned(listed ? hit.id : null);
             setHover(listed ? hit.id : null);
-            playSfx(market || luckin ? "clink" : store ? (hit.isNpc ? "clink" : "scan") : !hit.isNpc && isFoodIcon(iconForHotspot(hit)) ? "sizzle" : "clink");
+            if (hit.foleyId) playPropFoley(hit.foleyId);
+            else playSfx(market || luckin ? "clink" : store ? (hit.isNpc ? "clink" : "scan") : !hit.isNpc && isFoodIcon(iconForHotspot(hit)) ? "sizzle" : "clink");
             onPick(hit);
           }}
           onKeyDown={(e) => {

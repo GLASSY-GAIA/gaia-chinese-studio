@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { toPinyin } from "@/data/story/author";
 import { surfaceWord } from "@/data/story/surfaces";
 import { apartmentAt, isApartment, LIVESTREAM_SLOTS, sceneById, STAGE_H, STAGE_W, type ApartmentLook, type LivestreamProp } from "@/data/stories/livestream/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { LivestreamBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { moodFor } from "./art/NpcCharacter";
 import { drawnSurfaceAt } from "./hitProbe";
@@ -107,7 +107,9 @@ export function LivestreamShoppingStage({ event, backgroundId, npcId, expression
   const pickProp = (h: SceneHotspot, prop?: LivestreamProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const pickSurface = (e: MouseEvent<SVGRectElement>) => {
