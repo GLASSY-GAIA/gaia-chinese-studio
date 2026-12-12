@@ -10,6 +10,7 @@ import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence } from "@/lib/types/domain";
 import type { WordStatus } from "@/lib/providers/assessment/types";
 import { statusClasses } from "@/lib/design/tokens";
+import { STATUS_LABEL_VI } from "@/lib/speech/scoring";
 import type { HskStage } from "@/types/story";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx } from "../ui/primitives";
@@ -34,7 +35,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true,
   const open = usePopover((s) => s.open);
   const word = (t: ContentSentence["tokens"][number]) => {
     const st = marks?.get(t.start);
-    return st ? <span className={statusClasses[st].mark} data-word-status={st}>{t.text}</span> : t.text;
+    return st ? <span className={statusClasses[st].mark} title={STATUS_LABEL_VI[st]} data-word-status={st}>{t.text}</span> : t.text;
   };
   return (
     <span

@@ -177,7 +177,7 @@ function ChoiceCard({
       data-selected={selected || undefined}
       data-wrong={wrong || undefined}
       className={cx(
-        "flex min-w-0 cursor-pointer items-start gap-2 rounded-md border-[1.5px] border-charcoal px-2.5 py-1.5 text-left transition-colors",
+        "relative flex min-w-0 cursor-pointer items-start gap-2 rounded-md border-[1.5px] border-charcoal px-2.5 py-1.5 text-left transition-colors",
         selected
           ? "bg-blush shadow-[1.5px_1.5px_0_var(--color-ink-soft)]"
           : wrong
@@ -190,24 +190,43 @@ function ChoiceCard({
         {wrong ? "✗" : String.fromCharCode(65 + index)}
       </span>
       <div className="min-w-0 flex-1">
+        {/* The Chinese line gets the card's full width; the tip, register and save sit on the translation line. */}
         <RubyLine sentence={sentence} pinyin={pinyin} size="sm" testId="option-chinese" lookup={selected || Boolean(disabled)} marks={selected ? marks : null} />
-        {showTr && tr && <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/70" data-testid="option-translation">{tr}</p>}
-        {selected && marks && marks.size > 0 && <StatusLegend className="mt-0.5 gap-x-1.5 text-[10.5px]" />}
-        {showNote && note && noteOpen && <p className="mt-1 whitespace-normal break-words border-l-2 border-accent pl-2 text-[12.5px] leading-relaxed text-charcoal/75" data-testid="option-note">{note}</p>}
+        <div className="flex items-end gap-1.5">
+          <div className="min-w-0 flex-1">
+            {showTr && tr && <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/70" data-testid="option-translation">{tr}</p>}
+          </div>
+          {((showNote && note) || selected) && (
+            <span className="flex shrink-0 items-center gap-1" data-testid="option-actions">
+              {showNote && note && (
+                <button type="button" className={cx(pill, "h-7 px-2 text-[12px]", noteOpen && "bg-blush")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }} data-testid="option-note-toggle">
+                  💡
+                </button>
+              )}
+              {selected && reg && (
+                <span className={cx("whitespace-nowrap border-[1.5px] border-charcoal px-1.5 py-0.5 text-[11px] font-bold leading-none", reg.tone)} title={L("Sắc thái của cách nói này", "How this wording sounds")} data-testid="option-register" data-register={o.register}>
+                  {L(reg.vi, reg.en)}
+                </span>
+              )}
+              {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
+            </span>
+          )}
+        </div>
       </div>
-      <span className="flex shrink-0 flex-col items-end gap-1">
-        {showNote && note && (
-          <button type="button" className={cx(pill, "h-7 px-2 text-[12px]")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }}>
-            💡
+      {/* The usage tip opens as a small popover above the card, so it never stretches the row of replies. */}
+      {showNote && note && noteOpen && (
+        <div
+          role="note"
+          className={cx(overlayCard, "absolute inset-x-2 bottom-full z-30 mb-1.5 max-h-40 cursor-default overflow-y-auto px-2.5 py-1.5 text-[12.5px] leading-relaxed text-charcoal/85")}
+          onClick={(e) => e.stopPropagation()}
+          data-testid="option-note"
+        >
+          <button type="button" className="press float-right ml-2 rounded-sm px-1 text-[12px] text-charcoal/60" aria-label={L("Đóng", "Close")} onClick={() => setNoteOpen(false)}>
+            ✕
           </button>
-        )}
-        {selected && reg && (
-          <span className={cx("whitespace-nowrap border-[1.5px] border-charcoal px-1.5 py-0.5 text-[11px] font-bold leading-none", reg.tone)} title={L("Sắc thái của cách nói này", "How this wording sounds")} data-testid="option-register" data-register={o.register}>
-            {L(reg.vi, reg.en)}
-          </span>
-        )}
-        {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
-      </span>
+          💡 {note}
+        </div>
+      )}
     </div>
   );
 }
@@ -810,6 +829,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
               ? `★ ${L(`Tốt lắm! ${state.lastScore} điểm · còn ${lastTurn - turn} lượt`, `Nice! ${state.lastScore} pts · ${lastTurn - turn} more to go`)}`
               : `★ ${L(`Xuất sắc! ${state.lastScore} điểm · +${xpPerEvent} XP câu chuyện`, `Well done! ${state.lastScore} pts · +${xpPerEvent} story XP`)}`}
         </span>
+        {spokenMarks && spokenMarks.size > 0 && <StatusLegend className="shrink-0 gap-x-1.5 max-lg:hidden" />}
         {practice?.status === "done" && (
           <button type="button" className={cx(pill, "h-9 max-sm:hidden")} onClick={() => setDetails(true)} data-testid="score-details">
             {L("Chi tiết", "Details")}
@@ -825,6 +845,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     feedback = (
       <>
         {!speakInColumn && speakButtons(false)}
+        {spokenMarks && spokenMarks.size > 0 && <StatusLegend className="shrink-0 gap-x-1.5 max-lg:hidden" />}
         <span className="min-w-0 flex-1 text-right font-mono text-[12px] leading-tight text-charcoal/60" data-testid="fails">
           {state.phase === "EVENT_RETRY" && state.lastScore != null ? `${state.lastScore}/100 · ` : ""}
           {state.consecutiveFails > 0 ? L(`Thử lại ${state.consecutiveFails}/${MAX_FAILS}`, `Retry ${state.consecutiveFails}/${MAX_FAILS}`) : L(`Cần trên ${PASS_SCORE - 1} điểm`, `Need over ${PASS_SCORE - 1} to pass`)}
