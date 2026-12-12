@@ -18,11 +18,11 @@ import type { ReactNode } from "react";
 
 export const INK = "#37343A";
 export const GLAZE = "#FFFDF8";
-const FONT = "'Noto Sans SC','PingFang SC',sans-serif";
+export const FONT = "'Noto Sans SC','PingFang SC',sans-serif";
 
 /** Primary contour (2) and interior detail (1.25) strokes. Hover bumps both by 0.8 (globals.css). */
-const O = { stroke: INK, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const D = { stroke: INK, strokeWidth: 1.25, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+export const O = { stroke: INK, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+export const D = { stroke: INK, strokeWidth: 1.25, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 /** A colour `amt` darker (0.15 = 15 %): the cel shadow tone. */
 export function darker(hex: string, amt = 0.15): string {
@@ -35,16 +35,16 @@ export function darker(hex: string, amt = 0.15): string {
 }
 
 /** The cream specular arc. */
-function Glaze({ d, w = 2.4 }: { d: string; w?: number }) {
+export function Glaze({ d, w = 2.4 }: { d: string; w?: number }) {
   return <path d={d} stroke={GLAZE} strokeOpacity={0.7} strokeWidth={w} strokeLinecap="round" fill="none" data-glaze />;
 }
 
 /** A shadow crescent: the same shape, filled 15 % darker, on the lower / right side. */
-function Shade({ d, of, amt = 0.15 }: { d: string; of: string; amt?: number }) {
+export function Shade({ d, of, amt = 0.15 }: { d: string; of: string; amt?: number }) {
   return <path d={d} fill={darker(of, amt)} data-shade />;
 }
 
-function Lbl({ x = 0, y, t, s = 9, fill = INK, w = 800, ls = 0 }: { x?: number; y: number; t: string; s?: number; fill?: string; w?: number; ls?: number }) {
+export function Lbl({ x = 0, y, t, s = 9, fill = INK, w = 800, ls = 0 }: { x?: number; y: number; t: string; s?: number; fill?: string; w?: number; ls?: number }) {
   return (
     <text x={x} y={y} textAnchor="middle" fontSize={s} fontWeight={w} fill={fill} fontFamily={FONT} letterSpacing={ls}>
       {t}
@@ -53,7 +53,7 @@ function Lbl({ x = 0, y, t, s = 9, fill = INK, w = 800, ls = 0 }: { x?: number; 
 }
 
 /** Rising steam wisps (the scenes' shared gentle story-steam drift). */
-function Steam({ x = 0, y, n = 3, h = 26 }: { x?: number; y: number; n?: number; h?: number }) {
+export function Steam({ x = 0, y, n = 3, h = 26 }: { x?: number; y: number; n?: number; h?: number }) {
   return (
     <g pointerEvents="none" data-decor>
       {Array.from({ length: n }, (_, i) => {
@@ -70,7 +70,7 @@ function Steam({ x = 0, y, n = 3, h = 26 }: { x?: number; y: number; n?: number;
  * A deep ceramic bowl seen slightly from above: foot ring, belly with a painted band, a shadow
  * crescent on the right, the glaze arc on the left, and its contents drawn in the opening.
  */
-function Bowl({ rx, h, fill = "#FBF6EC", band = "#2F6DB0", soup = "#C8471F", children }: { rx: number; h: number; fill?: string; band?: string | null; soup?: string | null; children?: ReactNode }) {
+export function Bowl({ rx, h, fill = "#FBF6EC", band = "#2F6DB0", soup = "#C8471F", children }: { rx: number; h: number; fill?: string; band?: string | null; soup?: string | null; children?: ReactNode }) {
   const ry = rx * 0.3;
   const top = -h;
   return (
@@ -88,7 +88,7 @@ function Bowl({ rx, h, fill = "#FBF6EC", band = "#2F6DB0", soup = "#C8471F", chi
 }
 
 /** A shallow plate in perspective. */
-function Plate({ rx, fill = "#FBF6EC", rim = "#E8DCC6", children }: { rx: number; fill?: string; rim?: string; children?: ReactNode }) {
+export function Plate({ rx, fill = "#FBF6EC", rim = "#E8DCC6", children }: { rx: number; fill?: string; rim?: string; children?: ReactNode }) {
   const ry = rx * 0.3;
   return (
     <g>
@@ -102,7 +102,7 @@ function Plate({ rx, fill = "#FBF6EC", rim = "#E8DCC6", children }: { rx: number
 }
 
 /** A glass / ceramic jar with a lid and a paper label. */
-function Jar({ w, h, fill, lid = "#C8A25C", label, labelFill = "#F6E7C4", labelInk = "#8E2A1E", s = 9 }: { w: number; h: number; fill: string; lid?: string; label?: string; labelFill?: string; labelInk?: string; s?: number }) {
+export function Jar({ w, h, fill, lid = "#C8A25C", label, labelFill = "#F6E7C4", labelInk = "#8E2A1E", s = 9 }: { w: number; h: number; fill: string; lid?: string; label?: string; labelFill?: string; labelInk?: string; s?: number }) {
   const r = w / 2;
   return (
     <g>
@@ -121,7 +121,7 @@ function Jar({ w, h, fill, lid = "#C8A25C", label, labelFill = "#F6E7C4", labelI
 }
 
 /** A tall slender bottle with a neck, a cap and a label. */
-function Bottle({ w, h, fill, cap = "#C0392B", label, labelFill = "#F6E7C4", labelInk = INK, s = 8 }: { w: number; h: number; fill: string; cap?: string; label?: string; labelFill?: string; labelInk?: string; s?: number }) {
+export function Bottle({ w, h, fill, cap = "#C0392B", label, labelFill = "#F6E7C4", labelInk = INK, s = 8 }: { w: number; h: number; fill: string; cap?: string; label?: string; labelFill?: string; labelInk?: string; s?: number }) {
   const r = w / 2;
   const neck = h * 0.32;
   return (
@@ -141,7 +141,7 @@ function Bottle({ w, h, fill, cap = "#C0392B", label, labelFill = "#F6E7C4", lab
 }
 
 /** A flat paper sheet lying on a surface, seen in perspective, with a title and ruled lines. */
-function Paper({ w, h, title, seal = false, tone = "#FFFDF4", ink = INK, s = 8, rot = -4 }: { w: number; h: number; title: string; seal?: boolean; tone?: string; ink?: string; s?: number; rot?: number }) {
+export function Paper({ w, h, title, seal = false, tone = "#FFFDF4", ink = INK, s = 8, rot = -4 }: { w: number; h: number; title: string; seal?: boolean; tone?: string; ink?: string; s?: number; rot?: number }) {
   const sk = h * 0.35;
   return (
     <g transform={`rotate(${rot})`}>
@@ -156,7 +156,7 @@ function Paper({ w, h, title, seal = false, tone = "#FFFDF4", ink = INK, s = 8, 
 }
 
 /** A framed wall sign or poster (hangs from y 0 at its top centre… drawn from -h to 0). */
-function Board({ w, h, fill, frame = "#7A4A2A", children }: { w: number; h: number; fill: string; frame?: string; children?: ReactNode }) {
+export function Board({ w, h, fill, frame = "#7A4A2A", children }: { w: number; h: number; fill: string; frame?: string; children?: ReactNode }) {
   return (
     <g>
       <rect x={-w / 2} y={-h} width={w} height={h} rx={3} fill={frame} {...O} />
@@ -168,7 +168,7 @@ function Board({ w, h, fill, frame = "#7A4A2A", children }: { w: number; h: numb
 }
 
 /** A phone lying or standing, its screen showing a tiny app view. */
-function Phone({ w = 24, h = 42, screen = "#FFFFFF", title, accent = "#FF3737", children }: { w?: number; h?: number; screen?: string; title?: string; accent?: string; children?: ReactNode }) {
+export function Phone({ w = 24, h = 42, screen = "#FFFFFF", title, accent = "#FF3737", children }: { w?: number; h?: number; screen?: string; title?: string; accent?: string; children?: ReactNode }) {
   return (
     <g>
       <rect x={-w / 2} y={-h} width={w} height={h} rx={4.5} fill="#2E2B33" {...O} />
@@ -182,7 +182,7 @@ function Phone({ w = 24, h = 42, screen = "#FFFFFF", title, accent = "#FF3737", 
 }
 
 /** A cardboard carton in 2.5D (front face + top + side), taped, with an optional label. */
-function Carton({ w, h, d = 12, fill = "#D6A464", label, s = 7 }: { w: number; h: number; d?: number; fill?: string; label?: string; s?: number }) {
+export function Carton({ w, h, d = 12, fill = "#D6A464", label, s = 7 }: { w: number; h: number; d?: number; fill?: string; label?: string; s?: number }) {
   return (
     <g>
       <path d={`M${-w / 2} ${-h} l${d} ${-d * 0.6} H${w / 2 + d} l${-d} ${d * 0.6}Z`} fill={darker(fill, -0.1)} {...O} />
@@ -208,9 +208,10 @@ export interface VividArt {
   draw(): ReactNode;
 }
 
-const art = (w: number, h: number, draw: () => ReactNode): VividArt => ({ w, h, draw });
+export const art = (w: number, h: number, draw: () => ReactNode): VividArt => ({ w, h, draw });
 
-export const VIVID_ART = {
+/** The first catalogue (PR 68); VividPropCatalog.tsx adds the rest and exports VIVID_ART. */
+export const BASE_ART = {
   /* ---- Sichuan kitchen & table ---- */
   plaque_snacks: art(176, 42, () => (
     <g>
@@ -713,8 +714,6 @@ export const VIVID_ART = {
   )),
 } satisfies Record<string, VividArt>;
 
-export type VividArtId = keyof typeof VIVID_ART;
-
 /** A small labelled dipping-sauce tub (麻酱, 香油, 蒜泥, 香菜, 牛肉粒). */
 export function SauceTub({ fill, label, topping }: { fill: string; label: string; topping: "seeds" | "garlic" | "leaves" | "beef" | "oil" }) {
   return (
@@ -731,10 +730,4 @@ export function SauceTub({ fill, label, topping }: { fill: string; label: string
       <Lbl y={-7.2} t={label} s={label.length > 2 ? 5.6 : 6.6} fill="#8E2A1E" />
     </g>
   );
-}
-
-/** Draws a vivid prop by its catalogue id (sauce tubs take their tone and label from the hotspot). */
-export function VividPropArt({ art: id, tub }: { art: VividArtId; tub?: { fill: string; label: string; topping: "seeds" | "garlic" | "leaves" | "beef" | "oil" } }) {
-  if (id === "sauce_tub" && tub) return <SauceTub {...tub} />;
-  return <>{VIVID_ART[id].draw()}</>;
 }

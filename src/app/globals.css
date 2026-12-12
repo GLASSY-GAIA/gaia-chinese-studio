@@ -584,7 +584,7 @@ vercel-live-feedback,
 .story-npc-hit [data-testid="npc-character"] { pointer-events: visiblePainted; }
 [data-rim-glow], [data-rim-glow] *, [data-contact-shadow] { pointer-events: none; }
 /* Hover outlines the NPC's figure only: the speaking rim glow would otherwise trace a big oval bubble. */
-.story-silhouette [data-rim-glow] { visibility: hidden; }
+.story-silhouette [data-rim-glow], .md-npc[data-hot="1"] [data-rim-glow] { visibility: hidden; }
 /* Vivid background props (VividPropPrimitives.tsx): hover adds 0.8 to the contour (2) and detail (1.25) ink. */
 .story-silhouette[data-vivid] [stroke-width="2"] { stroke-width: 2.8px; }
 .story-silhouette[data-vivid] [stroke-width="1.25"] { stroke-width: 2.05px; }

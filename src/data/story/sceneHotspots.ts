@@ -1,5 +1,5 @@
-import type { VividArtId } from "@/components/story/art/VividPropPrimitives";
-import { VIVID_ART } from "@/components/story/art/VividPropPrimitives";
+import type { VividArtId } from "@/components/story/art/VividPropCatalog";
+import { VIVID_ART } from "@/components/story/art/VividPropCatalog";
 import type { PropFoleyId } from "@/lib/story/propFoleyIds";
 import type { BackgroundId, HskStage, SceneHotspot } from "@/types/story";
 
@@ -50,7 +50,7 @@ const v = (id: string, hanzi: string, pinyin: string, en: string, vi: string, hs
 
 const TUB = (label: string, fill: string, topping: NonNullable<VividProp["tub"]>["topping"]) => ({ tub: { label, fill, topping } });
 
-export const VIVID_PROPS: Partial<Record<BackgroundId, VividProp[]>> = {
+const FIRST: Partial<Record<BackgroundId, VividProp[]>> = {
   /* ---------------------------------------------------------------- 四川街头美食探索记 */
   sc_noodle_shop: [
     v("plaque", "招牌小吃", "zhāopái xiǎochī", "house specialities plaque", "biển món đặc sản", 6, 1, "plaque_snacks", 690, 148, "paper_contract_rustle", { hang: true, s: 0.9 }),
@@ -169,6 +169,193 @@ export const VIVID_PROPS: Partial<Record<BackgroundId, VividProp[]>> = {
     v("export_cartons", "出口纸箱", "chūkǒu zhǐxiāng", "export cartons on a pallet", "thùng hàng xuất khẩu trên pallet", 7, 3, "pallet_cartons", 666, 532, "cardboard_box_tap", { s: 1.3 }),
   ],
 };
+
+/*
+ * The everyday things that fill the rest of the scenes (signs, bins, cones, posters, gadgets…), in the
+ * same cel-shaded, grounded style: wall pieces hang (no shadow), the rest stand on a counter or the floor.
+ */
+const HANG = { hang: true };
+const MORE: Partial<Record<BackgroundId, VividProp[]>> = {
+  /* ---------------------------------------------------------------- 海底捞 */
+  entrance_facade: [
+    v("open_sign", "营业中", "yíngyè zhōng", "open (for business) sign", "biển đang mở cửa", 5, 1, "open_sign", 240, 185, "paper_contract_rustle", HANG),
+    v("umbrella_stand", "雨伞桶", "yǔsǎn tǒng", "umbrella stand", "thùng để ô", 6, 3, "umbrella_stand", 775, 520, "cardboard_box_tap"),
+  ],
+  reception_desk: [
+    v("candy", "糖果", "tángguǒ", "sweets, candy", "kẹo", 4, 2, "candy_jar", 470, 356, "glass_bottle_clink"),
+    v("sanitizer", "洗手液", "xǐshǒu yè", "hand sanitizer", "nước rửa tay", 6, 2, "sanitizer", 560, 356, "glass_bottle_clink"),
+    v("slips", "排号单", "páihào dān", "queue-number slips", "phiếu xếp hàng", 6, 2, "queue_slips", 660, 356, "paper_contract_rustle"),
+  ],
+  dining_booth: [v("chopsticks", "筷子筒", "kuàizi tǒng", "chopstick holder", "ống đũa", 6, 2, "chopstick_holder", 538, 462, "chopsticks_tap")],
+  noodle_stage: [
+    v("rolling_pin", "擀面杖", "gǎnmiànzhàng", "rolling pin", "cây cán bột", 7, 3, "rolling_pin", 200, 478, "chopsticks_tap"),
+    v("dough", "面团", "miàntuán", "dough", "khối bột", 6, 3, "dough_board", 700, 478, "chopsticks_tap"),
+  ],
+  checkout_counter: [
+    v("mints", "薄荷糖", "bòhe táng", "mints", "kẹo bạc hà", 6, 2, "mint_jar", 486, 381, "glass_bottle_clink"),
+    v("calculator", "计算器", "jìsuànqì", "calculator", "máy tính bỏ túi", 5, 2, "calculator", 780, 381, "factory_switch_click"),
+  ],
+  waiting_area: [
+    v("cards", "扑克牌", "pūkèpái", "playing cards", "bộ bài tây", 6, 2, "playing_cards", 225, 356, "paper_contract_rustle"),
+    v("checkers", "跳棋", "tiàoqí", "Chinese checkers", "cờ nhảy", 7, 2, "board_game", 610, 356, "cardboard_box_tap"),
+  ],
+  /* ---------------------------------------------------------------- 北大租房 */
+  pku_campus: [
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 770, 492, "cardboard_box_tap"),
+    v("flyers", "传单", "chuándān", "flyers (club recruiting)", "tờ rơi (tuyển thành viên câu lạc bộ)", 6, 2, "flyers", 455, 373, "paper_contract_rustle"),
+    v("water", "矿泉水", "kuàngquánshuǐ", "bottled water", "nước khoáng", 4, 2, "water_bottle", 535, 373, "glass_bottle_clink"),
+  ],
+  pku_guestroom: [
+    v("calendar", "日历", "rìlì", "calendar", "lịch", 3, 1, "calendar", 160, 190, "paper_contract_rustle", HANG),
+    v("slippers", "拖鞋", "tuōxié", "slippers", "dép đi trong nhà", 5, 3, "slippers", 420, 515, "cardboard_box_tap"),
+    v("backpack", "背包", "bēibāo", "backpack", "ba lô", 4, 3, "backpack", 560, 505, "cardboard_box_tap"),
+  ],
+  pku_agency: [
+    v("license", "营业执照", "yíngyè zhízhào", "business licence", "giấy phép kinh doanh", 7, 1, "license", 680, 360, "paper_contract_rustle", HANG),
+    v("stamp", "印章", "yìnzhāng", "seal, stamp", "con dấu", 7, 2, "stamp_pad", 340, 470, "stamp_seal_thud"),
+  ],
+  pku_property: [
+    v("walkie", "对讲机", "duìjiǎngjī", "walkie-talkie", "bộ đàm", 7, 2, "walkie", 720, 458, "factory_switch_click"),
+    v("extinguisher", "灭火器", "mièhuǒqì", "fire extinguisher", "bình chữa cháy", 7, 3, "extinguisher", 272, 512, "factory_switch_click"),
+  ],
+  pku_legal: [
+    v("scroll", "公正", "gōngzhèng", "fairness, justice (a calligraphy scroll)", "công bằng (bức thư pháp)", 6, 1, "scroll_justice", 540, 320, "paper_contract_rustle", HANG),
+    v("file_box", "文件箱", "wénjiàn xiāng", "file box", "thùng hồ sơ", 6, 3, "file_box", 690, 515, "cardboard_box_tap"),
+  ],
+  pku_forum: [
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 545, 175, "factory_switch_click", HANG),
+    v("water", "矿泉水", "kuàngquánshuǐ", "bottled water", "nước khoáng", 4, 2, "water_bottle", 600, 256, "glass_bottle_clink"),
+  ],
+  /* ---------------------------------------------------------------- 地铁与滴滴 */
+  shanghai_metro_entrance: [
+    v("hydrant", "消防栓", "xiāofángshuān", "fire hydrant", "trụ cứu hỏa", 7, 3, "hydrant", 535, 445, "factory_switch_click"),
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 760, 445, "cardboard_box_tap"),
+  ],
+  shenzhen_office_exit: [
+    v("cone", "路障", "lùzhàng", "traffic cone, roadblock", "cọc giao thông", 7, 3, "traffic_cone", 560, 470, "cardboard_box_tap"),
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 776, 420, "cardboard_box_tap"),
+  ],
+  didi_car_interior: [v("water", "矿泉水", "kuàngquánshuǐ", "bottled water", "nước khoáng", 4, 2, "water_bottle", 530, 325, "glass_bottle_clink")],
+  beijing_transfer_hub: [
+    v("wet_floor", "小心地滑", "xiǎoxīn dì huá", "caution: wet floor", "cẩn thận sàn trơn", 5, 3, "wet_floor_sign", 700, 505, "cardboard_box_tap"),
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 480, 280, "factory_switch_click", HANG),
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 775, 490, "cardboard_box_tap"),
+  ],
+  rainy_hangzhou_street: [
+    v("boots", "雨靴", "yǔxuē", "rain boots", "ủng đi mưa", 7, 3, "rain_boots", 60, 356, "cardboard_box_tap"),
+    v("cone", "路障", "lùzhàng", "traffic cone, roadblock", "cọc giao thông", 7, 3, "traffic_cone", 760, 510, "cardboard_box_tap"),
+  ],
+  guangzhou_airport_terminal: [
+    v("cart", "行李车", "xínglichē", "luggage trolley", "xe đẩy hành lý", 6, 3, "luggage_cart", 600, 490, "transit_card_beep", { s: 1.25 }),
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 520, 255, "factory_switch_click", HANG),
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 395, 500, "cardboard_box_tap"),
+  ],
+  night_concert_station: [
+    v("cone", "路障", "lùzhàng", "traffic cone, roadblock", "cọc giao thông", 7, 3, "traffic_cone", 470, 505, "cardboard_box_tap"),
+    v("bin", "垃圾桶", "lājī tǒng", "rubbish bin (recyclables)", "thùng rác (tái chế)", 4, 3, "trash_bin", 775, 500, "cardboard_box_tap"),
+  ],
+  metro_lost_and_found: [
+    v("lost_box", "失物箱", "shīwù xiāng", "lost-property box", "thùng đồ thất lạc", 7, 3, "lost_box", 610, 495, "cardboard_box_tap"),
+    v("keys", "钥匙", "yàoshi", "keys (waiting to be claimed)", "chìa khóa (chờ nhận lại)", 4, 1, "key_hooks", 720, 395, "transit_card_beep", HANG),
+    v("glasses", "眼镜", "yǎnjìng", "glasses", "kính mắt", 4, 2, "glasses", 480, 332, "glass_bottle_clink"),
+  ],
+  tech_conference_stage: [
+    v("flowers", "盆花", "pénhuā", "potted flowers", "chậu hoa", 6, 3, "flower_pot", 300, 398, "ceramic_bowl_clink"),
+    v("laptop", "笔记本电脑", "bǐjìběn diànnǎo", "laptop", "máy tính xách tay", 4, 3, "laptop", 470, 398, "factory_switch_click"),
+  ],
+  /* ---------------------------------------------------------------- 四川街头美食 */
+  sc_wet_market: [
+    v("basket", "竹篮", "zhúlán", "bamboo basket", "giỏ tre", 7, 1, "bamboo_basket", 490, 300, "cardboard_box_tap", HANG),
+    v("crate", "菜筐", "càikuāng", "vegetable crate", "sọt rau", 7, 3, "veg_crate", 640, 520, "cardboard_box_tap"),
+  ],
+  sc_kitchen: [
+    v("rice_cooker", "电饭煲", "diànfànbāo", "rice cooker", "nồi cơm điện", 6, 2, "rice_cooker", 720, 405, "factory_switch_click"),
+    v("utensils", "锅铲", "guōchǎn", "spatula, wok turner (and ladles)", "xẻng xào (và muôi)", 7, 1, "utensil_rack", 100, 300, "chopsticks_tap", HANG),
+  ],
+  sc_leshan: [
+    v("poster", "乐山大佛", "Lèshān Dàfó", "Leshan Giant Buddha (poster)", "Đại Phật Lạc Sơn (áp phích)", 6, 1, "buddha_poster", 150, 280, "paper_contract_rustle", HANG),
+    v("stool", "凳子", "dèngzi", "stool", "ghế đẩu", 4, 3, "stool", 600, 520, "cardboard_box_tap"),
+  ],
+  sc_zigong: [
+    v("lantern", "彩灯", "cǎidēng", "festive lantern (Zigong lantern festival)", "đèn lồng màu (lễ hội đèn Tự Cống)", 7, 1, "lantern_cai", 420, 350, "paper_contract_rustle", HANG),
+    v("dino", "恐龙", "kǒnglóng", "dinosaur (Zigong museum poster)", "khủng long (áp phích bảo tàng Tự Cống)", 6, 1, "dino_poster", 640, 350, "paper_contract_rustle", HANG),
+  ],
+  sc_archive: [
+    v("map", "地图", "dìtú", "map (old Chengdu)", "bản đồ (Thành Đô xưa)", 3, 1, "old_map", 340, 385, "paper_contract_rustle", HANG),
+    v("magnifier", "放大镜", "fàngdàjìng", "magnifying glass", "kính lúp", 7, 2, "magnifier", 765, 491, "glass_bottle_clink"),
+  ],
+  sc_edit_suite: [v("storyboard", "分镜", "fēnjìng", "storyboard", "kịch bản phân cảnh", 7, 1, "storyboard", 735, 280, "paper_contract_rustle", HANG)],
+  sc_breakfast: [
+    v("eggs", "鸡蛋", "jīdàn", "eggs", "trứng gà", 2, 3, "egg_basket", 550, 516, "ceramic_bowl_clink"),
+    v("stool", "凳子", "dèngzi", "stool", "ghế đẩu", 4, 3, "stool", 760, 515, "cardboard_box_tap", { s: 0.8 }),
+  ],
+  sc_teahouse: [
+    v("scroll", "品茶", "pǐn chá", "savour tea (a calligraphy scroll)", "thưởng trà (bức thư pháp)", 6, 1, "scroll_tea", 380, 310, "paper_contract_rustle", HANG),
+    v("thermos", "暖水瓶", "nuǎnshuǐpíng", "thermos flask", "phích nước", 7, 3, "thermos", 760, 505, "glass_bottle_clink"),
+  ],
+  /* ---------------------------------------------------------------- 直播购物 */
+  chengdu_apartment_bare: [
+    v("boxes", "纸箱", "zhǐxiāng", "cardboard boxes (moving in)", "thùng các-tông (chuyển nhà)", 6, 3, "moving_box", 440, 515, "cardboard_box_tap"),
+    v("broom", "扫帚", "sàozhou", "broom", "cái chổi", 7, 3, "broom", 300, 515, "cardboard_box_tap"),
+    v("air_con", "空调", "kōngtiáo", "air conditioner", "máy điều hòa", 3, 1, "air_con", 140, 230, "factory_switch_click", HANG),
+  ],
+  neighborhood_courier_station: [
+    v("parcels", "包裹", "bāoguǒ", "parcels", "bưu kiện", 6, 3, "parcel_stack", 380, 515, "cardboard_box_tap"),
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 640, 240, "factory_switch_click", HANG),
+  ],
+  offline_home_goods_store: [
+    v("sale", "促销", "cùxiāo", "sales promotion (poster)", "khuyến mãi (áp phích)", 6, 1, "sale_poster", 560, 270, "paper_contract_rustle", HANG),
+    v("vase", "花瓶", "huāpíng", "vase", "bình hoa", 5, 3, "vase", 655, 505, "ceramic_bowl_clink"),
+  ],
+  university_campus_cafe: [
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 720, 300, "factory_switch_click", HANG),
+    v("backpack", "背包", "bēibāo", "backpack", "ba lô", 4, 3, "backpack", 760, 505, "cardboard_box_tap"),
+    v("cork_board", "布告栏", "bùgàolán", "notice board (club activities)", "bảng tin (hoạt động câu lạc bộ)", 7, 1, "cork_board", 420, 315, "paper_contract_rustle", HANG),
+  ],
+  neighbor_hallway: [
+    v("extinguisher", "灭火器", "mièhuǒqì", "fire extinguisher", "bình chữa cháy", 7, 3, "extinguisher", 266, 500, "factory_switch_click"),
+    v("floor_sign", "楼层", "lóucéng", "floor (storey) sign", "biển số tầng", 6, 1, "floor_sign", 590, 300, "paper_contract_rustle", HANG),
+  ],
+  /* ---------------------------------------------------------------- 广东工厂 */
+  hcmc_trading_office: [
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 730, 260, "factory_switch_click", HANG),
+    v("globe", "地球仪", "dìqiúyí", "globe", "quả địa cầu", 7, 2, "globe", 640, 335, "glass_bottle_clink"),
+    v("teacup", "茶杯", "chábēi", "teacup", "tách trà", 4, 2, "teacup", 565, 335, "ceramic_bowl_clink"),
+  ],
+  guangzhou_airport_hsr: [
+    v("cart", "行李车", "xínglichē", "luggage trolley", "xe đẩy hành lý", 6, 3, "luggage_cart", 470, 510, "transit_card_beep"),
+    v("dispenser", "饮水机", "yǐnshuǐjī", "water dispenser", "máy nước uống", 7, 3, "water_dispenser", 776, 470, "glass_bottle_clink"),
+  ],
+  dongguan_business_hotel: [
+    v("bell", "服务铃", "fúwù líng", "service bell", "chuông gọi phục vụ", 7, 2, "service_bell", 330, 345, "factory_switch_click"),
+    v("clock", "钟", "zhōng", "clock", "đồng hồ", 3, 1, "wall_clock_big", 590, 330, "factory_switch_click", HANG),
+    v("lamp", "落地灯", "luòdìdēng", "floor lamp", "đèn cây", 7, 3, "floor_lamp", 455, 470, "factory_switch_click"),
+  ],
+  dongguan_factory_showroom: [
+    v("video", "宣传片", "xuānchuánpiàn", "promotional video (on a screen)", "phim quảng bá (trên màn hình)", 7, 1, "tv_screen", 640, 255, "livestream_pop_chime", HANG),
+    v("fan", "落地扇", "luòdìshàn", "standing fan", "quạt cây", 7, 3, "standing_fan", 770, 480, "factory_switch_click", { s: 0.8 }),
+  ],
+  dongguan_conference_room: [
+    v("water", "矿泉水", "kuàngquánshuǐ", "bottled water", "nước khoáng", 4, 2, "water_bottle", 600, 352, "glass_bottle_clink"),
+    v("teacup", "茶杯", "chábēi", "teacup", "tách trà", 4, 2, "teacup", 640, 352, "ceramic_bowl_clink"),
+  ],
+  shenzhen_rd_electronics_hub: [
+    v("multimeter", "万用表", "wànyòngbiǎo", "multimeter", "đồng hồ vạn năng", 7, 2, "multimeter", 585, 342, "factory_switch_click"),
+    v("toolbox", "工具箱", "gōngjù xiāng", "toolbox", "hộp dụng cụ", 6, 3, "toolbox", 300, 510, "cardboard_box_tap"),
+  ],
+  foshan_alternative_factory: [
+    v("extinguisher", "灭火器", "mièhuǒqì", "fire extinguisher", "bình chữa cháy", 7, 3, "extinguisher", 595, 505, "factory_switch_click"),
+    v("pallet", "托盘", "tuōpán", "pallet (of cartons)", "pallet (chất thùng hàng)", 7, 3, "pallet_cartons", 400, 515, "cardboard_box_tap"),
+  ],
+  guangzhou_canton_fair: [
+    v("banner", "易拉宝", "yìlābǎo", "roll-up banner", "standee cuộn", 7, 3, "rollup_banner", 720, 470, "paper_contract_rustle"),
+    v("cards", "名片", "míngpiàn", "business cards", "danh thiếp", 5, 2, "card_holder", 500, 352, "paper_contract_rustle"),
+  ],
+};
+
+export const VIVID_PROPS: Partial<Record<BackgroundId, VividProp[]>> = Object.fromEntries(
+  [...new Set([...Object.keys(FIRST), ...Object.keys(MORE)])].map((bg) => [bg, [...(FIRST[bg as BackgroundId] ?? []), ...(MORE[bg as BackgroundId] ?? [])]]),
+);
 
 /** A prop's drawing box [x, y, w, h] in stage units. */
 export function vividBox(p: VividProp): [number, number, number, number] {

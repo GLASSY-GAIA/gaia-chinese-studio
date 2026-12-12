@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { STORIES } from "@/data/stories";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { sceneHotspots, VIVID_PROPS, vividBox, vividHotspots, vividPropsFor, type VividProp } from "@/data/story/sceneHotspots";
-import { VIVID_ART } from "@/components/story/art/VividPropPrimitives";
+import { VIVID_ART } from "@/components/story/art/VividPropCatalog";
 import { DEPTH } from "@/components/story/SceneDepthLayout";
 import { sceneById as sichuanScene } from "@/data/stories/sichuan/world";
 import { pkuSceneById } from "@/data/stories/pku/world";

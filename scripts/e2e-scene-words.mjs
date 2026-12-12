@@ -8,7 +8,8 @@
  * outline only: no rim-glow oval is left visible inside the lit silhouette.
  *
  *   npx next dev -p 3123 &   node scripts/e2e-scene-words.mjs [baseUrl]
- *   STORY=luckin-coffee-adventure  limits it to one story; SHOTS=dir saves a shot of each failure.
+ *   STORY=luckin-coffee-adventure  limits it to one story; SHOTS=dir saves a shot of each failure;
+ *   NPC_ONLY=1 checks only the NPC hovers.
  */
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -90,7 +91,8 @@ for (const { story, level, ev, bg } of targets) {
     const stage = document.querySelector('[data-testid="story-stage"]');
     return [...stage.querySelectorAll("svg [data-prop-id], svg [data-slot]")].filter((g) => g.getAttribute("data-prop-id") !== "npc" && !g.parentElement.closest("[data-prop-id],[data-slot]")).length;
   });
-  for (let i = 0; i < props; i++) {
+  // NPC_ONLY=1 checks only the NPC hover (a quick pass over every scene)
+  for (let i = 0; i < (process.env.NPC_ONLY ? 0 : props); i++) {
     // Where this prop is the visible drawing on top, at a point a real click reaches the stage.
     const p = await page.evaluate((i) => {
       const stage = document.querySelector('[data-testid="story-stage"]');
@@ -150,8 +152,11 @@ for (const { story, level, ev, bg } of targets) {
     if (b && b.y + b.height * 0.25 < 700) {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.25);
       await page.waitForTimeout(300);
-      const glow = await page.evaluate(() => [...document.querySelectorAll(".story-silhouette [data-rim-glow] ellipse, .story-silhouette .npc-glow")].some((el) => getComputedStyle(el).visibility !== "hidden" && Number(getComputedStyle(el).opacity) > 0));
+      const glow = await page.evaluate(() => [...document.querySelectorAll('.story-silhouette [data-rim-glow] ellipse, .story-silhouette .npc-glow, .md-npc[data-hot="1"] [data-rim-glow] ellipse')].some((el) => getComputedStyle(el).visibility !== "hidden"));
       if (glow) await fail(`${story} ${bg}: the NPC hover shows the rim-glow oval`, `${bg}-npc`);
+      // the hover must really light the figure, or the check above proves nothing
+      const lit = await page.evaluate(() => Boolean(document.querySelector('.story-silhouette [data-testid="npc-character"], [data-testid="npc-character"].story-silhouette, .story-silhouette [data-npc], .md-npc[data-hot="1"]')));
+      if (!lit) console.log(`  (${story} ${bg}: NPC hover did not light the figure)`);
     }
   }
   console.log(`ok ${story} ${bg}`);

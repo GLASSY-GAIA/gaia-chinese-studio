@@ -2,7 +2,7 @@
 import type { KeyboardEvent } from "react";
 import { vividBox, vividHotspots, vividPropsFor } from "@/data/story/sceneHotspots";
 import type { SceneHotspot } from "@/types/story";
-import { VividPropArt } from "./art/VividPropPrimitives";
+import { VividPropArt } from "./art/VividPropCatalog";
 import { GroundedProp } from "./SceneDepthLayout";
 
 /*
