@@ -44,6 +44,8 @@ interface Look {
   hairStyle: "bun" | "short" | "bob" | "long" | "veteran" | GaiaHairStyle;
   /** Headband / hair-tie colour for the shared styles. */
   hairAccent?: string;
+  /** Older face: grey brows, age lines and stubble. */
+  elder?: boolean;
   outfit: (mood: NpcMood) => ReactNode;
   sleeve: string;
   /** Darker edge of the sleeve. */
@@ -152,8 +154,9 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
   noodle_master_wang: {
     skin: "#E9B791",
     skinShade: "#CF9870",
-    hair: "#3A3433",
-    hairStyle: "veteran",
+    hair: "#5A5452",
+    hairStyle: "comb_over",
+    elder: true,
     sleeve: "#2E2A33",
     sleeveEdge: "#15121A",
     lips: "#B5675A",
@@ -331,12 +334,12 @@ export function NpcCharacter({ id, mood, expression }: NpcCharacterProps) {
             seed={id}
             skin={look.skin}
             shade={look.skinShade}
-            brow={look.hairStyle === "veteran" ? "#5A5250" : look.hair}
+            brow={look.elder || look.hairStyle === "veteran" ? "#5A5250" : look.hair}
             lips={look.lips}
             mood={mood}
             speaking={speaking}
-            lines={look.hairStyle === "veteran"}
-            stubble={look.hairStyle === "veteran"}
+            lines={look.elder || look.hairStyle === "veteran"}
+            stubble={look.elder || look.hairStyle === "veteran"}
             hair={
               <>
                 <Hair look={look} />

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { productByIcon, seasonOf, type MarketProduct } from "@/data/stories/guangzhou/zones";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
+import { HairBack, HairFront, isGaiaHairStyle, type GaiaHairStyle } from "./HairStyles";
 import type { NpcId } from "@/types/story";
 import type { NpcMood } from "./NpcCharacter";
 
@@ -1051,7 +1052,12 @@ interface Look {
   shade: string;
   hair: string;
   /** Hair style. */
-  style: "curly" | "ponytail" | "buzz" | "cap" | "bun" | "bald" | "chef";
+  style: "curly" | "ponytail" | "buzz" | "cap" | "bun" | "bald" | "chef" | GaiaHairStyle;
+  /** Cap or chef's hat worn over a shared hairstyle. */
+  headwear?: "cap" | "chef";
+  /** Hair-tie colour for the shared styles. */
+  hairAccent?: string;
+  stubble?: boolean;
   shirt: string;
   apron: string;
   apronTrim: string;
@@ -1074,19 +1080,20 @@ interface Look {
 }
 
 const LOOKS: Partial<Record<NpcId, Look>> = {
-  gzm_veg: { skin: "#EFC39F", shade: "#D6A07A", hair: "#2A1E1C", style: "curly", shirt: "#F2E6D0", apron: "#4E8A5B", apronTrim: "#3A6B45", sleeves: "#5B86B8", waistBag: true, prop: "receipt" },
-  gzm_fruit: { skin: "#F6D2B8", shade: "#E4AE8E", hair: "#3A2620", style: "ponytail", shirt: "#FFFFFF", apron: "#F08A3A", apronTrim: "#C8661E", visor: "#E8557A", apronText: "鲜果", rolled: true, prop: "basket" },
-  gzm_meat: { skin: "#E2AE84", shade: "#C48A58", hair: "#1F1A1A", style: "buzz", shirt: "#F4F1EA", apron: "#7E2A22", apronTrim: "#5A1A14", towel: true, wide: 1.12, rolled: true, glossy: true, prop: "cleaver" },
-  gzm_seafood: { skin: "#D9A47A", shade: "#B8825A", hair: "#3A3A3A", style: "cap", shirt: "#7FA3BF", apron: "#22364F", apronTrim: "#15243A", gloves: "#F2C531", lines: true, rolled: true, glossy: true, towel: true, prop: "net" },
-  gzm_tofu: { skin: "#F2CDB0", shade: "#DCAE8E", hair: "#8C8A86", style: "bun", shirt: "#D9A8B8", apron: "#FFFFFF", apronTrim: "#D7DCE0", lines: true, sleeves: "#9FB7C9", prop: "ladle" },
-  gzm_dry: { skin: "#E8BE98", shade: "#CC9C76", hair: "#E8E6E0", style: "bald", shirt: "#F2EEE4", apron: "#8A6A44", apronTrim: "#6A4E30", glasses: true, lines: true, prop: "scoop" },
-  gzm_deli: { skin: "#F0C7A4", shade: "#D8A680", hair: "#1F1A1A", style: "chef", shirt: "#FFFFFF", apron: "#FFFFFF", apronTrim: "#C8442E", apronText: "烧味", rolled: true, prop: "tongs" },
+  gzm_veg: { skin: "#EFC39F", shade: "#D6A07A", hair: "#2A1E1C", style: "pixie", shirt: "#F2E6D0", apron: "#4E8A5B", apronTrim: "#3A6B45", sleeves: "#5B86B8", waistBag: true, prop: "receipt" },
+  gzm_fruit: { skin: "#F6D2B8", shade: "#E4AE8E", hair: "#3A2620", style: "side_braid", hairAccent: "#E8557A", shirt: "#FFFFFF", apron: "#F08A3A", apronTrim: "#C8661E", visor: "#E8557A", apronText: "鲜果", rolled: true, prop: "basket" },
+  gzm_meat: { skin: "#E2AE84", shade: "#C48A58", hair: "#1F1A1A", style: "quiff", stubble: true, shirt: "#F4F1EA", apron: "#7E2A22", apronTrim: "#5A1A14", towel: true, wide: 1.12, rolled: true, glossy: true, prop: "cleaver" },
+  gzm_seafood: { skin: "#D9A47A", shade: "#B8825A", hair: "#3A3A3A", style: "curtain", headwear: "cap", stubble: true, shirt: "#7FA3BF", apron: "#22364F", apronTrim: "#15243A", gloves: "#F2C531", lines: true, rolled: true, glossy: true, towel: true, prop: "net" },
+  gzm_tofu: { skin: "#F2CDB0", shade: "#DCAE8E", hair: "#A9A6A2", style: "granny_perm", shirt: "#D9A8B8", apron: "#FFFFFF", apronTrim: "#D7DCE0", lines: true, sleeves: "#9FB7C9", prop: "ladle" },
+  gzm_dry: { skin: "#E8BE98", shade: "#CC9C76", hair: "#E8E6E0", style: "receding", shirt: "#F2EEE4", apron: "#8A6A44", apronTrim: "#6A4E30", glasses: true, lines: true, prop: "scoop" },
+  gzm_deli: { skin: "#F0C7A4", shade: "#D8A680", hair: "#1F1A1A", style: "side_part", headwear: "chef", shirt: "#FFFFFF", apron: "#FFFFFF", apronTrim: "#C8442E", apronText: "烧味", rolled: true, prop: "tongs" },
 };
 
 export const isMarketVendor = (id: NpcId) => Boolean(LOOKS[id]);
 
 /** Hair behind the head (ponytail, bun). */
 function MarketBackHair({ look }: { look: Look }) {
+  if (isGaiaHairStyle(look.style)) return <HairBack style={look.style} color={look.hair} accent={look.hairAccent} />;
   if (look.style === "ponytail") return <path d="M270 150 q60 10 50 110 q-10 30 -30 20 q20 -60 -20 -110z" fill={look.hair} />;
   if (look.style === "bun") return <circle cx={200} cy={86} r={34} fill={look.hair} />;
   return null;
@@ -1095,8 +1102,10 @@ function MarketBackHair({ look }: { look: Look }) {
 /** Hair, visor, cap or chef's hat in front of the head. */
 function FrontHair({ look }: { look: Look }) {
   const hair = look.hair;
+  const gaia = isGaiaHairStyle(look.style);
   return (
     <g>
+      {gaia && <HairFront style={look.style as GaiaHairStyle} color={hair} accent={look.hairAccent} />}
       {look.style === "curly" && (
         <g fill={hair}>
           <path d="M116 176 Q108 92 200 86 Q292 92 284 176 Q276 128 240 120 Q200 138 160 126 Q126 134 116 176z" />
@@ -1127,7 +1136,7 @@ function FrontHair({ look }: { look: Look }) {
           <HairShine opacity={0.12} />
         </g>
       )}
-      {look.style === "cap" && (
+      {(look.style === "cap" || look.headwear === "cap") && (
         <g>
           <path d="M118 146 Q120 80 200 78 Q280 80 282 146z" fill="#2F5F8F" />
           <path d="M150 96 q50 -16 100 0" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={5} fill="none" strokeLinecap="round" />
@@ -1148,7 +1157,7 @@ function FrontHair({ look }: { look: Look }) {
           <ellipse cx={176} cy={122} rx={30} ry={10} fill="#FFFFFF" opacity={0.25} />
         </g>
       )}
-      {look.style === "chef" && (
+      {(look.style === "chef" || look.headwear === "chef") && (
         <g>
           <path d="M126 150 Q124 104 200 102 Q276 104 274 150z" fill={hair} />
           <rect x={132} y={86} width={136} height={58} rx={8} fill={WHITE} stroke="#D7DCE0" strokeWidth={3} />
@@ -1212,12 +1221,12 @@ export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
             seed={id}
             skin={look.skin}
             shade={look.shade}
-            brow={look.style === "bald" ? "#B8B4AC" : look.style === "bun" ? "#6E6C68" : look.hair}
+            brow={look.style === "bald" || look.style === "receding" ? "#B8B4AC" : look.style === "bun" || look.style === "granny_perm" ? "#6E6C68" : look.hair}
             lips="#B0545A"
             mood={mood}
             speaking={speaking}
             lines={look.lines}
-            stubble={look.style === "buzz" || look.style === "cap"}
+            stubble={look.stubble || look.style === "buzz" || look.style === "cap"}
             hair={<FrontHair look={look} />}
           >
             {look.glasses && (

@@ -15,7 +15,7 @@
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { cupLook, LUCKIN_PROPS, SCENE_H, SCENE_W, type Drink, type PropArtKind, type Rect } from "@/data/stories/luckin/catalog";
 import type { LuckinZoneId, NpcId, SceneHotspot } from "@/types/story";
-import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { BodyShade, Face, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 import { HairBack, HairFront } from "./HairStyles";
 import { useSvgId } from "./PropArt";
 import { GroundShadows } from "../SceneDepthLayout";
@@ -710,12 +710,6 @@ interface RoleLook {
   glasses?: boolean;
 }
 
-const hairFemaleFront = (hair: string) => (
-  <g>
-    <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />
-    <HairShine />
-  </g>
-);
 const cap = (color: string, text?: string) => (
   <g>
     <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={color} />
@@ -761,10 +755,10 @@ function Badge({ text, color = LK.cobalt }: { text: string; color?: string }) {
 const LOOKS: Record<string, RoleLook> = {
   lk_clerk: {
     skin: "#F6D2B8", shade: "#E4AE8E", hair: "#2A1E1C", lips: "#D45C66", female: true, sleeve: LK.white, outline: "#B8B4AC", prop: "tablet",
-    back: (hair) => <path d="M262 150 Q330 190 300 300 Q290 250 262 220z" fill={hair} />,
+    back: (hair) => <HairBack style="low_chignon" color={hair} accent={LK.cobalt} />,
     front: (hair) => (
       <g>
-        {hairFemaleFront(hair)}
+        <HairFront style="low_chignon" color={hair} />
         {cap(LK.cobalt, "luckin")}
       </g>
     ),
@@ -850,8 +844,9 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_rider: {
     skin: "#E5B48F", shade: "#C99370", hair: "#1E1A18", lips: "#A8624F", female: false, sleeve: "#E9895A", outline: "#B86640",
-    front: () => (
+    front: (hair) => (
       <g>
+        <HairFront style="curtain" color={hair} />
         <path d="M112 160 Q112 70 200 68 Q288 70 288 160 L284 172 Q200 150 116 172z" fill="#F2F2F0" stroke={LK.ink} strokeWidth={2} />
         <path d="M120 150 Q200 128 280 150" stroke="#E9895A" strokeWidth={10} fill="none" />
         <path d="M150 84 q50 -14 100 0" stroke="#FFFFFF" strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.7} />
