@@ -82,6 +82,17 @@ await p.locator('[data-testid="npc-repeat"]').click();
 await voiceAfter(t0, "2. 🔊 replay");
 await p.waitForTimeout(800);
 
+// 2b. Speed menu (🔊 ▾, when present): pick 1.5× and the line replays at that speed.
+const speed = p.locator('[data-testid="npc-speed"]');
+if (await speed.count()) {
+  await speed.hover();
+  await p.waitForTimeout(900); // moving to the menu and opening it
+  t0 = await now();
+  await speed.selectOption("1.5");
+  await voiceAfter(t0, "2b. speed menu → 1.5× replay");
+  await p.waitForTimeout(800);
+}
+
 // 3. Pick a fitting reply and say it: the NPC answers.
 await p.locator('[data-testid="story-option"][data-correct]').first().click();
 await p.locator('[data-testid="story-speak"]').click();
