@@ -91,7 +91,7 @@ import { gloss, GlossLayer, readShowTranslation, writeShowTranslation } from "./
 
 const NO_ZONES: string[] = [];
 /** 拼 · 译 when on: soft brand fill, bold, 2px ink shadow. */
-const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--color-ink-soft)]";
+const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]";
 
 /** 瑞幸: every prop of an environment as a hotspot (the 🗺️ branch walk). */
 function luckinZoneHotspots(zone: LuckinZoneId): SceneHotspot[] {
@@ -179,10 +179,10 @@ function ChoiceCard({
       className={cx(
         "relative flex min-w-0 cursor-pointer items-start gap-2 rounded-md border-[1.5px] border-charcoal px-2.5 py-1.5 text-left transition-colors",
         selected
-          ? "bg-blush shadow-[1.5px_1.5px_0_var(--color-ink-soft)]"
+          ? "bg-blush shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
           : wrong
             ? "bg-cream-deep text-charcoal/50"
-            : "bg-paper/95 shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-blush-soft",
+            : "bg-paper/95 shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft",
         disabled && !selected && "cursor-default",
       )}
     >
@@ -1142,7 +1142,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </div>
               )}
               {luckin && lkZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--color-ink-soft)] sm:left-3" data-testid="luckin-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--ink-shadow)] sm:left-3" data-testid="luckin-zones">
                   {LUCKIN_ZONES.map((z) => (
                     <button key={z.id} type="button" onClick={() => (playSfx("clink"), setLkZone(z.id))} aria-pressed={lkZone === z.id} data-testid="luckin-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(lkZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
@@ -1153,7 +1153,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </div>
               )}
               {mixue && mxZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--color-ink-soft)] sm:left-3" data-testid="mixue-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--ink-shadow)] sm:left-3" data-testid="mixue-zones">
                   {MIXUE_ZONES.map((z) => (
                     <button key={z.id} type="button" onClick={() => (playSfx("clink"), setMxZone(z.id))} aria-pressed={mxZone === z.id} data-testid="mixue-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(mxZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
@@ -1293,7 +1293,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("@container relative flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
           {play.isReplay && showChoices && !exploring && (
-            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_var(--color-ink-soft)]" data-testid="replay-badge" data-play={play.count + 1}>
+            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_var(--ink-shadow)]" data-testid="replay-badge" data-play={play.count + 1}>
               {L(replayBadgeText(play.count).vi, replayBadgeText(play.count).en)}
             </span>
           )}

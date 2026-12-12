@@ -72,7 +72,7 @@ export function ReadingSettings() {
                 setPreviewing(false);
                 if (used === "device" && s.ttsEngine === "provider") setPreviewNote(L("Máy chủ TTS chưa phản hồi — đang dùng giọng thiết bị.", "The TTS server didn't answer, so the device voice is playing."));
               }}
-              className="press inline-flex h-8 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-[12px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-blush disabled:opacity-60"
+              className="press inline-flex h-8 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush disabled:opacity-60"
             >
               {previewing ? "…" : L("▸ Nghe thử", "▸ Preview")}
             </button>

@@ -18,15 +18,15 @@ import { cx } from "../ui/primitives";
 /* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, light print shadows (soft ink, not solid black). */
 export const softCard = "border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]";
 /** A card floating over the full-screen scene: same paper and ink, a slightly deeper soft print shadow. */
-export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[2px_2px_0_var(--color-ink-soft)]";
+export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[2px_2px_0_var(--ink-shadow)]";
 /** Button shape without colours: pair with `pillIdle` or an active set (cx() doesn't merge conflicting classes). */
-export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:cursor-not-allowed disabled:opacity-50";
+export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:cursor-not-allowed disabled:opacity-50";
 export const pillIdle = "bg-paper text-charcoal hover:bg-blush-soft";
 export const pillWarm = "bg-blush text-charcoal";
 export const pillOn = "bg-accent text-on-accent";
 export const pill = `${pillBase} ${pillIdle}`;
 export const primaryPill =
-  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-accent-hover disabled:opacity-50";
+  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover disabled:opacity-50";
 
 /** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
 /** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */

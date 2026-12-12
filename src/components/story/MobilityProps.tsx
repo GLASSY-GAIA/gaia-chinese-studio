@@ -23,7 +23,7 @@ import { cx } from "../ui/primitives";
  */
 
 const INK = "#37343A";
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)]";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)]";
 const go = cx(btn, "bg-[#FF3737] text-white disabled:opacity-40");
 const chip = (on: boolean) => cx(btn, "h-auto min-h-8 py-1", on ? "bg-charcoal text-white" : "bg-[#FFFDF9] text-charcoal");
 
@@ -46,7 +46,7 @@ function Word({ t, big }: { t: Tri; big?: boolean }) {
 function Sheet({ id, title, tone = "#FF8383", prompt, children, footer }: { id: string; title: Tri; tone?: string; prompt: Record<string, string>; children: ReactNode; footer: ReactNode }) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[70%]" data-testid={`prop-${id}`}>
-      <div className="flex max-h-[96%] w-[min(94%,380px)] flex-col border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]">
+      <div className="flex max-h-[96%] w-[min(94%,380px)] flex-col border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--ink-shadow)]">
         <div className="flex items-center gap-2 border-b-[1.5px] border-charcoal px-2 py-1 text-charcoal" style={{ background: tone }}>
           <span lang="zh-Hans" className="font-zh text-[13px] font-bold">{title.zh}</span>
           <span className="text-[10px] opacity-75">{toPinyin(title.zh)}</span>

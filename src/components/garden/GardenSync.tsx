@@ -59,7 +59,7 @@ export function GardenSync() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
-          className="fixed bottom-24 left-4 z-40 flex items-center gap-3 border-[1.5px] border-charcoal bg-paper p-3 shadow-[3px_3px_0_#37343A] md:bottom-6 md:left-60"
+          className="fixed bottom-24 left-4 z-40 flex items-center gap-3 border-[1.5px] border-charcoal bg-paper p-3 shadow-[2px_2px_0_var(--ink-shadow)] md:bottom-6 md:left-60"
           role="status"
         >
           <span className="flex items-end gap-1.5">

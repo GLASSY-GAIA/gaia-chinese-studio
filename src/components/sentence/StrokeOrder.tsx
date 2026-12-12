@@ -230,7 +230,7 @@ export function StrokeOrder({ word }: { word: string }) {
   const showAll = done === null;
   const inked = showAll ? total : done;
 
-  const btn = "press flex h-6 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-1.5 text-[10.5px] font-bold shadow-[1px_1px_0_#37343A] disabled:opacity-40";
+  const btn = "press flex h-6 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-1.5 text-[10.5px] font-bold shadow-[1px_1px_0_var(--ink-shadow)] disabled:opacity-40";
 
   return (
     <section dir="ltr" className="border-[1.5px] border-charcoal bg-cream" data-testid="stroke-order" aria-label={L("Nét viết", "Stroke order")}>

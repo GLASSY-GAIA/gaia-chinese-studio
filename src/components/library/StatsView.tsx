@@ -193,7 +193,7 @@ export function StatsView() {
       <WindowCard title={L("Thống kê", "Stats")} tone="lavender">
         <div className="space-y-3 p-6 text-center">
           <p className="text-sm text-charcoal/70">{L("Chưa có lượt luyện nói nào. Thống kê, phân tích thanh điệu và từ vựng sẽ xuất hiện sau lượt đầu tiên.", "No speaking attempts yet. Stats, tone analysis and vocabulary appear after your first attempt.")}</p>
-          <Link href="/practice" role="button" className="press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
+          <Link href="/practice" role="button" className="press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover">
             {L("🎙 Bắt đầu luyện nói", "🎙 Start speaking practice")}
           </Link>
         </div>
