@@ -679,7 +679,7 @@ export function Pose({
 export function RimGlow({ on }: { on: boolean }) {
   const id = useSvgId("rim");
   return (
-    <g pointerEvents="none">
+    <g pointerEvents="none" data-rim-glow>
       <defs>
         <radialGradient id={id} cx="50%" cy="45%" r="55%">
           <stop offset="0%" stopColor="#FFC98A" stopOpacity={0.5} />
