@@ -9,6 +9,7 @@ import { Crowd, INK, MetroPropArt, MetroRoom } from "./art/MetroDidiArt";
 import { RetailPerson } from "./art/RetailCareerArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { GroundShadows } from "./SceneDepthLayout";
 
 /*
  * The 城市出行记 stage: one <svg viewBox="0 0 1200 675"> per scene.
@@ -149,6 +150,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
           </filter>
         </defs>
         <MetroRoom id={bg} />
+        <GroundShadows scene={bg} props={scene.props} />
         {crowd && bg !== "beijing_transfer_hub" && bg !== "night_concert_station" && <Crowd y={500} n={12} from={20} to={760} />}
         {scene.props.map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);

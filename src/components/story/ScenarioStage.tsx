@@ -22,6 +22,7 @@ import { LuckinNpc, LuckinScene } from "./art/LuckinArt";
 import { isLuckinZoneId, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
 import { WORD_ICON } from "./art/wordIcons";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
+import { hudSafeBounds } from "./SceneDepthLayout";
 
 /*
  * The scene: layered vector restaurant + props on the hotspot slots + the illustrated NPC.
@@ -108,6 +109,12 @@ export interface ScenarioStageProps {
   selectedId?: string | null;
   /** 瑞幸: order numbers the dialogue mentions, so the pickup screen shows them. */
   orderCodes?: string[];
+}
+
+/** A hotspot's clickable box, kept under the HUD band and above the dialogue box. */
+function hitStyle(bounds: { x: number; y: number; w: number; h: number }) {
+  const b = hudSafeBounds(bounds);
+  return { left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` };
 }
 
 export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId, orderCodes }: ScenarioStageProps) {
@@ -270,7 +277,11 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
               ) : slot === "noodles" ? (
                 <Noodle {...r} />
               ) : icon === "lantern" ? (
-                <Lantern cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />
+                <g>
+                  {/* the cord runs up to the ceiling, so the lantern hangs below the HUD band */}
+                  <path d={`M${r.x + r.w / 2} 0 V${r.y + r.h * 0.55 - Math.min(r.w, r.h) * 0.42 * 1.9}`} stroke="#3A2E2A" strokeWidth={Math.max(2, Math.min(r.w, r.h) * 0.42 * 0.06)} />
+                  <Lantern cx={r.x + r.w / 2} cy={r.y + r.h * 0.55} r={Math.min(r.w, r.h) * 0.42} />
+                </g>
               ) : (
                 <PropArt icon={icon} {...r} />
               )}
@@ -340,7 +351,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           aria-label={`${h.word} · ${h.pinyin}`}
           className="story-hotspot absolute cursor-pointer outline-none"
           data-hot={hot?.id === h.id || undefined}
-          style={{ left: `${h.bounds.x}%`, top: `${h.bounds.y}%`, width: `${h.bounds.w}%`, height: `${h.bounds.h}%` }}
+          style={hitStyle(h.bounds)}
           onMouseEnter={() => setHover(h.id)}
           onMouseLeave={() => setHover((v) => (v === h.id ? null : v))}
           onFocus={() => setHover(h.id)}

@@ -74,12 +74,25 @@ const Lines = ({ x, y, w, n, gap = 11, c = "#D6D0CA", h = 4 }: { x: number; y: n
   </g>
 );
 
+/** The floor in perspective: boards / tiles converging on the room's centre, a baseboard, and soft shade along the wall. */
 function Floor({ r }: { r: RoomSpec }) {
+  const H = PH - r.floorY;
+  const rows = [0.08, 0.2, 0.38, 0.62, 0.92].map((t) => r.floorY + H * t);
   return (
-    <g>
-      <rect x={0} y={r.floorY} width={PW} height={PH - r.floorY} fill={r.floor} />
-      <rect x={0} y={r.floorY} width={PW} height={5} fill="#000" opacity={0.12} />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110 - 30} ${PH} L${600 + (i * 110 - 630) * 0.5} ${r.floorY}`} stroke="#000" strokeOpacity={0.07} strokeWidth={2} />)}
+    <g data-depth-floor>
+      <defs>
+        <linearGradient id={`pku-ao-${r.floorY}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2D2730" stopOpacity={0.22} />
+          <stop offset="1" stopColor="#2D2730" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <rect x={0} y={r.floorY} width={PW} height={H} fill={r.floor} />
+      {rows.map((y) => <path key={y} d={`M0 ${y} H${PW}`} stroke="#000" strokeOpacity={0.06} strokeWidth={2} />)}
+      {Array.from({ length: 15 }, (_, i) => <path key={i} d={`M${i * 110 - 170} ${PH} L${600 + (i * 110 - 770) * 0.42} ${r.floorY}`} stroke="#000" strokeOpacity={0.07} strokeWidth={2} />)}
+      <rect x={0} y={r.floorY} width={PW} height={34} fill={`url(#pku-ao-${r.floorY})`} />
+      {/* baseboard */}
+      <rect x={0} y={r.floorY - 10} width={PW} height={10} fill="#FFFFFF" opacity={0.55} />
+      <rect x={0} y={r.floorY - 1} width={PW} height={3} fill="#000" opacity={0.14} />
     </g>
   );
 }
@@ -388,15 +401,23 @@ function Meter({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   );
 }
 
-function Radiator({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+/** A cast-iron radiator fixed to the wall on two brackets, its feed pipes running down into the baseboard. */
+function Radiator({ x, y, w, h, floorY = 480 }: { x: number; y: number; w: number; h: number; floorY?: number }) {
   const n = Math.max(6, Math.floor(w / 22));
   return (
     <g>
+      {/* shadow it throws on the wall */}
+      <rect x={x + 6} y={y + 10} width={w} height={h - 6} rx={6} fill="rgba(45,39,48,0.12)" />
+      {/* pipes into the baseboard */}
+      {[x + 12, x + w - 12].map((px) => <path key={px} d={`M${px} ${y + h - 14} V${floorY}`} stroke="#C9CDCD" strokeWidth={7} />)}
+      {[x + 12, x + w - 12].map((px) => <rect key={px} x={px - 7} y={floorY - 12} width={14} height={6} rx={2} fill="#AEB3B3" stroke={INK} strokeWidth={1} />)}
       {Array.from({ length: n }, (_, i) => (
         <rect data-ink key={i} x={x + i * (w / n) + 2} y={y + 6} width={w / n - 4} height={h - 12} rx={6} fill="#F4F5F5" stroke={INK} strokeWidth={1.8} />
       ))}
       <rect x={x} y={y + 14} width={w} height={8} fill="#E2E5E5" stroke={INK} strokeWidth={1.2} />
       <rect x={x} y={y + h - 22} width={w} height={8} fill="#E2E5E5" stroke={INK} strokeWidth={1.2} />
+      {/* wall brackets */}
+      {[x + w * 0.25, x + w * 0.75].map((bx) => <rect key={bx} x={bx - 6} y={y + 2} width={12} height={8} rx={2} fill="#8E9393" stroke={INK} strokeWidth={1} />)}
       <circle cx={x + w - 8} cy={y + h - 10} r={7} fill={CORAL} stroke={INK} strokeWidth={1.5} />
     </g>
   );
@@ -405,7 +426,9 @@ function Radiator({ x, y, w, h }: { x: number; y: number; w: number; h: number }
 function Desk({ x, y, w, h, scratches }: { x: number; y: number; w: number; h: number; scratches?: boolean }) {
   return (
     <g>
-      <rect data-ink x={x} y={y} width={w} height={18} fill="#D1B496" stroke={INK} strokeWidth={2} />
+      {/* the top, seen slightly from above: what stands on the desk has its feet on this band */}
+      <path data-ink d={`M${x + 10} ${y - 12} H${x + w - 10} L${x + w} ${y + 4} H${x}z`} fill="#E0C6A8" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      <rect data-ink x={x} y={y + 4} width={w} height={14} fill="#C5A889" stroke={INK} strokeWidth={2} />
       <rect data-ink x={x + 10} y={y + 18} width={w * 0.38} height={h - 18} fill="#C5A889" stroke={INK} strokeWidth={2} />
       {[0.35, 0.7].map((k) => <rect key={k} x={x + 20} y={y + 18 + (h - 18) * k - 18} width={w * 0.38 - 20} height={8} rx={2} fill="#B38C6B" />)}
       <rect x={x + w - 22} y={y + 18} width={12} height={h - 18} fill="#C5A889" stroke={INK} strokeWidth={2} />
