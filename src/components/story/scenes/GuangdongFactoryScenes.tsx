@@ -862,23 +862,23 @@ export function guangdongSurfaceAt(bg: GuangdongBackgroundId, _x: number, y: num
 /** Original designs for the cast (no real people). Each has a hairstyle of their own. */
 const LOOKS: Record<string, Look> = {
   // 陈经理: purchasing manager in Ho Chi Minh City, neat side part, navy blazer, glasses-free, folder
-  gd_chen: { skin: "#E8B992", shade: "#CC9A74", hair: "#1E1A1A", hairStyle: "side_part", lips: "#B0604E", sleeve: "#2F4A6E", edge: "#1E3350", top: "#F4F1EA", vest: "#2F4A6E", prop: "folder" },
+  gd_chen: { skin: "#E8B992", shade: "#CC9A74", hair: "#1E1A1A", hairStyle: "side_part", lips: "#B0604E", sleeve: "#2F4A6E", edge: "#1E3350", top: "#F4F1EA", vest: "#2F4A6E", prop: "folder", garment: { kind: "blazer", color: "#2F4A6E", edge: "#1E3350", inner: "#F4F1EA", neck: "collar", tie: "#C4302B", accent: "#F4F1EA" } },
   // 阿明: freight & customs colleague, textured crop, teal polo, tablet
-  gd_aming: { skin: "#DDA97F", shade: "#C08C63", hair: "#141012", hairStyle: "textured_crop", lips: "#A85B4A", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A", prop: "tablet" },
+  gd_aming: { skin: "#DDA97F", shade: "#C08C63", hair: "#141012", hairStyle: "textured_crop", lips: "#A85B4A", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A", prop: "tablet", garment: { kind: "streetwear", color: "#2F8F8A", edge: "#1F6460", inner: "#F4F1EA", layer: "#2B3A4A" } },
   // 王总: factory owner, receding hairline, charcoal suit, red tie stripe
-  gd_wang: { skin: "#EDBE9A", shade: "#D29E7A", hair: "#3A3236", hairStyle: "receding", lips: "#B0604E", sleeve: "#4A4550", edge: "#2B2438", top: "#FFFDF9", vest: "#4A4550", lines: true },
+  gd_wang: { skin: "#EDBE9A", shade: "#D29E7A", hair: "#3A3236", hairStyle: "receding", lips: "#B0604E", sleeve: "#4A4550", edge: "#2B2438", top: "#FFFDF9", vest: "#4A4550", lines: true, garment: { kind: "tangzhuang", color: "#4A4550", edge: "#2B2438", accent: "#C99A3B" } },
   // 李工: production engineer, swept fringe, glasses, light-blue work shirt
-  gd_li: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#221C1C", hairStyle: "swept_fringe", lips: "#B5675A", sleeve: "#9CC9E4", edge: "#5B7FA6", top: "#9CC9E4", glasses: true, prop: "notepad" },
+  gd_li: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#221C1C", hairStyle: "swept_fringe", lips: "#B5675A", sleeve: "#9CC9E4", edge: "#5B7FA6", top: "#9CC9E4", glasses: true, prop: "notepad", garment: { kind: "sweater_vest", color: "#5B7FA6", edge: "#3E5C7E", inner: "#9CC9E4", neck: "collar" } },
   // 张主管: production supervisor, sleek low chignon, orange safety vest
   gd_zhang: { skin: "#EDC3A2", shade: "#D3A482", hair: "#2B211F", hairStyle: "low_chignon", lips: "#C9566A", sleeve: "#5B6470", edge: "#3A3640", top: "#F4F1EA", vest: "#FF8A3D", prop: "scanner" },
   // 刘小姐: sales representative, wavy half-up, coral blouse, catalog folder
-  gd_liu: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#4A2E24", hairStyle: "wavy_half", hairAccent: "#FF8383", lips: "#D45C66", sleeve: "#FF8383", edge: "#D45C66", top: "#FF8383", prop: "folder" },
+  gd_liu: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#4A2E24", hairStyle: "wavy_half", hairAccent: "#FF8383", lips: "#D45C66", sleeve: "#FF8383", edge: "#D45C66", top: "#FF8383", prop: "folder", garment: { kind: "cardigan", color: "#FF8383", edge: "#D45C66", inner: "#FFFDF9", motif: "flowers", accent: "#FFC193" } },
   // 赵经理: quality manager, flipped bob, white lab coat over grey
   gd_zhao: { skin: "#F0C9AC", shade: "#D9AC8C", hair: "#1C1719", hairStyle: "flip_bob", lips: "#C0504D", sleeve: "#FFFDF9", edge: "#C9C4BE", top: "#A9A7AE", vest: "#FFFDF9", glasses: true, prop: "notepad" },
   // 黄师傅: veteran technician, grey crew cut, blue work jacket, stubble
   gd_huang: { skin: "#D9A47E", shade: "#BD8862", hair: "#9A948E", hairStyle: "grey_crew", lips: "#A0584A", sleeve: "#3B6EA5", edge: "#2A5080", top: "#3B6EA5", lines: true, stubble: true },
   // 林总: Foshan factory manager, short pixie cut, green blazer
-  gd_lin: { skin: "#EDBE9C", shade: "#D29E7C", hair: "#2A2322", hairStyle: "pixie", lips: "#B5475A", sleeve: "#3B8A7A", edge: "#26695C", top: "#FFFDF9", vest: "#3B8A7A", earrings: "#C99A3B" },
+  gd_lin: { skin: "#EDBE9C", shade: "#D29E7C", hair: "#2A2322", hairStyle: "pixie", lips: "#B5475A", sleeve: "#3B8A7A", edge: "#26695C", top: "#FFFDF9", vest: "#3B8A7A", earrings: "#C99A3B", garment: { kind: "blazer", color: "#3B8A7A", edge: "#26695C", inner: "#FFFDF9", neck: "crew", pattern: "pinstripe", accent: "#C99A3B" } },
 };
 
 export function GuangdongPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {

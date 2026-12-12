@@ -220,3 +220,17 @@ describe("static and brand-safe", () => {
     expect(wrangler).toMatch(/"run_worker_first":\s*false/);
   });
 });
+
+describe("Guangdong cast wardrobe", () => {
+  it("dresses office and trade-fair characters from the shared wardrobe and keeps factory uniforms", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { GuangdongPerson } = await import("@/components/story/scenes/GuangdongFactoryScenes");
+    const garment = (id: string) => renderToStaticMarkup(createElement("svg", null, createElement(GuangdongPerson, { id: id as never, mood: "idle" as never }))).match(/data-garment="([a-z_]+)"/)?.[1];
+    expect(garment("gd_chen")).toBe("blazer");
+    expect(garment("gd_wang")).toBe("tangzhuang");
+    expect(garment("gd_li")).toBe("sweater_vest");
+    expect(garment("gd_zhang")).toBeUndefined();
+    expect(garment("gd_huang")).toBeUndefined();
+  });
+});
