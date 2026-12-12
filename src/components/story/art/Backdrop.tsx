@@ -34,7 +34,7 @@ function Pendant({ x, y, cord = 60, tone = "#B8432F" }: { x: number; y: number; 
 function Frieze({ x, y, w, color = "#8C5838", bg = "#E9D3B0" }: { x: number; y: number; w: number; color?: string; bg?: string }) {
   const n = Math.floor(w / 40);
   return (
-    <g>
+    <g data-surface="beam">
       <rect x={x} y={y} width={w} height={30} fill={bg} />
       <rect x={x} y={y} width={w} height={3} fill={color} />
       <rect x={x} y={y + 27} width={w} height={3} fill={color} />
@@ -153,12 +153,12 @@ function Sconce({ x, y }: { x: number; y: number }) {
 /** Planked floor seams and a soft runner rug, for scenes whose floor reads as one flat colour. */
 function FloorDetail({ y, rug, tone = "rgba(74,46,34,0.12)" }: { y: number; rug?: { x: number; w: number; color: string }; tone?: string }) {
   return (
-    <g>
+    <g data-surface="floor" data-plane>
       {Array.from({ length: 16 }, (_, i) => (
         <path key={i} d={`M${i * 110 + 40} ${y + 30} l-30 ${900 - y}`} stroke={tone} strokeWidth={2} />
       ))}
       {rug && (
-        <g opacity={0.55}>
+        <g data-surface="rug" opacity={0.55}>
           <rect x={rug.x} y={y + 120} width={rug.w} height={900 - y - 120} fill={rug.color} />
           <rect x={rug.x + 12} y={y + 132} width={rug.w - 24} height={900 - y - 132} fill="none" stroke="#E9C46A" strokeWidth={3} />
         </g>
@@ -185,7 +185,7 @@ const PRODUCT_TONES = ["#D9534F", "#F2C14E", "#4E8AC4", "#5FA36A", "#E98AA8", "#
 /** A far back aisle: two shelf units stocked with small colourful packs. */
 function BackAisle({ x, y, w = 300, rows = 4 }: { x: number; y: number; w?: number; rows?: number }) {
   return (
-    <g>
+    <g data-surface="goodsShelf">
       <rect x={x} y={y} width={w} height={rows * 52 + 14} fill="#EDE7DC" />
       {Array.from({ length: rows }, (_, r) => (
         <g key={r}>
@@ -243,7 +243,7 @@ function PromoBoard({ x, y, text, sub, w = 200, tone = "#E2553A" }: { x: number;
 /** A coffee machine and a cup stack on a little counter. ~150×200. */
 function CoffeeCorner({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-surface="counter" transform={`translate(${x} ${y})`}>
       <rect x={0} y={140} width={150} height={60} fill="#C9B9A0" />
       <rect x={0} y={136} width={150} height={8} fill="#8C7A62" />
       <rect x={14} y={30} width={70} height={106} rx={6} fill="#3A3A40" />
@@ -261,7 +261,7 @@ function CoffeeCorner({ x, y }: { x: number; y: number }) {
 /** Pale checked floor tiles. */
 function StoreFloor({ y }: { y: number }) {
   return (
-    <g opacity={0.5}>
+    <g data-surface="floor" data-plane opacity={0.5}>
       {Array.from({ length: 12 }, (_, i) => (
         <path key={i} d={`M${i * 150 - 100} 900 L${800 + (i * 150 - 900) * 0.45} ${y}`} stroke="#CFC7BA" strokeWidth={2} />
       ))}

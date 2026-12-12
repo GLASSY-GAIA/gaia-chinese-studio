@@ -99,7 +99,7 @@ export const MIXUE_PROPS: Record<MixueZoneId, MixueProp[]> = {
     p("rider", 548, 268, 236, 226, "rider", "外卖骑手"),
   ],
   mx_inside: [
-    p("menu", 40, 40, 450, 132, "menu_board", "菜单"),
+    p("menu", 40, 78, 450, 94, "menu_board", "菜单"),
     p("softserve", 516, 56, 150, 236, "softserve", "冰淇淋机"),
     p("shaker", 680, 160, 100, 132, "shaker", "雪克杯"),
     p("ice", 40, 196, 140, 112, "ice_bin", "冰块"),
@@ -109,9 +109,9 @@ export const MIXUE_PROPS: Record<MixueZoneId, MixueProp[]> = {
     p("pickup_shelf", 520, 316, 262, 180, "pickup_shelf", "取餐区"),
   ],
   mx_counter: [
-    p("menu", 40, 40, 430, 150, "menu_board", "菜单"),
-    p("price", 486, 56, 140, 118, "price_card", "价格"),
-    p("promo", 640, 46, 140, 172, "promo_tent", "优惠"),
+    p("menu", 40, 78, 430, 120, "menu_board", "菜单"),
+    p("price", 486, 78, 140, 96, "price_card", "价格"),
+    p("promo", 640, 78, 140, 140, "promo_tent", "优惠"),
     p("cone", 40, 280, 90, 118, "cone", "甜筒"),
     p("register", 160, 246, 170, 150, "register", "收银机"),
     p("qr", 344, 242, 112, 156, "qr", "付款码"),
@@ -119,7 +119,7 @@ export const MIXUE_PROPS: Record<MixueZoneId, MixueProp[]> = {
     p("queue", 600, 250, 180, 250, "queue_sign", "排队"),
   ],
   mx_pickup: [
-    p("screen", 40, 40, 400, 150, "pickup_screen", "取餐号"),
+    p("screen", 40, 78, 400, 120, "pickup_screen", "取餐号"),
     p("cone", 40, 232, 92, 180, "cone", "甜筒"),
     p("lemonade", 144, 232, 92, 180, "cup", "冰鲜柠檬水"),
     p("fruittea", 248, 232, 92, 180, "cup", "果茶"),

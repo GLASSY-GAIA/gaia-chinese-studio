@@ -39,7 +39,7 @@ function Sky({ top, bottom, id }: { top: string; bottom: string; id: string }) {
           <stop offset="1" stopColor={bottom} />
         </linearGradient>
       </defs>
-      <rect x={0} y={0} width={1200} height={675} fill={`url(#md-sky-${id})`} />
+      <rect x={0} y={0} width={1200} height={675} fill={`url(#md-sky-${id})`} data-surface="sky" />
     </>
   );
 }
@@ -48,7 +48,7 @@ function Skyline({ y, color, seed = 0 }: { y: number; color: string; seed?: numb
   const blocks = [70, 120, 90, 160, 110, 140, 80, 180, 100, 130, 95, 150];
   let x = -20;
   return (
-    <g fill={color}>
+    <g fill={color} data-surface="skyline">
       {blocks.map((h, i) => {
         const w = 70 + ((i * 37 + seed * 13) % 50);
         const r = <rect key={i} x={x} y={y - h - ((i + seed) % 3) * 30} width={w} height={h + ((i + seed) % 3) * 30 + 400} />;
@@ -64,7 +64,7 @@ function Windows({ x, y, w, h, cols, rows, lit = "#FFF3C4", off = "#9FB5C8" }: {
   const rh = h / rows;
   const out: ReactNode[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push(<rect key={`${r}-${c}`} x={x + c * cw + cw * 0.18} y={y + r * rh + rh * 0.2} width={cw * 0.64} height={rh * 0.55} fill={(r * 7 + c * 3) % 5 === 0 ? lit : off} />);
-  return <g>{out}</g>;
+  return <g data-surface="building">{out}</g>;
 }
 
 function Rain({ dense = 1 }: { dense?: number }) {
@@ -74,12 +74,12 @@ function Rain({ dense = 1 }: { dense?: number }) {
     const y = (i * 53) % 640;
     out.push(<path key={i} d={`M${x} ${y} l-10 30`} />);
   }
-  return <g stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1.5} pointerEvents="none" className="md-rain">{out}</g>;
+  return <g stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1.5} pointerEvents="none" className="md-rain" data-decor>{out}</g>;
 }
 
 function TileFloor({ y, color = "#E9E2D8", line = "#D6CCBF" }: { y: number; color?: string; line?: string }) {
   return (
-    <g>
+    <g data-depth-floor data-surface="floor" data-plane>
       <rect x={0} y={y} width={1200} height={675 - y} fill={color} />
       {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${600 + (i - 7) * 40} ${y} L${600 + (i - 7) * 190} 675`} stroke={line} strokeWidth={1.5} />)}
       {[0.18, 0.42, 0.72].map((t) => <path key={t} d={`M0 ${y + (675 - y) * t} H1200`} stroke={line} strokeWidth={1.5} />)}
@@ -99,7 +99,7 @@ function TileFloor({ y, color = "#E9E2D8", line = "#D6CCBF" }: { y: number; colo
 /** Background passers-by, flat and quiet, for rush-hour and crowded scenes. */
 export function Crowd({ y = 470, n = 14, tone = "#8E8A96", from = 0, to = 780 }: { y?: number; n?: number; tone?: string; from?: number; to?: number }) {
   return (
-    <g fill={tone} opacity={0.55} pointerEvents="none" data-testid="metro-crowd">
+    <g fill={tone} opacity={0.55} pointerEvents="none" data-testid="metro-crowd" data-surface="crowd">
       {Array.from({ length: n }, (_, i) => {
         const x = from + ((i * 131) % Math.max(1, to - from));
         const s = 0.8 + ((i * 7) % 5) * 0.08;
@@ -119,8 +119,7 @@ export function Crowd({ y = 470, n = 14, tone = "#8E8A96", from = 0, to = 780 }:
 /** Flat ceiling light strips in perspective, with a pale glow band (no blur). */
 function CeilingLights({ y0, y1, vx, n = 5, from = 0, to = 1200 }: { y0: number; y1: number; vx: number; n?: number; from?: number; to?: number }) {
   return (
-    <g>
-      {Array.from({ length: n }, (_, i) => {
+    <g data-surface="ceilingLight">      {Array.from({ length: n }, (_, i) => {
         const t = i / (n - 1);
         const y = y0 + (y1 - y0) * t * t;
         const half = (to - from) * 0.42 * (1 - t * 0.8);
@@ -138,14 +137,14 @@ function CeilingLights({ y0, y1, vx, n = 5, from = 0, to = 1200 }: { y0: number;
 
 /** A soft flat contact shadow under something standing on the floor. */
 function Contact({ cx, y, rx, op = 0.18 }: { cx: number; y: number; rx: number; op?: number }) {
-  return <ellipse cx={cx} cy={y} rx={rx} ry={rx * 0.12} fill={INK} opacity={op} />;
+  return <ellipse cx={cx} cy={y} rx={rx} ry={rx * 0.12} fill={INK} opacity={op} data-contact-shadow />;
 }
 
 /** Original delivery rider on a scooter (coral jacket, insulated box), facing right; local box 0–220 × 0–200. */
 export function Rider({ x, y, s = 1, rain = false }: { x: number; y: number; s?: number; rain?: boolean }) {
   const jacket = rain ? "#FFC193" : "#FF6F61";
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} pointerEvents="none" data-testid="metro-rider">
+    <g transform={`translate(${x} ${y}) scale(${s})`} pointerEvents="none" data-testid="metro-rider" data-surface="rider">
       <ellipse cx={110} cy={196} rx={92} ry={8} fill={INK} opacity={0.18} />
       {/* scooter */}
       <path d="M40 150 Q60 120 110 124 L150 124 Q176 126 182 150 L178 162 H44z" fill="#FFFDF9" {...ink} />
@@ -184,8 +183,7 @@ function RiderAt({ r, rain }: { r: readonly [number, number, number, number]; ra
 function CafeTable({ r }: { r: readonly [number, number, number, number] }) {
   const [x, y, w, h] = r;
   return (
-    <g>
-      <Contact cx={x + w / 2} y={y + h} rx={w * 0.45} />
+    <g data-surface="table">      <Contact cx={x + w / 2} y={y + h} rx={w * 0.45} />
       <path d={`M${x + w / 2} ${y + 8} V${y + h - 6} M${x + w / 2 - 26} ${y + h} H${x + w / 2 + 26}`} stroke="#6E7480" strokeWidth={6} />
       <rect x={x} y={y} width={w} height={10} rx={4} fill="#E8D7BE" {...ink} />
     </g>
@@ -196,8 +194,7 @@ function CafeTable({ r }: { r: readonly [number, number, number, number] }) {
 function Bench({ r }: { r: readonly [number, number, number, number] }) {
   const [x, y, w, h] = r;
   return (
-    <g>
-      <Contact cx={x + w / 2} y={y + h} rx={w * 0.5} />
+    <g data-surface="bench">      <Contact cx={x + w / 2} y={y + h} rx={w * 0.5} />
       {[x + 12, x + w - 18].map((lx) => <rect key={lx} x={lx} y={y + 8} width={6} height={h - 8} fill="#6E7480" {...ink} />)}
       <rect x={x} y={y - 26} width={w} height={10} rx={3} fill="#B98A5E" {...ink} />
       <rect x={x} y={y} width={w} height={10} rx={3} fill="#C99A6A" {...ink} />
@@ -209,29 +206,39 @@ function Bench({ r }: { r: readonly [number, number, number, number] }) {
 function PlatformRoom() {
   return (
     <g pointerEvents="none">
-      <rect x={0} y={0} width={1200} height={675} fill="#3E4A52" />
+      <rect x={0} y={0} width={1200} height={675} fill="#3E4A52" data-surface="tunnel" />
       {/* tunnel ribs and ceiling */}
-      <path d="M0 0 H1200 V130 Q900 70 600 92 Q300 112 0 150z" fill="#D9DEE2" />
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M${i * 190 - 40} 0 Q${i * 190 + 30} 70 ${i * 190 + 10} ${150 - i * 8}`} stroke="#C2C9CF" strokeWidth={6} fill="none" />)}
+      <g data-surface="ceiling" data-plane>
+        <path d="M0 0 H1200 V130 Q900 70 600 92 Q300 112 0 150z" fill="#D9DEE2" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M${i * 190 - 40} 0 Q${i * 190 + 30} 70 ${i * 190 + 10} ${150 - i * 8}`} stroke="#C2C9CF" strokeWidth={6} fill="none" />)}
+      </g>
       <CeilingLights y0={18} y1={110} vx={980} n={5} from={760} to={1200} />
       {/* station wall beside the train: tiles, coral band, a pillar between wall and train */}
-      <rect x={500} y={110} width={700} height={360} fill="#F3EBDD" />
-      {Array.from({ length: 15 }, (_, i) => <path key={`v${i}`} d={`M${508 + i * 48} 110 V470`} stroke="#E4D9C6" strokeWidth={2} />)}
-      {Array.from({ length: 8 }, (_, i) => <path key={`h${i}`} d={`M500 ${140 + i * 42} H1200`} stroke="#E4D9C6" strokeWidth={2} />)}
-      <rect x={500} y={316} width={700} height={14} fill={MID} />
-      <path d="M500 112 Q850 94 1200 104" stroke="#F2C14E" strokeWidth={14} fill="none" />
+      <g data-surface="wallTiles">
+        <rect x={500} y={110} width={700} height={360} fill="#F3EBDD" />
+        {Array.from({ length: 15 }, (_, i) => <path key={`v${i}`} d={`M${508 + i * 48} 110 V470`} stroke="#E4D9C6" strokeWidth={2} />)}
+        {Array.from({ length: 8 }, (_, i) => <path key={`h${i}`} d={`M500 ${140 + i * 42} H1200`} stroke="#E4D9C6" strokeWidth={2} />)}
+        <rect x={500} y={316} width={700} height={14} fill={MID} />
+      </g>
+      <path d="M500 112 Q850 94 1200 104" stroke="#F2C14E" strokeWidth={14} fill="none" data-surface="beam" />
       {/* the train: rounded cab end, roof, body, coral stripe, skirt */}
-      <path d="M-10 172 Q260 140 470 146 Q512 150 516 200 L516 450 H-10z" fill="#E6EBEF" {...ink} />
-      <path d="M-10 172 Q260 140 470 146 Q506 150 512 176 Q260 158 -10 192z" fill="#C9D1D8" />
-      <rect x={-10} y={392} width={526} height={22} fill={STRONG} />
-      <rect x={-10} y={414} width={526} height={36} fill="#6E7480" {...ink} />
-      <rect x={504} y={110} width={30} height={360} fill="#E2D8C8" {...ink} />
-      <rect x={504} y={110} width={8} height={360} fill="#FFFFFF" opacity={0.6} />
+      <g data-surface="train">
+        <path d="M-10 172 Q260 140 470 146 Q512 150 516 200 L516 450 H-10z" fill="#E6EBEF" {...ink} />
+        <path d="M-10 172 Q260 140 470 146 Q506 150 512 176 Q260 158 -10 192z" fill="#C9D1D8" />
+        <rect x={-10} y={392} width={526} height={22} fill={STRONG} />
+        <rect x={-10} y={414} width={526} height={36} fill="#6E7480" {...ink} />
+      </g>
+      <g data-surface="pillar">
+        <rect x={504} y={110} width={30} height={360} fill="#E2D8C8" {...ink} />
+        <rect x={504} y={110} width={8} height={360} fill="#FFFFFF" opacity={0.6} />
+      </g>
       {/* platform */}
-      <path d="M0 450 H1200 V675 H0z" fill="#D8D2C8" />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110 - 40} 675 L${980 + (i - 6) * 18} 470`} stroke="#C9C2B6" strokeWidth={1.5} />)}
-      {[520, 580, 650].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#C9C2B6" strokeWidth={1.5} />)}
-      <path d="M0 450 H1200" {...ink} strokeWidth={2.5} />
+      <g data-surface="platform" data-depth-floor>
+        <path d="M0 450 H1200 V675 H0z" fill="#D8D2C8" />
+        {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110 - 40} 675 L${980 + (i - 6) * 18} 470`} stroke="#C9C2B6" strokeWidth={1.5} />)}
+        {[520, 580, 650].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#C9C2B6" strokeWidth={1.5} />)}
+        <path d="M0 450 H1200" {...ink} strokeWidth={2.5} />
+      </g>
       <Contact cx={640} y={444} rx={140} />
     </g>
   );
@@ -241,23 +248,25 @@ function PlatformRoom() {
 function TicketHallRoom() {
   return (
     <g pointerEvents="none">
-      <rect x={0} y={0} width={1200} height={480} fill="#F6F1E8" />
-      <path d="M0 0 H1200 V40 Q600 64 0 40z" fill="#E4DDD3" {...ink} />
+      <rect x={0} y={0} width={1200} height={480} fill="#F6F1E8" data-surface="wall" />
+      <path d="M0 0 H1200 V40 Q600 64 0 40z" fill="#E4DDD3" {...ink} data-surface="ceiling" />
       <CeilingLights y0={6} y1={36} vx={600} n={3} />
-      {Array.from({ length: 25 }, (_, i) => <path key={`v${i}`} d={`M${i * 50} 40 V480`} stroke="#ECE4D8" strokeWidth={2} />)}
-      {Array.from({ length: 10 }, (_, i) => <path key={`h${i}`} d={`M0 ${70 + i * 42} H1200`} stroke="#ECE4D8" strokeWidth={2} />)}
-      <rect x={0} y={172} width={1200} height={16} fill={STRONG} />
-      <rect x={0} y={188} width={1200} height={4} fill={MID} />
+      <g data-surface="wallTiles">
+        {Array.from({ length: 25 }, (_, i) => <path key={`v${i}`} d={`M${i * 50} 40 V480`} stroke="#ECE4D8" strokeWidth={2} />)}
+        {Array.from({ length: 10 }, (_, i) => <path key={`h${i}`} d={`M0 ${70 + i * 42} H1200`} stroke="#ECE4D8" strokeWidth={2} />)}
+        <rect x={0} y={172} width={1200} height={16} fill={STRONG} />
+        <rect x={0} y={188} width={1200} height={4} fill={MID} />
+      </g>
       {[780, 1150].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="pillar">
           <rect x={x} y={40} width={44} height={440} fill="#EDE5D9" {...ink} />
           <rect x={x} y={40} width={10} height={440} fill="#FFFFFF" opacity={0.6} />
         </g>
       ))}
       <TileFloor y={480} color="#E9E2D8" />
-      <path d="M0 480 H1200" {...ink} strokeWidth={2} />
+      <path d="M0 480 H1200" {...ink} strokeWidth={2} data-surface="floor" />
       {/* floor reflections of the lights */}
-      {[300, 600, 900].map((x) => <rect key={x} x={x - 60} y={520} width={120} height={8} rx={4} fill="#FFFFFF" opacity={0.5} />)}
+      <g data-decor>{[300, 600, 900].map((x) => <rect key={x} x={x - 60} y={520} width={120} height={8} rx={4} fill="#FFFFFF" opacity={0.5} />)}</g>
     </g>
   );
 }
@@ -267,15 +276,17 @@ function EntranceRoom() {
   return (
     <g pointerEvents="none">
       <Sky id="shanghai_metro_entrance" top="#BFE3F2" bottom="#FFF0EB" />
-      <circle cx={1080} cy={70} r={34} fill="#FFF3C4" />
+      <circle cx={1080} cy={70} r={34} fill="#FFF3C4" data-surface="sun" />
       <Skyline y={300} color="#D8DEE6" seed={1} />
-      <rect x={0} y={150} width={1200} height={260} fill="#EDE4D8" {...ink} />
-      <rect x={0} y={150} width={1200} height={18} fill="#D9CDBB" />
+      <g data-surface="building">
+        <rect x={0} y={150} width={1200} height={260} fill="#EDE4D8" {...ink} />
+        <rect x={0} y={150} width={1200} height={18} fill="#D9CDBB" />
+      </g>
       <Windows x={20} y={176} w={1160} h={200} cols={18} rows={3} />
-      {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${i * 200 + 20} 250 h160 l-12 20 h-136z`} fill={i % 2 ? SOFT : MID} {...ink} opacity={0.9} />)}
-      <rect x={0} y={410} width={1200} height={265} fill="#B9B2A8" />
-      <rect x={0} y={410} width={1200} height={30} fill="#D9D2C6" {...ink} />
-      {[80, 360, 640, 920].map((x) => <path key={x} d={`M${x} 540 h120`} stroke={CANVAS} strokeWidth={10} />)}
+      <g data-surface="awning">{[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${i * 200 + 20} 250 h160 l-12 20 h-136z`} fill={i % 2 ? SOFT : MID} {...ink} opacity={0.9} />)}</g>
+      <rect x={0} y={410} width={1200} height={265} fill="#B9B2A8" data-surface="road" data-depth-floor />
+      <rect x={0} y={410} width={1200} height={30} fill="#D9D2C6" {...ink} data-surface="pavement" />
+      <g data-surface="road">{[80, 360, 640, 920].map((x) => <path key={x} d={`M${x} 540 h120`} stroke={CANVAS} strokeWidth={10} />)}</g>
       <RiderAt r={METRO_DECOR.shanghai_metro_entrance!.rider} />
     </g>
   );
@@ -364,12 +375,14 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
         <g pointerEvents="none">
           <Sky id={id} top="#A9D7F0" bottom="#E8F4F8" />
           <Skyline y={330} color="#C3D3E0" seed={3} />
-          <rect x={0} y={390} width={1200} height={285} fill="#D6D0C6" />
-          {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 390 L${i * 160 - 120} 675`} stroke="#C7C0B4" strokeWidth={2} />)}
-          <path d="M0 390 H1200" {...ink} />
+          <g data-surface="pavement" data-depth-floor>
+            <rect x={0} y={390} width={1200} height={285} fill="#D6D0C6" />
+            {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 390 L${i * 160 - 120} 675`} stroke="#C7C0B4" strokeWidth={2} />)}
+            <path d="M0 390 H1200" {...ink} />
+          </g>
           <RiderAt r={METRO_DECOR.shenzhen_office_exit!.rider} />
           <CafeTable r={METRO_DECOR.shenzhen_office_exit!.table} />
-          <g fill="#6FA86B" {...ink}>
+          <g fill="#6FA86B" {...ink} data-surface="plant">
             <circle cx={1150} cy={360} r={34} />
             <circle cx={1110} cy={372} r={24} />
           </g>
@@ -380,14 +393,14 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
         <g pointerEvents="none">
           <Sky id={id} top="#FFC193" bottom="#FFF0EB" />
           <Skyline y={320} color="#E7C9B8" seed={5} />
-          <rect x={0} y={300} width={1200} height={120} fill="#E9DED2" />
-          <rect x={0} y={420} width={1200} height={255} fill="#8D8A92" />
-          <rect x={0} y={410} width={1200} height={16} fill="#D9D2C6" {...ink} />
-          {[120, 420, 720, 1020].map((x) => <path key={x} d={`M${x} 560 h140`} stroke="#F2E6A6" strokeWidth={8} />)}
+          <rect x={0} y={300} width={1200} height={120} fill="#E9DED2" data-surface="pavement" />
+          <rect x={0} y={420} width={1200} height={255} fill="#8D8A92" data-surface="road" data-depth-floor />
+          <rect x={0} y={410} width={1200} height={16} fill="#D9D2C6" {...ink} data-surface="curb" />
+          <g data-surface="road">{[120, 420, 720, 1020].map((x) => <path key={x} d={`M${x} 560 h140`} stroke="#F2E6A6" strokeWidth={8} />)}</g>
           {(() => {
             const [fx, fy, fw, fh] = METRO_DECOR.chengdu_didi_pickup!.facade;
             return (
-              <g>
+              <g data-surface="building">
                 <rect x={fx} y={fy} width={fw} height={fh} fill="#EADBC8" {...ink} />
                 <rect x={fx} y={fy} width={fw} height={14} fill={MID} {...ink} />
               </g>
@@ -402,30 +415,34 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
         <g pointerEvents="none">
           <Sky id={id} top="#9FB9CC" bottom="#DCE6EC" />
           <Skyline y={250} color="#B5C5D2" seed={2} />
-          <rect x={0} y={250} width={1200} height={120} fill="#7E8590" />
-          <path d="M0 330 H1200" stroke="#F2E6A6" strokeWidth={6} strokeDasharray="40 30" />
+          <g data-surface="road">
+            <rect x={0} y={250} width={1200} height={120} fill="#7E8590" />
+            <path d="M0 330 H1200" stroke="#F2E6A6" strokeWidth={6} strokeDasharray="40 30" />
+          </g>
           {/* windscreen frame, dashboard, seats */}
-          <path d="M0 0 H1200 V60 Q600 20 0 60z" fill="#4A4652" />
-          <path d="M0 330 Q600 300 1200 330 V675 H0z" fill="#4A4652" {...ink} />
-          <path d="M0 360 Q600 335 1200 360" stroke="#5E5968" strokeWidth={14} fill="none" />
-          <rect x={20} y={470} width={330} height={205} rx={30} fill="#5E5968" {...ink} />
-          <rect x={800} y={470} width={380} height={205} rx={30} fill="#5E5968" {...ink} />
+          <path d="M0 0 H1200 V60 Q600 20 0 60z" fill="#4A4652" data-surface="windshield" />
+          <g data-surface="dashboard" data-depth-floor>
+            <path d="M0 330 Q600 300 1200 330 V675 H0z" fill="#4A4652" {...ink} />
+            <path d="M0 360 Q600 335 1200 360" stroke="#5E5968" strokeWidth={14} fill="none" />
+          </g>
+          <rect x={20} y={470} width={330} height={205} rx={30} fill="#5E5968" {...ink} data-surface="carSeat" />
+          <rect x={800} y={470} width={380} height={205} rx={30} fill="#5E5968" {...ink} data-surface="carSeat" />
         </g>
       );
     case "beijing_transfer_hub":
       return (
         <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={675} fill="#EFEAE2" />
-          <path d="M0 0 H1200 V40 H0z" fill="#DAD2C6" {...ink} />
-          {[120, 400, 680, 960].map((x) => <rect key={x} x={x} y={40} width={36} height={420} fill="#E2DACE" {...ink} />)}
+          <rect x={0} y={0} width={1200} height={675} fill="#EFEAE2" data-surface="wall" />
+          <path d="M0 0 H1200 V40 H0z" fill="#DAD2C6" {...ink} data-surface="ceiling" />
+          {[120, 400, 680, 960].map((x) => <rect key={x} x={x} y={40} width={36} height={420} fill="#E2DACE" {...ink} data-surface="pillar" />)}
           <CeilingLights y0={8} y1={36} vx={600} n={3} />
-          <rect x={0} y={150} width={1200} height={10} fill="#3B7BBF" />
+          <rect x={0} y={150} width={1200} height={10} fill="#3B7BBF" data-surface="wallTiles" />
           <TileFloor y={460} color="#E4DDD2" />
           <Crowd y={500} n={18} from={20} to={1180} tone="#9A95A2" />
           {(() => {
             const [kx, ky, kw, kh] = METRO_DECOR.beijing_transfer_hub!.kiosk;
             return (
-              <g>
+              <g data-surface="kiosk">
                 <Contact cx={kx + kw / 2} y={ky + kh} rx={kw * 0.6} />
                 <rect x={kx + 10} y={ky + 8} width={kw - 20} height={kh - 8} fill="#DCE3EA" {...ink} />
                 <rect x={kx} y={ky} width={kw} height={12} rx={3} fill="#3B7BBF" {...ink} />
@@ -441,9 +458,9 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
         <g pointerEvents="none">
           <Sky id={id} top="#6F7C8A" bottom="#A9B4BF" />
           <Skyline y={320} color="#7F8C99" seed={4} />
-          <rect x={0} y={300} width={1200} height={375} fill="#5E6670" />
-          <rect x={0} y={300} width={1200} height={20} fill="#8B949E" {...ink} />
-          {[100, 350, 600, 850, 1100].map((x) => <path key={x} d={`M${x} 360 v300`} stroke="#FFF3C4" strokeOpacity={0.18} strokeWidth={18} />)}
+          <rect x={0} y={300} width={1200} height={375} fill="#5E6670" data-surface="road" data-depth-floor />
+          <rect x={0} y={300} width={1200} height={20} fill="#8B949E" {...ink} data-surface="curb" />
+          <g data-decor>{[100, 350, 600, 850, 1100].map((x) => <path key={x} d={`M${x} 360 v300`} stroke="#FFF3C4" strokeOpacity={0.18} strokeWidth={18} />)}</g>
           <RiderAt r={METRO_DECOR.rainy_hangzhou_street!.rider} rain />
           <Rain dense={1.4} />
         </g>
@@ -451,29 +468,33 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
     case "guangzhou_airport_terminal":
       return (
         <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={675} fill="#EEF1F3" />
-          <path d="M0 0 H1200 V90 Q600 30 0 90z" fill="#D9DFE4" {...ink} />
-          {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${i * 100} 60 V440`} stroke="#C5CDD4" strokeWidth={6} />)}
-          <rect x={0} y={90} width={1200} height={350} fill={GLASS} opacity={0.55} />
-          <path d="M820 300 l120 -20 l40 -30 l10 6 l-24 30 l90 -6 l14 -16 h10 l-6 24 l-130 20 l-80 14z" fill={CANVAS} {...ink} />
+          <rect x={0} y={0} width={1200} height={675} fill="#EEF1F3" data-surface="wall" />
+          <path d="M0 0 H1200 V90 Q600 30 0 90z" fill="#D9DFE4" {...ink} data-surface="ceiling" />
+          <g data-surface="window">
+            {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${i * 100} 60 V440`} stroke="#C5CDD4" strokeWidth={6} />)}
+            <rect x={0} y={90} width={1200} height={350} fill={GLASS} opacity={0.55} />
+          </g>
+          <path d="M820 300 l120 -20 l40 -30 l10 6 l-24 30 l90 -6 l14 -16 h10 l-6 24 l-130 20 l-80 14z" fill={CANVAS} {...ink} data-surface="plane" />
           <TileFloor y={440} color="#E6E9EC" line="#D3D8DD" />
-          <path d="M90 170 V186 M350 170 V186" {...ink} strokeWidth={3} />
-          <rect x={60} y={186} width={320} height={40} fill="#2F5D8C" {...ink} />
-          <Label x={220} y={206} size={22} fill={CANVAS}>值机 A01–A08</Label>
+          <g data-surface="checkinSign">
+            <path d="M90 170 V186 M350 170 V186" {...ink} strokeWidth={3} />
+            <rect x={60} y={186} width={320} height={40} fill="#2F5D8C" {...ink} />
+            <Label x={220} y={206} size={22} fill={CANVAS}>值机 A01–A08</Label>
+          </g>
         </g>
       );
     case "night_concert_station":
       return (
         <g pointerEvents="none">
           <Sky id={id} top="#22203A" bottom="#4A3F6B" />
-          {[60, 240, 420, 900, 1100].map((x, i) => <circle key={x} cx={x} cy={30 + (i % 3) * 20} r={2} fill="#FFFDF9" />)}
-          <path d="M0 310 Q300 230 600 300 V420 H0z" fill="#3A3458" />
+          <g data-surface="stars">{[60, 240, 420, 900, 1100].map((x, i) => <circle key={x} cx={x} cy={30 + (i % 3) * 20} r={2} fill="#FFFDF9" />)}</g>
+          <path d="M0 310 Q300 230 600 300 V420 H0z" fill="#3A3458" data-surface="hill" />
           <Skyline y={360} color="#2F2B47" seed={6} />
-          <rect x={0} y={420} width={1200} height={255} fill="#4B4560" />
+          <rect x={0} y={420} width={1200} height={255} fill="#4B4560" data-surface="square" data-depth-floor />
           {(() => {
             const [sx, sy, sw, sh] = METRO_DECOR.night_concert_station!.station;
             return (
-              <g>
+              <g data-surface="station">
                 <rect x={sx} y={sy} width={sw} height={sh} fill="#5B5478" {...ink} />
                 <rect x={sx} y={sy} width={sw} height={26} fill="#3B7BBF" {...ink} />
                 <Label x={sx + sw / 2} y={sy + 13} size={16} fill={CANVAS}>地铁站 · 体育中心站</Label>
@@ -487,14 +508,14 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
     case "metro_lost_and_found":
       return (
         <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={675} fill="#F4EFE7" />
-          <rect x={0} y={135} width={1200} height={8} fill={MID} />
+          <rect x={0} y={0} width={1200} height={675} fill="#F4EFE7" data-surface="wall" />
+          <rect x={0} y={135} width={1200} height={8} fill={MID} data-surface="wallTiles" />
           {/* shelves of found things behind the counter */}
-          <g {...ink} fill="#E3D7C6">
+          <g {...ink} fill="#E3D7C6" data-surface="shelf">
             <rect x={440} y={150} width={340} height={14} />
             <rect x={440} y={300} width={340} height={14} />
           </g>
-          <g {...ink}>
+          <g {...ink} data-surface="boxes">
             <rect x={455} y={120} width={40} height={30} fill="#8FB8DE" />
             <rect x={505} y={110} width={30} height={40} fill={SOFT} />
           </g>
@@ -504,11 +525,13 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
     case "tech_conference_stage":
       return (
         <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={675} fill="#2E2A3A" />
-          <path d="M200 0 L60 675 H340z M1000 0 L860 675 H1140z" fill="#FFFDF9" opacity={0.05} />
-          <rect x={0} y={460} width={1200} height={215} fill="#3D3850" />
-          <path d="M0 460 H1200" stroke={STRONG} strokeWidth={4} />
-          <Label x={300} y={20} size={18} fill="#FFFDF9" weight={500}>智慧交通大会 · 深圳</Label>
+          <rect x={0} y={0} width={1200} height={675} fill="#2E2A3A" data-surface="wall" />
+          <path d="M200 0 L60 675 H340z M1000 0 L860 675 H1140z" fill="#FFFDF9" opacity={0.05} data-decor />
+          <g data-surface="stage" data-depth-floor>
+            <rect x={0} y={460} width={1200} height={215} fill="#3D3850" />
+            <path d="M0 460 H1200" stroke={STRONG} strokeWidth={4} />
+          </g>
+          <g data-surface="banner"><Label x={300} y={20} size={18} fill="#FFFDF9" weight={500}>智慧交通大会 · 深圳</Label></g>
         </g>
       );
   }

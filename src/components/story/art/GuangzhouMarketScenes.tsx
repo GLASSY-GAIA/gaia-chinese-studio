@@ -71,7 +71,7 @@ function Canopy() {
 /** Light beams from the skylights onto the floor. */
 function Beams() {
   return (
-    <g opacity={0.16}>
+    <g data-decor opacity={0.16}>
       {[260, 900, 1400].map((x) => <path key={x} d={`M${x - 90} 36 h180 l120 760 h-420z`} fill="#FFF8E0" />)}
     </g>
   );
@@ -91,13 +91,13 @@ function Shopper({ x, s, color, bag }: { x: number; s: number; color: string; ba
 function Aisle({ wall }: { wall: string }) {
   return (
     <g>
-      <rect x={-BLEED} y={68} width={VW + 2 * BLEED} height={VH} fill={wall} />
-      <path d={`M${pct(62)} ${pcty(14)} L${VW + BLEED} ${pcty(8)} L${VW + BLEED} ${pcty(86)} L${pct(62)} ${pcty(80)}z`} fill="#D8D3C3" />
+      <rect data-surface="wall" x={-BLEED} y={68} width={VW + 2 * BLEED} height={VH} fill={wall} />
+      <path data-surface="aisle" d={`M${pct(62)} ${pcty(14)} L${VW + BLEED} ${pcty(8)} L${VW + BLEED} ${pcty(86)} L${pct(62)} ${pcty(80)}z`} fill="#D8D3C3" />
       {[0, 1, 2, 3].map((i) => {
         const x = pct(66) + i * 150;
         const sc = 1 - i * 0.12;
         return (
-          <g key={i} opacity={0.6}>
+          <g key={i} data-surface="stall" opacity={0.6}>
             <rect x={x} y={pcty(44) - i * 8} width={130 * sc} height={pcty(30) * sc} fill={["#C9B48A", "#B8C9A4", "#D9A89A", "#A8C2CC"][i]} />
             <rect x={x - 6} y={pcty(38) - i * 8} width={142 * sc} height={22} fill={[RED, "#3F7F5F", RED, "#2F6FB5"][i]} opacity={0.7} />
           </g>
@@ -108,8 +108,10 @@ function Aisle({ wall }: { wall: string }) {
         <Shopper x={pct(86)} s={0.8} color="#6A5A50" />
         <Shopper x={pct(98)} s={0.7} color="#5A6470" bag="#9BC47A" />
       </g>
-      <rect x={pct(63.5)} y={64} width={34} height={pcty(80)} fill="#CFC9B8" />
-      <rect x={pct(63.5)} y={pcty(40)} width={34} height={50} fill="#B9B2A0" />
+      <g data-surface="pillar">
+        <rect x={pct(63.5)} y={64} width={34} height={pcty(80)} fill="#CFC9B8" />
+        <rect x={pct(63.5)} y={pcty(40)} width={34} height={50} fill="#B9B2A0" />
+      </g>
     </g>
   );
 }
@@ -118,38 +120,40 @@ function Aisle({ wall }: { wall: string }) {
 function Floor({ y = 780 }: { y?: number }) {
   const rows = [0.22, 0.5, 0.82];
   return (
-    <g>
+    <g data-surface="floor" data-plane data-depth-floor>
       <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={VH - y} fill="#C99478" />
       <rect x={-BLEED} y={y} width={VW + 2 * BLEED} height={18} fill="#A8765C" opacity={0.35} />
       {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 130 - 100} ${y} L${(i * 130 - 100 - 800) * 1.35 + 800} ${VH}`} stroke="#A06A50" strokeOpacity={0.35} strokeWidth={2} />)}
       {rows.map((k) => <path key={k} d={`M${-BLEED} ${y + (VH - y) * k} H${VW + BLEED}`} stroke="#A06A50" strokeOpacity={0.3} strokeWidth={2} />)}
       {/* wet sheen: puddles catch the morning light */}
-      <ellipse cx={pct(78)} cy={y + 50} rx={180} ry={14} fill="#FFF3DC" opacity={0.35} />
-      <ellipse cx={pct(30)} cy={y + 80} rx={120} ry={8} fill="#FFF3DC" opacity={0.25} />
+      <g data-surface="puddle">
+        <ellipse cx={pct(78)} cy={y + 50} rx={180} ry={14} fill="#FFF3DC" opacity={0.35} />
+        <ellipse cx={pct(30)} cy={y + 80} rx={120} ry={8} fill="#FFF3DC" opacity={0.25} />
+      </g>
     </g>
   );
 }
 
 function Haze() {
-  return <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#F7F1E3" opacity={0.16} />;
+  return <rect data-decor x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#F7F1E3" opacity={0.16} />;
 }
 
 /** The entrance: a Guangzhou arcade street (骑楼) beyond the market gate. */
 function Street() {
   return (
     <g>
-      <rect x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#D9E4E6" />
+      <rect data-surface="sky" x={-BLEED} y={0} width={VW + 2 * BLEED} height={VH} fill="#D9E4E6" />
       {[0, 1, 2, 3, 4].map((i) => {
         const x = -BLEED + i * 360;
         return (
-          <g key={i} opacity={0.55}>
+          <g key={i} data-surface="building" opacity={0.55}>
             <rect x={x} y={120} width={340} height={480} fill={["#E8D2B0", "#D9C2A0", "#E3CDB8", "#D2C7A8", "#E6D6BE"][i]} />
             {[0, 1, 2].map((k) => <rect key={k} x={x + 30 + k * 104} y={170} width={70} height={90} fill="#B8A88A" />)}
             {[0, 1, 2, 3].map((k) => <path key={k} d={`M${x + k * 85} 600 v-170 q42 -50 85 0 v170`} fill="#C9B896" />)}
           </g>
         );
       })}
-      <g className="myj-sway" opacity={0.6}>
+      <g data-surface="tree" className="myj-sway" opacity={0.6}>
         <path d={`M${pct(92)} ${pcty(80)} q-10 -200 20 -380`} stroke="#6A5A44" strokeWidth={26} fill="none" />
         <ellipse cx={pct(93)} cy={pcty(22)} rx={170} ry={110} fill="#7FA36A" />
       </g>
@@ -372,7 +376,7 @@ function Bulbs() {
 
 function Bubbles() {
   return (
-    <g fill={WHITE} opacity={0.75}>
+    <g data-decor fill={WHITE} opacity={0.75}>
       {Array.from({ length: 12 }, (_, i) => (
         <circle key={i} className="myj-rise" style={{ animationDelay: `${(i * 0.37) % 3.6}s` }} cx={pct(5 + (i % 4) * 15.5)} cy={pcty([30, 53, 76][i % 3])} r={4 + (i % 3)} />
       ))}
@@ -381,12 +385,12 @@ function Bubbles() {
 }
 
 function Mist() {
-  return <rect className="myj-mist" x={pct(2)} y={pcty(12)} width={pct(62)} height={pcty(64)} fill={WHITE} opacity={0.12} />;
+  return <rect data-decor className="myj-mist" x={pct(2)} y={pcty(12)} width={pct(62)} height={pcty(64)} fill={WHITE} opacity={0.12} />;
 }
 
 function Steam({ x, y }: { x: number; y: number }) {
   return (
-    <g fill="none" stroke={WHITE} strokeWidth={6} strokeLinecap="round" opacity={0.8}>
+    <g data-decor fill="none" stroke={WHITE} strokeWidth={6} strokeLinecap="round" opacity={0.8}>
       {[0, 1.2, 2.4].map((d, i) => (
         <path key={i} className="myj-rise" style={{ animationDelay: `${d}s` }} d={`M${x + i * 16 - 16} ${y} q-10 -18 0 -36 q10 -18 0 -36`} />
       ))}
@@ -464,7 +468,7 @@ export function MarketFore({ id }: { id: MarketZoneId }) {
       <ForeCounter />
       {id === "gzm_seafood" && <Bucket x={pct(-2)} />}
       {id === "gzm_veg" && (
-        <g transform={`translate(${pct(-2)} ${pcty(86)})`}>
+        <g data-surface="crate" transform={`translate(${pct(-2)} ${pcty(86)})`}>
           <rect width={190} height={90} fill="#2F6B43" />
           {[20, 70, 120].map((x) => <rect key={x} x={x} y={16} width={30} height={50} fill="#245536" />)}
           <path d="M10 0 q30 -40 60 -8 q30 -36 60 0 q30 -30 50 4z" fill="#4E9A45" />
@@ -478,7 +482,7 @@ export function MarketFore({ id }: { id: MarketZoneId }) {
 export function MarketLighting({ id }: { id: MarketZoneId }) {
   const st = STYLE[id];
   return (
-    <g pointerEvents="none">
+    <g data-warm-light pointerEvents="none">
       <defs>
         <radialGradient id={`gzmLight-${id}`} cx="35%" cy="18%" r="80%">
           <stop offset="0%" stopColor={st.light} stopOpacity={0.3} />

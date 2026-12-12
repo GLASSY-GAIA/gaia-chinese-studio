@@ -12,6 +12,7 @@ import type { MixueZoneId, NpcExpression, NpcId, SceneHotspot } from "@/types/st
 import { MixueBackdrop, MixueNpc, MixuePropArt, MXC } from "./art/MixueArt";
 import { moodFor } from "./art/NpcCharacter";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { GroundShadows } from "./SceneDepthLayout";
 
 /*
  * 蜜雪冰城 stage: one <svg viewBox="0 0 1200 675"> per environment.
@@ -165,6 +166,7 @@ export function MixueStage({ backgroundId: zone, npcId, expression, intro = fals
         {/* Everything that isn't a prop (wall, floor, sky, counter…) still teaches a word. */}
         <rect x={0} y={0} width={SCENE_W} height={SCENE_H} fill="transparent" pointerEvents="all" className="cursor-pointer" data-testid="scene-surface" onClick={surfaceClick} />
         <MixueBackdrop id={zone} />
+        <GroundShadows scene={zone} props={props.map(({ p }) => ({ slot: p.slot, r: [p.rect.x, p.rect.y, p.rect.w, p.rect.h] as const }))} />
         {props.map(({ p, hit, spot, word }) => (
           <g key={p.slot} data-prop-id={p.slot === "snow_king" ? "mixue_snow_king" : `mixue_${p.slot}`} data-slot={p.slot} data-hanzi={spot.word}>
             <g data-art pointerEvents="none" className={ringFor(spot.id) ? "story-sil story-silhouette" : "story-sil"}>

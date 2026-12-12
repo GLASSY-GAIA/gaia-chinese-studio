@@ -10,6 +10,7 @@ import { moodFor } from "./art/NpcCharacter";
 import { RetailPerson, RetailPropArt, RetailRoom, surfaceKindAt, type SurfaceKind } from "./art/RetailCareerArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { GroundShadows } from "./SceneDepthLayout";
 
 /*
  * The 零售求职冒险 stage: one <svg viewBox="0 0 1200 675"> per scene.
@@ -152,6 +153,7 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
         {/* Backing layer: bare room spots (wall, floor, window…) still teach a word on click. */}
         <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="transparent" data-testid="scene-surface" className="cursor-pointer" onClick={pickSurface} />
         <RetailRoom id={bg} />
+        <GroundShadows scene={bg} props={scene.props} />
         {scene.props.map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);
           if (!h) return null;

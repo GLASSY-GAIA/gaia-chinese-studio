@@ -596,6 +596,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       h = Math.max(h, (box.h - target) / (1 - FACE));
       top = Math.min(0, target - FACE * h);
     }
+    // The table top (where the bowls, cups and documents sit) stays above the dialogue too where it can:
+    // the scene slides up until the props clear the dock, but never so far that the NPC's face goes
+    // under the HUD band.
+    const PROPS = 0.7; // the bottom of the table-top props, as a fraction of the stage height
+    if (box.dock) {
+      const lift = dockTop - 8 - PROPS * h;
+      const t = Math.max(box.h - h, 100 - FACE * h, lift);
+      if (t < top) top = t;
+    }
     const w = (h * 16) / 9;
     const npcAt = (NPC_BOUNDS.x + NPC_BOUNDS.w / 2) / 100;
     // 零售求职 scenes keep their props on the left: on phones the interviewer moves further right to show them.

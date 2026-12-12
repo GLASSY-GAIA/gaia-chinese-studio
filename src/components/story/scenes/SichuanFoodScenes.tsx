@@ -39,12 +39,12 @@ function Gradient({ id, top, bottom }: { id: string; top: string; bottom: string
 }
 
 function Glow({ x, y, r, color = "#FFC76B", o = 0.55 }: { x: number; y: number; r: number; color?: string; o?: number }) {
-  return <circle cx={x} cy={y} r={r} fill={color} opacity={o} style={{ filter: "blur(18px)" }} />;
+  return <circle cx={x} cy={y} r={r} fill={color} opacity={o} style={{ filter: "blur(18px)" }} data-decor />;
 }
 
 function Steam({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={5 * s} fill="none" strokeLinecap="round" className="sc-steam">
+    <g stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={5 * s} fill="none" strokeLinecap="round" className="sc-steam" data-decor>
       <path d={`M${x} ${y} q${-12 * s} ${-22 * s} 0 ${-44 * s} q${12 * s} ${-22 * s} 0 ${-44 * s}`} />
       <path d={`M${x + 22 * s} ${y + 6 * s} q${-10 * s} ${-18 * s} 0 ${-36 * s} q${10 * s} ${-18 * s} 0 ${-36 * s}`} opacity={0.7} />
     </g>
@@ -53,7 +53,7 @@ function Steam({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 function Lantern({ x, y, s = 1, lit = true }: { x: number; y: number; s?: number; lit?: boolean }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g transform={`translate(${x} ${y}) scale(${s})`} data-surface="lantern">
       {lit && <Glow x={0} y={30} r={46} o={0.45} />}
       <path d="M0 -20 V0" stroke={INK} strokeWidth={3} />
       <rect x={-14} y={0} width={28} height={8} fill="#2B2226" />
@@ -69,7 +69,7 @@ function Lantern({ x, y, s = 1, lit = true }: { x: number; y: number; s?: number
 function Queue({ tone = "#2B2540" }: { tone?: string }) {
   // Rush hour: a soft row of waiting silhouettes behind the counter line.
   return (
-    <g opacity={0.5} fill={tone} pointerEvents="none" data-testid="rush-queue">
+    <g opacity={0.5} fill={tone} pointerEvents="none" data-testid="rush-queue" data-surface="customer">
       {[560, 620, 690, 740].map((x, i) => (
         <g key={x} transform={`translate(${x} ${300 + (i % 2) * 10})`}>
           <circle cx={0} cy={0} r={22} />
@@ -83,7 +83,7 @@ function Queue({ tone = "#2B2540" }: { tone?: string }) {
 /** Tiled eaves, as on old Chengdu streets. */
 function Eaves({ x, y, w, color = "#4A4550" }: { x: number; y: number; w: number; color?: string }) {
   return (
-    <g>
+    <g data-surface="eaves">
       <path d={`M${x - 20} ${y + 40} Q${x + w / 2} ${y + 10} ${x + w + 20} ${y + 40} L${x + w} ${y} L${x} ${y}z`} fill={color} />
       {Array.from({ length: Math.floor(w / 22) }, (_, i) => (
         <path key={i} d={`M${x + i * 22} ${y + 4} v${30}`} stroke="#000" strokeOpacity={0.18} strokeWidth={6} />
@@ -104,7 +104,7 @@ export function SichuanRoom({ id, light, rush }: { id: SichuanBackgroundId; ligh
         <Gradient id={`${g}-wood`} top="#9A5B34" bottom="#6E3C22" />
         <Gradient id={`${g}-floor`} top="#C9A27A" bottom="#9E7A58" />
       </defs>
-      <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={`url(#${g})`} />
+      <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={`url(#${g})`} data-surface={SKY_SURFACE[id]} />
       {ROOM[id]?.(g)}
       {rush && <Queue tone={light === "night" ? "#0F1230" : "#5B4A44"} />}
     </g>
@@ -133,35 +133,37 @@ function NoodleShopRoom({ g }: { g: string }) {
       <CeilingBeams h={58} fill="#4A2219" light="#6B3326" />
       <Eaves x={0} y={58} w={STAGE_W} color="#4A4550" />
       <rect x={0} y={100} width={STAGE_W} height={floor - 100} fill="#8E3B2E" data-surface="wall" />
-      <rect x={0} y={100} width={STAGE_W} height={14} fill="#5C2A20" />
-      {[0, 320, 540, 930, 1176].map((x) => <rect key={x} x={x} y={100} width={24} height={floor - 100} fill="#5C2A20" />)}
+      <rect x={0} y={100} width={STAGE_W} height={14} fill="#5C2A20" data-surface="beam" />
+      {[0, 320, 540, 930, 1176].map((x) => <rect key={x} x={x} y={100} width={24} height={floor - 100} fill="#5C2A20" data-surface="pillar" />)}
       {/* kitchen pass-through window, recessed and lit from inside */}
-      <g data-testid="kitchen-window">
+      <g data-testid="kitchen-window" data-surface="kitchenWindow">
         <rect x={553} y={148} width={330} height={190} fill="#3E1E16" />
         <rect x={565} y={160} width={306} height={170} fill="#F6D8A8" />
-        <rect x={565} y={160} width={306} height={58} fill="#FFF3DE" opacity={0.7} />
-        <path d="M565 218 H871 M667 160 V218 M769 160 V218" stroke="#C9A77A" strokeWidth={4} />
-        <path d="M600 236 H850" stroke="#8C6A44" strokeWidth={6} />
+        <g data-surface="frostedGlass">
+          <rect x={565} y={160} width={306} height={58} fill="#FFF3DE" opacity={0.7} />
+          <path d="M565 218 H871 M667 160 V218 M769 160 V218" stroke="#C9A77A" strokeWidth={4} />
+        </g>
+        <path d="M600 236 H850" stroke="#8C6A44" strokeWidth={6} data-surface="rail" />
         {[620, 650, 680].map((x, i) => (
-          <g key={x} stroke="#7D858C" strokeWidth={3} fill="#A9B0B6">
+          <g key={x} stroke="#7D858C" strokeWidth={3} fill="#A9B0B6" data-surface="ladle">
             <path d={`M${x} 236 V${270 + i * 6}`} />
             <ellipse cx={x} cy={276 + i * 6} rx={9} ry={6} />
           </g>
         ))}
         {[740, 790].map((x) => (
-          <g key={x}>
+          <g key={x} data-surface="plates">
             {[0, 1, 2, 3].map((k) => <ellipse key={k} cx={x} cy={318 - k * 9} rx={20} ry={6} fill="#FBF6EC" stroke="#B9A88E" strokeWidth={2} />)}
           </g>
         ))}
         <rect x={553} y={148} width={330} height={190} fill="none" stroke="#5C2A20" strokeWidth={10} />
-        <rect x={565} y={160} width={306} height={18} fill="#000" opacity={0.12} />
+        <rect x={565} y={160} width={306} height={18} fill="#000" opacity={0.12} data-decor />
       </g>
       <WarmLight id={`${g}-win`} x={718} y={250} r={260} color="#FFD9A0" o={0.3} />
       {/* plane 3 floor (drawn before the counter so the counter stands on it) */}
       <PerspectiveFloor id={`${g}-fl`} y={floor} a="#4E7A68" b="#5D8B78" vx={520} />
       {/* plane 2: service counter with the burner the pot sits in */}
       <Counter25D x={c.x} w={c.w} top={c.top} depth={c.depth} floor={floor} topFill="#B87A44" frontFill="#8B4D2B" edge="#D9A066" panels={5} tile="#6E3A22" />
-      <g data-testid="burner">
+      <g data-testid="burner" data-surface="stove">
         <ellipse cx={burner.cx} cy={burner.y} rx={76} ry={13} fill="#2B2628" stroke={INK} strokeWidth={3} />
         <ellipse cx={burner.cx} cy={burner.y - 2} rx={64} ry={9} fill="#3E3639" />
         <path d={`M${burner.cx - 60} ${burner.y - 2} H${burner.cx + 60} M${burner.cx} ${burner.y - 10} V${burner.y + 7}`} stroke="#141214" strokeWidth={3} />
@@ -175,15 +177,29 @@ function NoodleShopRoom({ g }: { g: string }) {
   );
 }
 
+/** What the full-stage backdrop is: open sky outdoors, the room's wall indoors. */
+const SKY_SURFACE: Record<SichuanBackgroundId, string> = {
+  sc_noodle_shop: "wall",
+  sc_breakfast: "sky",
+  sc_teahouse: "sky",
+  sc_night_market: "sky",
+  sc_wet_market: "wall",
+  sc_kitchen: "wall",
+  sc_leshan: "sky",
+  sc_zigong: "wall",
+  sc_archive: "wall",
+  sc_edit_suite: "wall",
+};
+
 const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   sc_noodle_shop: (g) => <NoodleShopRoom g={g} />,
   sc_breakfast: () => (
     <>
-      <ellipse cx={180} cy={120} rx={160} ry={70} fill="#9FCB8E" />
-      <ellipse cx={1050} cy={110} rx={180} ry={80} fill="#9FCB8E" />
+      <ellipse cx={180} cy={120} rx={160} ry={70} fill="#9FCB8E" data-surface="trees" />
+      <ellipse cx={1050} cy={110} rx={180} ry={80} fill="#9FCB8E" data-surface="trees" />
       <rect x={0} y={130} width={STAGE_W} height={240} fill="#E9DCC6" data-surface="wall" />
       <Eaves x={0} y={110} w={STAGE_W} color="#5E5966" />
-      {[160, 420, 680, 940].map((x) => <rect key={x} x={x} y={170} width={150} height={120} fill="#B7D4E4" stroke="#7B6B5E" strokeWidth={8} />)}
+      {[160, 420, 680, 940].map((x) => <rect key={x} x={x} y={170} width={150} height={120} fill="#B7D4E4" stroke="#7B6B5E" strokeWidth={8} data-surface="window" />)}
       <PerspectiveFloor id="sc-bf-fl" y={370} a="#C7B9A6" b="#BBAC97" />
       <WarmLight id="sc-bf-sun" x={420} y={300} r={420} color="#FFF3DA" o={0.35} />
     </>
@@ -191,10 +207,10 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   sc_teahouse: () => (
     <>
       <rect x={0} y={170} width={STAGE_W} height={190} fill="#E6B54F" data-surface="wall" />
-      <rect x={0} y={170} width={STAGE_W} height={16} fill="#8A3B2A" />
+      <rect x={0} y={170} width={STAGE_W} height={16} fill="#8A3B2A" data-surface="beam" />
       <Eaves x={-20} y={120} w={1240} color="#56505E" />
-      <path d="M840 360 V200 h300 v160" fill="#8A3B2A" />
-      <circle cx={990} cy={270} r={60} fill="#C7DDE6" stroke="#5C2A20" strokeWidth={10} />
+      <path d="M840 360 V200 h300 v160" fill="#8A3B2A" data-surface="door" />
+      <circle cx={990} cy={270} r={60} fill="#C7DDE6" stroke="#5C2A20" strokeWidth={10} data-surface="lattice" />
       <PerspectiveFloor id="sc-th-fl" y={360} a="#B9B0A2" b="#ADA393" />
       {/* low tea tables: angled tops, legs on the paving */}
       {[[30, 396, 440, 104], [610, 422, 140, 78]].map(([x, y, w, h]) => (
@@ -204,13 +220,15 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   ),
   sc_night_market: () => (
     <>
-      {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 137) % 1200} cy={(i * 53) % 110 + 10} r={1.6} fill="#FFFFFF" opacity={0.6} />)}
-      <path d="M0 90 Q300 130 600 92 Q900 130 1200 92" stroke="#2C2440" strokeWidth={3} fill="none" />
-      {Array.from({ length: 16 }, (_, i) => <circle key={i} cx={40 + i * 75} cy={100 + Math.sin(i) * 12} r={7} fill={["#FFD166", "#F78C6B", "#7FD1B9"][i % 3]} />)}
+      <g data-surface="stars">{Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 137) % 1200} cy={(i * 53) % 110 + 10} r={1.6} fill="#FFFFFF" opacity={0.6} />)}</g>
+      <g data-surface="stringLights">
+        <path d="M0 90 Q300 130 600 92 Q900 130 1200 92" stroke="#2C2440" strokeWidth={3} fill="none" />
+        {Array.from({ length: 16 }, (_, i) => <circle key={i} cx={40 + i * 75} cy={100 + Math.sin(i) * 12} r={7} fill={["#FFD166", "#F78C6B", "#7FD1B9"][i % 3]} />)}
+      </g>
       {[[0, "#C4473A"], [300, "#2F7F7A"], [600, "#C98A2E"], [900, "#7B4B9A"]].map(([x, c]) => (
         <g key={x as number}>
-          <rect x={x as number} y={150} width={290} height={330} fill="#2A2238" />
-          <rect x={x as number} y={150} width={290} height={46} fill={c as string} />
+          <rect x={x as number} y={150} width={290} height={330} fill="#2A2238" data-surface="stall" />
+          <rect x={x as number} y={150} width={290} height={46} fill={c as string} data-surface="awning" />
           <Glow x={(x as number) + 145} y={260} r={120} color="#FFB35C" o={0.35} />
         </g>
       ))}
@@ -223,11 +241,11 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   ),
   sc_wet_market: () => (
     <>
-      <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="#E7EEE3" />
-      <path d="M0 40 L600 0 L1200 40 V60 H0z" fill="#8FA7A0" />
-      {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 60 V260`} stroke="#B8C6BF" strokeWidth={6} />)}
+      <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="#E7EEE3" data-surface="wall" />
+      <path d="M0 40 L600 0 L1200 40 V60 H0z" fill="#8FA7A0" data-surface="roof" />
+      <g data-surface="pillar">{Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 60 V260`} stroke="#B8C6BF" strokeWidth={6} />)}</g>
       {[200, 520, 840].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="lamp">
           <path d={`M${x} 60 v40`} stroke={INK} strokeWidth={2} />
           <Glow x={x} y={110} r={40} o={0.5} />
           <path d={`M${x - 18} 100 h36 l-6 14 h-24z`} fill="#F2C14E" />
@@ -237,27 +255,34 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <PerspectiveFloor id="sc-wm-fl" y={500} a="#B5BDB4" b="#A9B2A8" />
       <Counter25D x={-10} w={1220} top={444} depth={24} floor={500} topFill="#E4EAE3" frontFill="#4E8C6A" edge="#FFFFFF" panels={8} inset={0} />
       {/* overhead rail the chilies, steelyard and pork hang from */}
-      <path d="M20 136 H790" stroke="#7E8A86" strokeWidth={8} strokeLinecap="round" />
-      <path d="M130 60 V136 M650 60 V136" stroke="#7E8A86" strokeWidth={6} />
+      <g data-surface="rail">
+        <path d="M20 136 H790" stroke="#7E8A86" strokeWidth={8} strokeLinecap="round" />
+        <path d="M130 60 V136 M650 60 V136" stroke="#7E8A86" strokeWidth={6} />
+      </g>
     </>
   ),
   sc_kitchen: () => (
     <>
       <rect x={0} y={0} width={STAGE_W} height={420} fill="#F2EBDD" data-surface="wall" />
-      {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${i * 80} 160 V420`} stroke="#E0D6C4" strokeWidth={3} />)}
-      {[200, 280, 360].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#E0D6C4" strokeWidth={3} />)}
-      <rect x={760} y={60} width={300} height={220} fill="#CDE7F2" stroke="#8A7A66" strokeWidth={12} />
-      <path d="M910 60 V280 M760 170 H1060" stroke="#8A7A66" strokeWidth={8} />
+      <g data-surface="wallTiles">
+        <rect x={0} y={160} width={STAGE_W} height={260} fill="#F2EBDD" />
+        {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${i * 80} 160 V420`} stroke="#E0D6C4" strokeWidth={3} />)}
+        {[200, 280, 360].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#E0D6C4" strokeWidth={3} />)}
+      </g>
+      <g data-surface="window">
+        <rect x={760} y={60} width={300} height={220} fill="#CDE7F2" stroke="#8A7A66" strokeWidth={12} />
+        <path d="M910 60 V280 M760 170 H1060" stroke="#8A7A66" strokeWidth={8} />
+      </g>
       <Glow x={910} y={170} r={160} color="#FFF4C8" o={0.5} />
       <Counter25D x={-10} w={1220} top={404} depth={32} floor={675} topFill="#D9B48A" frontFill="#B98E62" edge="#F0D2AA" panels={6} inset={0} />
     </>
   ),
   sc_leshan: () => (
     <>
-      <path d="M0 230 Q200 120 380 200 Q560 110 760 190 Q980 100 1200 200 V300 H0z" fill="#9C7E8E" opacity={0.6} />
-      <path d="M0 270 H1200 V330 H0z" fill="#7FB1C1" opacity={0.7} />
+      <path d="M0 230 Q200 120 380 200 Q560 110 760 190 Q980 100 1200 200 V300 H0z" fill="#9C7E8E" opacity={0.6} data-surface="hill" />
+      <path d="M0 270 H1200 V330 H0z" fill="#7FB1C1" opacity={0.7} data-surface="river" />
       <rect x={0} y={300} width={STAGE_W} height={180} fill="#6D3E2A" data-surface="wall" />
-      {[0, 240, 480, 720, 960].map((x) => <rect key={x} x={x} y={300} width={14} height={180} fill="#4A2618" />)}
+      {[0, 240, 480, 720, 960].map((x) => <rect key={x} x={x} y={300} width={14} height={180} fill="#4A2618" data-surface="pillar" />)}
       <Eaves x={-10} y={270} w={1220} color="#3F3A44" />
       {[760, 1040].map((x) => <Lantern key={x} x={x} y={310} s={0.7} />)}
       <PerspectiveFloor id="sc-ls-fl" y={480} a="#8E8278" b="#82766C" />
@@ -268,8 +293,10 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   sc_zigong: () => (
     <>
       <rect x={0} y={0} width={STAGE_W} height={470} fill="#EADFCB" data-surface="wall" />
-      <path d="M0 0 H1200 V30 H0z" fill="#B48A5C" />
-      {[0, 300, 600, 900].map((x) => <path key={x} d={`M${x} 30 L${x + 150} 0 L${x + 300} 30`} stroke="#8E6A44" strokeWidth={6} fill="none" />)}
+      <g data-surface="rafter">
+        <path d="M0 0 H1200 V30 H0z" fill="#B48A5C" />
+        {[0, 300, 600, 900].map((x) => <path key={x} d={`M${x} 30 L${x + 150} 0 L${x + 300} 30`} stroke="#8E6A44" strokeWidth={6} fill="none" />)}
+      </g>
       <Glow x={600} y={60} r={260} color="#FFFFFF" o={0.45} />
       <Counter25D x={-10} w={1220} top={456} depth={30} floor={675} topFill="#C99B70" frontFill="#A07656" edge="#E2BC92" panels={6} inset={0} />
     </>
@@ -277,9 +304,9 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   sc_archive: () => (
     <>
       <rect x={0} y={0} width={STAGE_W} height={490} fill="#E9DCC3" data-surface="wall" />
-      <rect x={0} y={0} width={STAGE_W} height={490} fill="#7A5236" opacity={0.08} />
+      <rect x={0} y={0} width={STAGE_W} height={490} fill="#7A5236" opacity={0.08} data-decor />
       {[300, 900].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="lamp">
           <path d={`M${x} 0 v40`} stroke={INK} strokeWidth={2} />
           <path d={`M${x - 30} 40 h60 l-12 24 h-36z`} fill="#2F5D50" />
           <Glow x={x} y={80} r={90} o={0.4} />
