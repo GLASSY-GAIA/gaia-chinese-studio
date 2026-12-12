@@ -53,7 +53,7 @@ import { MIXUE_ZONES } from "@/data/stories/mixue/catalog";
 import { toPinyin } from "@/data/story/author";
 import { itemById } from "@/data/stories/meiyijiaStory";
 import { productById, seasonOf, type MarketProduct, type Season } from "@/data/stories/guangzhou/zones";
-import { jinGloss, jinLabel, priceFor, weightAccuracy } from "@/lib/story/jin";
+import { jinLabel, weightAccuracy } from "@/lib/story/jin";
 import { speakCantonese } from "@/lib/story/cantonese";
 import type { CoffeeProfile, LuckinZoneId, MixueProfile, MixueZoneId, MarketZoneId, MeiyijiaZoneId, PlayerChoiceOption, WalkZoneId, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
@@ -64,6 +64,8 @@ import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx, Kbd, TitleBar, WindowCard } from "../ui/primitives";
 import { InteractiveProp } from "./InteractiveProps";
+import { PropHelpBar } from "./PropHelpBar";
+import { scaleSelection } from "./propHelp";
 import { ServiceBadge, ZoneExplorer } from "./ZoneExplorer";
 import { ScenarioStage } from "./ScenarioStage";
 import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
@@ -744,16 +746,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const confirmScale = (liang: number) => {
     const item = productById(scaleProp?.scaleItem ?? "") ?? null;
     playSfx("scale_beep");
-    dispatch({
-      type: "PROP_CONFIRM",
-      selection: {
-        zh: jinLabel(liang),
-        byLang: { en: jinGloss(liang, "en"), vi: jinGloss(liang, "vi") },
-        ids: item ? [item.id] : [],
-        liang,
-        ...(item && item.price > 0 ? { total: priceFor(liang, item.price, item.unit) } : {}),
-      },
-    });
+    dispatch({ type: "PROP_CONFIRM", selection: scaleSelection(item, liang) });
   };
   const playCantonese = () => {
     if (!event.cantonese) return;
@@ -842,7 +835,17 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       </>
     );
   else if (inProp)
-    feedback = <span className="min-w-0 flex-1 text-[13px] leading-snug text-charcoal/70" data-testid="prop-hint">◆ {storyLabel(event.interactiveProp!.promptLabelByLang)}</span>;
+    feedback = (
+      <PropHelpBar
+        key={`${event.id}-${turn}`}
+        config={event.interactiveProp!}
+        onAnswer={(sel) => {
+          playSfx("clink");
+          setSimOpen(false);
+          dispatch({ type: "PROP_CONFIRM", selection: sel });
+        }}
+      />
+    );
   else if (done)
     feedback = (
       <>
