@@ -1,4 +1,5 @@
 import { pinyin as pinyinPro } from "pinyin-pro";
+import { clarifyPool } from "@/lib/story/clarify";
 import type {
   BackgroundId,
   DialogueVariant,
@@ -60,6 +61,17 @@ export interface VariantSrc {
    * event's `opts` when the event writes memory (`mem`), so reply N always means the same choice.
    */
   say?: ParaSrc[];
+  /** Multi-turn events: the exchanges that follow this one in the same scene. */
+  more?: TurnSrc[];
+}
+
+/** One further exchange of a multi-turn event: NPC line, fitting replies (first = optimal), one wrong reply. */
+export interface TurnSrc {
+  npc: Tri;
+  ok: Tri;
+  huh?: Tri;
+  say: ParaSrc[];
+  wrong?: Tri;
 }
 
 export interface EventSrc {
@@ -69,7 +81,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; pku?: string; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number } };
+  prop?: { type: PropType; prompt: Duo; pku?: string; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number }; ctx?: Record<string, unknown> };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -100,6 +112,10 @@ export interface EventSrc {
   yue?: readonly [string, string, string, string, string];
   /** Memory written when the scene ends, whatever the reply. */
   remember?: MemoryPatch;
+  /** Target vocabulary the feedback checks for (defaults to the hotspot words). */
+  keys?: string[];
+  /** The NPC is on a phone or video call (their "didn't catch that" line blames the connection). */
+  call?: boolean;
   /**
    * Multi-turn scenes: further exchanges after the first. Each turn lists its paraphrase variants
    * (one per replay set); `say` holds that turn's fitting replies, the first one optimal. The
@@ -173,6 +189,12 @@ const JOIN: Array<[RegExp, string]> = [
   [/mìxuě bīngchéng/gi, "Mìxuě Bīngchéng"],
   [/xuě wáng/gi, "Xuě Wáng"],
   [/tián tǒng/g, "tiántǒng"],
+  [/dī dī/gi, "Dīdī"],
+  [/gāo dé/gi, "Gāodé"],
+  [/xì hǎo ānquán dài/gi, "jì hǎo ānquándài"],
+  [/rénmín guǎngchǎng/g, "Rénmín Guǎngchǎng"],
+  [/tàigǔ lǐ/g, "Tàigǔlǐ"],
+  [/sānlǐ tún/g, "Sānlǐtún"],
 ];
 
 /** Word-grouped tone-marked pinyin: "Huānyíng guānglín Hǎidǐlāo, qǐngwèn jǐ wèi?" ({slots} kept). */
@@ -247,26 +269,6 @@ export function inferRegister(zh: string): RegisterKey {
   return "direct";
 }
 
-/** Clarification lines, by band: polite and simple at first, natural and colloquial later. */
-const HUH_POOL: Record<"low" | "mid" | "high", Tri[]> = {
-  low: [
-    ["不好意思，店里有点吵，我没听清楚，您可以再说一遍吗？", "Sorry, it's a bit noisy in here and I didn't catch that. Could you say it again?", "Xin lỗi, trong quán hơi ồn, tôi nghe không rõ. Anh/chị nói lại được không?"],
-    ["对不起，我没听懂，请再说一次，好吗？", "Sorry, I didn't understand. Could you say it once more?", "Xin lỗi, tôi chưa hiểu. Anh/chị nói lại một lần nữa nhé?"],
-    ["嗯？您说什么？慢一点说就好。", "Hm? What did you say? Just say it a little slower.", "Hả? Anh/chị nói gì ạ? Cứ nói chậm một chút là được."],
-  ],
-  mid: [
-    ["不好意思，店里有点吵，我没听清楚，您可以再说一遍吗？", "Sorry, it's a bit noisy in here and I didn't catch that. Could you say it again?", "Xin lỗi, trong quán hơi ồn, tôi nghe không rõ. Anh/chị nói lại được không?"],
-    ["抱歉，您刚才说的是……？麻烦您再说一次。", "Sorry, you just said…? Would you mind saying it again?", "Xin lỗi, anh/chị vừa nói là…? Phiền anh/chị nói lại lần nữa."],
-    ["嗯？我好像没听明白，您能慢一点再说一遍吗？", "Hm? I don't think I caught that. Could you say it again, a bit slower?", "Hả? Hình như tôi chưa nghe rõ, anh/chị nói chậm lại một lần nữa được không?"],
-  ],
-  high: [
-    ["哎，您说的是……？我怕听岔了，您再讲一下？", "Sorry, did you say…? I'm afraid I misheard. Could you run that by me again?", "Ơ, anh/chị nói là…? Tôi sợ nghe nhầm, anh/chị nói lại giúp tôi nhé?"],
-    ["不好意思，这边太热闹了，刚才那句我没抓住，您再说一遍？", "Sorry, it's lively over here and I missed that last bit. Say it once more?", "Xin lỗi, bên này náo nhiệt quá, câu vừa rồi tôi chưa nghe kịp, anh/chị nói lại nhé?"],
-    ["您的意思我大概懂，但想确认一下，您能换个说法再说一次吗？", "I think I get the gist, but just to be sure, could you say that again another way?", "Ý anh/chị tôi hiểu đại khái, nhưng muốn xác nhận lại, anh/chị nói lại theo cách khác được không?"],
-  ],
-};
-
-const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
 /**
  * Expand one level. `prefix` keeps event ids unique across stories (Haidilao has none for
@@ -294,7 +296,7 @@ export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], gl
 
 function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc, glossary: Glossary, huhPool?: Tri[]): StoryEvent {
   const id = `${arcId}-${e.id}`;
-  const pool = huhPool ?? HUH_POOL[band(level)];
+  const pool = huhPool ?? clarifyPool(level, e.bg, e.npc, e.call);
   const variants: DialogueVariant[] = e.v.map((v, vi) => ({
     variantId: `${id}-v${vi + 1}`,
     npcLine: line(v.npc),
@@ -307,6 +309,20 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ],
     npcFollowUpSuccess: line(v.ok),
     npcFollowUpConfused: line(v.huh ?? pool[(index + vi) % pool.length]),
+    ...(v.more?.length
+      ? {
+          turns: v.more.map((t, ti) => {
+            const tid = `${id}-v${vi + 1}-t${ti + 2}`;
+            return {
+              variantId: tid,
+              npcLine: line(t.npc),
+              options: [...t.say.map((p, oi) => paraphrase(p, oi, `${tid}-o${oi + 1}`)), ...(t.wrong ? [{ ...option(t.wrong, `${tid}-w`), isCorrect: false }] : [])],
+              npcFollowUpSuccess: line(t.ok),
+              npcFollowUpConfused: line(t.huh ?? pool[(index + vi + ti + 1) % pool.length]),
+            };
+          }),
+        }
+      : {}),
   }));
   const hotspots: SceneHotspot[] = e.hot.map((h) => hotspot(h, e.bg, glossary, id));
   const npcWord = NPC_WORD[e.npc];
@@ -332,6 +348,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.start ? { startLiang: e.prop.start } : {}),
         ...(e.prop.luckin ? { luckin: e.prop.luckin } : {}),
         ...(e.prop.mixue ? { mixue: e.prop.mixue } : {}),
+        ...(e.prop.ctx ? { contextData: e.prop.ctx } : {}),
         ...(e.prop.pku ? { pku: { mode: e.prop.pku } } : {}),
       }
     : undefined;
@@ -355,6 +372,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ...(e.sichuan ? { sichuan: line(e.sichuan) } : {}),
     ...(e.yue ? { cantonese: { yue: e.yue[0], jyutping: e.yue[1], mandarin: e.yue[2], meaningByLang: { en: e.yue[3], vi: e.yue[4] } } } : {}),
     ...(e.remember ? { memoryOnDone: e.remember } : {}),
+    ...(e.keys ? { keyWords: e.keys } : {}),
     variants,
     ...(e.more?.length
       ? {

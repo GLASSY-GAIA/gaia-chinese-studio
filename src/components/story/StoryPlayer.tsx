@@ -66,6 +66,8 @@ import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
 import { PkuRentalStage } from "./PkuRentalStage";
 import { RetailCareerStage } from "./RetailCareerStage";
+import { forNpc } from "@/lib/story/clarify";
+import { MetroDidiStage } from "./MetroDidiStage";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
@@ -242,6 +244,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const luckin = story.stage === "luckin";
   /** 蜜雪冰城: its own SVG stage (tight prop hit targets, the 雪王 standee), the 🍦 order counter and the five-facet scorecard. */
   const mixue = story.stage === "mixue";
+  /** 城市出行记: twelve vector city scenes, phone-call cards, multi-turn exchanges and the five mobility widgets. */
+  const metro = story.stage === "metro";
   /** 北京大学租房记: its own SVG stage (Haidian flats, agency, campus) and the housing widgets. */
   const pku = story.stage === "pku";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
@@ -259,11 +263,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { count, ...replayVariant(event, count) };
   });
   const variantIndex = play.index;
-  // Multi-turn scenes: turn 0 is the event's own exchange, then each follow-up turn in order (same paraphrase set).
-  const turns = event.followUps ?? [];
-  const lastTurn = turns.length;
+  // Multi-turn scenes: turn 0 is the variant's own exchange, then its follow-up turns in order. A variant can carry its
+  // own turns (城市出行记), or the event lists follow-up turns that each hold a paraphrase set (北京大学租房记).
+  const turnList = useMemo(
+    () => [play.variant, ...(play.variant.turns ?? (event.followUps ?? []).map((set) => set[play.index % set.length]))],
+    [play.variant, play.index, event.followUps],
+  );
+  const lastTurn = turnList.length - 1;
   const [turn, setTurn] = useState(0);
-  const variant = turn === 0 ? play.variant : turns[turn - 1][play.index % turns[turn - 1].length];
+  const variant = turnList[Math.min(turn, lastTurn)];
   /** What turn 0 chose (memory and props are about the first exchange), and whether any turn auto-advanced. */
   const firstTurn = useRef<{ optionId: string | null; sel: PropSelection | null } | null>(null);
   const practiceAny = useRef(false);
@@ -302,14 +310,16 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const spokenSentence = useMemo(() => (option ? storySentence(`${event.id}:${option.id}:${spokenZh}`, spokenZh, spokenTr) : null), [event.id, option, spokenZh, spokenTr]);
   const target = useMemo(() => (spokenSentence ? targetFor(spokenSentence) : null), [spokenSentence]);
 
-  const wrongLine = wrongLineFor(state);
+  // Fallback lines speak to the learner the way this NPC would (a friend says 你).
+  const wrongLine = forNpc(wrongLineFor(state), npcId);
+  const autoLine = forNpc(AUTO_ADVANCE_LINE, npcId);
   const rawNpcLine =
     state.npcSays === "success"
       ? npcReplyFor(variant, option)
       : state.npcSays === "confused"
         ? variant.npcFollowUpConfused
         : state.npcSays === "auto_advance"
-          ? { chinese: AUTO_ADVANCE_LINE.chinese, pinyin: "", translationsByLang: { en: AUTO_ADVANCE_LINE.en, vi: AUTO_ADVANCE_LINE.vi } }
+          ? { chinese: autoLine.chinese, pinyin: "", translationsByLang: { en: autoLine.en, vi: autoLine.vi } }
           : state.npcSays === "wrong"
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
             : ((turn === 0 ? recallLineFor(event, memory) : null) ?? variant.npcLine);
@@ -475,7 +485,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         })
         .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels]);
+  }, [state.completed, state.lastScore, state.needsPractice, state.selectedOptionId, state.propSelection, event, complete, spokenSentence, level, story, levels, lastTurn]);
 
   const next = eventAfter(levels, event.id);
   const nextOpen = next ? isLevelUnlocked(levels, findStoryEvent(next.id)!.level.level, useStoryProgress.getState().progress) : false;
@@ -775,7 +785,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           </button>
         )}
         <button type="button" onClick={advance} className={cx(primaryPill, "h-10")} data-testid="next-event" data-next-turn={moreTurns || undefined}>
-          {moreTurns ? L("Nói tiếp →", "Next exchange →") : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
+          {moreTurns ? L(`Lượt tiếp ${turn + 2}/${turnList.length} →`, `Next turn ${turn + 2}/${turnList.length} →`) : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
           <Kbd className="max-sm:hidden">D</Kbd>
         </button>
       </>
@@ -825,6 +835,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       data-phase={state.phase}
       data-variant={variantIndex}
       data-turn={turn}
+      data-turns={turnList.length}
       data-fails={state.consecutiveFails}
       role="dialog"
       aria-label={storyTr(event.titleByLang, event.titleByLang.zh) ?? event.titleByLang.zh}
@@ -837,6 +848,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
             <div className="absolute" style={{ left: stageBox.left, top: stageBox.top, width: stageBox.w, height: stageBox.h }}>
               {exploring ? (
                 <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
+              ) : metro ? (
+                <MetroDidiStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} rush={event.rush} />
               ) : pku ? (
                 <PkuRentalStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : retail ? (

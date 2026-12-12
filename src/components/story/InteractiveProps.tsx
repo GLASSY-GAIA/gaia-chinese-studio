@@ -8,6 +8,7 @@ import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection, ScenarioMemory } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { PropIcon } from "./art/PropArt";
+import { MobilityProp } from "./MobilityProps";
 import { PkuRentalProp } from "./PkuRentalProps";
 
 /*
@@ -379,5 +380,7 @@ export function InteractiveProp({ config, eventId, onConfirm }: { config: Intera
     case "utility_bill_calculator":
     case "haidian_neighborhood_matrix":
       return <PkuRentalProp config={config} onConfirm={onConfirm} />;
+    default:
+      return <MobilityProp config={config} onConfirm={onConfirm} />;
   }
 }

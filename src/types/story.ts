@@ -78,7 +78,49 @@ export type NpcId =
   | "pku_wuye"
   | "pku_neighbor"
   | "pku_legal"
-  | "pku_office";
+  | "pku_office"
+  // 城市出行记 (地铁与滴滴): four recurring characters and four situational roles.
+  | MobilityNpcId;
+
+/** 《城市出行记：地铁与滴滴出行》 cities, one per arc. */
+export type MobilityCity = "Shanghai" | "Beijing" | "Shenzhen" | "Hangzhou" | "Chengdu" | "Guangzhou";
+export type MobilityHskLevel = 3 | 4 | 5 | 6;
+
+/** 城市出行记 cast: 小李, 王师傅, 陈阿姨, 小张 recur across levels; the other four are situational. */
+export type MobilityNpcId =
+  | "colleague_xiaoli"
+  | "driver_wang"
+  | "auntie_chen"
+  | "friend_xiaozhang"
+  | "metro_staff"
+  | "airport_staff"
+  | "didi_support"
+  | "panel_speaker";
+
+/** The twelve 城市出行记 scenes (src/data/stories/metro/world.ts). */
+export type MobilityBackgroundId =
+  | "shanghai_metro_entrance"
+  | "metro_ticket_hall"
+  | "metro_platform_train"
+  | "shenzhen_office_exit"
+  | "chengdu_didi_pickup"
+  | "didi_car_interior"
+  | "beijing_transfer_hub"
+  | "rainy_hangzhou_street"
+  | "guangzhou_airport_terminal"
+  | "night_concert_station"
+  | "metro_lost_and_found"
+  | "tech_conference_stage";
+
+/** The five in-scene phone / kiosk widgets of 城市出行记. */
+export type MobilityPropType = "metro_ticket_machine" | "amap_route_planner" | "didi_ride_app" | "didi_fare_dispute" | "lost_found_form";
+
+/** A 城市出行记 prop as the campaign brief writes it (expanded into InteractivePropConfig). */
+export interface InteractiveMobilityProp {
+  type: MobilityPropType;
+  promptByLang: Record<string, string>;
+  contextData?: Record<string, unknown>;
+}
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -243,10 +285,10 @@ export type RentalPropType =
   | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
   | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType;
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType;
 
 /** 蜜雪冰城 order simulator: how far the learner has to go before the dialogue continues. */
 export type MixueOrderStep = "product" | "cart" | "paid";
@@ -290,6 +332,8 @@ export interface InteractivePropConfig {
   luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number };
   /** mixue_order: the step that completes the prop, the promotions on offer, the product opened first, items needed. */
   mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
+  /** 城市出行记 widgets: the scenario they open on (stations, fares, route options…). */
+  contextData?: Record<string, unknown>;
   /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */
   pku?: { mode: string };
 }
@@ -331,7 +375,15 @@ export interface DialogueVariant {
   options: PlayerChoiceOption[];
   npcFollowUpSuccess: StoryLine;
   npcFollowUpConfused: StoryLine;
+  /**
+   * Multi-turn events: further exchanges after this one, played in order within the same scene
+   * (the NPC speaks, the learner picks and speaks, the < 65 retry rule applies to each turn).
+   */
+  turns?: DialogueTurn[];
 }
+
+/** One further exchange of a multi-turn event (same shape as a variant's first exchange). */
+export type DialogueTurn = Omit<DialogueVariant, "turns">;
 
 export interface StoryEvent {
   id: string;
