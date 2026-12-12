@@ -110,7 +110,7 @@ function Tile({ id, name, desc, selected, onPick, onRemove }: { id: GardenBgId; 
         title={desc ? `${name} · ${desc}` : name}
         className={cx(
           "press flex w-full flex-col gap-1 rounded-md border-[1.5px] p-1 text-left text-[11px] font-semibold leading-tight",
-          selected ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
+          selected ? "border-charcoal bg-blush shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
         )}
       >
         <span className="relative block">

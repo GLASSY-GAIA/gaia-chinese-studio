@@ -309,7 +309,8 @@ describe("interactive props feed the reply", () => {
   it("sauce picks join with 和 and the bills add up", () => {
     const sel = sauceSelection(["sesame", "garlic", "cilantro"]);
     expect(sel.zh).toMatch(/芝麻酱.*蒜泥.*香菜/);
-    expect(billTotal(billFor("hsk4-arc1-e5"))).toBe(178);
+    // 番茄锅 15 + 肥牛 72 + 白菜 8 + 土豆片 12 + 酸梅汤 9×2 + 小料费 10×2 (prices from the Vietnamese menu).
+    expect(billTotal(billFor("hsk4-arc1-e5"))).toBe(145);
     // HSK 6: the tripe line appears twice (the learner has to spot it).
     expect(billFor("hsk6-arc2-e1").filter((l) => l.duplicate)).toHaveLength(1);
   });

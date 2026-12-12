@@ -29,7 +29,7 @@ function Option({ grid, name, locked, unlockXp, selected, onPick }: { grid: stri
       title={locked ? L(`${name} · mở khóa ở ${unlockXp} XP`, `${name} · unlocks at ${unlockXp} XP`) : name}
       className={cx(
         "press flex flex-col items-center gap-1 rounded-md border-[1.5px] px-1 pb-1 pt-1.5 text-[10.5px] leading-tight",
-        selected ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
+        selected ? "border-charcoal bg-blush shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-transparent hover:border-charcoal hover:bg-blush-soft",
         locked && "cursor-not-allowed opacity-80",
       )}
     >

@@ -7,6 +7,7 @@ import { storyLabel } from "@/lib/story/storyText";
 import type { CulinaryPropGoal, InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { gloss } from "./Gloss";
+import { AppSheet } from "./AppSheet";
 
 /*
  * 四川街头美食探索记: six in-scene widgets. Each returns a PropSelection so what the learner then
@@ -23,7 +24,7 @@ import { gloss } from "./Gloss";
  * rounded, and every button carries a gloss tooltip. Prices are simulated teaching data.
  */
 
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:opacity-40";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:opacity-40";
 const ZH_NUM = ["零", "一", "两", "三", "四", "五", "六", "七", "八", "九", "十"];
 const DIGIT = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 /** Counting number: 两 on its own (两串, 两块), 二 inside compounds (十二, 二十二). */
@@ -39,15 +40,9 @@ const money = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 function Shell({ title, sub, testId, children, wide }: { title: string; sub: string; testId: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[66%]" data-testid={testId}>
-      <div className={cx("max-h-full overflow-y-auto border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]", wide ? "w-[min(96%,460px)]" : "w-[min(94%,340px)]")}>
-        <div className="sticky top-0 flex items-center gap-2 border-b-[1.5px] border-charcoal bg-[#C4473A] px-2 py-1 text-white">
-          <span lang="zh-Hans" className="font-zh text-[13px] font-bold">{title}</span>
-          <span className="ml-auto truncate text-[10.5px]">{sub}</span>
-        </div>
-        <div className="space-y-2 p-2.5">{children}</div>
-      </div>
-    </div>
+    <AppSheet testId={testId} title={title} prompt={<>◆ {sub}</>} tone="#C4473A" wide={wide}>
+      {children}
+    </AppSheet>
   );
 }
 

@@ -27,7 +27,7 @@ export const LK_HSK5: ArcSrc[] = [
         recall: [{ when: "coffee:coworker", npc: ["要迟到了！你还记得我平时喝什么吧？帮我一起点！", "We're going to be late! You remember what I usually drink, right? Order mine too!", "Sắp muộn rồi! Bạn còn nhớ mình hay uống gì chứ? Gọi giúp mình luôn!"] }],
         remember: { coffee: { coworkerUsualDrink: "冰美式" } },
         v: [
-          { npc: ["完了完了，八点五十了！还要不要买咖啡？", "Oh no, it's 8:50! Are we still getting coffee?", "Chết rồi, 8 giờ 50 rồi! Còn mua cà phê không?"], ok: ["好主意，那我去占电梯！", "Good idea, I'll go hold the lift!", "Ý hay, vậy mình đi giữ thang máy!"] },
+          { npc: ["完了完了，八点五十了！老样子，还要不要买咖啡？", "Oh no, it's 8:50! Same as always: are we still getting coffee?", "Chết rồi, 8 giờ 50 rồi! Như mọi khi, còn mua cà phê không?"], ok: ["好主意，那我去占电梯！", "Good idea, I'll go hold the lift!", "Ý hay, vậy mình đi giữ thang máy!"] },
           { npc: ["你看这队排得，得等十分钟吧。", "Look at that queue, it'll be ten minutes.", "Nhìn hàng dài kìa, chắc phải chờ mười phút."], ok: ["对，我的也帮我点上，谢啦。", "Right, put mine on too, thanks.", "Đúng, gọi giúp mình luôn nhé, cảm ơn."] },
           { npc: ["今天早上地铁太挤了，我还没喝咖啡呢。", "The subway was so packed this morning, I haven't had coffee yet.", "Sáng nay tàu điện đông quá, mình còn chưa uống cà phê."], ok: ["还是你想得周到。", "You always think of everything.", "Bạn lúc nào cũng chu đáo."] },
         ],

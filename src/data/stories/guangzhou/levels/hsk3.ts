@@ -31,7 +31,7 @@ export const GZM_HSK3: ArcSrc[] = [
           ["菜太新鲜了，我不要。", "The veg is too fresh, I don't want it.", "Rau tươi quá, tôi không lấy."],
         ],
         v: [
-          { npc: ["晚上做饭啊？", "Cooking tonight?", "Tối nay nấu cơm à?"], ok: ["菜心和空心菜都是早上刚到的。", "Choy sum and water spinach both came in this morning.", "Cải ngồng và rau muống đều sáng nay mới về."] },
+          { npc: ["又来买菜啦？晚上做饭啊？", "Shopping again? Cooking tonight?", "Lại đi chợ à? Tối nay nấu cơm à?"], ok: ["菜心和空心菜都是早上刚到的。", "Choy sum and water spinach both came in this morning.", "Cải ngồng và rau muống đều sáng nay mới về."] },
           { npc: ["想买点什么菜？", "What veg are you after?", "Muốn mua rau gì?"], ok: ["今天的菜心最好，很嫩。", "Today's choy sum is the best, very tender.", "Cải ngồng hôm nay ngon nhất, non lắm."] },
           { npc: ["你好！今天菜不错哦。", "Hi! The veg is good today.", "Chào bạn! Rau hôm nay ngon nhé."], ok: ["你看这个，绿绿的，很新鲜。", "Look at this, nice and green, very fresh.", "Nhìn này, xanh mướt, tươi lắm."] },
         ],

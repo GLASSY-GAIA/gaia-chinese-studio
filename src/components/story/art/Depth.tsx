@@ -23,7 +23,7 @@ export function DepthLayer({ depth, children }: { depth: "far" | "near"; childre
  */
 export function MuteWash({ w, h, amount = 1 }: { w: number; h: number; amount?: number }) {
   return (
-    <g pointerEvents="none" aria-hidden>
+    <g data-decor pointerEvents="none" aria-hidden>
       <rect x={-40} y={-40} width={w + 80} height={h + 80} fill="#8A847E" opacity={0.42 * amount} style={{ mixBlendMode: "saturation" }} />
       <rect x={-40} y={-40} width={w + 80} height={h + 80} fill="#2B1A12" opacity={0.16 * amount} />
     </g>
@@ -33,7 +33,7 @@ export function MuteWash({ w, h, amount = 1 }: { w: number; h: number; amount?: 
 /** A soft pool of light behind a character, lifting it off the background. */
 export function Spotlight({ cx, cy, r, id }: { cx: number; cy: number; r: number; id: string }) {
   return (
-    <g pointerEvents="none" aria-hidden>
+    <g data-decor pointerEvents="none" aria-hidden>
       <defs>
         <radialGradient id={id}>
           <stop offset="0%" stopColor="#FFF1D6" stopOpacity={0.55} />

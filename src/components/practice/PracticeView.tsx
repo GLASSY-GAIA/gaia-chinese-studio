@@ -38,12 +38,12 @@ import { SectionIcon } from "@/components/icons/SectionPixelIcons";
  */
 
 const primaryBtn =
-  "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-on-accent shadow-[3px_3px_0_#37343A]";
+  "press inline-flex h-11 items-center gap-2 rounded-md border-[1.5px] border-charcoal px-5 text-[15px] font-bold text-on-accent shadow-[2px_2px_0_var(--ink-shadow)]";
 const softBtn =
-  "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
+  "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender";
 
 const toggleBtn =
-  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold text-charcoal shadow-[2px_2px_0_#37343A]";
+  "press inline-flex h-8 items-center rounded-md border-[1.5px] border-charcoal px-2.5 text-xs font-semibold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]";
 
 function formatDue(iso: string) {
   const days = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -387,7 +387,7 @@ export function PracticeView() {
       {!finished && item && sentence && target && (
         // min-h-0 + overflow-y-auto only guards very short windows; at 1280×800 everything fits.
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-1 pr-1">
-          <section className="shrink-0 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Thẻ luyện nói", "Speaking card")}>
+          <section className="shrink-0 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)]" aria-label={L("Thẻ luyện nói", "Speaking card")}>
             <TitleBar
               title={L(`THẺ LUYỆN NÓI · Câu ${position}/${total}`, `SPEAKING CARD · Sentence ${position}/${total}`)}
               tone="blush"

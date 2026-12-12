@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { prefetchSoundscape } from "@/lib/story/soundscapeEngine";
+import { prefetchSceneSound, prefetchSoundscape } from "@/lib/story/soundscapeEngine";
+import { sceneSoundFor } from "@/lib/story/sceneAmbience";
 import { SKILL_LABEL, SKILLS, skillMeters } from "@/lib/story/skillMeters";
 import { L } from "@/i18n/messages";
 import { STORIES, type StoryMeta } from "@/data/stories";
@@ -60,7 +61,10 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
   const sc = scaffoldingFor(level.level);
   // The scene behind Start/Continue speaks the instant it opens: its first line is fetched now.
   useEffect(() => {
-    if (next && unlocked) warmSceneOpening(story, next, level.level, useStoryProgress.getState().progress);
+    if (next && unlocked) {
+      warmSceneOpening(story, next, level.level, useStoryProgress.getState().progress);
+      prefetchSceneSound(sceneSoundFor(next)); // and its rain / traffic / trains
+    }
   }, [next, unlocked, story, level.level]);
   const [about, setAbout] = useState(false);
   // Which card is expanded: the active story by default; tapping it again folds it back to the summary.
@@ -106,7 +110,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
             <li
               key={s.id}
               ref={expanded ? openRef : undefined}
-              className={cx("flex flex-col border-[1.5px] border-charcoal bg-paper", expanded ? "shadow-[3px_3px_0_var(--color-ink-soft)]" : "shadow-[1.5px_1.5px_0_var(--color-ink-soft)]")}
+              className={cx("flex flex-col border-[1.5px] border-charcoal bg-paper", expanded ? "shadow-[3px_3px_0_var(--ink-shadow)]" : "shadow-[1.5px_1.5px_0_var(--ink-shadow)]")}
               data-testid="story-card"
               data-story={s.id}
               data-open={expanded || undefined}

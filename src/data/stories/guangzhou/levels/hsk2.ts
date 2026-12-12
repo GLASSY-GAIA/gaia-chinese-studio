@@ -25,7 +25,7 @@ export const GZM_HSK2: ArcSrc[] = [
           ["你家在哪儿？", "Where's your home?", "Nhà bạn ở đâu?"],
         ],
         v: [
-          { npc: ["看看，今天的菜都不错。", "Have a look, today's veg is all good.", "Xem đi, rau hôm nay đều ngon."], ok: ["新鲜！早上刚到的。", "Fresh! Arrived this morning.", "Tươi! Sáng nay mới về."] },
+          { npc: ["又来啦？看看，今天的菜都不错。", "Back again? Have a look, today's veg is all good.", "Lại đến à? Xem đi, rau hôm nay đều ngon."], ok: ["新鲜！早上刚到的。", "Fresh! Arrived this morning.", "Tươi! Sáng nay mới về."] },
           { npc: ["要什么菜？随便挑。", "What veg? Pick whatever you like.", "Lấy rau gì? Cứ chọn thoải mái."], ok: ["这个菜心最新鲜，你摸摸，很嫩。", "The choy sum is the freshest. Feel it, very tender.", "Cải ngồng tươi nhất, sờ thử xem, non lắm."] },
           { npc: ["你好，买点青菜吧？", "Hi, some greens?", "Chào bạn, mua ít rau nhé?"], ok: ["放心，都是今天的。", "Don't worry, it's all today's.", "Yên tâm, đều là của hôm nay."] },
         ],

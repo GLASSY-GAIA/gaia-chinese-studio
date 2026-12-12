@@ -6,6 +6,7 @@ import { storyLabel } from "@/lib/story/storyText";
 import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
+import { AppSheet } from "./AppSheet";
 
 /*
  * 北京大学租房记 housing widgets. Each one hands a PropSelection back to the dialogue:
@@ -20,22 +21,16 @@ import { cx } from "../ui/primitives";
 
 const INK = "#37343A";
 const CORAL = "#F07A5E";
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:opacity-40";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:opacity-40";
 const go = cx(btn, "bg-[#F07A5E] text-white");
 const tr = (o: { en: string; vi: string }) => L(o.vi, o.en);
 const yuan = (n: number) => `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 function Card({ title, sub, testid, children }: { title: string; sub?: string; testid: string; children: ReactNode }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[66%]" data-testid={testid}>
-      <div className="flex max-h-[96%] w-[min(96%,440px)] flex-col rounded-none border-[1.5px] bg-[#FFFDF9]" style={{ borderColor: INK, boxShadow: `3px 3px 0 ${INK}` }} data-pku-widget>
-        <div className="flex items-center gap-2 border-b-[1.5px] px-2.5 py-1 text-white" style={{ background: CORAL, borderColor: INK }}>
-          <span lang="zh-Hans" className="font-zh shrink-0 whitespace-nowrap text-[13px] font-bold">{title}</span>
-          {sub && <span className="ml-auto truncate text-[10.5px]">{sub}</span>}
-        </div>
-        <div className="min-h-0 space-y-2 overflow-y-auto p-2.5 text-[12px]">{children}</div>
-      </div>
-    </div>
+    <AppSheet testId={testid} title={title} prompt={sub ? <>◆ {sub}</> : undefined} tone={CORAL} wide bodyClassName="space-y-2 text-[12px]" cardProps={{ "data-pku-widget": true }}>
+      {children}
+    </AppSheet>
   );
 }
 

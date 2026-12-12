@@ -28,7 +28,7 @@ export const GZM_HSK8: ArcSrc[] = [
           ["老人小孩都吃最辣的就好。", "Elders and kids should all eat the spiciest stuff.", "Người già trẻ nhỏ cứ ăn món cay nhất là được."],
         ],
         v: [
-          { npc: ["今天买这么多，家里有什么事？", "Buying a lot today: something on at home?", "Hôm nay mua nhiều thế, nhà có việc gì à?"], ok: ["明白，老人吃软的，冬瓜、番茄、莲藕都可以煮得很软。", "Got it. For elders go soft: winter melon, tomato and lotus root all cook down tender.", "Hiểu rồi, người già ăn mềm: bí đao, cà chua, củ sen đều nấu mềm được."] },
+          { npc: ["老熟人，今天买这么多，家里有什么事？", "Old friend, buying a lot today: something on at home?", "Người quen ơi, hôm nay mua nhiều thế, nhà có việc gì à?"], ok: ["明白，老人吃软的，冬瓜、番茄、莲藕都可以煮得很软。", "Got it. For elders go soft: winter melon, tomato and lotus root all cook down tender.", "Hiểu rồi, người già ăn mềm: bí đao, cà chua, củ sen đều nấu mềm được."] },
           { npc: ["一大家人吃饭，最难就是迁就大家口味。", "Feeding a big family, the hardest part is pleasing everyone.", "Cả nhà đông người, khó nhất là chiều khẩu vị mọi người."], ok: ["那就一样清淡一点，一样有味道一点，大家都有得吃。", "Then make one dish light and one with more flavour: something for everyone.", "Vậy một món thanh đạm, một món đậm vị, ai cũng có cái ăn."] },
           { npc: ["你今天买菜要给几个人吃？", "How many people are you buying for today?", "Hôm nay bạn mua cho mấy người ăn?"], ok: ["小孩爱吃番茄炒蛋，老人喝汤，这样就好安排了。", "Kids love tomato and egg, elders have soup: that's easy to plan.", "Trẻ con thích cà chua xào trứng, người già uống canh, thế là dễ sắp xếp."] },
         ],

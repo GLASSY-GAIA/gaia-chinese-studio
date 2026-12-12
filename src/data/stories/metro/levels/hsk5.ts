@@ -26,7 +26,7 @@ export const MD_HSK5: ArcSrc[] = [
         ],
         v: [
           {
-            npc: ["太好听了！不过都十一点十分了，散场人好多，我们怎么回去？", "That was amazing! But it's 11:10 and everyone's leaving. How do we get back?", "Hay quá! Nhưng đã mười một giờ mười rồi, tan show đông lắm, mình về thế nào?"],
+            npc: ["太好听了！不过都十一点十分了，散场人好多。上次在北京是你自己找的路，这次我们怎么回去？", "That was amazing! But it's 11:10 and everyone's leaving. You found your own way in Beijing last time, so how do we get back now?", "Hay quá! Nhưng đã mười một giờ mười rồi, tan show đông lắm. Lần trước ở Bắc Kinh cậu tự tìm đường, lần này mình về thế nào?"],
             ok: ["同意。先去地铁站看看，要是限流就马上叫车，两手准备。", "Agreed. Let's check the station first; if they're limiting entry we book a car at once. Prepare both ways.", "Đồng ý. Ra ga xem trước, nếu hạn chế lượt vào thì gọi xe ngay, chuẩn bị cả hai."],
             more: [
               {

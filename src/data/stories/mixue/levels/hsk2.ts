@@ -25,7 +25,7 @@ export const MX_HSK2: ArcSrc[] = [
           ["我不会开车。", "I can't drive.", "Tôi không biết lái xe."],
         ],
         v: [
-          { npc: ["今天太热了！你想喝什么？", "It's so hot today! What do you want to drink?", "Hôm nay nóng quá! Bạn muốn uống gì?"], ok: ["那我们去蜜雪冰城吧！", "Then let's go to Mixue!", "Vậy mình đi Mixue nhé!"] },
+          { npc: ["上次的冰淇淋好吃吧？今天太热了！你想喝什么？", "That ice cream last time was good, right? It's so hot today! What do you want to drink?", "Kem lần trước ngon nhỉ? Hôm nay nóng quá! Bạn muốn uống gì?"], ok: ["那我们去蜜雪冰城吧！", "Then let's go to Mixue!", "Vậy mình đi Mixue nhé!"] },
           {
             npc: ["好渴啊，我们买点喝的吧？", "So thirsty. Shall we get something to drink?", "Khát quá, mình mua gì uống nhé?"],
             ok: ["好，那家店的柠檬水很便宜。", "OK, that shop's lemonade is cheap.", "Ừ, nước chanh tiệm đó rẻ lắm."],

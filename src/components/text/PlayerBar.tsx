@@ -86,7 +86,7 @@ export function PlayerBar() {
             type="button"
             onClick={() => void p.toggle()}
             aria-label={p.playing ? L("Tạm dừng (Space)", "Pause (Space)") : merged ? L("Nghe cả đoạn (Space)", "Play merged lines (Space)") : L("Nghe (Space)", "Play (Space)")}
-            className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
+            className="press flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-base text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush"
           >
             {p.loading ? <span className="animate-blink">…</span> : <PixelIcon name={p.playing ? "pause" : "play"} size={20} />}
           </button>
@@ -99,7 +99,7 @@ export function PlayerBar() {
         data-rec-stop={recording || undefined}
             aria-label={recording ? L("Dừng & chấm điểm (G)", "Stop & score (G)") : merged ? L("Luyện nói cả đoạn (G)", "Practice the merged lines (G)") : L("Luyện nói câu này (G)", "Practice this sentence (G)")}
             className={cx(
-              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A]",
+              "press mx-1 flex h-12 min-w-[184px] items-center justify-center gap-2 rounded-full border-2 border-charcoal px-5 text-[15px] font-extrabold text-on-accent shadow-[2px_2px_0_var(--ink-shadow)]",
               recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
             )}
           >

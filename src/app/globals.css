@@ -20,8 +20,6 @@
   --color-strong: var(--accent-strong);
   --color-sage: #c9dcc5;
   --color-charcoal: #37343a;
-  /* Story pane print shadow: the same ink at low opacity, so cards keep the stationery offset without the heavy black. */
-  --color-ink-soft: rgb(55 52 58 / 0.2);
   /* Secondary tint (named for the original theme) = the edition soft tint: orange, lilac or rose. */
   --color-lavender: var(--accent-alt);
 
@@ -68,12 +66,12 @@
 
   /* Print shadows: hard offsets, never blurred. */
   --shadow-card: 2px 2px 0 var(--accent-shadow);
-  --shadow-ink: 3px 3px 0 #37343a;
-  --shadow-ink-sm: 2px 2px 0 #37343a;
+  --shadow-ink: 2px 2px 0 var(--ink-shadow);
+  --shadow-ink-sm: 1.5px 1.5px 0 var(--ink-shadow);
   /* kept for older call sites; both are now hard print shadows */
   --radius-window: 0px;
   --shadow-window: 2px 2px 0 var(--accent-shadow);
-  --shadow-pop: 3px 3px 0 #37343a;
+  --shadow-pop: 2px 2px 0 var(--ink-shadow);
 
   --animate-xp-pop: xp-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   @keyframes xp-pop {
@@ -162,6 +160,8 @@ html[data-edition="ja"] {
 
 :root {
   color-scheme: light;
+  /* Print shadows: the charcoal ink at low opacity, so buttons and cards keep the stationery offset without a heavy black edge. */
+  --ink-shadow: rgb(55 52 58 / 0.16);
   /* Story UI brand tokens (explore panel, zone chips, 拼/译 toggles), derived from the edition accent. */
   --brand-strong: var(--accent-primary);
   --brand-soft: var(--accent-soft);
@@ -299,7 +299,7 @@ input[type="range"].gaia-range::-webkit-slider-thumb {
   background: var(--color-cream);
   border: 1.5px solid var(--color-charcoal);
   border-radius: 0;
-  box-shadow: 1px 1px 0 var(--color-charcoal);
+  box-shadow: 1px 1px 0 var(--ink-shadow);
 }
 input[type="range"].gaia-range::-moz-range-thumb {
   width: 8px;
@@ -573,7 +573,7 @@ vercel-live-feedback,
 .story-hit-probe [data-testid="scene-surface"], .story-hit-probe .story-hotspot { pointer-events: none !important; }
 .story-sil { transform-box: fill-box; transform-origin: 50% 60%; transition: filter 140ms ease-out, transform 140ms ease-out; }
 /* Props: crisp ink outline (1.75px, any zoom) on solid shapes; shading, gradients and shadows stay unlined. */
-[data-slot] :is(path, rect, circle, ellipse, polygon)[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill-opacity]):not([fill^="url"]):not([data-shadow]) {
+[data-slot] :is(path, rect, circle, ellipse, polygon)[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill-opacity]):not([fill^="url"]):not([data-shadow]):not([fill="transparent"]):not([data-hit]):not([data-contact-shadow]) {
   stroke: #2d2730; stroke-width: 1.75px; vector-effect: non-scaling-stroke; paint-order: stroke; stroke-linejoin: round;
 }
 .story-silhouette {

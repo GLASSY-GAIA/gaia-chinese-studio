@@ -26,7 +26,7 @@ export const SC_HSK9: ArcScenes[] = [
         t: [
           [
             [
-              ["这部美食纪录片播放量过亿，后来被发现“深夜等最后一碗面”那场是摆拍的，老板的“感人故事”也是编剧加的。你怎么评价？", "This food documentary passed a hundred million views; then the 'midnight last bowl' scene was found to be staged, and the owner's 'moving story' was scripted. How do you assess it?", "Phim tài liệu ẩm thực này vượt trăm triệu lượt xem, sau đó bị phát hiện cảnh 'nửa đêm đợi bát mì cuối' là dàn dựng, 'câu chuyện cảm động' của ông chủ cũng do biên kịch thêm vào. Em đánh giá thế nào?"],
+              ["你自己也拍过老周的面馆，正好聊聊这个：这部美食纪录片播放量过亿，后来被发现“深夜等最后一碗面”那场是摆拍的，老板的“感人故事”也是编剧加的。你怎么评价？", "You've filmed 老周's noodle shop yourself, so let's talk about this: this food documentary passed a hundred million views; then the 'midnight last bowl' scene was found to be staged, and the owner's 'moving story' was scripted. How do you assess it?", "Em cũng từng quay quán mì của 老周, vừa hay bàn chuyện này: phim tài liệu ẩm thực này vượt trăm triệu lượt xem, sau đó bị phát hiện cảnh 'nửa đêm đợi bát mì cuối' là dàn dựng, 'câu chuyện cảm động' của ông chủ cũng do biên kịch thêm vào. Em đánh giá thế nào?"],
               ["这个区分很关键：形式可以调整，事实不能虚构。", "A crucial distinction: form can be adjusted, facts cannot be invented.", "Sự phân biệt này rất then chốt: hình thức có thể điều chỉnh, sự thật không được hư cấu."],
               [
                 ["问题不在于镜头是不是重拍的，而在于它把编出来的故事当成事实，误导了观众。", "The issue isn't whether shots were retaken, but that it presented an invented story as fact and misled viewers.", "Vấn đề không nằm ở việc cảnh quay có quay lại hay không, mà ở chỗ nó coi câu chuyện bịa là sự thật, đánh lừa khán giả."],

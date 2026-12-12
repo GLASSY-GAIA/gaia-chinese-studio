@@ -27,7 +27,7 @@ export const MD_HSK4: ArcSrc[] = [
         ],
         v: [
           {
-            npc: ["喂，你到北京南站了？来三里屯要多久？", "Hey, you're at Beijing South? How long to Sanlitun?", "Alo, cậu đến ga Nam Bắc Kinh rồi à? Đến Tam Lý Đồn mất bao lâu?"],
+            npc: ["喂，你到北京南站了？上次在成都是我帮你叫的车，这次你自己来三里屯，要多久？", "Hey, you're at Beijing South? Last time in Chengdu I booked your ride; this time you're getting to Sanlitun on your own. How long will it take?", "Alo, cậu đến ga Nam Bắc Kinh rồi à? Lần trước ở Thành Đô là tớ gọi xe giúp, lần này cậu tự đến Tam Lý Đồn, mất bao lâu?"],
             ok: ["行，这个时间地铁最靠谱。我在三里屯等你！", "Good, at this hour the metro's the most reliable. I'll wait for you at Sanlitun!", "Được, giờ này tàu điện đáng tin nhất. Mình đợi cậu ở Tam Lý Đồn!"],
             more: [
               {

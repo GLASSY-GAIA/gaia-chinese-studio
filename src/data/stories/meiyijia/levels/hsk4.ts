@@ -26,7 +26,7 @@ export const MYJ_HSK4: ArcSrc[] = [
           ["你们的空调遥控器在哪儿？", "Where's your air-con remote?", "Điều khiển điều hoà của các bạn ở đâu?"],
         ],
         v: [
-          { npc: ["这周店里有满减活动。", "There's a spend-and-save promotion this week.", "Tuần này cửa hàng có chương trình mua đủ giảm tiền."], ok: ["买够三十块，结账的时候直接减五块。", "Spend thirty and five comes off at checkout.", "Mua đủ ba mươi tệ, lúc thanh toán trừ thẳng năm tệ."] },
+          { npc: ["你常来，跟你说一声：这周店里有满减活动。", "You're in here a lot, so a heads-up: there's a spend-and-save promotion this week.", "Bạn hay ghé, báo bạn một tiếng: tuần này cửa hàng có chương trình mua đủ giảm tiền."], ok: ["买够三十块，结账的时候直接减五块。", "Spend thirty and five comes off at checkout.", "Mua đủ ba mươi tệ, lúc thanh toán trừ thẳng năm tệ."] },
           { npc: ["这个活动不少人都问。", "Quite a few people ask about this one.", "Chương trình này khá nhiều người hỏi."], ok: ["就是总价满三十，减五块，在收银台自动算。", "If the total reaches thirty, five is taken off automatically at the till.", "Tức là tổng đủ ba mươi thì giảm năm tệ, quầy thu ngân tự tính."] },
           { npc: ["您对我们的活动感兴趣吗？", "Interested in our promotion?", "Anh/chị quan tâm đến chương trình của chúng tôi à?"], ok: ["满三十减五，部分商品还能再打折。", "Thirty minus five, and some items get an extra discount.", "Đủ ba mươi giảm năm, một số món còn được giảm thêm."] },
         ],

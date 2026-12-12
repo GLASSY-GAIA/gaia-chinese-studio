@@ -619,10 +619,11 @@ export function MixuePropArt({ art, r, word, face }: { art: MixueArtKind; r: Rec
 
 /* ------------------------------------------------------------------ backgrounds */
 
-function Tree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+/** A street tree whose trunk runs down to `ground` (the pavement, or a window's sill when seen through glass). */
+function Tree({ x, y, s = 1, ground, inWindow }: { x: number; y: number; s?: number; ground: number; inWindow?: boolean }) {
   return (
-    <g data-surface="tree">
-      <rect x={x - 6 * s} y={y} width={12 * s} height={90 * s} fill="#9A7350" />
+    <g data-surface="tree" data-ground={ground} data-in-window={inWindow || undefined}>
+      <rect x={x - 6 * s} y={y} width={12 * s} height={ground - y} fill="#9A7350" />
       <circle cx={x} cy={y - 20 * s} r={52 * s} fill="#8FC79A" />
       <circle cx={x - 34 * s} cy={y + 6 * s} r={36 * s} fill="#7DB98A" />
       <circle cx={x + 34 * s} cy={y + 2 * s} r={38 * s} fill="#9ACFA4" />
@@ -632,7 +633,7 @@ function Tree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 function AmbientPerson({ x, y, s = 1, coat = "#9CA6B8", hair = "#4A4452" }: { x: number; y: number; s?: number; coat?: string; hair?: string }) {
   return (
-    <g data-surface="customer" opacity={0.5}>
+    <g data-surface="customer" data-full-body data-ground={y + 92 * s} opacity={0.5}>
       <circle cx={x} cy={y} r={16 * s} fill="#E8C4A6" />
       <path d={`M${x - 17 * s} ${y - 2 * s} Q${x} ${y - 26 * s} ${x + 17 * s} ${y - 2 * s}z`} fill={hair} />
       <path d={`M${x - 26 * s} ${y + 92 * s} L${x - 20 * s} ${y + 24 * s} Q${x} ${y + 14 * s} ${x + 20 * s} ${y + 24 * s} L${x + 26 * s} ${y + 92 * s}z`} fill={coat} />
@@ -643,34 +644,43 @@ function AmbientPerson({ x, y, s = 1, coat = "#9CA6B8", hair = "#4A4452" }: { x:
 function Outside() {
   return (
     <g>
-      <rect width={1200} height={460} fill={MXC.sky} />
+      <rect data-surface="sky" width={1200} height={460} fill={MXC.sky} />
       {/* campus behind the shop, on the right */}
-      <rect x={600} y={150} width={600} height={310} fill="#E4EEF0" />
-      <rect x={860} y={180} width={300} height={200} fill="#EDE6DA" stroke="#C9C0B0" strokeWidth={2} />
-      {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={880 + i * 70} y={200} width={50} height={40} fill="#BFD7E4" />
-      ))}
-      <Tree x={680} y={300} s={1.1} />
-      <Tree x={1110} y={320} s={0.9} />
-      <AmbientPerson x={1010} y={350} s={0.8} coat="#A8B8C8" />
+      <g data-surface="building">
+        <rect x={600} y={150} width={600} height={310} fill="#E4EEF0" />
+        <rect x={860} y={180} width={300} height={200} fill="#EDE6DA" stroke="#C9C0B0" strokeWidth={2} />
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x={880 + i * 70} y={200} width={50} height={40} fill="#BFD7E4" />
+        ))}
+      </g>
+      <Tree x={680} y={330} s={1.1} ground={460} />
+      <Tree x={1196} y={360} s={0.8} ground={460} />
+      <AmbientPerson x={1010} y={384} s={0.8} coat="#A8B8C8" />
       {/* the shop facade */}
-      <rect x={20} y={20} width={580} height={440} fill={MXC.cream} stroke={MXC.ink} strokeWidth={2} />
-      <rect x={20} y={20} width={580} height={120} fill={MXC.redDeep} />
+      <rect data-surface="storefront" x={20} y={20} width={580} height={440} fill={MXC.cream} stroke={MXC.ink} strokeWidth={2} />
+      <rect data-surface="shopSign" x={20} y={20} width={580} height={120} fill={MXC.redDeep} />
       {/* awning stripes (between the sign and the windows) */}
       {Array.from({ length: 12 }, (_, i) => (
-        <path key={i} d={`M${20 + i * 48.3} 124 h48.3 v16 q-24 10 -48.3 0z`} fill={i % 2 ? MXC.white : MXC.red} stroke={MXC.ink} strokeWidth={1} />
+        <path data-surface="awning" key={i} d={`M${20 + i * 48.3} 124 h48.3 v16 q-24 10 -48.3 0z`} fill={i % 2 ? MXC.white : MXC.red} stroke={MXC.ink} strokeWidth={1} />
       ))}
       {/* shop window behind the door and the standee */}
-      <rect x={384} y={150} width={204} height={300} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
-      <path d="M404 170 L460 150 M420 200 L500 168" stroke={MXC.white} strokeWidth={8} opacity={0.6} />
-      <rect x={20} y={450} width={580} height={10} fill={MXC.redDeep} />
+      <g data-surface="shopWindow">
+        <rect x={384} y={150} width={204} height={300} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
+        <path d="M404 170 L460 150 M420 200 L500 168" stroke={MXC.white} strokeWidth={8} opacity={0.6} />
+      </g>
+      <rect data-surface="storefront" x={20} y={450} width={580} height={10} fill={MXC.redDeep} />
       {/* pavement + street */}
-      <rect y={460} width={1200} height={100} fill="#E8E2D8" />
-      {Array.from({ length: 13 }, (_, i) => (
-        <path key={i} d={`M${i * 100} 460 l-30 100`} stroke="#D4CCBE" strokeWidth={2} />
-      ))}
-      <rect y={560} width={1200} height={115} fill="#7D8088" />
-      <path d="M0 618 H1200" stroke="#F2F2EC" strokeWidth={6} strokeDasharray="60 40" />
+      <g data-surface="pavement" data-depth-floor>
+        <rect y={460} width={1200} height={100} fill="#E8E2D8" />
+        {Array.from({ length: 13 }, (_, i) => (
+          <path key={i} d={`M${i * 100} 460 l-30 100`} stroke="#D4CCBE" strokeWidth={2} />
+        ))}
+        <rect data-decor x={0} y={460} width={1200} height={14} fill="#2D2730" opacity={0.08} />
+      </g>
+      <g data-surface="road">
+        <rect y={560} width={1200} height={115} fill="#7D8088" />
+        <path d="M0 618 H1200" stroke="#F2F2EC" strokeWidth={6} strokeDasharray="60 40" />
+      </g>
     </g>
   );
 }
@@ -678,6 +688,7 @@ function Outside() {
 function ShopWall({ tile = false }: { tile?: boolean }) {
   return (
     <g>
+      <g data-surface={tile ? "wallTiles" : "wall"} data-plane>
       <rect width={1200} height={500} fill={tile ? MXC.tile : MXC.cream} />
       {tile &&
         Array.from({ length: 30 }, (_, i) => (
@@ -687,17 +698,24 @@ function ShopWall({ tile = false }: { tile?: boolean }) {
         Array.from({ length: 12 }, (_, i) => (
           <path key={i} d={`M0 ${i * 40} H1200`} stroke="#E6DED2" strokeWidth={1.5} />
         ))}
+      </g>
+      <g data-surface="ceilingLight">
       <rect width={1200} height={30} fill={MXC.redDeep} />
       {[200, 600, 1000].map((x) => (
         <g key={x}>
           <rect x={x - 40} y={22} width={80} height={10} fill={MXC.white} opacity={0.85} />
         </g>
       ))}
-      <rect y={480} width={1200} height={20} fill={MXC.red} />
-      <rect y={500} width={1200} height={175} fill="#E9DFD0" />
-      {Array.from({ length: 9 }, (_, i) => (
-        <path key={i} d={`M${i * 150} 500 l-60 175`} stroke="#D9CDBA" strokeWidth={2} />
-      ))}
+      </g>
+      <rect data-surface="baseboard" y={480} width={1200} height={20} fill={MXC.red} />
+      <g data-surface="floor" data-plane data-depth-floor>
+        <rect y={500} width={1200} height={175} fill="#E9DFD0" />
+        {Array.from({ length: 9 }, (_, i) => (
+          <path key={i} d={`M${i * 150} 500 l-60 175`} stroke="#D9CDBA" strokeWidth={2} />
+        ))}
+        {[540, 590, 650].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#D9CDBA" strokeWidth={1.5} />)}
+        <rect data-decor x={0} y={500} width={1200} height={16} fill="#2D2730" opacity={0.1} />
+      </g>
     </g>
   );
 }
@@ -716,10 +734,10 @@ function Inside() {
   return (
     <g>
       <ShopWall />
-      <rect x={800} y={60} width={360} height={260} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
-      <Tree x={980} y={240} s={0.8} />
+      <rect data-surface="window" x={800} y={60} width={360} height={260} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
+      <Tree x={980} y={250} s={0.8} ground={320} inWindow />
       <BackCounter top={300} />
-      <AmbientPerson x={760} y={360} s={0.7} coat="#E7A9A3" />
+      <AmbientPerson x={760} y={434} s={0.7} coat="#E7A9A3" />
     </g>
   );
 }
@@ -728,11 +746,15 @@ function CounterScene() {
   return (
     <g>
       <ShopWall />
-      <rect x={800} y={60} width={360} height={240} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
-      <path d="M820 90 L880 64 M830 130 L940 82" stroke={MXC.white} strokeWidth={8} opacity={0.6} />
-      <rect x={0} y={396} width={800} height={104} fill={MXC.red} stroke={MXC.ink} strokeWidth={2} />
-      <rect x={0} y={396} width={800} height={14} fill={MXC.white} />
-      <path d="M200 440 h400" stroke={MXC.white} strokeWidth={3} opacity={0.5} />
+      <g data-surface="window">
+        <rect x={800} y={60} width={360} height={240} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
+        <path d="M820 90 L880 64 M830 130 L940 82" stroke={MXC.white} strokeWidth={8} opacity={0.6} />
+      </g>
+      <g data-surface="counter">
+        <rect x={0} y={396} width={800} height={104} fill={MXC.red} stroke={MXC.ink} strokeWidth={2} />
+        <rect x={0} y={396} width={800} height={14} fill={MXC.white} />
+        <path d="M200 440 h400" stroke={MXC.white} strokeWidth={3} opacity={0.5} />
+      </g>
     </g>
   );
 }
@@ -741,13 +763,15 @@ function Pickup() {
   return (
     <g>
       <ShopWall tile />
-      <rect x={800} y={40} width={400} height={200} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
-      <Tree x={1000} y={210} s={0.7} />
-      <rect x={0} y={410} width={800} height={90} fill={MXC.white} stroke={MXC.ink} strokeWidth={2} />
-      <rect x={0} y={410} width={800} height={12} fill={MXC.wood} />
-      <Txt x={400} y={470} size={22} fill={MXC.red}>
-        取餐处 · PICK UP
-      </Txt>
+      <rect data-surface="window" x={800} y={40} width={400} height={200} fill="#DDEFF6" stroke={MXC.ink} strokeWidth={2} />
+      <Tree x={1000} y={190} s={0.7} ground={240} inWindow />
+      <g data-surface="pickupCounter">
+        <rect x={0} y={410} width={800} height={90} fill={MXC.white} stroke={MXC.ink} strokeWidth={2} />
+        <rect x={0} y={410} width={800} height={12} fill={MXC.wood} />
+        <Txt x={400} y={470} size={22} fill={MXC.red}>
+          取餐处 · PICK UP
+        </Txt>
+      </g>
     </g>
   );
 }

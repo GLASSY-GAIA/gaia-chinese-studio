@@ -94,7 +94,7 @@ export function ScoreChart({ data }: { data: DayScore[] }) {
       </svg>
       {h && (
         <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 border-[1.5px] border-charcoal bg-paper px-2 py-1 text-xs shadow-[2px_2px_0_#37343A]"
+          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 border-[1.5px] border-charcoal bg-paper px-2 py-1 text-xs shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
           style={{ left: `${(h.x / W) * 100}%` }}
         >
           <span className="block font-mono text-sm font-bold tabular-nums">{h.avg}</span>

@@ -15,7 +15,7 @@ import { cx, Field, RetroPopup } from "../ui/primitives";
  * top bar and scroll within the window, so the bottom sliders are never cut off.
  */
 const btn =
-  "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[2px_2px_0_#37343A] hover:bg-blush-soft";
+  "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft";
 
 export function GlobalSettings() {
   const [open, setOpen] = useState<"read" | "speak" | null>(null);

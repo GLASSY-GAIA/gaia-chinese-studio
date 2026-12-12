@@ -94,7 +94,7 @@ export function WorkspaceSwitcher({ variant = "select", align = "left" }: { vari
           aria-label={`${t("ws.switch")}: ${WORKSPACE_LABEL[ws].name}`}
           title={`${t("ws.switch")}: ${optionLabel(ws)}`}
           onClick={(e) => toggle(e.currentTarget)}
-          className="press flex h-7 w-7 items-center justify-center rounded-md border-[1.5px] border-[#37343A] bg-[#FFFDF9] font-mono text-[10px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+          className="press flex h-7 w-7 items-center justify-center rounded-md border-[1.5px] border-[#37343A] bg-[#FFFDF9] font-mono text-[10px] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender"
         >
           {busy ? "…" : WORKSPACE_LABEL[ws].short}
         </button>
@@ -152,7 +152,7 @@ function WorkspaceMenu({ ws, pos, onPick, onClose }: { ws: WorkspaceId; pos: { t
     }
   };
   return (
-    <div data-testid="workspace-menu" style={pos} className="fixed z-50 w-[236px] rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[3px_3px_0_#37343A]" onKeyDown={onKey}>
+    <div data-testid="workspace-menu" style={pos} className="fixed z-50 w-[236px] rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--ink-shadow)]" onKeyDown={onKey}>
       <div className="relative">
         <input
           ref={inputRef}

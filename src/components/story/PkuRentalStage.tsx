@@ -7,6 +7,8 @@ import type { PkuBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { PkuPerson, PkuPropArt, PkuRoom, pkuSurfaceAt } from "./art/PkuRentalArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { drawnSurfaceAt } from "./hitProbe";
+import { surfaceWord } from "@/data/story/surfaces";
 import { GroundShadows } from "./SceneDepthLayout";
 
 /*
@@ -123,7 +125,10 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
     const m = el?.getScreenCTM();
     if (!el || !m) return;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    const h = pkuSurfaceHotspot(bg, pt.x, pt.y);
+    const base = pkuSurfaceHotspot(bg, pt.x, pt.y);
+    // What is actually drawn under the pointer (a radiator pipe, the curtain, a plant) wins over the room's zones.
+    const drawn = surfaceWord(drawnSurfaceAt(el.parentElement, e.clientX, e.clientY));
+    const h: SceneHotspot = drawn ? { ...base, id: `${bg}:surface:drawn:${drawn[0]}`, word: drawn[0], pinyin: toPinyin(drawn[0]), glossByLang: { en: drawn[1], vi: drawn[2] }, hskLevel: drawn[3] } : base;
     setPinned(null);
     setSurface(h);
     playSfx("clink");

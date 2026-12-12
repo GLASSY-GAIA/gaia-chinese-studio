@@ -64,7 +64,7 @@ export const HDL_R2: ReplaySrc = {
   ],
   "arc2-e2": [
     {
-      npc: ["第一次来吗？这些调料我给您介绍一下。", "First time here? Let me tell you about these condiments.", "Lần đầu đến à? Để tôi giới thiệu các gia vị này."],
+      npc: ["上次没调蘸料吧？这些调料我给您介绍一下。", "You didn't mix a sauce last time, did you? Let me tell you about these condiments.", "Lần trước chưa pha nước chấm nhỉ? Để tôi giới thiệu các gia vị này."],
       ok: ["这个是芝麻酱，很多人都喜欢。", "This is sesame paste. Lots of people love it.", "Đây là sốt mè, nhiều người thích lắm."],
       say: [["这叫什么？", "What's this called?", "Cái này gọi là gì?", "direct"], ["这个辣吗？", "Is this one spicy?", "Cái này cay không?", "direct"], ["香菜我不要。", "No coriander for me.", "Tôi không lấy ngò.", "colloquial"]],
     },

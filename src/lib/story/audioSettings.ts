@@ -5,8 +5,12 @@ import { create } from "zustand";
 export interface StoryAudioSettings {
   voiceOn: boolean;
   voiceVolume: number;
+  /** Scene sound: rain, traffic, the restaurant room… */
   ambienceOn: boolean;
   ambienceVolume: number;
+  /** Background music (was part of the ambience switch; follows it when not saved yet). */
+  musicOn: boolean;
+  musicVolume: number;
   sfxOn: boolean;
   sfxVolume: number;
   /** 美宜佳 shop assistant: female (阿欣) or male (阿杰) voice and look. */
@@ -15,7 +19,7 @@ export interface StoryAudioSettings {
 
 export const STORY_AUDIO_KEY = "gaia_zh_studio_story_audio";
 
-export const DEFAULT_STORY_AUDIO: StoryAudioSettings = { voiceOn: true, voiceVolume: 1, ambienceOn: true, ambienceVolume: 0.7, sfxOn: true, sfxVolume: 0.8, clerkVoice: "female" };
+export const DEFAULT_STORY_AUDIO: StoryAudioSettings = { voiceOn: true, voiceVolume: 1, ambienceOn: true, ambienceVolume: 0.7, musicOn: true, musicVolume: 0.7, sfxOn: true, sfxVolume: 0.8, clerkVoice: "female" };
 
 export function parseStoryAudio(raw: string | null): StoryAudioSettings {
   try {
@@ -28,6 +32,8 @@ export function parseStoryAudio(raw: string | null): StoryAudioSettings {
       voiceVolume: num(v.voiceVolume, d.voiceVolume),
       ambienceOn: bool(v.ambienceOn, d.ambienceOn),
       ambienceVolume: num(v.ambienceVolume, d.ambienceVolume),
+      musicOn: bool(v.musicOn, bool(v.ambienceOn, d.musicOn)),
+      musicVolume: num(v.musicVolume, num(v.ambienceVolume, d.musicVolume)),
       sfxOn: bool(v.sfxOn, d.sfxOn),
       sfxVolume: num(v.sfxVolume, d.sfxVolume),
       clerkVoice: v.clerkVoice === "male" ? "male" : "female",
@@ -52,9 +58,9 @@ export const useStoryAudio = create<Store>((set, get) => ({
   },
   set(patch) {
     set(patch);
-    const { voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume, clerkVoice } = get();
+    const { voiceOn, voiceVolume, ambienceOn, ambienceVolume, musicOn, musicVolume, sfxOn, sfxVolume, clerkVoice } = get();
     try {
-      localStorage.setItem(STORY_AUDIO_KEY, JSON.stringify({ voiceOn, voiceVolume, ambienceOn, ambienceVolume, sfxOn, sfxVolume, clerkVoice }));
+      localStorage.setItem(STORY_AUDIO_KEY, JSON.stringify({ voiceOn, voiceVolume, ambienceOn, ambienceVolume, musicOn, musicVolume, sfxOn, sfxVolume, clerkVoice }));
     } catch {
       /* private mode */
     }

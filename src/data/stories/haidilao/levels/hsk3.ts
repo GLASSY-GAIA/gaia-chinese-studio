@@ -25,7 +25,7 @@ export const HSK3: ArcSrc[] = [
           1: ["好的，麻辣锅微辣，帮您备注好了。", "OK, mild mala broth. I've noted it.", "Vâng, lẩu cay tê cay nhẹ, tôi ghi chú rồi."],
           2: ["厉害！中辣，够味儿！", "Impressive! Medium it is, plenty of kick!", "Giỏi đấy! Cay vừa, đậm vị!"],
         },
-        v: [{ npc: ["先选锅底吧。麻辣锅有微辣、中辣、特辣，您要哪种？", "Let's choose the broth first. The mala broth comes mild, medium or extra hot. Which would you like?", "Chọn nước lẩu trước nhé. Lẩu cay tê có cay nhẹ, cay vừa, cực cay. Anh/chị chọn loại nào?"], ok: ["好的，帮您备注好了。", "Got it, I've noted that for you.", "Vâng, tôi ghi chú lại rồi."] }],
+        v: [{ npc: ["又见面了！先选锅底吧。麻辣锅有微辣、中辣、特辣，您要哪种？", "Good to see you again! Let's choose the broth first. The mala broth comes mild, medium or extra hot. Which would you like?", "Lại gặp nhau rồi! Chọn nước lẩu trước nhé. Lẩu cay tê có cay nhẹ, cay vừa, cực cay. Anh/chị chọn loại nào?"], ok: ["好的，帮您备注好了。", "Got it, I've noted that for you.", "Vâng, tôi ghi chú lại rồi."] }],
       },
       {
         id: "e1",
@@ -39,7 +39,8 @@ export const HSK3: ArcSrc[] = [
           ["哪个比较受欢迎？", "Which one is more popular?", "Món nào được ưa chuộng hơn?", true],
           ["你推荐什么？", "What do you recommend?", "Anh gợi ý món gì?"],
         ],
-        v: [{ npc: ["第一次来吗？要不要我给您推荐几个？", "First time here? Shall I recommend a few?", "Lần đầu đến à? Để tôi gợi ý vài món nhé?"], ok: ["毛肚、虾滑和嫩牛肉卖得最好，几乎每桌都点。", "Tripe, shrimp paste and tender beef sell best. Almost every table orders them.", "Sách bò, chả tôm và bò mềm bán chạy nhất, gần như bàn nào cũng gọi."] }],
+        recall: [{ when: "order:牛肉", npc: ["上次您点的是牛肉，今天要不要试试我们的招牌菜？", "Last time you ordered beef. How about trying our signature dishes today?", "Lần trước anh/chị gọi thịt bò, hôm nay thử món đặc trưng của quán nhé?"] }],
+        v: [{ npc: ["您来过好几次了，招牌菜都吃过吗？要不要我给您推荐几个？", "You've been here a few times now. Have you tried our signature dishes? Shall I recommend a few?", "Anh/chị đến mấy lần rồi, đã ăn hết món đặc trưng chưa? Để tôi gợi ý vài món nhé?"], ok: ["毛肚、虾滑和嫩牛肉卖得最好，几乎每桌都点。", "Tripe, shrimp paste and tender beef sell best. Almost every table orders them.", "Sách bò, chả tôm và bò mềm bán chạy nhất, gần như bàn nào cũng gọi."] }],
       },
       {
         id: "e2",

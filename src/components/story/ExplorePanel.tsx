@@ -1,4 +1,5 @@
 "use client";
+import "./app-sheet.css";
 import type { ReactNode } from "react";
 import { L } from "@/i18n/messages";
 import { cx } from "../ui/primitives";
@@ -27,7 +28,7 @@ export interface ExploreZoneChip {
 export const zoneChipClass = (on: boolean) =>
   cx(
     "press inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-[#37343A] px-3 text-[13px] font-semibold transition-colors max-sm:gap-1 max-sm:px-1.5",
-    on ? "bg-[var(--brand-strong)] text-white shadow-[1.5px_1.5px_0_var(--color-ink-soft)]" : "bg-[#FFFDF9] text-[#37343A] hover:bg-[var(--brand-tint-bg)]",
+    on ? "bg-[var(--brand-strong)] text-white shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "bg-[#FFFDF9] text-[#37343A] hover:bg-[var(--brand-tint-bg)]",
   );
 
 export function ZoneGrid({ zones, zone, onZone, label, testId = "zone-switcher", chipTestId = "zone-chip" }: { zones: ExploreZoneChip[]; zone: string; onZone(id: string): void; label: string; testId?: string; chipTestId?: string }) {
@@ -70,7 +71,7 @@ export function ExplorePanel({
   action: ReactNode;
 }) {
   return (
-    <div className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]" data-testid="explore-panel">
+    <div className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="explore-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b-[1.5px] border-[#37343A] bg-[var(--brand-tint-bg)] px-3.5 py-2" data-testid="explore-header">
         <div className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-2 gap-y-0.5">
           <span lang="zh-Hans" {...gloss(badge, badgeTr, { lookup: false })} className="shrink-0 border-[1.5px] border-[#37343A] bg-[var(--brand-strong)] px-1.5 py-0.5 font-zh text-[12px] font-bold leading-none text-white" data-testid="explore-badge">
@@ -82,7 +83,7 @@ export function ExplorePanel({
         {right && <div className="shrink-0">{right}</div>}
       </div>
       {grid}
-      {children && <div className="border-t-[1.5px] border-[#37343A]/15 px-3.5 py-2">{children}</div>}
+      {children && <div className="app-sheet-scroll max-h-[clamp(110px,22vh,220px)] overflow-y-auto overscroll-contain border-t-[1.5px] border-[#37343A]/15 px-3.5 py-2" data-testid="explore-body">{children}</div>}
       <div className="flex items-center justify-between gap-3 border-t-[1.5px] border-[#37343A] px-3.5 py-2" data-testid="explore-actions">
         <div className="min-w-0 flex-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#5F5B63]">{note}</div>
         <div className="shrink-0">{action}</div>
@@ -99,7 +100,7 @@ export function BackToDialogue({ onClick, testId = "back-to-dialogue", className
       onClick={onClick}
       data-testid={testId}
       {...gloss("回到对话", { en: "Back to the conversation", vi: "Quay lại hội thoại" })}
-      className={cx("press inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#37343A] shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-[var(--brand-tint-bg)]", className)}
+      className={cx("press inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#37343A] shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-[var(--brand-tint-bg)]", className)}
     >
       ← <span lang="zh-Hans" className="font-zh">回到对话</span>
     </button>

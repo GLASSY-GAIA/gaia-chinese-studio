@@ -27,7 +27,7 @@ export const GZM_HSK9: ArcSrc[] = [
           ["这里是飞机场吗？", "Is this the airport?", "Đây là sân bay à?"],
         ],
         v: [
-          { npc: ["你好像很喜欢逛街市？", "You seem to love wandering the market.", "Hình như bạn rất thích đi chợ?"], ok: ["讲得好！谁家今天煲什么汤，在这里一听就知道。", "Well said! You can tell which family's making what soup just by listening here.", "Nói hay lắm! Nhà ai hôm nay nấu canh gì, nghe ở đây là biết."] },
+          { npc: ["你来我们街市这么久了，好像真的很喜欢逛街市？", "You've been coming to our market for so long. You really seem to love wandering it.", "Bạn đến chợ mình lâu thế rồi, hình như thật sự rất thích đi chợ?"], ok: ["讲得好！谁家今天煲什么汤，在这里一听就知道。", "Well said! You can tell which family's making what soup just by listening here.", "Nói hay lắm! Nhà ai hôm nay nấu canh gì, nghe ở đây là biết."] },
           { npc: ["一大早就来了？", "Here first thing in the morning?", "Sáng sớm đã đến rồi à?"], ok: ["三十几年啦，好多阿伯阿婆是从年轻买到老。", "Over thirty years. Lots of old folks have shopped here since they were young.", "Hơn ba mươi năm rồi, nhiều ông bà mua ở đây từ hồi trẻ đến giờ."] },
           { npc: ["吃了早餐再买菜？", "Breakfast first, then shopping?", "Ăn sáng rồi mới đi chợ à?"], ok: ["系啊，广州人的一天就是从这里开始的。", "Yep, a Guangzhou day starts right here.", "Đúng đấy, một ngày của người Quảng Châu bắt đầu từ đây."] },
         ],
