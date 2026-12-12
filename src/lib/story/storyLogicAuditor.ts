@@ -5,6 +5,7 @@ import type { BackgroundId, MemoryPatch, NpcId, ServiceStatus, StoryChoice, Stor
 import { choiceIssues, choicesFor } from "./choiceValidator";
 import { fittingTexts, paraphraseCoverage } from "./replayParaphraseEngine";
 import { mixueWriterKeys } from "./mixueMemory";
+import { auditContinuity } from "./continuityAuditor";
 
 /*
  * Story logic auditor. Walks every event of every story in play order and reports what would
@@ -20,6 +21,7 @@ import { mixueWriterKeys } from "./mixueMemory";
  *   npc         one speaking NPC per scene, standing in a zone that fits their role
  *   chronology  Haidilao: no NPC names a soup base before the soup is chosen in that level
  *   level       HSK 1–2 replies stay short; no textbook phrasing; pinyin and translations present
+ *   continuity  after a story's first level: no first-visit phrasing, and returning characters remember the learner
  *
  * Errors break the story and fail the test; warnings are worth a look and are listed in the report.
  */
@@ -261,7 +263,8 @@ export function auditStory(story: StoryMeta, opts: { minVariants?: number } = {}
 const fits0 = (e: StoryEvent) => e.variants[0].options.filter((o) => o.isCorrect !== false);
 
 export function auditAll(stories: StoryMeta[]): AuditIssue[] {
-  return stories.flatMap((s) => auditStory(s));
+  // continuity runs on whole stories only: later levels build on earlier ones (see continuityAuditor.ts)
+  return stories.flatMap((s) => [...auditStory(s), ...auditContinuity(s)]);
 }
 
 /** Plain-text report, grouped by story and rule. */

@@ -9,7 +9,7 @@ export const HDL_R3: ReplaySrc = {
       say: [["我吃不了太辣的。", "I can't eat anything too spicy.", "Tôi không ăn được quá cay.", "direct"], ["来个微辣吧。", "Let's do mild.", "Cho cay nhẹ đi.", "colloquial"], ["中辣没问题，我挺能吃辣的。", "Medium's fine, I can handle spice pretty well.", "Cay vừa không sao, tôi ăn cay khá giỏi.", "detailed"]],
     },
     {
-      npc: ["麻辣锅要几分辣？第一次来的话，建议微辣。", "How spicy for the mala broth? If it's your first time, I'd suggest mild.", "Lẩu cay tê muốn cay mức nào? Lần đầu đến thì nên cay nhẹ."],
+      npc: ["麻辣锅要几分辣？您以前都吃得不太辣，建议先试微辣。", "How spicy for the mala broth? You've kept it mild before, so I'd suggest starting with mild.", "Lẩu cay tê muốn cay mức nào? Trước giờ anh/chị ăn không cay lắm, nên thử cay nhẹ trước."],
       ok: ["没问题，按您说的做。", "No problem, we'll make it as you said.", "Không vấn đề, làm theo ý anh/chị."],
       say: [["不好意思，我不太能吃辣。", "Sorry, I'm not great with spicy food.", "Xin lỗi, tôi không ăn cay giỏi lắm.", "polite"], ["那就微辣吧。", "Mild then.", "Vậy cay nhẹ đi.", "colloquial"], ["我要中辣。", "I'll have medium.", "Tôi lấy cay vừa.", "direct"]],
     },

@@ -24,7 +24,7 @@ export const SC_HSK6: ArcScenes[] = [
         t: [
           [
             [
-              ["自贡靠盐业富了一千多年。盐商、盐工吃得讲究，就有了盐帮菜，像冷吃兔、鲜锅兔。你觉得盐业跟这种烹饪风格有啥关系？", "Zigong grew rich on salt for over a thousand years. Salt merchants and workers ate well, so salt-bang cuisine was born: cold-eaten rabbit, fresh-pot rabbit. How does the salt trade relate to this cooking style?", "Tự Cống giàu lên nhờ nghề muối hơn nghìn năm. Thương nhân và thợ muối ăn uống cầu kỳ, thế là có món muối bang như thỏ cay ăn nguội, lẩu thỏ tươi. Cậu thấy nghề muối liên quan gì đến phong cách nấu này?"],
+              ["乐山已经去过了，这次带你去自贡！自贡靠盐业富了一千多年。盐商、盐工吃得讲究，就有了盐帮菜，像冷吃兔、鲜锅兔。你觉得盐业跟这种烹饪风格有啥关系？", "We've done Leshan; this time I'm taking you to Zigong! Zigong grew rich on salt for over a thousand years. Salt merchants and workers ate well, so salt-bang cuisine was born: cold-eaten rabbit, fresh-pot rabbit. How does the salt trade relate to this cooking style?", "Lạc Sơn đi rồi, lần này dẫn cậu đi Tự Cống! Tự Cống giàu lên nhờ nghề muối hơn nghìn năm. Thương nhân và thợ muối ăn uống cầu kỳ, thế là có món muối bang như thỏ cay ăn nguội, lẩu thỏ tươi. Cậu thấy nghề muối liên quan gì đến phong cách nấu này?"],
               ["对头，有钱有盐，口味就重、就大胆。", "Exactly: money and salt made the flavours bold.", "Chuẩn, có tiền có muối thì vị đậm và táo bạo."],
               [
                 ["正因为盐商有钱，盐工干重活，所以菜的味道浓、分量足。", "Because merchants were rich and workers did heavy labour, the food is bold and hearty.", "Chính vì thương nhân giàu, thợ muối làm việc nặng, nên món ăn vị đậm, lượng nhiều."],

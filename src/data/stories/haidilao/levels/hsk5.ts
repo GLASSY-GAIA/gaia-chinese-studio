@@ -22,7 +22,7 @@ export const HSK5: ArcSrc[] = [
         mem: { 2: { spice: "mild" } },
         remember: { party: 5 },
         replies: { 2: ["五位，大部分怕辣，那锅底就以不辣的为主。", "Five of you, mostly not into spice. Then we'll go mainly for mild broths.", "Năm người, phần lớn sợ cay, vậy nước lẩu chủ yếu chọn loại không cay."] },
-        v: [{ npc: ["几位今天想吃点什么口味的？", "What kind of flavours are you all after today?", "Hôm nay mọi người muốn ăn khẩu vị gì?"], ok: ["了解，那锅底最好能照顾到每个人。", "Got it. Then the broth should work for everyone.", "Hiểu rồi, vậy nước lẩu nên hợp với tất cả mọi người."] }],
+        v: [{ npc: ["又来啦，今天还带了朋友！几位想吃点什么口味的？", "Back again, and with friends this time! What kind of flavours are you all after?", "Lại đến rồi, hôm nay còn dẫn bạn bè! Mọi người muốn ăn khẩu vị gì?"], ok: ["了解，那锅底最好能照顾到每个人。", "Got it. Then the broth should work for everyone.", "Hiểu rồi, vậy nước lẩu nên hợp với tất cả mọi người."] }],
       },
       {
         id: "e2",

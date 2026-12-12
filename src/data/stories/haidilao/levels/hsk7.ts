@@ -23,7 +23,7 @@ export const HSK7: ArcSrc[] = [
           1: ["好主意！平板大家传着点，每人一个。", "Good idea! Pass the tablet round and everyone picks one.", "Ý hay! Chuyền máy tính bảng cho mỗi người chọn một món."],
           2: ["好的，平板给您，有不懂的随时问我。", "OK, here's the tablet. Ask me if anything's unclear.", "Vâng, máy tính bảng đây, có gì chưa rõ cứ hỏi tôi."],
         },
-        v: [{ npc: ["各位商量好谁来点菜了吗？平板在这儿。", "Have you decided who's ordering? The tablet's right here.", "Mọi người đã bàn ai gọi món chưa ạ? Máy tính bảng ở đây."], ok: ["好的，那我先把平板递给这位先生。", "Sure, I'll hand the tablet to this gentleman first.", "Vâng, vậy tôi đưa máy tính bảng cho anh này trước."] }],
+        v: [{ npc: ["老朋友又来了！各位商量好谁来点菜了吗？平板在这儿。", "Our old friend is back! Have you all decided who's ordering? The tablet's right here.", "Bạn quen lại đến rồi! Mọi người đã bàn ai gọi món chưa ạ? Máy tính bảng ở đây."], ok: ["好的，那我先把平板递给这位先生。", "Sure, I'll hand the tablet to this gentleman first.", "Vâng, vậy tôi đưa máy tính bảng cho anh này trước."] }],
       },
       {
         id: "e2",

@@ -21,7 +21,7 @@ export const HSK8: ArcSrc[] = [
           ["你们怎么搞的？", "What on earth have you done?", "Các chị làm ăn kiểu gì vậy?"],
         ],
         replies: { 2: ["真的很抱歉。麻烦告诉我预订人姓名和电话，我马上查。", "I'm really sorry. Please give me the name and phone number on the booking and I'll check right away.", "Thật sự xin lỗi. Phiền cho tôi tên và số điện thoại người đặt, tôi kiểm tra ngay."] },
-        v: [{ npc: ["不好意思，系统里暂时没查到您的包间预订。", "Sorry, I can't find your private-room booking in the system right now.", "Xin lỗi, hệ thống tạm thời chưa thấy đặt phòng riêng của anh/chị."], ok: ["找到了，是登记时日期写错了，我马上帮您处理。", "Found it. The date was entered wrong. I'll sort it out right away.", "Tìm thấy rồi, lúc ghi nhận bị sai ngày, tôi xử lý ngay."] }],
+        v: [{ npc: ["您是我们的老顾客，真不好意思，系统里暂时没查到您的包间预订。", "You're one of our regulars, and I'm so sorry: I can't find your private-room booking in the system right now.", "Anh/chị là khách quen của quán, thật ngại quá, hệ thống tạm thời chưa thấy đặt phòng riêng của anh/chị."], ok: ["找到了，是登记时日期写错了，我马上帮您处理。", "Found it. The date was entered wrong. I'll sort it out right away.", "Tìm thấy rồi, lúc ghi nhận bị sai ngày, tôi xử lý ngay."] }],
       },
       {
         id: "e2",

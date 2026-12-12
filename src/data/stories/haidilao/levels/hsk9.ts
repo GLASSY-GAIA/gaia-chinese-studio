@@ -22,7 +22,7 @@ export const HSK9: ArcSrc[] = [
         replies: {
           2: ["其实差别挺大的：重庆的更麻辣厚重，成都的更讲究鲜香。", "Actually they differ a lot: Chongqing's is heavier and fierier, Chengdu's is about fresh aroma.", "Thật ra khác nhau nhiều: lẩu Trùng Khánh cay tê đậm, Thành Đô chú trọng thơm tươi."],
         },
-        v: [{ npc: ["您对四川火锅的历史感兴趣吗？", "Are you interested in the history of Sichuan hotpot?", "Anh/chị có hứng thú với lịch sử lẩu Tứ Xuyên không?"], ok: ["有这个说法。重庆的更麻辣厚重，成都的味道相对柔和，讲究鲜香。", "That's the story. Chongqing's is heavier and fierier; Chengdu's is gentler, more about fresh aroma.", "Có thuyết đó. Lẩu Trùng Khánh cay tê đậm hơn, Thành Đô dịu hơn, chú trọng thơm tươi."] }],
+        v: [{ npc: ["您都吃了这么多次火锅了，对四川火锅的历史感兴趣吗？", "You've had hotpot here so many times. Are you interested in the history of Sichuan hotpot?", "Anh/chị ăn lẩu ở đây bao nhiêu lần rồi, có hứng thú với lịch sử lẩu Tứ Xuyên không?"], ok: ["有这个说法。重庆的更麻辣厚重，成都的味道相对柔和，讲究鲜香。", "That's the story. Chongqing's is heavier and fierier; Chengdu's is gentler, more about fresh aroma.", "Có thuyết đó. Lẩu Trùng Khánh cay tê đậm hơn, Thành Đô dịu hơn, chú trọng thơm tươi."] }],
       },
       {
         id: "e2",

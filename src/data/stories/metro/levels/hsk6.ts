@@ -29,7 +29,7 @@ export const MD_HSK6: ArcSrc[] = [
         ],
         v: [
           {
-            npc: ["你看手机了吗？暴雨红色预警！外面已经开始积水了，我们怎么回去？", "Seen your phone? Red rainstorm warning! The streets are already flooding. How do we get home?", "Cậu xem điện thoại chưa? Cảnh báo mưa đỏ! Ngoài kia bắt đầu ngập rồi, mình về kiểu gì?"],
+            npc: ["你看手机了吗？暴雨红色预警！外面已经开始积水了。你在上海坐地铁也这么久了，我们怎么回去？", "Seen your phone? Red rainstorm warning! The streets are already flooding. You've been riding the Shanghai metro for ages now: how do we get home?", "Cậu xem điện thoại chưa? Cảnh báo mưa đỏ! Ngoài kia bắt đầu ngập rồi. Cậu đi tàu điện ở Thượng Hải lâu thế rồi, mình về kiểu gì?"],
             ok: ["说得对，别犹豫了。我把伞给你，我们走地下通道过去。", "Right, no more dithering. Take my umbrella; we'll use the underpass.", "Đúng, đừng do dự nữa. Mình đưa cậu ô, mình đi đường hầm qua."],
             more: [
               {

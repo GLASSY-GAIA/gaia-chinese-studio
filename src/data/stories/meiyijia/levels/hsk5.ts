@@ -28,7 +28,7 @@ export const MYJ_HSK5: ArcSrc[] = [
           ["我已经是你们的老板了。", "I'm already your boss.", "Tôi đã là ông chủ của các bạn rồi."],
         ],
         v: [
-          { npc: ["扫码办个会员吧，今天办还送积分噢。", "Scan to join? Sign up today and you get bonus points.", "Quét mã làm thành viên nhé, đăng ký hôm nay còn được tặng điểm đấy."], ok: ["免费的啦，用手机号注册就行。", "It's free, just register with your phone number.", "Miễn phí mà, đăng ký bằng số điện thoại là được."] },
+          { npc: ["你天天来，扫码办个会员吧，今天办还送积分噢。", "You're here every day, so scan to join? Sign up today and you get bonus points.", "Ngày nào bạn cũng ghé, quét mã làm thành viên nhé, đăng ký hôm nay còn được tặng điểm đấy."], ok: ["免费的啦，用手机号注册就行。", "It's free, just register with your phone number.", "Miễn phí mà, đăng ký bằng số điện thoại là được."] },
           { npc: ["您经常来吧？办个会员挺划算的。", "You come here a lot, right? Membership is good value.", "Anh/chị hay đến nhỉ? Làm thành viên khá lợi đấy."], ok: ["很简单，一分钟就办好。", "It's easy, done in a minute.", "Đơn giản lắm, một phút là xong."] },
           { npc: ["要不要顺便办个会员？下次买东西便宜点。", "Want to join while you're here? Things are cheaper next time.", "Có muốn tiện thể làm thành viên không? Lần sau mua rẻ hơn."], ok: ["不花钱的，主要是积分和会员价。", "It costs nothing; it's mainly points and member prices.", "Không tốn tiền, chủ yếu là tích điểm và giá thành viên."] },
         ],
