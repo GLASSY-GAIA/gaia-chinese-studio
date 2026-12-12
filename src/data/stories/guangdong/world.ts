@@ -4,7 +4,7 @@ import type { GuangdongBackgroundId, HskStage, NpcId, SourcingProjectState } fro
 /*
  * 《广东工厂参观记：从第一次拜访到国际采购合作》 · the world in one file.
  *
- * The learner plays 小林, a Vietnamese graduate at a trading and sourcing company in Ho Chi Minh City,
+ * The learner plays 小林, a young graduate at a trading and sourcing company in Ho Chi Minh City,
  * over 12–18 months and five HSK bands (3 → 7): from a first visit to 王总's household-appliance
  * factory in Dongguan to leading a co-developed fan and humidifier collection. Nine people speak to
  * 小林; ten scenes draw their clickable things inside their own rectangle on a 1200 × 675 stage.

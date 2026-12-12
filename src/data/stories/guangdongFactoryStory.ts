@@ -7,7 +7,7 @@ import type { StoryCard, StoryMeta, StoryRewards } from "./types";
  * 15 arcs, 84 scenes over 12–18 months between Ho Chi Minh City and Dongguan, Guangzhou, Foshan and
  * Shenzhen.
  *
- * 小林, a Vietnamese graduate at a sourcing company, goes from a first factory visit to leading a
+ * 小林, a young graduate at a Ho Chi Minh City sourcing company, goes from a first factory visit to leading a
  * co-developed fan and humidifier collection, with 陈经理, 阿明, 王总, 李工, 张主管, 刘小姐, 赵经理,
  * 黄师傅 and 林总. Every scene is two exchanges with three paraphrase sets; six manufacturing and
  * trade widgets (fan inspector, 报价单 & 起订量, 生产排期, 根本原因 matrix, supplier scorecard,
@@ -71,13 +71,13 @@ export const GD_STORY: StoryMeta = {
     vi: "Từ lần đầu thăm nhà máy đồ gia dụng ở Đông Quản đến dẫn dắt ra mắt sản phẩm xuyên biên giới.",
   },
   aboutByLang: {
-    en: "You are 小林, a Vietnamese graduate at a Ho Chi Minh City sourcing company. HSK 3 to 7, 15 chapters, 84 scenes, each with two exchanges and one speaking per exchange. Name a fan's parts, test samples, negotiate 起订量 and 报价单, schedule production around a shortage, trace a motor-noise root cause, score two suppliers and check export documents for Vietnam. The project board in your office fills up as the order moves on. Factories, prices, lots and documents are simulated teaching data.",
-    vi: "Bạn là 小林, cử nhân người Việt làm ở công ty thu mua tại TP.HCM. HSK 3 đến 7, 15 chương, 84 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Gọi tên bộ phận quạt, thử mẫu, đàm phán số lượng tối thiểu và báo giá, xếp lịch sản xuất khi thiếu linh kiện, truy nguyên nhân lỗi ồn động cơ, chấm điểm hai nhà cung cấp và kiểm chứng từ xuất khẩu sang Việt Nam. Bảng dự án trong văn phòng đầy dần theo tiến độ đơn hàng. Nhà máy, giá, lô hàng và chứng từ là dữ liệu mô phỏng.",
+    en: "You are 小林, a young graduate working at a Ho Chi Minh City sourcing company. HSK 3 to 7, 15 chapters, 84 scenes, each with two exchanges and one speaking per exchange. Name a fan's parts, test samples, negotiate 起订量 and 报价单, schedule production around a shortage, trace a motor-noise root cause, score two suppliers and check export documents for Vietnam. The project board in your office fills up as the order moves on. Factories, prices, lots and documents are simulated teaching data.",
+    vi: "Bạn là 小林, một cử nhân trẻ làm ở công ty thu mua tại TP.HCM. HSK 3 đến 7, 15 chương, 84 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Gọi tên bộ phận quạt, thử mẫu, đàm phán số lượng tối thiểu và báo giá, xếp lịch sản xuất khi thiếu linh kiện, truy nguyên nhân lỗi ồn động cơ, chấm điểm hai nhà cung cấp và kiểm chứng từ xuất khẩu sang Việt Nam. Bảng dự án trong văn phòng đầy dần theo tiến độ đơn hàng. Nhà máy, giá, lô hàng và chứng từ là dữ liệu mô phỏng.",
   },
   icon: "factory",
   source: "Story · Guangdong factory",
   tag: "guangdong-factory",
-  translationContext: "Business dialogue about sourcing household appliances from a factory in Guangdong between a young Vietnamese buyer and their manager, colleague, the factory owner, engineers, supervisors, sales and quality staff",
+  translationContext: "Business dialogue about sourcing household appliances from a factory in Guangdong between a young buyer at a Ho Chi Minh City company and their manager, colleague, the factory owner, engineers, supervisors, sales and quality staff",
   npcRate: guangdongNpcRate,
   pinyinFor: (level) => level <= 4,
   translationsOn: true,
