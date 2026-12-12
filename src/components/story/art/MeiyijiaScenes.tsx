@@ -172,13 +172,18 @@ function Haze({ color = "#FAF3E6", opacity = 0.38 }: { color?: string; opacity?:
 
 /* ------------------------------------------------------------------ shared mid pieces (crisp) */
 
-/** A zone header strip: red band with the zone's Chinese name. */
-function ZoneHeader({ text, x = pct(3), w = pct(60) }: { text: string; x?: number; w?: number }) {
+/**
+ * The zone's name on a hanging red sign, the same shape as the market's zone sign: it hangs from the
+ * ceiling below the HUD band (nothing sits under the top bar) and is sized to its text, centred over the shelves.
+ */
+function ZoneHeader({ text, cx = pct(33) }: { text: string; cx?: number }) {
+  const w = Math.max(pct(16), text.length * 34 + 72);
+  const x = cx - w / 2;
   return (
     <g data-surface="shopSign">
-      <rect x={x} y={pcty(1.5)} width={w} height={pcty(7.5)} fill={RED} />
-      <rect x={x} y={pcty(1.5) + pcty(7.5) - 6} width={w} height={6} fill={RED_D} />
-      <text x={x + w / 2} y={pcty(1.5) + pcty(5.6)} textAnchor="middle" fontSize={40} fontWeight={800} fill={WHITE} fontFamily={ZH}>
+      <path d={`M${x + 40} 40 v30 M${x + w - 40} 40 v30`} stroke="#5A5048" strokeWidth={3} />
+      <rect x={x} y={70} width={w} height={44} rx={5} fill={RED} stroke={RED_D} strokeWidth={4} />
+      <text x={cx} y={101} textAnchor="middle" fontSize={28} fontWeight={800} fill={WHITE} fontFamily={ZH} letterSpacing={3}>
         {text}
       </text>
     </g>
@@ -314,10 +319,11 @@ const storefront: ZoneLayers = {
         <rect x={0} y={0} width={1000} height={pcty(78)} fill="#FBF7EF" />
         <rect x={0} y={0} width={1000} height={pcty(2.5)} fill="#EDE5D6" />
       </g>
+      {/* the fascia sits below the HUD band (like the 海底捞 sign), so the top bar never covers the name */}
       <g data-surface="shopSign">
-      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(13)} fill={RED} />
-      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(5)} fill={WHITE} opacity={0.14} />
-      <text x={pct(32)} y={pcty(12.6)} textAnchor="middle" fontSize={78} fontWeight={900} fill={WHITE} fontFamily={ZH} letterSpacing={18}>
+      <rect x={pct(4)} y={62} width={pct(56)} height={82} fill={RED} />
+      <rect x={pct(4)} y={62} width={pct(56)} height={30} fill={WHITE} opacity={0.14} />
+      <text x={pct(32)} y={126} textAnchor="middle" fontSize={60} fontWeight={900} fill={WHITE} fontFamily={ZH} letterSpacing={16}>
         美宜佳
       </text>
       </g>
@@ -700,13 +706,14 @@ const cashier: ZoneLayers = {
   ),
   mid: (
     <g>
-      <ZoneHeader text="收银台" x={pct(18)} w={pct(34)} />
+      <ZoneHeader text="收银台" cx={pct(35)} />
       {/* counter top + front */}
       <g data-surface="checkout">
       <rect x={0} y={pcty(58)} width={VW} height={pcty(3)} fill="#FFFFFF" />
       <rect x={0} y={pcty(61)} width={VW} height={pcty(39)} fill={RED} />
       <rect x={0} y={pcty(61)} width={VW} height={12} fill={RED_D} />
-      <text x={pct(48)} y={pcty(92)} textAnchor="middle" fontSize={64} fontWeight={900} fill={WHITE} opacity={0.9} fontFamily={ZH} letterSpacing={14}>
+      {/* the store mark on the counter front, at the left: the dialogue box covers the middle */}
+      <text x={pct(12)} y={pcty(74)} textAnchor="middle" fontSize={44} fontWeight={900} fill={WHITE} opacity={0.9} fontFamily={ZH} letterSpacing={8}>
         美宜佳
       </text>
       </g>

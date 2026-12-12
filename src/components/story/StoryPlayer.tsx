@@ -690,11 +690,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     setSelected(null);
     setPanX(0);
   };
+  const dictBeside = useMinWidth(1024);
   const pickProduct = (h: SceneHotspot) => {
     sawWord(h.word);
     setSelected(h);
     stopNpc();
     void speakProduct(h.word, npcId);
+    // Like a click in any other scene: the word also opens in the dictionary pane beside the scene. Below lg
+    // the dictionary would take the dock's place, so there the product card alone answers.
+    if (dictBeside) openInDictionary(h);
     const item = market ? productForHotspot(h) : itemForHotspot(h);
     if (market && item && "unit" in item && item.price > 0 && (item.unit === "斤" || item.unit === "两")) setScaleItem(item);
     if (item && storeProp?.targets?.includes(item.id)) setFoundIds((f) => (f.includes(item.id) ? f : [...f, item.id]));
@@ -765,13 +769,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   }, [target, state.phase, state.completed, sayNpc, spokenZh, advance, exploring, finishExplore]);
 
 
-  const pick = (h: SceneHotspot) => {
+  function openInDictionary(h: SceneHotspot) {
     const s = storySentence(`hotspot:${h.word}`, h.word, null);
     const token = { ...s.tokens[0], text: h.word, start: 0, end: h.word.length, isHan: true, pinyin: s.tokens.flatMap((t) => t.pinyin), hsk: (Math.min(h.hskLevel, 7) as 1 | 2 | 3 | 4 | 5 | 6 | 7) };
     sawWord(h.word);
     setSnowCard(false);
     usePopover.getState().open({ sentence: { ...s, tokens: [token] }, token, tokenIndex: 0, sourceTitle: storySource() });
-  };
+  }
+  const pick = openInDictionary;
 
   // Every glossed story control (HUD pills, zone and season chips, simulator chips, drink names…) opens
   // its term in the docked dictionary with audio, through this one handler, in all six stories.
