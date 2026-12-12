@@ -81,7 +81,7 @@ export interface EventSrc {
   npc: NpcId;
   /** "slot:word" pairs (see scenes.ts), e.g. "pot:番茄锅". */
   hot: string[];
-  prop?: { type: PropType; prompt: Duo; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number }; ctx?: Record<string, unknown> };
+  prop?: { type: PropType; prompt: Duo; pku?: string; n?: number; cat?: MenuCategory; zone?: WalkZoneId; targets?: string[]; item?: string; target?: number; start?: number; luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number }; mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number }; ctx?: Record<string, unknown> };
   /** NPC's opening expression (default: welcoming, or explaining with a prop). */
   mood?: NpcExpression;
   opts: OptSrc[];
@@ -116,6 +116,12 @@ export interface EventSrc {
   keys?: string[];
   /** The NPC is on a phone or video call (their "didn't catch that" line blames the connection). */
   call?: boolean;
+  /**
+   * Multi-turn scenes: further exchanges after the first. Each turn lists its paraphrase variants
+   * (one per replay set); `say` holds that turn's fitting replies, the first one optimal. The
+   * event's `wrong` replies serve as the distractor of every turn, so write them off-topic.
+   */
+  more?: Array<Array<{ npc: Tri; ok: Tri; huh?: Tri; say: ParaSrc[] }>>;
 }
 
 /**
@@ -266,9 +272,10 @@ export function inferRegister(zh: string): RegisterKey {
 
 /**
  * Expand one level. `prefix` keeps event ids unique across stories (Haidilao has none for
- * backward-compatible progress; later stories use e.g. "myj-").
+ * backward-compatible progress; later stories use e.g. "myj-"). `huhPool` replaces the default
+ * clarification lines when a story is not set in a shop or restaurant.
  */
-export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], glossary: Glossary, prefix = ""): StoryLevel {
+export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], glossary: Glossary, prefix = "", huhPool?: Tri[]): StoryLevel {
   return {
     level,
     competencyByLang: { en: competency[0], vi: competency[1] },
@@ -280,16 +287,16 @@ export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], gl
         order: ai + 1,
         titleByLang: { zh: a.title[0], en: a.title[1], vi: a.title[2] },
         summaryByLang: { en: a.summary[0], vi: a.summary[1] },
-        events: a.events.map((e, ei) => expandEvent(level, arcId, ei, e, glossary)),
+        events: a.events.map((e, ei) => expandEvent(level, arcId, ei, e, glossary, huhPool)),
       };
       return arc;
     }),
   };
 }
 
-function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc, glossary: Glossary): StoryEvent {
+function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc, glossary: Glossary, huhPool?: Tri[]): StoryEvent {
   const id = `${arcId}-${e.id}`;
-  const pool = clarifyPool(level, e.bg, e.npc, e.call);
+  const pool = huhPool ?? clarifyPool(level, e.bg, e.npc, e.call);
   const variants: DialogueVariant[] = e.v.map((v, vi) => ({
     variantId: `${id}-v${vi + 1}`,
     npcLine: line(v.npc),
@@ -342,6 +349,7 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
         ...(e.prop.luckin ? { luckin: e.prop.luckin } : {}),
         ...(e.prop.mixue ? { mixue: e.prop.mixue } : {}),
         ...(e.prop.ctx ? { contextData: e.prop.ctx } : {}),
+        ...(e.prop.pku ? { pku: { mode: e.prop.pku } } : {}),
       }
     : undefined;
   return {
@@ -366,6 +374,25 @@ function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc,
     ...(e.remember ? { memoryOnDone: e.remember } : {}),
     ...(e.keys ? { keyWords: e.keys } : {}),
     variants,
+    ...(e.more?.length
+      ? {
+          followUps: e.more.map((turn, ti) =>
+            turn.map((v, vi): DialogueVariant => {
+              const vid = `${id}-t${ti + 2}-v${vi + 1}`;
+              return {
+                variantId: vid,
+                npcLine: line(v.npc),
+                options: [
+                  ...v.say.map((p, oi) => paraphrase(p, oi, `${vid}-o${oi + 1}`)),
+                  ...(e.wrong?.length ? [{ ...option(e.wrong[(vi + ti + 1) % e.wrong.length], `${vid}-w`), isCorrect: false }] : []),
+                ],
+                npcFollowUpSuccess: line(v.ok),
+                npcFollowUpConfused: line(v.huh ?? pool[(index + vi + ti + 1) % pool.length]),
+              };
+            }),
+          ),
+        }
+      : {}),
   };
 }
 

@@ -64,6 +64,7 @@ import { ScenarioStage } from "./ScenarioStage";
 import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots } from "./MeiyijiaStage";
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
+import { PkuRentalStage } from "./PkuRentalStage";
 import { RetailCareerStage } from "./RetailCareerStage";
 import { forNpc } from "@/lib/story/clarify";
 import { MetroDidiStage } from "./MetroDidiStage";
@@ -245,6 +246,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const mixue = story.stage === "mixue";
   /** 城市出行记: twelve vector city scenes, phone-call cards, multi-turn exchanges and the five mobility widgets. */
   const metro = story.stage === "metro";
+  /** 北京大学租房记: its own SVG stage (Haidian flats, agency, campus) and the housing widgets. */
+  const pku = story.stage === "pku";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -260,11 +263,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     return { count, ...replayVariant(event, count) };
   });
   const variantIndex = play.index;
-  // Multi-turn scenes: the variant's follow-up exchanges play in the same scene, one after another.
-  const turnList = useMemo(() => [play.variant, ...(play.variant.turns ?? [])], [play.variant]);
+  // Multi-turn scenes: turn 0 is the variant's own exchange, then its follow-up turns in order. A variant can carry its
+  // own turns (城市出行记), or the event lists follow-up turns that each hold a paraphrase set (北京大学租房记).
+  const turnList = useMemo(
+    () => [play.variant, ...(play.variant.turns ?? (event.followUps ?? []).map((set) => set[play.index % set.length]))],
+    [play.variant, play.index, event.followUps],
+  );
+  const lastTurn = turnList.length - 1;
   const [turn, setTurn] = useState(0);
-  const lastTurn = turn >= turnList.length - 1;
-  const variant = turnList[Math.min(turn, turnList.length - 1)];
+  const variant = turnList[Math.min(turn, lastTurn)];
+  /** What turn 0 chose (memory and props are about the first exchange), and whether any turn auto-advanced. */
+  const firstTurn = useRef<{ optionId: string | null; sel: PropSelection | null } | null>(null);
+  const practiceAny = useRef(false);
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
   const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
   const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
@@ -318,7 +328,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const rawKey = `${rawNpcLine.chinese}|${JSON.stringify(rawNpcLine.translationsByLang)}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const npcLine = useMemo(() => fillLine(rawNpcLine, memory), [rawKey, memory]);
-  const npc = useLineSentence(`${event.id}:npc:${state.npcSays}:${variantIndex}:${turn}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
+  const npc = useLineSentence(`${event.id}:npc:${turn}:${state.npcSays}:${variantIndex}:${state.wrongPicks.length}`, npcLine.chinese, npcLine.translationsByLang);
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
   const [replays, setReplays] = useState(0);
@@ -401,34 +411,35 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   // Scene finished: record progress (+ Needs Practice), a one-off story XP bonus, a service chime.
   const recorded = useRef(false);
-  /** A turn before the last one that went to Needs Practice keeps the whole scene tagged. */
-  const turnPractice = useRef(false);
   const xpPerEvent = story.rewards?.xpPerEvent ?? 10;
   useEffect(() => {
     if (!state.completed || recorded.current) return;
     recorded.current = true;
-    if (!lastTurn) {
-      // An earlier exchange of a multi-turn scene: the scene is only recorded after its last turn.
+    if (turn < lastTurn) {
+      // A finished exchange inside a multi-turn scene: the scene itself is recorded after the last one.
+      if (turn === 0) firstTurn.current = { optionId: state.selectedOptionId, sel: state.propSelection };
       if (state.needsPractice) {
-        turnPractice.current = true;
+        practiceAny.current = true;
         if (spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
       }
       setTimeout(() => playSfx("chime"), 450);
       return;
     }
+    const pick0 = firstTurn.current ?? { optionId: state.selectedOptionId, sel: state.propSelection };
+    const scenePractice = state.needsPractice || practiceAny.current;
     setTimeout(() => playSfx((store && event.backgroundId === "myj_cashier") || (market && event.backgroundId === "gzm_pay") ? "pay_chime" : "chime"), 450);
-    complete(event.id, state.lastScore, state.needsPractice || turnPractice.current);
+    complete(event.id, state.lastScore, scenePractice);
     recordPlay(story.id, event.id);
     const st = useStoryProgress.getState();
-    const idx = state.selectedOptionId ? optionIndex(state.selectedOptionId) : -1;
+    const idx = pick0.optionId ? optionIndex(pick0.optionId) : -1;
     st.remember(event.memoryByOption?.[idx]);
     st.remember(event.memoryOnDone);
     // 广州菜市场: what went on the scale is remembered as bought.
-    if (event.interactiveProp?.type === "jin_scale" && event.interactiveProp.scaleItem && state.propSelection) st.remember({ buy: [event.interactiveProp.scaleItem] });
-    const picked = state.propSelection?.ids?.map((id) => id.replace(/:half$/, "")) ?? [];
+    if (event.interactiveProp?.type === "jin_scale" && event.interactiveProp.scaleItem && pick0.sel) st.remember({ buy: [event.interactiveProp.scaleItem] });
+    const picked = pick0.sel?.ids?.map((id) => id.replace(/:half$/, "")) ?? [];
     // 瑞幸: what was ordered in the 📱 app becomes the learner's coffee profile.
-    if (event.interactiveProp?.type === "luckin_order" && state.propSelection) {
-      const v = (k: string) => state.propSelection!.ids.filter((x) => x.startsWith(`${k}:`)).map((x) => x.slice(k.length + 1));
+    if (event.interactiveProp?.type === "luckin_order" && pick0.sel) {
+      const v = (k: string) => pick0.sel!.ids.filter((x) => x.startsWith(`${k}:`)).map((x) => x.slice(k.length + 1));
       const drinks = v("drink");
       const first = drinks[0] ? findDrinkCategory(drinks[0]) : null;
       st.remember({
@@ -444,8 +455,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       });
     }
     // 蜜雪冰城: what was ordered at the 🍦 counter becomes the learner's Mixue profile.
-    if (event.interactiveProp?.type === "mixue_order" && state.propSelection) {
-      const v = (k: string) => state.propSelection!.ids.filter((x) => x.startsWith(`${k}:`)).map((x) => x.slice(k.length + 1));
+    if (event.interactiveProp?.type === "mixue_order" && pick0.sel) {
+      const v = (k: string) => pick0.sel!.ids.filter((x) => x.startsWith(`${k}:`)).map((x) => x.slice(k.length + 1));
       st.remember({
         mixue: {
           ordered: v("product"),
@@ -467,7 +478,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       setTimeout(() => playSfx("correct"), 900);
     }
     if (state.needsPractice && spokenSentence) void captureStoryScene().then((frame) => toggleStorySnippet(spokenSentence, level, { needsPractice: true, forceOn: true, frame }));
-    if (!state.needsPractice)
+    if (!scenePractice)
       void awardBonusLocally("quest", xpPerEvent, `story:${event.id}`, { once: true })
         .then(({ awarded, stats }) => {
           if (awarded) useProgress.getState().apply(stats, [{ source: "quest", xp: xpPerEvent }]);
@@ -488,17 +499,18 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     else onExit();
   }, [next, nextOpen, onPlay, onExit]);
   const goNext = useCallback(() => {
-    if (!lastTurn) {
-      // Next exchange of the same scene: the NPC answers on, the learner replies again.
-      stopNpc();
-      recorded.current = false;
-      setTurn((t) => t + 1);
-      dispatch({ type: "START", eventId: event.id, variantIndex, hasProp: false, expression: "welcoming" });
-      return;
-    }
     if (arcEnds) setArcDone(true);
     else playNext();
-  }, [lastTurn, event.id, variantIndex, arcEnds, playNext]);
+  }, [arcEnds, playNext]);
+  /** Done with this exchange: the next turn of a multi-turn scene, else the next scene. */
+  const moreTurns = turn < lastTurn;
+  const advance = useCallback(() => {
+    if (!moreTurns) return goNext();
+    stopNpc();
+    recorded.current = false;
+    setTurn((t) => t + 1);
+    dispatch({ type: "START", eventId: event.id, variantIndex, hasProp: false, expression: "welcoming" });
+  }, [moreTurns, goNext, event.id, variantIndex]);
 
   const speak = useCallback(() => {
     if (!target) return;
@@ -558,11 +570,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     const w = (h * 16) / 9;
     const npcAt = (NPC_BOUNDS.x + NPC_BOUNDS.w / 2) / 100;
     // 零售求职 scenes keep their props on the left: on phones the interviewer moves further right to show them.
-    const want = box.w < 640 ? (retail ? 0.74 : 0.56) : 0.7;
+    const want = box.w < 640 ? (retail || pku ? 0.74 : 0.56) : 0.7;
     const left = Math.round(Math.min(0, Math.max(box.w - w, want * box.w - npcAt * w)));
     top = Math.round(Math.max(box.h - h, top));
     return { w, h, left, top, view: { x: -left, y: -top, w: box.w, h: box.h } };
-  }, [box.w, box.h, box.dock, retail]);
+  }, [box.w, box.h, box.dock, retail, pku]);
 
   // No waiting on the NPC: the replies show (and can be picked) while the intro line is still playing.
   const introPick = state.phase === "INTRO_NPC_SPEAKS" && !state.hasProp;
@@ -681,10 +693,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     usePracticeFocus.getState().focus(canSpeak ? target : null, {
       onRepeat: () => void sayNpc(),
       onPlay: spokenZh ? () => void speakWord(spokenZh) : undefined,
-      onNext: state.completed ? goNext : exploring ? finishExplore : undefined,
+      onNext: state.completed ? advance : exploring ? finishExplore : undefined,
     });
     return () => usePracticeFocus.getState().clear();
-  }, [target, state.phase, state.completed, sayNpc, spokenZh, goNext, exploring, finishExplore]);
+  }, [target, state.phase, state.completed, sayNpc, spokenZh, advance, exploring, finishExplore]);
 
 
   const pick = (h: SceneHotspot) => {
@@ -763,15 +775,17 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         <span className="min-w-0 flex-1 text-[13.5px] leading-snug" data-testid="event-done" data-needs-practice={state.needsPractice || undefined}>
           {state.needsPractice
             ? `△ ${L("Câu này đã vào LUYỆN NÓI với nhãn Cần luyện thêm.", "This line went to SPEAKING review, tagged Needs Practice.")}`
-            : `★ ${L(`Xuất sắc! ${state.lastScore} điểm · +${xpPerEvent} XP câu chuyện`, `Well done! ${state.lastScore} pts · +${xpPerEvent} story XP`)}`}
+            : moreTurns
+              ? `★ ${L(`Tốt lắm! ${state.lastScore} điểm · còn ${lastTurn - turn} lượt`, `Nice! ${state.lastScore} pts · ${lastTurn - turn} more to go`)}`
+              : `★ ${L(`Xuất sắc! ${state.lastScore} điểm · +${xpPerEvent} XP câu chuyện`, `Well done! ${state.lastScore} pts · +${xpPerEvent} story XP`)}`}
         </span>
         {practice?.status === "done" && (
           <button type="button" className={cx(pill, "h-9 max-sm:hidden")} onClick={() => setDetails(true)} data-testid="score-details">
             {L("Chi tiết", "Details")}
           </button>
         )}
-        <button type="button" onClick={goNext} className={cx(primaryPill, "h-10")} data-testid="next-event">
-          {!lastTurn ? L(`Lượt tiếp ${turn + 2}/${turnList.length} →`, `Next turn ${turn + 2}/${turnList.length} →`) : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
+        <button type="button" onClick={advance} className={cx(primaryPill, "h-10")} data-testid="next-event" data-next-turn={moreTurns || undefined}>
+          {moreTurns ? L(`Lượt tiếp ${turn + 2}/${turnList.length} →`, `Next turn ${turn + 2}/${turnList.length} →`) : arcEnds ? L("Hoàn thành chương ✓", "Finish chapter ✓") : L("Tiếp tục →", "Continue →")}
           <Kbd className="max-sm:hidden">D</Kbd>
         </button>
       </>
@@ -836,6 +850,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 <ScenarioStage backgroundId={exploreZone} npcId={npcId} expression="welcoming" hotspots={market ? marketZoneHotspots(exploreZone as MarketZoneId) : zoneHotspots(exploreZone as MeiyijiaZoneId)} onPick={pickProduct} view={stageBox.view} hideNpc selectedId={selected?.id} />
               ) : metro ? (
                 <MetroDidiStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} rush={event.rush} />
+              ) : pku ? (
+                <PkuRentalStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : retail ? (
                 <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (
@@ -919,6 +935,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 <span className="shrink-0 font-mono text-[12px] text-charcoal/70">
                   {found.arc.order} · {event.order}/{arcEvents.length}
                 </span>
+                {lastTurn > 0 && (
+                  <span className="shrink-0 font-mono text-[11.5px] text-charcoal/60" data-testid="turn-indicator" title={L("Lượt trao đổi trong cảnh này", "Exchange within this scene")}>
+                    💬 {turn + 1}/{lastTurn + 1}
+                  </span>
+                )}
                 <span lang="zh-Hans" className="min-w-0 truncate font-zh text-[14px] font-bold max-sm:hidden">{event.titleByLang.zh}</span>
               </span>
               {service && event.service && (

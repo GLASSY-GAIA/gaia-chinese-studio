@@ -9,6 +9,7 @@ import type { InteractivePropConfig, MenuCategory, MenuItem, PropSelection, Scen
 import { cx } from "../ui/primitives";
 import { PropIcon } from "./art/PropArt";
 import { MobilityProp } from "./MobilityProps";
+import { PkuRentalProp } from "./PkuRentalProps";
 
 /*
  * In-scene Haidilao props. Each one hands a PropSelection back to the dialogue so the learner's
@@ -373,6 +374,12 @@ export function InteractiveProp({ config, eventId, onConfirm }: { config: Intera
       return <QueueKiosk config={config} onConfirm={onConfirm} />;
     case "bill_scanner":
       return <BillScanner config={config} eventId={eventId} onConfirm={onConfirm} />;
+    case "beike_listing_browser":
+    case "lease_contract_inspector":
+    case "move_in_photo_checklist":
+    case "utility_bill_calculator":
+    case "haidian_neighborhood_matrix":
+      return <PkuRentalProp config={config} onConfirm={onConfirm} />;
     default:
       return <MobilityProp config={config} onConfirm={onConfirm} />;
   }
