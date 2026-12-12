@@ -89,7 +89,60 @@ export type NpcId =
   | "pku_legal"
   | "pku_office"
   // 城市出行记 (地铁与滴滴): four recurring characters and four situational roles.
-  | MobilityNpcId;
+  | MobilityNpcId
+  // 中国直播间购物记: six speaking roles (the learner plays 小林), one speaking per scene.
+  | LivestreamNpcId;
+
+/** 《中国直播间购物记》 cast: 小王, 阿杰, 婷婷, 主播小美, 客服小陈 and 王阿姨 (src/data/stories/livestream/world.ts). */
+export type LivestreamNpcId = "ls_wang" | "ls_jie" | "ls_tingting" | "ls_host" | "ls_cs" | "ls_ayi";
+
+/**
+ * 《中国直播间购物记》 settings: the shared Chengdu apartment (bare in HSK 3, furnished as 小林 buys
+ * things), the livestream studio seen through the phone, the 快递驿站, an offline 家居生活馆, the
+ * campus café and the neighbour's hallway.
+ */
+export type LivestreamSettingId =
+  | "chengdu_apartment_bare"
+  | "chengdu_apartment_furnished"
+  | "douyin_livestream_studio"
+  | "neighborhood_courier_station"
+  | "offline_home_goods_store"
+  | "university_campus_cafe"
+  | "neighbor_hallway";
+export type LivestreamBackgroundId = LivestreamSettingId;
+
+/** 中国直播间购物记: the six in-scene e-commerce widgets (src/components/story/LivestreamProps.tsx). */
+export type ECommercePropType =
+  | "douyin_livestream_room" // live demo card, floating 公屏 comments, 购物车, colour / size SKU picker & 倒计时
+  | "courier_station_pickup" // 快递驿站 shelf scanner, 取件码 entry & parcel unboxing inspection
+  | "double11_manjian_calculator" // claim 优惠券, test 满减 thresholds, 套装 bundle vs only what you need
+  | "platform_spec_comparator" // 淘宝 / 抖音 / 京东 final price (售价 + 运费), 历史价格, 店铺信誉, buyer photos
+  | "presale_deposit_timeline" // 预售 rules: 定金 vs 尾款 window & refund conditions
+  | "evidence_dispute_builder"; // assemble a 货不对板 evidence packet for the seller or the platform
+
+/** What a 直播间 widget asks for (all optional; each widget has defaults). */
+export interface LivestreamPropGoal {
+  /** douyin_livestream_room: the product on the demo card (catalog id) and what the learner does with it. */
+  product?: string;
+  mode?: "ask" | "buy" | "compare" | "resist" | "threshold" | "bundle" | "rules" | "missed" | "seller" | "platform" | "pickup" | "damaged";
+  /** douyin_livestream_room: the colour the learner must pick (any when omitted). */
+  color?: string;
+  /** douyin_livestream_room: how many to put in the cart. */
+  qty?: number;
+  /** courier_station_pickup: parcel ids to collect. */
+  parcels?: string[];
+  /** platform_spec_comparator: which comparison set to open. */
+  set?: string;
+}
+
+/** Furniture and appliances in 小林's Chengdu apartment (gaia_zh_studio_livestream_apartment_state). */
+export interface ApartmentFurnishingState {
+  /** Item ids in the room now (see APARTMENT_ITEMS). */
+  items: string[];
+  /** The event after which this state was saved. */
+  lastEventId: string | null;
+  updatedAt: number;
+}
 
 /** 《城市出行记：地铁与滴滴出行》 cities, one per arc. */
 export type MobilityCity = "Shanghai" | "Beijing" | "Shenzhen" | "Hangzhou" | "Chengdu" | "Guangzhou";
@@ -310,10 +363,10 @@ export type RentalPropType =
   | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
   | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId | LivestreamBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType;
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType | ECommercePropType;
 /** 四川街头美食探索记: the six culinary & documentary widgets (src/components/story/SichuanProps.tsx). */
 export type CulinaryPropType =
   | "flavor_spice_profiler" // Balance 麻 (花椒), 辣 (辣椒油), 蒜泥, 醋, 糖 & pick cooling remedies (冰粉/豆浆)
@@ -387,6 +440,8 @@ export interface InteractivePropConfig {
   mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
   /** 四川街头美食探索记 widgets: what the task asks for. */
   culinary?: CulinaryPropGoal;
+  /** 中国直播间购物记 widgets: what the task asks for. */
+  livestream?: LivestreamPropGoal;
   /** 城市出行记 widgets: the scenario they open on (stations, fares, route options…). */
   contextData?: Record<string, unknown>;
   /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */

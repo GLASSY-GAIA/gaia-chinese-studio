@@ -6,6 +6,7 @@ import { LUCKIN_SLOTS, LUCKIN_ZONES } from "@/data/stories/luckin/catalog";
 import { MIXUE_SLOTS, MIXUE_ZONES } from "@/data/stories/mixue/catalog";
 import { MOBILITY_SCENES, MOBILITY_SLOTS } from "@/data/stories/metro/world";
 import { PKU_SCENES, PKU_SLOTS } from "@/data/stories/pku/world";
+import { LIVESTREAM_SCENES, LIVESTREAM_SLOTS } from "@/data/stories/livestream/world";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -89,6 +90,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   ...MIXUE_SLOTS,
   ...MOBILITY_SLOTS,
   ...PKU_SLOTS,
+  ...LIVESTREAM_SLOTS,
 };
 
 export interface NpcInfo {
@@ -183,6 +185,13 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   sc_anna: { name: "安娜", word: "留学生", en: "international student", vi: "du học sinh", hsk: 5, voice: "xiaomeng", gender: "female", pitchOffset: 4, rateOffset: 0.03 },
   sc_vendor: { name: "刘姐", word: "摊主", en: "stall owner", vi: "chủ sạp", hsk: 7, voice: "xiaoxiao", gender: "female", pitchOffset: 1, rateOffset: 0.07 },
   sc_uncle: { name: "张大爷", word: "大爷", en: "old uncle", vi: "ông chú", hsk: 6, voice: "yunyang", gender: "male", pitchOffset: -8, rateOffset: -0.05 },
+  // 中国直播间购物记: six voices around 小林's Chengdu flat.
+  ls_wang: { name: "小王", word: "室友", en: "roommate", vi: "bạn cùng phòng", hsk: 5, voice: "xiaoyi", gender: "female", pitchOffset: 2, rateOffset: 0.03 },
+  ls_jie: { name: "阿杰", word: "同学", en: "classmate", vi: "bạn học", hsk: 1, voice: "yunxi", gender: "male", pitchOffset: 1, rateOffset: 0.04 },
+  ls_tingting: { name: "婷婷", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
+  ls_host: { name: "主播小美", word: "主播", en: "livestream host", vi: "người dẫn livestream", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: 6, rateOffset: 0.08 },
+  ls_cs: { name: "客服小陈", word: "客服", en: "customer service agent", vi: "nhân viên chăm sóc khách hàng", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: -3, rateOffset: 0 },
+  ls_ayi: { name: "王阿姨", word: "阿姨", en: "auntie (neighbour)", vi: "cô (hàng xóm)", hsk: 3, voice: "xiaorui", gender: "female", pitchOffset: -4, rateOffset: -0.05 },
 };
 
 export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi: string }> = {
@@ -201,4 +210,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   ...(Object.fromEntries(MIXUE_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof MIXUE_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(PKU_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof PKU_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(LIVESTREAM_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LIVESTREAM_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
 };

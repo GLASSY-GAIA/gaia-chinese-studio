@@ -11,6 +11,7 @@ import { PropIcon } from "./art/PropArt";
 import { KawaiiDish, KawaiiSauce, KawaiiTabIcon } from "./art/KawaiiFood";
 import { AppSheet } from "./AppSheet";
 import { SichuanProp } from "./SichuanProps";
+import { LivestreamProp } from "./LivestreamProps";
 import { MobilityProp } from "./MobilityProps";
 import { PkuRentalProp } from "./PkuRentalProps";
 
@@ -505,6 +506,14 @@ export function InteractiveProp({ config, eventId, onConfirm }: { config: Intera
     case "documentary_storyboard":
       // 四川街头美食探索记: the six culinary widgets.
       return <SichuanProp config={config} onConfirm={onConfirm} />;
+    case "douyin_livestream_room":
+    case "courier_station_pickup":
+    case "double11_manjian_calculator":
+    case "platform_spec_comparator":
+    case "presale_deposit_timeline":
+    case "evidence_dispute_builder":
+      // 中国直播间购物记: the six e-commerce widgets.
+      return <LivestreamProp config={config} onConfirm={onConfirm} />;
     default:
       return <MobilityProp config={config} onConfirm={onConfirm} />;
   }
