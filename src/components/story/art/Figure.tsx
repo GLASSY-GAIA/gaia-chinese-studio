@@ -23,6 +23,8 @@ export type FigureMood = "idle" | "welcoming" | "pleased" | "thoughtful" | "atte
 
 const INK = "#2B2438";
 const SHADOW = "#1C1424";
+/** Peach eyelid shade (women). */
+const LID_SHADE = "#E89A74";
 
 /** Blink every 3.5–5.2 s, different per character so a scene never blinks in sync. */
 export function blinkStyle(seed: string): CSSProperties {
@@ -133,50 +135,81 @@ function MaleEye({ x, mood, lash, iris, flip }: { x: number; mood: FigureMood; l
   );
 }
 
+/** Point on a quadratic curve (for placing lashes along the lid). */
+function qpt(a: [number, number], c: [number, number], b: [number, number], t: number): [number, number] {
+  const u = 1 - t;
+  return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+}
+
+/**
+ * Women: an almond eye with a winged liner, a few lashes toward the outer corner, a soft peach
+ * lid shade, and a bright iris with pupil and catchlights.
+ */
 function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
   const out = flip ? 1 : -1; // outer corner direction
-  if (mood === "pleased")
+  const ix = x - out * 16; // inner corner
+  const ox = x + out * 16; // outer corner
+  const lashes = (a: [number, number], c: [number, number], b: [number, number], down: boolean) =>
+    [0.5, 0.64, 0.78].map((t, k) => {
+      const [px, py] = qpt(a, c, b, t);
+      const len = 5 + k * 1.5;
+      return <path key={t} d={`M${px} ${py} q${out * 1} ${down ? len * 0.6 : -len * 0.7} ${out * len * 0.75} ${down ? len : -len}`} stroke={lash} strokeWidth={1.8} fill="none" strokeLinecap="round" />;
+    });
+  if (mood === "pleased") {
+    // closed, smiling: a downward lid arc with lashes, the lid shade above it
+    const a: [number, number] = [ix, 196];
+    const c: [number, number] = [x, 207];
+    const b: [number, number] = [ox, 195];
     return (
       <g>
-        <path d={`M${x - 16} 199 q16 -17 32 0`} stroke={lash} strokeWidth={5.5} fill="none" strokeLinecap="round" />
-        <path d={`M${x + out * 16} 199 l${out * 6} -4`} stroke={lash} strokeWidth={3.5} strokeLinecap="round" />
-        <path d={`M${x - 12} 210 q12 5 24 0`} stroke={SHADOW} strokeOpacity={0.14} strokeWidth={3} fill="none" strokeLinecap="round" />
+        <path d={`M${ix} 196 Q${x} 178 ${ox} 194 Q${x} 205 ${ix} 196z`} fill={LID_SHADE} opacity={0.4} />
+        <path d={`M${ix} 196 Q${x} 207 ${ox} 195 l${out * 4} -2`} stroke={lash} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {lashes(a, c, b, true)}
       </g>
     );
+  }
   const wide = mood === "attentive" ? 1.1 : 1;
   const dx = mood === "thoughtful" ? -5 : 0;
   const dy = mood === "thoughtful" ? -3 : 0;
   const cid = `${irisId}c${x}`;
+  const top = 179 - (wide - 1) * 24;
+  const bot = 211 + (wide - 1) * 10;
+  const a: [number, number] = [ix, 198];
+  const c: [number, number] = [x - out * 2, top];
+  const b: [number, number] = [ox, 194.5];
+  const lid = `M${a[0]} ${a[1]} Q${c[0]} ${c[1]} ${b[0]} ${b[1]}`;
+  const shape = `${lid} Q${x + out * 3} ${bot} ${ix} 198z`;
   return (
     <g>
       <defs>
         <clipPath id={cid}>
-          <ellipse cx={x} cy={196} rx={15 * wide} ry={12.5 * wide} />
+          <path d={shape} />
         </clipPath>
       </defs>
-      <ellipse cx={x} cy={196} rx={15 * wide} ry={12.5 * wide} fill="#FFFBF5" />
+      {/* soft peach lid shade between the lid and the crease */}
+      <path d={`M${ix} 197 Q${x - out * 2} ${top - 14} ${ox + out * 2} 192 Q${x} ${top + 4} ${ix} 197z`} fill={LID_SHADE} opacity={0.42} />
+      <path d={shape} fill="#FFFDF8" />
       <g clipPath={`url(#${cid})`}>
-        <circle cx={x + dx} cy={197 + dy} r={10} fill={`url(#${irisId})`} />
-        <circle cx={x + dx} cy={197 + dy} r={10} fill="none" stroke={iris} strokeOpacity={0.9} strokeWidth={1.6} />
-        <circle cx={x + dx} cy={197 + dy} r={4.6} fill="#160F0D" />
+        <circle cx={x + dx} cy={197 + dy} r={9.6} fill={`url(#${irisId})`} />
+        <circle cx={x + dx} cy={197 + dy} r={9.6} fill="none" stroke={iris} strokeOpacity={0.9} strokeWidth={1.5} />
+        <circle cx={x + dx} cy={197 + dy} r={4.4} fill="#160F0D" />
         {/* upper-lid shadow on the eyeball */}
-        <ellipse cx={x} cy={186} rx={17} ry={6} fill={SHADOW} opacity={0.14} />
+        <ellipse cx={x} cy={186} rx={17} ry={5} fill={SHADOW} opacity={0.12} />
       </g>
-      <circle cx={x + dx + 3.6} cy={193 + dy} r={3.1} fill="#FFFFFF" />
-      <circle cx={x + dx - 3.2} cy={200.5 + dy} r={1.4} fill="#FFFFFF" opacity={0.75} />
-      {/* upper lash line, thicker toward the outer corner, with a small flick */}
-      <path d={`M${x - 16 * wide} ${196} q${16 * wide} ${-17 * wide} ${32 * wide} 0`} stroke={lash} strokeWidth={4.2} fill="none" strokeLinecap="round" />
-      <path d={`M${x + out * 15 * wide} ${194} l${out * 6} -5`} stroke={lash} strokeWidth={3.2} strokeLinecap="round" />
-      {/* soft lower lid */}
-      <path d={`M${x - 11} ${206 * 1 + (wide - 1) * 10} q11 5 22 0`} stroke={lash} strokeOpacity={0.28} strokeWidth={2} fill="none" strokeLinecap="round" />
-      {/* lid crease */}
-      <path d={`M${x - 13} 181 q13 -8 26 0`} stroke={SHADOW} strokeOpacity={0.12} strokeWidth={2} fill="none" strokeLinecap="round" />
+      <circle cx={x + dx + 3.4} cy={193.5 + dy} r={2.8} fill="#FFFFFF" />
+      <circle cx={x + dx - 3} cy={200.5 + dy} r={1.3} fill="#FFFFFF" opacity={0.75} />
+      {/* liner along the lid, with a filled wing at the outer corner */}
+      <path d={lid} stroke={lash} strokeWidth={3.6} fill="none" strokeLinecap="round" />
+      <path d={`M${ox - out * 12} ${188 - (wide - 1) * 8} Q${ox} ${191} ${ox + out * 12} ${185} Q${ox + out * 3} ${196} ${ox - out * 4} ${197.5} z`} fill={lash} />
+      {lashes(a, c, b, false)}
+      {/* thin lower lid */}
+      <path d={`M${x - 10} ${bot - 6.5} Q${x} ${bot - 2.5} ${x + 11} ${bot - 7.5}`} stroke={lash} strokeOpacity={0.3} strokeWidth={1.8} fill="none" strokeLinecap="round" />
     </g>
   );
 }
 
-/** One tapered brow (left side), mirrored for the right. */
-const BROW = "M146 172 q20 -15 40 -5 q1.5 4 -1.5 7 q-18 -8 -36.5 3 q-3 -1 -2 -5z";
+/** One arched, tapered brow (left side), mirrored for the right: thick at the inner end, peak two thirds out, fine tail. */
+const BROW = "M188 174 Q190 165 181 163.5 Q167 159 155.5 160 Q146.5 161.5 140.5 172 Q149 166.5 158 167 Q172 168 188 174z";
 /** Men: a thick, nearly straight brow, square at the inner end, set a little lower. */
 /** Men: a bold, flat brow with rounded ends, thickest toward the inner end, a slight arch. */
 const BROW_M = "M144 177 Q154 166 176 165 Q186 164.5 189 168 Q191.5 173 186 174.5 Q170 172.5 152 179 Q146 181 144 177z";
