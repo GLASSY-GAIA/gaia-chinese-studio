@@ -4,6 +4,7 @@ import { NPC_WORD } from "@/data/story/scenes";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcExpression, NpcId } from "@/types/story";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
+import { GarmentArt } from "./Clothing";
 import { HairBack, HairFront, isGaiaHairStyle, type GaiaHairStyle } from "./HairStyles";
 
 /*
@@ -238,16 +239,8 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     sleeveEdge: "#B4586A",
     lips: "#CF5D6E",
     glasses: true,
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill="#F28FA0" />
-        <path d="M152 330 L176 640 H224 L248 330 Q200 356 152 330z" fill="#FFFFFF" />
-        <path d="M152 330 L176 640 M248 330 L224 640" stroke="#E07587" strokeWidth={5} />
-        {[420, 480, 540].map((y) => <circle key={y} cx={180} cy={y} r={4} fill="#E07587" />)}
-        <path d="M184 396 q16 -14 32 0 q-16 14 -32 0z" fill="#F6C945" />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    // knit cardigan with cherry embroidery over a white tee
+    outfit: () => <GarmentArt g={{ kind: "cardigan", color: "#F28FA0", edge: "#B4586A", inner: "#FFFFFF", motif: "cherries", accent: "#FFF4E8" }} />,
   },
 };
 

@@ -16,6 +16,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { cupLook, LUCKIN_PROPS, SCENE_H, SCENE_W, type Drink, type PropArtKind, type Rect } from "@/data/stories/luckin/catalog";
 import type { LuckinZoneId, NpcId, SceneHotspot } from "@/types/story";
 import { BodyShade, Face, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { GarmentArt } from "./Clothing";
 import { HairBack, HairFront } from "./HairStyles";
 import { useSvgId } from "./PropArt";
 import { GroundShadows } from "../SceneDepthLayout";
@@ -790,10 +791,7 @@ const LOOKS: Record<string, RoleLook> = {
     front: (hair) => <HairFront style="curly_bun" color={hair} />,
     outfit: () => (
       <g>
-        <path d={TORSO} fill="#D9C3A3" />
-        <path d="M166 324 L200 420 L234 324z" fill={LK.white} />
-        <path d="M150 324 L200 470 M250 324 L200 470" stroke="#B49C7A" strokeWidth={3} fill="none" />
-        <BodyShade d={TORSO} />
+        <GarmentArt g={{ kind: "blazer", color: "#D9C3A3", edge: "#B49C7A", inner: LK.white, neck: "crew", pattern: "check" }} />
         <path d="M176 330 L192 452 M224 330 L208 452" stroke={LK.cobalt} strokeWidth={5} fill="none" />
         <rect x={180} y={450} width={40} height={52} rx={4} fill={LK.white} stroke="#C9CED4" strokeWidth={2} />
         <rect x={186} y={458} width={16} height={16} fill="#F2C2A0" />
@@ -802,17 +800,10 @@ const LOOKS: Record<string, RoleLook> = {
     ),
   },
   lk_friend: {
-    skin: "#EDC09C", shade: "#D49E78", hair: "#241C1A", lips: "#B66A5E", female: false, sleeve: "#9CB59A", outline: "#7A9478",
+    skin: "#EDC09C", shade: "#D49E78", hair: "#241C1A", lips: "#B66A5E", female: false, sleeve: "#6E8A5A", outline: "#4E6A3E",
     front: (hair) => <HairFront style="tousled" color={hair} />,
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill="#9CB59A" />
-        <path d="M150 324 Q200 380 250 324 L240 360 Q200 392 160 360z" fill="#8AA588" />
-        <path d="M184 360 L180 430 M216 360 L220 430" stroke={LK.white} strokeWidth={3} />
-        <path d="M130 520 h140 v60 h-140z" fill="#8AA588" />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    // layered streetwear: cream hoodie under an open olive utility jacket
+    outfit: () => <GarmentArt g={{ kind: "streetwear", color: "#F4F1EA", edge: "#B8B4AC", layer: "#6E8A5A", accent: "#E2B33A" }} />,
   },
   lk_manager: {
     skin: "#F4CDB2", shade: "#DFA98A", hair: "#2B1F22", lips: "#C2505E", female: true, sleeve: LK.cobaltDeep, outline: "#16295A", prop: "tablet",
@@ -820,10 +811,7 @@ const LOOKS: Record<string, RoleLook> = {
     front: (hair) => <HairFront style="flip_bob" color={hair} accent={LK.white} />,
     outfit: () => (
       <g>
-        <path d={TORSO} fill={LK.cobaltDeep} />
-        <path d="M166 324 L200 400 L234 324z" fill={LK.white} />
-        <path d="M150 324 L196 430 M250 324 L204 430" stroke="#16295A" strokeWidth={4} fill="none" />
-        <BodyShade d={TORSO} />
+        <GarmentArt g={{ kind: "blazer", color: LK.cobaltDeep, edge: "#16295A", inner: LK.white, neck: "crew", accent: LK.white }} />
         <Badge text="店长 · 林" />
       </g>
     ),
@@ -832,15 +820,7 @@ const LOOKS: Record<string, RoleLook> = {
   lk_supervisor: {
     skin: "#EBC1A0", shade: "#D29F7E", hair: "#1C1818", lips: "#AE6A5E", female: false, sleeve: "#3A4258", outline: "#272D3E", prop: "notepad", glasses: true,
     front: (hair) => <HairFront style="side_part" color={hair} />,
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill="#3A4258" />
-        <path d="M168 324 L200 430 L232 324z" fill={LK.white} />
-        <path d="M194 340 h12 l6 80 l-12 16 l-12 -16z" fill="#7A2E3A" />
-        <path d="M150 324 L196 450 M250 324 L204 450" stroke="#272D3E" strokeWidth={4} fill="none" />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    outfit: () => <GarmentArt g={{ kind: "blazer", color: "#3A4258", edge: "#272D3E", inner: LK.white, tie: "#7A2E3A", pattern: "pinstripe", accent: "#E9E1D2" }} />,
   },
   lk_rider: {
     skin: "#E5B48F", shade: "#C99370", hair: "#1E1A18", lips: "#A8624F", female: false, sleeve: "#E9895A", outline: "#B86640",

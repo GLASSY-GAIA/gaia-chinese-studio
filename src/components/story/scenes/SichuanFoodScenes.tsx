@@ -5,6 +5,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcId, SichuanBackgroundId } from "@/types/story";
 import { CeilingBeams, Counter25D, PerspectiveFloor, Stool25D, Table25D, WarmLight } from "../SceneDepthLayout";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, type FigureMood, type FigureProp } from "../art/Figure";
+import { GarmentArt, type Garment } from "../art/Clothing";
 import { HairBack, HairFront, isGaiaHairStyle, type GaiaHairStyle } from "../art/HairStyles";
 
 /*
@@ -973,6 +974,8 @@ export interface Look {
   stubble?: boolean;
   hand?: string;
   prop?: FigureProp;
+  /** A garment from the shared wardrobe (replaces top/vest). */
+  garment?: Garment;
   /** A towel over the shoulder (the noodle master). */
   towel?: boolean;
   /** Iris colour and liner weight passed through to the shared Face. */
@@ -989,21 +992,21 @@ export interface Look {
 /** Original character designs for the cast (no real people). */
 const LOOKS: Record<string, Look> = {
   // 小王: Chengdu college friend, tousled hair, teal hoodie
-  sc_wang: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#1E1A1A", hairStyle: "tousled", lips: "#BF6B5E", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A" },
+  sc_wang: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#1E1A1A", hairStyle: "tousled", lips: "#BF6B5E", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A", garment: { kind: "hoodie", color: "#2F8F8A", edge: "#1F6460" } },
   // 王婆婆: tight grey perm, plum cardigan over a flowered blouse
-  sc_popo: { skin: "#EDBE9C", shade: "#D29E7C", hair: "#BDB6B2", hairStyle: "granny_perm", lips: "#B5675A", sleeve: "#7E3F5E", edge: "#5A2C43", top: "#F4D9C8", vest: "#7E3F5E", lines: true, prop: "ladle" },
+  sc_popo: { skin: "#EDBE9C", shade: "#D29E7C", hair: "#BDB6B2", hairStyle: "granny_perm", lips: "#B5675A", sleeve: "#7E3F5E", edge: "#5A2C43", top: "#F4D9C8", vest: "#7E3F5E", lines: true, prop: "ladle", garment: { kind: "tangzhuang", color: "#7E3F5E", edge: "#5A2C43", accent: "#E2B33A" } },
   // 老周: noodle master, flat-top crew cut, white chef top, red apron, towel
   sc_zhou: { skin: "#E3AE85", shade: "#C88F66", hair: "#3A3333", hairStyle: "grey_crew", lips: "#A85A4E", sleeve: "#F7F4EC", edge: "#B8B4AC", top: "#F7F4EC", apron: "#C4473A", lines: true, stubble: true, towel: true },
   // 阿杰: entrepreneur, neat side part, mustard bomber, phone
-  sc_jie: { skin: "#EDBE9A", shade: "#D49E78", hair: "#2A2322", hairStyle: "side_part", lips: "#B0604E", sleeve: "#D9A23B", edge: "#A9781E", top: "#2D2A2E", vest: "#D9A23B", prop: "tablet" },
+  sc_jie: { skin: "#EDBE9A", shade: "#D49E78", hair: "#2A2322", hairStyle: "side_part", lips: "#B0604E", sleeve: "#D9A23B", edge: "#A9781E", top: "#2D2A2E", vest: "#D9A23B", prop: "tablet", garment: { kind: "bomber", color: "#D9A23B", edge: "#A9781E", accent: "#2D2A2E" } },
   // 林教授: long straight hair half-up, glasses, sage blazer, scarf
-  sc_prof: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2E2A", hairStyle: "half_up", hairAccent: "#C98A6B", lips: "#B8434F", sleeve: "#5E7A62", edge: "#3E5642", top: "#F7EFE6", vest: "#5E7A62", glasses: true, scarf: "#C98A6B", prop: "notepad" },
+  sc_prof: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2E2A", hairStyle: "half_up", hairAccent: "#C98A6B", lips: "#B8434F", sleeve: "#5E7A62", edge: "#3E5642", top: "#F7EFE6", vest: "#5E7A62", glasses: true, scarf: "#C98A6B", prop: "notepad", garment: { kind: "blazer", color: "#5E7A62", edge: "#3E5642", inner: "#F7EFE6", neck: "crew" } },
   // 安娜: exchange student, light brown hair with a blunt fringe and high ponytail, lavender sweater
-  sc_anna: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#8A5A3A", hairStyle: "blunt_pony", hairAccent: "#7560A3", lips: "#D45C66", sleeve: "#A58BD1", edge: "#7560A3", top: "#A58BD1", prop: "notepad" },
+  sc_anna: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#8A5A3A", hairStyle: "blunt_pony", hairAccent: "#7560A3", lips: "#D45C66", sleeve: "#F8AAAA", edge: "#C95C5C", top: "#A58BD1", prop: "notepad", garment: { kind: "knit_sweater", color: "#F8AAAA", edge: "#C95C5C", motif: "flowers", accent: "#FFFFFF" } },
   // 刘姐: Shaanxi vendor, side braid, red neck scarf, blue apron, sleeve covers
   sc_vendor: { skin: "#E9B791", shade: "#CF9870", hair: "#2B211F", hairStyle: "side_braid", lips: "#C9566A", sleeve: "#E9DCC6", edge: "#B8A88E", top: "#E9DCC6", apron: "#3E78B2", scarf: "#E2453C", prop: "scoop" },
   // 张大爷: old uncle, grey comb-over, white undershirt, fan-less hands
-  sc_uncle: { skin: "#E1A97E", shade: "#C48A60", hair: "#9C9590", hairStyle: "comb_over", lips: "#A85A4E", sleeve: "#F2F0EA", edge: "#C9C4BA", top: "#F2F0EA", vest: "#5B6470", lines: true, prop: "basket" },
+  sc_uncle: { skin: "#E1A97E", shade: "#C48A60", hair: "#9C9590", hairStyle: "comb_over", lips: "#A85A4E", sleeve: "#3E4A5E", edge: "#2A3342", top: "#F2F0EA", vest: "#5B6470", lines: true, prop: "basket", garment: { kind: "tangzhuang", color: "#3E4A5E", edge: "#2A3342", accent: "#C9C4BA" } },
 };
 
 const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
@@ -1125,6 +1128,14 @@ function Hair({ look, back }: { look: Look; back?: boolean }) {
 }
 
 function Outfit({ look }: { look: Look }) {
+  if (look.garment) {
+    return (
+      <g>
+        <GarmentArt g={look.garment} />
+        {look.scarf && <path d="M150 326 Q200 372 250 326 L262 344 Q200 400 138 344z" fill={look.scarf} />}
+      </g>
+    );
+  }
   return (
     <g>
       <path d={TORSO} fill={look.top} />
