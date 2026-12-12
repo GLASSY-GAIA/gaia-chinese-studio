@@ -43,7 +43,7 @@ export function SeasonChips({ season, onSeason }: { season: Season; onSeason(s: 
           data-testid="season-chip"
           data-season={s.id}
           {...gloss(s.zh, { en: s.en, vi: SEASON_VI[s.id] })}
-          className={cx("press inline-flex h-7 items-center whitespace-nowrap rounded-md border-[1.5px] border-[#37343A] px-2.5 font-zh text-[13px] font-bold", s.id === season ? "bg-[var(--brand-strong)] text-white shadow-[2px_2px_0_#37343A]" : "bg-[#FFFDF9] text-[#37343A] hover:bg-[var(--brand-tint-bg)]")}
+          className={cx("press inline-flex h-7 items-center whitespace-nowrap rounded-md border-[1.5px] border-[#37343A] px-2.5 font-zh text-[13px] font-bold", s.id === season ? "bg-[var(--brand-strong)] text-white shadow-[1.5px_1.5px_0_var(--color-ink-soft)]" : "bg-[#FFFDF9] text-[#37343A] hover:bg-[var(--brand-tint-bg)]")}
         >
           <span lang="zh-Hans">{s.zh}</span>
         </button>

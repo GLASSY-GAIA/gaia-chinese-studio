@@ -55,6 +55,8 @@ import { jinGloss, jinLabel, priceFor, weightAccuracy } from "@/lib/story/jin";
 import { speakCantonese } from "@/lib/story/cantonese";
 import type { CoffeeProfile, LuckinZoneId, MixueProfile, MixueZoneId, MarketZoneId, MeiyijiaZoneId, PlayerChoiceOption, WalkZoneId, PropSelection, SceneHotspot, StoryChoice, StoryEvent, StoryLevel } from "@/types/story";
 import { SpeakingResultCard } from "../speaking/SpeakingResultCard";
+import { StatusLegend } from "../speaking/StatusLegend";
+import type { WordStatus } from "@/lib/providers/assessment/types";
 import { PixelMeter, RecElapsed } from "../speaking/RecordingTimer";
 import { DictionaryPanel } from "../sentence/DictionaryPanel";
 import { PixelIcon } from "../ui/PixelIcon";
@@ -89,7 +91,7 @@ import { gloss, GlossLayer, readShowTranslation, writeShowTranslation } from "./
 
 const NO_ZONES: string[] = [];
 /** 拼 · 译 when on: soft brand fill, bold, 2px ink shadow. */
-const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[2px_2px_0_#37343A]";
+const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--color-ink-soft)]";
 
 /** 瑞幸: every prop of an environment as a hotspot (the 🗺️ branch walk). */
 function luckinZoneHotspots(zone: LuckinZoneId): SceneHotspot[] {
@@ -131,6 +133,7 @@ function ChoiceCard({
   showNote,
   level,
   disabled,
+  marks,
   onChoose,
 }: {
   o: StoryChoice;
@@ -144,6 +147,8 @@ function ChoiceCard({
   showNote: boolean;
   level: StoryLevel["level"];
   disabled: boolean;
+  /** After speaking: token start → how well that word was pronounced (coloured underlines). */
+  marks?: ReadonlyMap<number, WordStatus> | null;
   onChoose(): void;
 }) {
   useStoryTrVersion();
@@ -174,10 +179,10 @@ function ChoiceCard({
       className={cx(
         "flex min-w-0 cursor-pointer items-start gap-2 rounded-md border-[1.5px] border-charcoal px-2.5 py-1.5 text-left transition-colors",
         selected
-          ? "bg-blush shadow-[2px_2px_0_#37343A]"
+          ? "bg-blush shadow-[1.5px_1.5px_0_var(--color-ink-soft)]"
           : wrong
             ? "bg-cream-deep text-charcoal/50"
-            : "bg-paper/95 shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
+            : "bg-paper/95 shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-blush-soft",
         disabled && !selected && "cursor-default",
       )}
     >
@@ -185,8 +190,9 @@ function ChoiceCard({
         {wrong ? "✗" : String.fromCharCode(65 + index)}
       </span>
       <div className="min-w-0 flex-1">
-        <RubyLine sentence={sentence} pinyin={pinyin} size="sm" testId="option-chinese" lookup={selected || Boolean(disabled)} />
+        <RubyLine sentence={sentence} pinyin={pinyin} size="sm" testId="option-chinese" lookup={selected || Boolean(disabled)} marks={selected ? marks : null} />
         {showTr && tr && <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/70" data-testid="option-translation">{tr}</p>}
+        {selected && marks && marks.size > 0 && <StatusLegend className="mt-0.5 gap-x-1.5 text-[10.5px]" />}
         {showNote && note && noteOpen && <p className="mt-1 whitespace-normal break-words border-l-2 border-accent pl-2 text-[12.5px] leading-relaxed text-charcoal/75" data-testid="option-note">{note}</p>}
       </div>
       <span className="flex shrink-0 flex-col items-end gap-1">
@@ -406,6 +412,13 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const recError = useRecorder((s) => s.error);
   const practice = useSpeaking((s) => (target ? s.byKey[target.key] : undefined));
   const handledAt = useRef(0);
+  // Once a take is scored, the spoken reply wears the same per-word underlines as the TEXT / VIDEO panes.
+  const spokenMarks = useMemo(() => {
+    if (recording || state.lastScore == null || practice?.status !== "done" || !practice.result) return null;
+    const m = new Map<number, WordStatus>();
+    for (const w of practice.result.words) m.set(w.start, w.status);
+    return m;
+  }, [practice, recording, state.lastScore]);
   useEffect(() => {
     if (recording) dispatch({ type: "SPEAK_START" });
   }, [recording]);
@@ -791,6 +804,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         <span className="min-w-0 flex-1 text-[13.5px] leading-snug" data-testid="event-done" data-needs-practice={state.needsPractice || undefined}>
           {state.needsPractice
             ? `△ ${L("Câu này đã vào LUYỆN NÓI với nhãn Cần luyện thêm.", "This line went to SPEAKING review, tagged Needs Practice.")}`
+            : state.skippedSpeaking
+              ? `✓ ${L(moreTurns ? `Đã bỏ qua phần nói · còn ${lastTurn - turn} lượt` : "Đã bỏ qua phần nói · cảnh hoàn thành", moreTurns ? `Speaking skipped · ${lastTurn - turn} more to go` : "Speaking skipped · scene complete")}`
             : moreTurns
               ? `★ ${L(`Tốt lắm! ${state.lastScore} điểm · còn ${lastTurn - turn} lượt`, `Nice! ${state.lastScore} pts · ${lastTurn - turn} more to go`)}`
               : `★ ${L(`Xuất sắc! ${state.lastScore} điểm · +${xpPerEvent} XP câu chuyện`, `Well done! ${state.lastScore} pts · +${xpPerEvent} story XP`)}`}
@@ -812,13 +827,23 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         {!speakInColumn && speakButtons(false)}
         <span className="min-w-0 flex-1 text-right font-mono text-[12px] leading-tight text-charcoal/60" data-testid="fails">
           {state.phase === "EVENT_RETRY" && state.lastScore != null ? `${state.lastScore}/100 · ` : ""}
-          {state.consecutiveFails > 0 ? L(`Thử lại ${state.consecutiveFails}/${MAX_FAILS}`, `Retry ${state.consecutiveFails}/${MAX_FAILS}`) : L(`Cần ${PASS_SCORE}+ điểm`, `Need ${PASS_SCORE}+ to pass`)}
+          {state.consecutiveFails > 0 ? L(`Thử lại ${state.consecutiveFails}/${MAX_FAILS}`, `Retry ${state.consecutiveFails}/${MAX_FAILS}`) : L(`Cần trên ${PASS_SCORE - 1} điểm`, `Need over ${PASS_SCORE - 1} to pass`)}
         </span>
         {practice?.status === "done" && state.phase === "EVENT_RETRY" && (
           <button type="button" className={cx(pill, "h-9 max-sm:hidden")} onClick={() => setDetails(true)} data-testid="score-details">
             {L("Chi tiết", "Details")}
           </button>
         )}
+        <button
+          type="button"
+          className={cx(pill, "h-9 shrink-0 px-2.5 text-[12.5px]")}
+          onClick={() => { stopNpc(); dispatch({ type: "SKIP_SPEAKING" }); }}
+          disabled={recording || state.phase === "EVALUATE_SPEECH"}
+          title={L("Không dùng micro? Tiếp tục mà không cần nói", "No mic or not now? Carry on without speaking")}
+          data-testid="skip-speaking"
+        >
+          {L("Tiếp tục không nói", "Continue without speaking")} ›
+        </button>
       </>
     );
   else
@@ -1095,7 +1120,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </div>
               )}
               {luckin && lkZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[3px_3px_0_#37343A] sm:left-3" data-testid="luckin-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--color-ink-soft)] sm:left-3" data-testid="luckin-zones">
                   {LUCKIN_ZONES.map((z) => (
                     <button key={z.id} type="button" onClick={() => (playSfx("clink"), setLkZone(z.id))} aria-pressed={lkZone === z.id} data-testid="luckin-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(lkZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
@@ -1106,7 +1131,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </div>
               )}
               {mixue && mxZone && (
-                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[3px_3px_0_#37343A] sm:left-3" data-testid="mixue-zones">
+                <div className="pointer-events-auto absolute left-2 top-1 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-2 border-[1.5px] border-[#37343A] bg-[#FFFDF9]/95 p-2 shadow-[2px_2px_0_var(--color-ink-soft)] sm:left-3" data-testid="mixue-zones">
                   {MIXUE_ZONES.map((z) => (
                     <button key={z.id} type="button" onClick={() => (playSfx("clink"), setMxZone(z.id))} aria-pressed={mxZone === z.id} data-testid="mixue-zone" data-zone={z.id} {...gloss(z.zh, { en: z.en, vi: z.vi })} className={zoneChipClass(mxZone === z.id)}>
                       <span aria-hidden>{z.emoji}</span>
@@ -1171,9 +1196,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   {NPC_WORD[npcId].name}
                   {npcSpeaking && <span className="ml-1 animate-blink" aria-hidden>●</span>}
                 </span>
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
+                {/* The Chinese line takes the full width; replay, speed and save sit on the translation line below it. */}
+                <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
+                <div className="mt-0.5 flex items-start gap-2">
+                  <div className="min-w-0 flex-1 pt-1">
                     {translationsShown && npc.translation && (npcTr ? (
                       <p className="whitespace-normal break-words font-vi text-[13.5px] leading-relaxed text-charcoal/75" data-testid="npc-translation">{npc.translation}</p>
                     ) : (
@@ -1181,25 +1207,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                         {L("Hiện bản dịch", "Show translation")}
                       </button>
                     ))}
-                    {cantoOpen && event.cantonese && (
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-l-2 border-accent pl-2 text-[13px] leading-relaxed" data-testid="cantonese-note">
-                        <button type="button" onClick={playCantonese} className="press rounded-sm" title={L("Nghe tiếng Quảng", "Hear it in Cantonese")} data-testid="cantonese-play">
-                          ▶ <b lang="yue" className="font-zh text-[15px]">{event.cantonese.yue}</b>
-                        </button>
-                        <span className="font-mono text-[12px] text-ruby" data-testid="cantonese-jyutping">{event.cantonese.jyutping}</span>
-                        <span className="text-charcoal/70">
-                          = <span lang="zh-Hans" className="font-zh">{event.cantonese.mandarin}</span> · {storyLabel(event.cantonese.meaningByLang)}
-                        </span>
-                        {cantoPlayed === false && <span className="text-[11.5px] text-charcoal/55">{L("(thiết bị chưa có giọng tiếng Quảng)", "(no Cantonese voice on this device)")}</span>}
-                      </p>
-                    )}
-                    {done && option && !option.isOptimal && optimal && !state.needsPractice && (
-                      <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/75" data-testid="optimal-tip">
-                        {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
-                      </p>
-                    )}
                   </div>
-                  <span className="flex shrink-0 items-center gap-1.5 pt-1">
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5" data-testid="npc-actions">
                     <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
                       🔊
                     </button>
@@ -1236,6 +1245,23 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <HeartButton sentence={npc.sentence} level={level} testId="save-npc" compact />
                   </span>
                 </div>
+                {cantoOpen && event.cantonese && (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-l-2 border-accent pl-2 text-[13px] leading-relaxed" data-testid="cantonese-note">
+                    <button type="button" onClick={playCantonese} className="press rounded-sm" title={L("Nghe tiếng Quảng", "Hear it in Cantonese")} data-testid="cantonese-play">
+                      ▶ <b lang="yue" className="font-zh text-[15px]">{event.cantonese.yue}</b>
+                    </button>
+                    <span className="font-mono text-[12px] text-ruby" data-testid="cantonese-jyutping">{event.cantonese.jyutping}</span>
+                    <span className="text-charcoal/70">
+                      = <span lang="zh-Hans" className="font-zh">{event.cantonese.mandarin}</span> · {storyLabel(event.cantonese.meaningByLang)}
+                    </span>
+                    {cantoPlayed === false && <span className="text-[11.5px] text-charcoal/55">{L("(thiết bị chưa có giọng tiếng Quảng)", "(no Cantonese voice on this device)")}</span>}
+                  </p>
+                )}
+                {done && option && !option.isOptimal && optimal && !state.needsPractice && (
+                  <p className="mt-1 whitespace-normal break-words text-[12.5px] leading-relaxed text-charcoal/75" data-testid="optimal-tip">
+                    {L("Cách tự nhiên hơn:", "More natural:")} <span lang="zh-Hans" className="font-zh">{optionChinese(optimal, state.propSelection)}</span>
+                  </p>
+                )}
               </section>
               )}
             </div>
@@ -1245,7 +1271,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
         {/* Below the scene: the replies and the speak / next bar, never scrolled. On small screens the dictionary takes this place. */}
         <div className={cx("@container relative flex shrink-0 flex-col gap-2 border-t-[1.5px] border-charcoal bg-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:px-4", dictOpen && "max-lg:hidden")} data-testid="reply-dock">
           {play.isReplay && showChoices && !exploring && (
-            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_#37343A]" data-testid="replay-badge" data-play={play.count + 1}>
+            <span className="pointer-events-none absolute -top-3 left-3 z-10 whitespace-nowrap border-[1.5px] border-charcoal bg-lavender px-2 py-0.5 text-[11px] font-bold leading-none text-charcoal shadow-[1px_1px_0_var(--color-ink-soft)]" data-testid="replay-badge" data-play={play.count + 1}>
               {L(replayBadgeText(play.count).vi, replayBadgeText(play.count).en)}
             </span>
           )}
@@ -1311,6 +1337,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   showNote={sc.notesBeforeTurn || done}
                   level={level}
                   disabled={!choosing || recording || state.wrongPicks.includes(o.id)}
+                  marks={o.id === state.selectedOptionId ? spokenMarks : null}
                   onChoose={() => choose(o)}
                 />
               ))}

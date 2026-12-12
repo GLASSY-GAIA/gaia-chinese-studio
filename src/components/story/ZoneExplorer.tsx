@@ -67,7 +67,7 @@ export function ZoneExplorer({
     onVisit(z.id);
   };
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[3px_3px_0_#37343A]" data-testid="zone-explorer" data-zone={zone.id}>
+    <div className="mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]" data-testid="zone-explorer" data-zone={zone.id}>
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-[#37343A] bg-[var(--brand-tint-bg)] px-3.5 py-2" data-testid="explore-header">
         <div className="flex min-w-0 items-center gap-2">
           <span lang="zh-Hans" className="shrink-0 border-[1.5px] border-[#37343A] bg-[var(--brand-strong)] px-1.5 py-0.5 font-zh text-[12px] font-bold leading-none text-white">🗺️<span className="max-sm:hidden"> 探索海底捞</span></span>

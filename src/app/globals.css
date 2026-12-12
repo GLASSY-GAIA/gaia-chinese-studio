@@ -20,6 +20,8 @@
   --color-strong: var(--accent-strong);
   --color-sage: #c9dcc5;
   --color-charcoal: #37343a;
+  /* Story pane print shadow: the same ink at low opacity, so cards keep the stationery offset without the heavy black. */
+  --color-ink-soft: rgb(55 52 58 / 0.2);
   /* Secondary tint (named for the original theme) = the edition soft tint: orange, lilac or rose. */
   --color-lavender: var(--accent-alt);
 
