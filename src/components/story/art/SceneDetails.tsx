@@ -118,13 +118,13 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
       </g>
       {/* queue posts and rope in front of the door */}
       {[470, 840].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="stanchion">
           <rect x={x} y={560} width={12} height={80} fill="#C9A877" />
           <ellipse cx={x + 6} cy={640} rx={22} ry={6} fill="#8C5838" />
           <circle cx={x + 6} cy={558} r={9} fill="#E8B04B" />
         </g>
       ))}
-      <path d="M482 568 Q660 620 846 568" stroke="#B71F26" strokeWidth={8} fill="none" />
+      <path data-surface="rope" d="M482 568 Q660 620 846 568" stroke="#B71F26" strokeWidth={8} fill="none" />
       <g className="story-bob">
         <Silhouette x={1000} y={640} s={0.95} tone="#6A4A3E" />
       </g>
@@ -135,29 +135,35 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
       <HallDoorway x={1080} y={170} w={360} h={430} />
       <Clock cx={1060} cy={250} r={34} />
       {/* framed photos and a vase on the desk */}
-      <rect x={630} y={372} width={70} height={56} fill="#6A3E28" />
-      <rect x={638} y={380} width={54} height={40} fill="#E9C9A0" />
-      <rect x={980} y={380} width={56} height={84} fill="#E9E1D2" />
-      {[-14, 0, 14].map((d) => (
-        <circle key={d} cx={1008 + d} cy={364 - Math.abs(d)} r={12} fill={d ? "#E2553A" : "#F2C14E"} />
-      ))}
+      <g data-surface="photo">
+        <rect x={630} y={372} width={70} height={56} fill="#6A3E28" />
+        <rect x={638} y={380} width={54} height={40} fill="#E9C9A0" />
+      </g>
+      <g data-surface="vase">
+        <rect x={980} y={380} width={56} height={84} fill="#E9E1D2" />
+        {[-14, 0, 14].map((d) => (
+          <circle key={d} cx={1008 + d} cy={364 - Math.abs(d)} r={12} fill={d ? "#E2553A" : "#F2C14E"} />
+        ))}
+      </g>
     </g>
   ),
   waiting_area: () => (
     <g>
       <Poster x={600} y={176} w={200} h={200} title="免费小吃" lines={["爆米花 · 水果", "柠檬水"]} />
       {/* water dispenser */}
-      <g>
+      <g data-surface="dispenser">
         <rect x={1250} y={360} width={90} height={200} fill="#E9EEF2" />
         <rect x={1262} y={300} width={66} height={64} fill="#9CD3EA" opacity={0.8} />
         <rect x={1274} y={430} width={18} height={14} fill="#3A7FC4" />
         <rect x={1298} y={430} width={18} height={14} fill="#D7282F" />
       </g>
       {/* board-game shelf */}
-      <rect x={900} y={300} width={320} height={12} fill="#6A3E28" />
-      {["#D7282F", "#F2C14E", "#4E8A3A", "#3A7FC4", "#E2553A"].map((c, i) => (
-        <rect key={c} x={1040 + i * 36} y={262} width={34} height={38} fill={c} />
-      ))}
+      <rect data-surface="shelf" x={900} y={300} width={320} height={12} fill="#6A3E28" />
+      <g data-surface="boardGame">
+        {["#D7282F", "#F2C14E", "#4E8A3A", "#3A7FC4", "#E2553A"].map((c, i) => (
+          <rect key={c} x={1040 + i * 36} y={262} width={34} height={38} fill={c} />
+        ))}
+      </g>
       <g className="story-bob">
         <Silhouette x={1080} y={540} s={0.8} tone="#6A4A3E" />
       </g>
@@ -182,16 +188,20 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
   sauce_bar: () => (
     <g>
       {/* little price-free labels above each tray and a notice */}
-      {Array.from({ length: 5 }, (_, i) => (
-        <rect key={i} x={70 + i * 200} y={378} width={84} height={18} fill="#FFF8EC" stroke="#C9A877" strokeWidth={2} />
-      ))}
-      <rect x={560} y={170} width={210} height={100} fill="#FFF8EC" stroke="#B71F26" strokeWidth={5} />
-      <text x={665} y={210} textAnchor="middle" fontSize={28} fontWeight={800} fill="#B71F26" fontFamily={ZH}>温馨提示</text>
-      <text x={665} y={248} textAnchor="middle" fontSize={20} fill="#6A3E28" fontFamily={ZH}>适量取用 · 请用公勺</text>
+      <g data-surface="priceTag">
+        {Array.from({ length: 5 }, (_, i) => (
+          <rect key={i} x={70 + i * 200} y={378} width={84} height={18} fill="#FFF8EC" stroke="#C9A877" strokeWidth={2} />
+        ))}
+      </g>
+      <g data-surface="noticeBoard">
+        <rect x={560} y={170} width={210} height={100} fill="#FFF8EC" stroke="#B71F26" strokeWidth={5} />
+        <text x={665} y={210} textAnchor="middle" fontSize={28} fontWeight={800} fill="#B71F26" fontFamily={ZH}>温馨提示</text>
+        <text x={665} y={248} textAnchor="middle" fontSize={20} fill="#6A3E28" fontFamily={ZH}>适量取用 · 请用公勺</text>
+      </g>
       {/* bottles on a high shelf */}
-      <rect x={60} y={240} width={470} height={10} fill="#8C5838" />
+      <rect data-surface="shelf" x={60} y={240} width={470} height={10} fill="#8C5838" />
       {["#7A4A2E", "#F2B544", "#4A2A1E", "#C0392B", "#8A5A3C"].map((c, i) => (
-        <g key={i}>
+        <g key={i} data-surface="bottles">
           <rect x={86 + i * 88} y={188} width={34} height={52} fill={c} />
           <rect x={95 + i * 88} y={172} width={16} height={18} fill="#3A2A24" />
         </g>
@@ -205,7 +215,7 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
     <g>
       {/* speakers and an audience between the stage and our table */}
       {[340, 1070].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="speaker">
           <rect x={x} y={140} width={60} height={110} fill="#2E2836" />
           <circle cx={x + 30} cy={175} r={16} fill="#4A4453" />
           <circle cx={x + 30} cy={224} r={20} fill="#4A4453" />
@@ -224,16 +234,20 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
     <g>
       <Clock cx={640} cy={240} r={34} />
       {/* exit door with the street outside */}
-      <rect x={1150} y={90} width={330} height={430} fill="#4A3B36" />
-      <rect x={1166} y={106} width={298} height={414} fill="#2E3A55" />
-      <rect x={1166} y={380} width={298} height={140} fill="#3D4A66" />
-      <circle cx={1400} cy={170} r={22} fill="#FFE7B0" opacity={0.8} className="story-glow" />
+      <g data-surface="door">
+        <rect x={1150} y={90} width={330} height={430} fill="#4A3B36" />
+        <rect x={1166} y={106} width={298} height={414} fill="#2E3A55" />
+        <rect x={1166} y={380} width={298} height={140} fill="#3D4A66" />
+      </g>
+      <circle data-surface="streetLamp" cx={1400} cy={170} r={22} fill="#FFE7B0" opacity={0.8} className="story-glow" />
       <g opacity={0.6}>
         <Silhouette x={1250} y={520} s={0.7} tone="#1E2433" />
         <Silhouette x={1360} y={520} s={0.65} tone="#1E2433" />
       </g>
-      <rect x={1180} y={122} width={110} height={40} fill="#2F7D4A" />
-      <text x={1235} y={151} textAnchor="middle" fontSize={22} fontWeight={700} fill="#FFFFFF" fontFamily={ZH}>出口 EXIT</text>
+      <g data-surface="exitSign">
+        <rect x={1180} y={122} width={110} height={40} fill="#2F7D4A" />
+        <text x={1235} y={151} textAnchor="middle" fontSize={22} fontWeight={700} fill="#FFFFFF" fontFamily={ZH}>出口 EXIT</text>
+      </g>
     </g>
   ),
 };
@@ -243,13 +257,13 @@ const FOREGROUND: Partial<Record<BackgroundId, () => ReactNode>> = {
   reception_desk: () => <Plant x={40} y={930} s={1.6} />,
   waiting_area: () => <Plant x={50} y={940} s={1.5} />,
   dining_booth: () => (
-    <g>
+    <g data-surface="booth">
       <path d="M-30 760 Q90 720 190 760 V940 H-30z" fill="#4A1216" />
       <path d="M-30 760 Q90 720 190 760" stroke="#6E1A1F" strokeWidth={10} fill="none" />
     </g>
   ),
   sauce_bar: () => (
-    <g>
+    <g data-surface="bowl">
       <ellipse cx={90} cy={900} rx={150} ry={46} fill="#3A2A24" opacity={0.85} />
       <ellipse cx={90} cy={880} rx={120} ry={30} fill="#5A3624" />
     </g>
@@ -291,11 +305,16 @@ const DRESSING: Partial<Record<BackgroundId, Array<[icon: string, x: number, y: 
   ],
 };
 
+/** The word a dressing dish answers to when clicked (sauce dishes are all 蘸料). */
+const DRESSING_WORD: Record<string, string> = { tofu: "tofu", enoki: "enoki", chopsticks: "chopsticks", greens: "greens", snack: "snack", fruit: "fruit" };
+
 export function SceneDressing({ id }: { id: BackgroundId }) {
   return (
     <g pointerEvents="none" aria-hidden>
       {(DRESSING[id] ?? []).map(([icon, x, y, size], i) => (
-        <PropArt key={i} icon={icon} x={x} y={y} w={size} h={size} />
+        <g key={i} data-surface={DRESSING_WORD[icon] ?? "dip"}>
+          <PropArt icon={icon} x={x} y={y} w={size} h={size} />
+        </g>
       ))}
     </g>
   );

@@ -573,7 +573,7 @@ vercel-live-feedback,
 .story-hit-probe [data-testid="scene-surface"], .story-hit-probe .story-hotspot { pointer-events: none !important; }
 .story-sil { transform-box: fill-box; transform-origin: 50% 60%; transition: filter 140ms ease-out, transform 140ms ease-out; }
 /* Props: crisp ink outline (1.75px, any zoom) on solid shapes; shading, gradients and shadows stay unlined. */
-[data-slot] :is(path, rect, circle, ellipse, polygon)[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill-opacity]):not([fill^="url"]):not([data-shadow]) {
+[data-slot] :is(path, rect, circle, ellipse, polygon)[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill-opacity]):not([fill^="url"]):not([data-shadow]):not([fill="transparent"]):not([data-hit]):not([data-contact-shadow]) {
   stroke: #2d2730; stroke-width: 1.75px; vector-effect: non-scaling-stroke; paint-order: stroke; stroke-linejoin: round;
 }
 .story-silhouette {
