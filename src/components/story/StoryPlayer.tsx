@@ -37,7 +37,8 @@ import type { Earned } from "@/lib/story/rewards";
 import { emptyMemory, fillLine, optionIndex, recallLineFor } from "@/lib/story/scenarioMemory";
 import { npcReplyFor, playCountFor, recordPlay, registerLabel, replayBadgeText, replayVariant } from "@/lib/story/replayParaphraseEngine";
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
-import { prefetchNpcLines, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
+import { clerkNpc, prefetchNpcLines, prefetchNpcSpeeds, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
+import { npcLinesAhead, openingLine } from "@/lib/story/npcPrefetch";
 import { NPC_SPEEDS, speedLabel, useNpcSpeed, type NpcSpeed } from "@/lib/story/npcSpeed";
 import { DIMENSION_LABEL, facetsFor, feedbackFor } from "@/lib/story/feedbackEngine";
 import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, pct } from "@/data/stories/luckin/catalog";
@@ -359,13 +360,21 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [npcLine.chinese, held]);
+  // Zero-lag voice: every line the NPC can still say in this scene (replies, tailored replies, the
+  // next turns) is fetched ahead, likeliest first, then the next scene's opening line.
   useEffect(() => {
-    prefetchNpcLines([variant.npcFollowUpSuccess.chinese, variant.npcFollowUpConfused.chinese], npcId, npcRate);
-  }, [variant, npcId, npcRate]);
-  // The tailored reply to the picked wording is fetched while the learner speaks.
-  useEffect(() => {
-    if (option?.npcReplyOverride) prefetchNpcLines([fillLine(option.npcReplyOverride, memory).chinese], npcId, npcRate);
-  }, [option, memory, npcId, npcRate]);
+    prefetchNpcLines(npcLinesAhead(turnList, turn, memory, turn === 0 ? recallLineFor(event, memory)?.chinese : null), npcId, npcRate);
+    const after = eventAfter(levels, event.id);
+    const found = after ? findStoryEvent(after.id) : null;
+    if (after && found) {
+      const p = useStoryProgress.getState().progress;
+      const nextRate = story.npcRate?.(found.level.level) ?? scaffoldingFor(found.level.level).npcRate;
+      prefetchNpcLines([openingLine(after, playCountFor(story.id, after.id, p), memory)], clerkNpc(after.npcId), nextRate);
+    }
+  }, [turnList, turn, memory, event, levels, story, npcId, npcRate]);
+  // Pointing at the speed menu fetches the line on screen at every speed, ahead of the scene's other
+  // lines, so a new pick replays at the real speed (until then a pitch-kept stretch plays at once).
+  const warmSpeeds = () => prefetchNpcSpeeds(npcLine.chinese, npcId, NPC_SPEEDS.map((s) => (story.npcRate?.(level) ?? sc.npcRate) * s), "soon");
   useEffect(() => {
     startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape);
     if (retail && event.backgroundId === "rj_chat") setTimeout(() => playSfx("message"), 500);
@@ -1194,7 +1203,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
                       🔊
                     </button>
-                    <label className={cx(pill, "relative h-8 px-0")} title={L("Tốc độ nghe", "Playback speed")}>
+                    <label className={cx(pill, "relative h-8 px-0")} title={L("Tốc độ nghe", "Playback speed")} onPointerEnter={warmSpeeds} onFocus={warmSpeeds}>
                       <select
                         value={npcSpeed}
                         onChange={(e) => {
