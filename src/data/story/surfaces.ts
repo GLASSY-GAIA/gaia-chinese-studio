@@ -306,7 +306,7 @@ const ZONES: Partial<Record<BackgroundId, { floorY: number; zones: Zone[] }>> = 
   myj_storefront: {
     floorY: 700,
     zones: [
-      z(64, 27, 896, 117, W.shopSign),
+      z(64, 62, 896, 82, W.shopSign),
       z(1000, 0, 600, 160, W.sky),
       z(940, 60, 200, 640, W.tree),
       z(1100, 160, 500, 560, W.street),

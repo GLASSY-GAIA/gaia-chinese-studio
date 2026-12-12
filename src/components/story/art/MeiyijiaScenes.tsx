@@ -319,10 +319,11 @@ const storefront: ZoneLayers = {
         <rect x={0} y={0} width={1000} height={pcty(78)} fill="#FBF7EF" />
         <rect x={0} y={0} width={1000} height={pcty(2.5)} fill="#EDE5D6" />
       </g>
+      {/* the fascia sits below the HUD band (like the 海底捞 sign), so the top bar never covers the name */}
       <g data-surface="shopSign">
-      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(13)} fill={RED} />
-      <rect x={pct(4)} y={pcty(3)} width={pct(56)} height={pcty(5)} fill={WHITE} opacity={0.14} />
-      <text x={pct(32)} y={pcty(12.6)} textAnchor="middle" fontSize={78} fontWeight={900} fill={WHITE} fontFamily={ZH} letterSpacing={18}>
+      <rect x={pct(4)} y={62} width={pct(56)} height={82} fill={RED} />
+      <rect x={pct(4)} y={62} width={pct(56)} height={30} fill={WHITE} opacity={0.14} />
+      <text x={pct(32)} y={126} textAnchor="middle" fontSize={60} fontWeight={900} fill={WHITE} fontFamily={ZH} letterSpacing={16}>
         美宜佳
       </text>
       </g>
