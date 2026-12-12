@@ -106,7 +106,7 @@ export const LS_HSK3: ArcScenes[] = [
               ["没关系，我们一起看，很简单。", "No problem, let's watch together. It's easy.", "Không sao, mình cùng xem, đơn giản lắm."],
               [
                 ["没看过，你给我介绍一下吧。", "Never. Introduce it to me.", "Chưa xem bao giờ, cậu giới thiệu cho mình đi."],
-                ["在越南看过，但是不太懂。", "I've seen them in Vietnam, but I don't really get them.", "Ở Việt Nam xem rồi, nhưng không hiểu lắm."],
+                ["在我们国家看过，但是不太懂。", "I've seen them back in my country, but I don't really get them.", "Ở nước mình xem rồi, nhưng không hiểu lắm."],
               ],
             ],
           ],
@@ -255,11 +255,11 @@ export const LS_HSK3: ArcScenes[] = [
               ],
             ],
             [
-              ["你在越南买杯子贵吗？跟这个比呢？", "Are cups expensive in Vietnam? Compared with this?", "Ở Việt Nam mua cốc có đắt không? So với cái này thì sao?"],
+              ["你在你们国家买杯子贵吗？跟这个比呢？", "Are cups expensive back in your country? Compared with this?", "Ở nước cậu mua cốc có đắt không? So với cái này thì sao?"],
               ["哈哈，那这个真的很便宜。", "Ha, then this really is cheap.", "Haha, vậy cái này rẻ thật."],
               [
                 ["差不多，但是这个更便宜。", "About the same, but this is cheaper.", "Cũng tương tự, nhưng cái này rẻ hơn."],
-                ["越南也不贵，可是没有这么漂亮。", "Not expensive in Vietnam either, but not this pretty.", "Ở Việt Nam cũng không đắt, nhưng không đẹp thế này."],
+                ["我们那儿也不贵，可是没有这么漂亮。", "Not expensive back home either, but not this pretty.", "Bên mình cũng không đắt, nhưng không đẹp thế này."],
               ],
             ],
           ],

@@ -10,7 +10,7 @@ import type { StoryCard, StoryMeta, StoryRewards } from "./types";
 /**
  * 《城市出行记：地铁与滴滴出行》 Metro & DiDi: Urban Mobility in Modern China.
  *
- * HSK 3–6, 14 arcs in six cities. A young Vietnamese professional goes from a first Shanghai metro
+ * HSK 3–6, 14 arcs in six cities. A young professional from abroad goes from a first Shanghai metro
  * ride to debating smart-mobility policy at a Shenzhen conference. Every event is multi-turn (two
  * exchanges with the same NPC) and has three paraphrase sets for replays. Five in-scene widgets
  * (ticket machine, route planner, ride app, fare receipt, lost-item form) feed what the learner
@@ -91,13 +91,13 @@ export const MD_STORY: StoryMeta = {
     vi: "Từ tấm vé tàu điện đầu tiên đến bài thuyết trình giao thông thông minh: đi khắp các thành phố Trung Quốc bằng tiếng Trung thật.",
   },
   aboutByLang: {
-    en: "HSK 3 to 6, 14 arcs in Shanghai, Beijing, Shenzhen, Hangzhou, Chengdu and Guangzhou. You play a young Vietnamese professional; 小李, 王师傅, 陈阿姨 and 小张 come back as you level up. Each scene has two exchanges: pick a reply, say it aloud (65+ to pass; three misses moves on and saves the line for SPEAKING review). Some scenes open a phone or kiosk first: the ticket machine, a route planner, the ride app, a fare receipt or a lost-item form, and what you pick goes into your reply. 高德地图, 滴滴出行, 微信支付 and 支付宝 are named as the real services people use; every screen here is an original drawing, and fares, times and rules are illustrative teaching data.",
-    vi: "HSK 3 đến 6, 14 chặng ở Thượng Hải, Bắc Kinh, Thâm Quyến, Hàng Châu, Thành Đô và Quảng Châu. Bạn vào vai một người Việt trẻ đi làm ở Trung Quốc; 小李, 王师傅, 陈阿姨 và 小张 sẽ quay lại khi bạn lên cấp. Mỗi cảnh có hai lượt thoại: chọn câu đáp, nói to (65+ điểm là qua; sai ba lần thì đi tiếp và câu đó vào ôn LUYỆN NÓI). Một số cảnh mở điện thoại hoặc máy bán vé trước: máy bán vé, ứng dụng chỉ đường, ứng dụng gọi xe, hóa đơn cước hoặc phiếu báo mất đồ, và lựa chọn của bạn sẽ vào câu trả lời. 高德地图, 滴滴出行, 微信支付 và 支付宝 được nhắc như dịch vụ thật mọi người dùng; mọi màn hình ở đây là hình vẽ gốc, giá vé, thời gian và quy định là dữ liệu minh họa để học.",
+    en: "HSK 3 to 6, 14 arcs in Shanghai, Beijing, Shenzhen, Hangzhou, Chengdu and Guangzhou. You play a young professional from abroad; 小李, 王师傅, 陈阿姨 and 小张 come back as you level up. Each scene has two exchanges: pick a reply, say it aloud (65+ to pass; three misses moves on and saves the line for SPEAKING review). Some scenes open a phone or kiosk first: the ticket machine, a route planner, the ride app, a fare receipt or a lost-item form, and what you pick goes into your reply. 高德地图, 滴滴出行, 微信支付 and 支付宝 are named as the real services people use; every screen here is an original drawing, and fares, times and rules are illustrative teaching data.",
+    vi: "HSK 3 đến 6, 14 chặng ở Thượng Hải, Bắc Kinh, Thâm Quyến, Hàng Châu, Thành Đô và Quảng Châu. Bạn vào vai một người nước ngoài trẻ đi làm ở Trung Quốc; 小李, 王师傅, 陈阿姨 và 小张 sẽ quay lại khi bạn lên cấp. Mỗi cảnh có hai lượt thoại: chọn câu đáp, nói to (65+ điểm là qua; sai ba lần thì đi tiếp và câu đó vào ôn LUYỆN NÓI). Một số cảnh mở điện thoại hoặc máy bán vé trước: máy bán vé, ứng dụng chỉ đường, ứng dụng gọi xe, hóa đơn cước hoặc phiếu báo mất đồ, và lựa chọn của bạn sẽ vào câu trả lời. 高德地图, 滴滴出行, 微信支付 và 支付宝 được nhắc như dịch vụ thật mọi người dùng; mọi màn hình ở đây là hình vẽ gốc, giá vé, thời gian và quy định là dữ liệu minh họa để học.",
   },
   icon: "metro",
   source: "Story · Metro & DiDi",
   tag: "metro-didi",
-  translationContext: "Everyday urban transport dialogue in mainland China (metro stations, DiDi ride-hailing, airport check-in, customer service, a transport conference) between a young Vietnamese professional and colleagues, drivers, station staff and friends",
+  translationContext: "Everyday urban transport dialogue in mainland China (metro stations, DiDi ride-hailing, airport check-in, customer service, a transport conference) between a young professional from abroad and colleagues, drivers, station staff and friends",
   npcRate: metroNpcRate,
   pinyinFor: (level) => level <= 4,
   translationsOn: true,

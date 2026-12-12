@@ -61,10 +61,10 @@ export const SC_HSK6: ArcScenes[] = [
               ],
             ],
             [
-              ["越南有没有因为一个行业形成的菜？", "Any Vietnamese dishes born from one industry?", "Việt Nam có món ăn hình thành từ một nghề không?"],
+              ["你们国家有没有因为一个行业形成的菜？", "Any dishes in your country born from one industry?", "Nước cậu có món ăn hình thành từ một nghề không?"],
               ["看嘛，饮食和经济分不开。", "See, food and economy go together.", "Thấy chưa, ăn uống và kinh tế không tách rời."],
               [
-                ["有，渔村的鱼露就是靠打鱼发展起来的。", "Yes; fishing villages built fish sauce.", "Có, nước mắm làng chài phát triển nhờ nghề đánh cá."],
+                ["有，渔村的很多海鲜菜就是靠打鱼发展起来的。", "Yes; fishing villages built many seafood dishes.", "Có, nhiều món hải sản làng chài phát triển nhờ nghề đánh cá."],
                 ["应该有，我回去查查资料。", "Probably; I'll look it up.", "Chắc có, tớ về tra tài liệu."],
               ],
             ],
@@ -113,7 +113,7 @@ export const SC_HSK6: ArcScenes[] = [
               ["对，没有芽菜就不是燃面。", "Right, no 芽菜, no burning noodles.", "Đúng, không có cải mầm thì không phải mì Nghi Tân."],
               [
                 ["闻得出，有一种发酵的咸香。", "Yes, a fermented savoury aroma.", "Ngửi ra, có mùi mặn thơm lên men."],
-                ["有点甜，又有点咸，很像越南的酸菜。", "Slightly sweet and salty; like Vietnamese pickled greens.", "Hơi ngọt, hơi mặn, giống dưa cải Việt Nam."],
+                ["有点甜，又有点咸，很像我老家的咸菜。", "Slightly sweet and salty; like the pickled greens back home.", "Hơi ngọt, hơi mặn, giống dưa muối ở quê tớ."],
                 ["芽菜让面的香味更有层次。", "It gives the noodles layered aroma.", "Cải mầm làm mùi thơm của mì có tầng lớp hơn."],
               ],
             ],
@@ -203,7 +203,7 @@ export const SC_HSK6: ArcScenes[] = [
               ],
             ],
             [
-              ["越南也有很长的盐业历史吗？", "Does Vietnam have a long salt history?", "Việt Nam cũng có lịch sử nghề muối dài không?"],
+              ["你们国家也有很长的盐业历史吗？", "Does your country have a long salt history too?", "Nước cậu cũng có lịch sử nghề muối dài không?"],
               ["那以后可以做个比较研究！", "Then you could do a comparative study!", "Vậy sau này có thể làm nghiên cứu so sánh!"],
               [
                 ["有，不过是海盐，跟井盐不一样。", "Yes, but sea salt, unlike well salt.", "Có, nhưng là muối biển, khác muối giếng."],

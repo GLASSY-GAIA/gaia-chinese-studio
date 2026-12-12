@@ -37,7 +37,7 @@ export const SC_HSK5: ArcScenes[] = [
               [
                 ["一般在超市，所以想跟您学学菜市场。", "Usually the supermarket, so I want to learn the market from you.", "Thường ở siêu thị, nên muốn học bà cách đi chợ."],
                 ["我很少来菜市场，价格和品质都不太懂。", "I rarely come; I don't know prices or quality.", "Cháu ít đi chợ, giá cả và chất lượng đều không rành."],
-                ["在越南我也去菜市场，可是这里的菜不一样。", "In Vietnam I go to markets too, but the produce here is different.", "Ở Việt Nam cháu cũng đi chợ, nhưng rau ở đây khác."],
+                ["在老家我也去菜市场，可是这里的菜不一样。", "Back home I go to markets too, but the produce here is different.", "Ở quê cháu cũng đi chợ, nhưng rau ở đây khác."],
               ],
             ],
             [
@@ -135,11 +135,11 @@ export const SC_HSK5: ArcScenes[] = [
               ],
             ],
             [
-              ["越南有没有花椒？", "Is there Sichuan pepper in Vietnam?", "Việt Nam có hoa tiêu không?"],
+              ["你们国家有没有花椒？", "Is there Sichuan pepper in your country?", "Nước cháu có hoa tiêu không?"],
               ["那你带点回去给家里人尝尝！", "Then take some home for your family!", "Vậy mang ít về cho người nhà nếm!"],
               [
-                ["北方山区有一种，叫mắc khén，有点像。", "The northern mountains have mắc khén; a bit similar.", "Vùng núi phía Bắc có hạt mắc khén, hơi giống."],
-                ["很少，越南菜一般不用花椒。", "Rarely; Vietnamese cooking seldom uses it.", "Rất ít, món Việt thường không dùng hoa tiêu."],
+                ["山区有一种野生的香料，有点像。", "The mountains have a wild spice that's a bit similar.", "Vùng núi có một loại gia vị dại, hơi giống."],
+                ["很少，我们那儿做菜一般不用花椒。", "Rarely; cooking back home seldom uses it.", "Rất ít, bên cháu nấu ăn thường không dùng hoa tiêu."],
               ],
             ],
           ],
@@ -202,11 +202,11 @@ export const SC_HSK5: ArcScenes[] = [
               ],
             ],
             [
-              ["你们越南有没有发酵的酱？", "Do you have fermented sauces in Vietnam?", "Việt Nam có loại tương lên men không?"],
+              ["你们国家有没有发酵的酱？", "Do you have fermented sauces in your country?", "Nước cháu có loại tương lên men không?"],
               ["看嘛，好吃的东西都要时间。", "See, good things take time.", "Thấy chưa, đồ ngon đều cần thời gian."],
               [
-                ["有鱼露和虾酱，也要发酵很久。", "Fish sauce and shrimp paste; they ferment for a long time too.", "Có nước mắm và mắm tôm, cũng lên men rất lâu."],
-                ["有，北方有一种豆酱，也是用豆子做的。", "Yes, the north has a bean sauce made from beans too.", "Có, miền Bắc có tương đậu, cũng làm từ đậu."],
+                ["有，有的酱要发酵好几个月。", "Yes; some sauces ferment for several months.", "Có, có loại tương phải lên men mấy tháng."],
+                ["有，我老家有一种豆酱，也是用豆子做的。", "Yes, my hometown has a bean sauce made from beans too.", "Có, quê cháu có tương đậu, cũng làm từ đậu."],
               ],
             ],
           ],
@@ -404,10 +404,10 @@ export const SC_HSK5: ArcScenes[] = [
               ],
             ],
             [
-              ["你们越南有没有类似的？", "Anything similar in Vietnam?", "Việt Nam có món tương tự không?"],
+              ["你们国家有没有类似的？", "Anything similar in your country?", "Nước cháu có món tương tự không?"],
               ["哈哈，吃的东西走到哪儿都有亲戚。", "Ha, food has relatives everywhere.", "Ha ha, món ăn đi đâu cũng có họ hàng."],
               [
-                ["有，叫hoành thánh，发音也差不多！", "Yes, hoành thánh; it even sounds similar!", "Có, gọi là hoành thánh, phát âm cũng gần giống!"],
+                ["有，名字不一样，样子差不多！", "Yes; a different name, but it looks about the same!", "Có, tên khác nhưng trông gần giống!"],
                 ["有，但是我们的汤更甜一点。", "Yes, but our broth is a bit sweeter.", "Có, nhưng nước dùng bên cháu ngọt hơn chút."],
               ],
             ],
@@ -434,12 +434,12 @@ export const SC_HSK5: ArcScenes[] = [
         t: [
           [
             [
-              ["小林，你尝尝这个赖汤圆，黑芝麻馅的。跟你们越南的甜品像吗？", "Xiao Lin, try this Lai tangyuan, black-sesame filling. Like any Vietnamese dessert?", "Tiểu Lâm, nếm chè trôi nước Lại này đi, nhân mè đen. Giống món chè Việt Nam không?"],
+              ["小林，你尝尝这个赖汤圆，黑芝麻馅的。跟你老家的甜品像吗？", "Xiao Lin, try this Lai tangyuan, black-sesame filling. Like any dessert back home?", "Tiểu Lâm, nếm chè trôi nước Lại này đi, nhân mè đen. Giống món ngọt nào ở quê cậu không?"],
               ["真的吗？世界上的甜品都是亲戚！", "Really? Desserts around the world are all related!", "Thật à? Đồ ngọt trên thế giới đều là họ hàng!"],
               [
-                ["很像越南的chè trôi nước，也是糯米做的，不过馅不一样。", "Very like Vietnamese chè trôi nước, also glutinous rice, but a different filling.", "Rất giống chè trôi nước Việt Nam, cũng làm từ nếp, nhưng nhân khác."],
+                ["很像我老家的一种甜品，也是糯米做的，不过馅不一样。", "Very like a dessert from back home, also glutinous rice, but a different filling.", "Rất giống một món ngọt ở quê mình, cũng làm từ nếp, nhưng nhân khác."],
                 ["口感软软糯糯的，芝麻馅特别香。", "Soft and chewy, and the sesame filling's so fragrant.", "Mềm dẻo, nhân mè thơm đặc biệt."],
-                ["我们也有，叫chè trôi nước，是绿豆馅的。", "We have them too, chè trôi nước, with mung bean.", "Bên mình cũng có, chè trôi nước, nhân đậu xanh."],
+                ["我们也有类似的，不过是绿豆馅的。", "We have something similar, but with mung bean.", "Bên mình cũng có món tương tự, nhưng nhân đậu xanh."],
               ],
             ],
             [
@@ -447,7 +447,7 @@ export const SC_HSK5: ArcScenes[] = [
               ["对，小口小口吃，馅很烫。", "Right, small bites; the filling's hot.", "Đúng, ăn từng miếng nhỏ, nhân nóng lắm."],
               [
                 ["吃过，要先咬一小口，芝麻馅很烫。", "Yes; take a small bite first, the sesame's hot.", "Ăn rồi, phải cắn miếng nhỏ trước, nhân mè nóng lắm."],
-                ["越南也有类似的甜品，我很熟悉。", "Vietnam has a similar dessert; I know it well.", "Việt Nam có món ngọt tương tự, mình quen lắm."],
+                ["我们国家也有类似的甜品，我很熟悉。", "My country has a similar dessert; I know it well.", "Nước mình cũng có món ngọt tương tự, mình quen lắm."],
                 ["吃过，但这个比家乡的更甜。", "Yes, but this is sweeter than at home.", "Ăn rồi, nhưng cái này ngọt hơn ở quê."],
               ],
             ],
@@ -463,10 +463,10 @@ export const SC_HSK5: ArcScenes[] = [
           ],
           [
             [
-              ["在越南，什么时候吃这种甜品？", "When do people eat this in Vietnam?", "Ở Việt Nam ăn món này vào dịp nào?"],
+              ["在你们国家，什么时候吃这种甜品？", "When do people eat this in your country?", "Ở nước cậu ăn món này vào dịp nào?"],
               ["中国也是！元宵节吃汤圆。", "Same in China! Tangyuan at the Lantern Festival.", "Trung Quốc cũng vậy! Tết Nguyên Tiêu ăn chè trôi."],
               [
-                ["寒食节的时候，家家户户都做。", "At the Cold Food Festival every family makes it.", "Tết Hàn thực nhà nhà đều làm."],
+                ["过年过节的时候，家家户户都做。", "At New Year and festivals every family makes it.", "Dịp Tết và lễ, nhà nhà đều làm."],
                 ["节日的时候吃，意思是团团圆圆。", "At festivals; it means family togetherness.", "Ăn vào dịp lễ, ý nghĩa là đoàn viên."],
               ],
             ],
@@ -530,10 +530,10 @@ export const SC_HSK5: ArcScenes[] = [
           ],
           [
             [
-              ["跟越南的bánh mì比呢？", "Compared with bánh mì?", "So với bánh mì thì sao?"],
+              ["跟你老家的面包比呢？", "Compared with the bread back home?", "So với bánh mì ở quê cậu thì sao?"],
               ["哈哈，都是街头的好朋友。", "Ha, they're both street-food friends.", "Ha ha, đều là bạn tốt của đường phố."],
               [
-                ["都是夹馅的，但锅盔更酥，bánh mì更软。", "Both stuffed, but guokui is flakier and bánh mì softer.", "Đều kẹp nhân, nhưng 锅盔 giòn hơn, bánh mì mềm hơn."],
+                ["都可以夹馅，但锅盔更酥，我们的面包更软。", "Both take fillings, but guokui is flakier and our bread softer.", "Đều kẹp nhân được, nhưng 锅盔 giòn hơn, bánh mì bên mình mềm hơn."],
                 ["都很方便，边走边吃。", "Both handy; eat on the go.", "Đều tiện, vừa đi vừa ăn."],
               ],
             ],

@@ -6,7 +6,7 @@ import type { StoryCard, StoryMeta, StoryRewards } from "./types";
  * 《中国直播间购物记：从网购新手到理性消费者》 Shopping During a Chinese Livestream: HSK 3–6,
  * 12 arcs, 58 scenes over about six months in Chengdu.
  *
- * 小林, a Vietnamese student, goes from a first Douyin livestream in a bare flat to sharing an
+ * 小林, an international student, goes from a first Douyin livestream in a bare flat to sharing an
  * anti-scam guide on 小红书, with roommate 小王, 阿杰, 婷婷, 主播小美, 客服小陈 and neighbour 王阿姨.
  * Every scene is two exchanges with three paraphrase sets; six e-commerce widgets (livestream room,
  * 快递驿站, 满减 calculator, platform comparator, 预售 timeline, 货不对板 evidence) feed what the
@@ -64,13 +64,13 @@ export const LS_STORY: StoryMeta = {
     vi: "Từ buổi livestream Douyin đầu tiên trong căn hộ trống ở Thành Đô đến cẩm nang tránh bẫy trên Xiaohongshu.",
   },
   aboutByLang: {
-    en: "You are 小林, a Vietnamese student in Chengdu. HSK 3 to 6, 12 chapters, 58 scenes, each with two exchanges and one speaking per exchange. Pick colours in a livestream, enter pickup codes at the parcel station, test 满减 thresholds, compare final prices across platforms, read pre-sale rules and build a 货不对板 evidence packet. Your flat fills up with what you buy. Prices, shops, parcels and reviews are simulated teaching data; real platform names appear only in dialogue.",
-    vi: "Bạn là 小林, du học sinh Việt Nam ở Thành Đô. HSK 3 đến 6, 12 chương, 58 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Chọn màu trong phòng live, nhập mã nhận hàng, thử ngưỡng giảm giá, so giá thực trả giữa các sàn, đọc luật đặt cọc và gom bằng chứng hàng không đúng mô tả. Căn hộ đầy dần những thứ bạn mua. Giá, cửa hàng, bưu kiện và đánh giá là dữ liệu mô phỏng; tên sàn thật chỉ xuất hiện trong lời thoại.",
+    en: "You are 小林, an international student in Chengdu. HSK 3 to 6, 12 chapters, 58 scenes, each with two exchanges and one speaking per exchange. Pick colours in a livestream, enter pickup codes at the parcel station, test 满减 thresholds, compare final prices across platforms, read pre-sale rules and build a 货不对板 evidence packet. Your flat fills up with what you buy. Prices, shops, parcels and reviews are simulated teaching data; real platform names appear only in dialogue.",
+    vi: "Bạn là 小林, du học sinh nước ngoài ở Thành Đô. HSK 3 đến 6, 12 chương, 58 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Chọn màu trong phòng live, nhập mã nhận hàng, thử ngưỡng giảm giá, so giá thực trả giữa các sàn, đọc luật đặt cọc và gom bằng chứng hàng không đúng mô tả. Căn hộ đầy dần những thứ bạn mua. Giá, cửa hàng, bưu kiện và đánh giá là dữ liệu mô phỏng; tên sàn thật chỉ xuất hiện trong lời thoại.",
   },
   icon: "livestream",
   source: "Story · Livestream shopping",
   tag: "livestream-shopping",
-  translationContext: "Casual dialogue about livestream e-commerce shopping in Chengdu between a Vietnamese student and her roommate, friends, a livestream host, a store's customer service agent and a neighbour",
+  translationContext: "Casual dialogue about livestream e-commerce shopping in Chengdu between an international student and her roommate, friends, a livestream host, a store's customer service agent and a neighbour",
   npcRate: livestreamNpcRate,
   pinyinFor: (level) => level <= 4,
   translationsOn: true,

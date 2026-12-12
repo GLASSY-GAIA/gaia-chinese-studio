@@ -323,7 +323,7 @@ export const PKU_HSK6: ArcSrc[] = [
         opts: [
           ["孙老师，我想做一个需求调研，了解新生在语言障碍、押金和住宿登记方面的常见问题。", "I'd like to run a needs survey on new students' common problems with language, deposits and registration.", "Cô Tôn, em muốn làm một khảo sát nhu cầu, tìm hiểu các vấn đề thường gặp của tân sinh viên về rào cản ngôn ngữ, tiền cọc và đăng ký tạm trú.", true, ["需求调研 and 常见问题 frame a project formally for a university office.", "需求调研 và 常见问题 trình bày dự án một cách trang trọng với văn phòng trường."]],
           ["很多问题其实是信息不对称造成的，新生不知道去哪儿找可靠的租房信息。", "Many problems come from information asymmetry: new students don't know where to find reliable listings.", "Nhiều vấn đề thật ra do bất cân xứng thông tin, tân sinh viên không biết tìm tin thuê nhà đáng tin ở đâu."],
-          ["我可以用中文和越南语帮新生解释合同和住宿登记。", "I can explain contracts and registration to new students in Chinese and Vietnamese.", "Em có thể giải thích hợp đồng và đăng ký tạm trú cho tân sinh viên bằng tiếng Trung và tiếng Việt."],
+          ["我可以用中文和我的母语帮新生解释合同和住宿登记。", "I can explain contracts and registration to new students in Chinese and my native language.", "Em có thể giải thích hợp đồng và đăng ký tạm trú cho tân sinh viên bằng tiếng Trung và tiếng mẹ đẻ của em."],
         ],
         wrong: [
           ["这个周末去爬香山怎么样？", "How about hiking Fragrant Hills this weekend?", "Cuối tuần này leo Hương Sơn thế nào?"],
@@ -366,7 +366,7 @@ export const PKU_HSK6: ArcSrc[] = [
           ["食堂新开了一个麻辣烫窗口。", "The canteen opened a new malatang counter.", "Căng tin mới mở quầy malatang."],
         ],
         v: [
-          { npc: ["调研结果出来了！最多人提到的是看不懂合同和不会核实房源。指南怎么设计？", "The survey's in! Most people mention not understanding contracts and not knowing how to verify listings. How should we design the guide?", "Kết quả khảo sát có rồi! Nhiều người nhắc nhất là đọc không hiểu hợp đồng và không biết xác minh nhà. Thiết kế cẩm nang thế nào?"], ok: ["结构很清楚！我负责英文部分，你负责中文和越南语。", "Clear structure! I'll handle the English; you take Chinese and Vietnamese.", "Cấu trúc rõ ràng! Mình lo phần tiếng Anh, cậu lo tiếng Trung và tiếng Việt."] },
+          { npc: ["调研结果出来了！最多人提到的是看不懂合同和不会核实房源。指南怎么设计？", "The survey's in! Most people mention not understanding contracts and not knowing how to verify listings. How should we design the guide?", "Kết quả khảo sát có rồi! Nhiều người nhắc nhất là đọc không hiểu hợp đồng và không biết xác minh nhà. Thiết kế cẩm nang thế nào?"], ok: ["结构很清楚！我负责英文部分，你负责中文和其他语言。", "Clear structure! I'll handle the English; you take Chinese and the other languages.", "Cấu trúc rõ ràng! Mình lo phần tiếng Anh, cậu lo tiếng Trung và các ngôn ngữ khác."] },
           {
             npc: ["指南不能太长，不然没人看。", "The guide can't be too long or nobody reads it.", "Cẩm nang không được dài quá, không thì chẳng ai đọc."],
             ok: ["同意，简洁实用最重要。", "Agreed; concise and practical matters most.", "Đồng ý, ngắn gọn thực tế là quan trọng nhất."],

@@ -4,7 +4,7 @@ import type { HskStage, MobilityBackgroundId, MobilityCity, MobilityNpcId, NpcId
 /*
  * 《城市出行记：地铁与滴滴出行》 · the world in one file.
  *
- * The protagonist is a young Vietnamese professional working in mainland China (never drawn: the
+ * The protagonist is a young professional from abroad working in mainland China (never drawn: the
  * learner sees through their eyes). Four characters recur across the levels (小李, 王师傅, 陈阿姨,
  * 小张); four situational roles staff the stations, the airport, the ride-hailing helpline and the
  * conference stage. 高德地图, 滴滴出行, 微信支付 and 支付宝 are named in dialogue as the real
