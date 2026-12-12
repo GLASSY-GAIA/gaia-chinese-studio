@@ -16,13 +16,13 @@ const pub = (f: string) => join(ROOT, "public", f);
 const events = STORIES.flatMap((s) => s.levels().flatMap((l) => l.arcs.flatMap((a) => a.events.map((e) => ({ story: s, event: e })))));
 
 describe("scene ambience", () => {
-  it("covers all nine stories", () => {
-    expect(STORIES).toHaveLength(9);
-    expect(new Set(events.map((x) => x.story.id)).size).toBe(9);
+  it("covers all ten stories", () => {
+    expect(STORIES).toHaveLength(10);
+    expect(new Set(events.map((x) => x.story.id)).size).toBe(10);
   });
 
-  it("every metro, PKU and Sichuan scene has its own sound (their story beds are shop / office rooms)", () => {
-    const own = ["metro-didi-mobility", "pku-rental-adventure", "sichuan-street-food"];
+  it("every metro, PKU, Sichuan and livestream scene has its own sound (their story beds are shop / office rooms)", () => {
+    const own = ["metro-didi-mobility", "pku-rental-adventure", "sichuan-street-food", "livestream-shopping"];
     expect(own.every((id) => STORIES.some((s) => s.id === id))).toBe(true);
     const missing = events.filter((x) => own.includes(x.story.id) && !SCENE_SOUNDS[x.event.backgroundId]).map((x) => x.event.backgroundId);
     expect([...new Set(missing)]).toEqual([]);

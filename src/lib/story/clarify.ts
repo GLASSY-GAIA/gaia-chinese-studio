@@ -9,7 +9,7 @@ import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 type Tri = readonly [string, string, string];
 
 /** Where a scene happens, as far as "I didn't catch that" is concerned. */
-export type ClarifySetting = "restaurant" | "shop" | "market" | "street" | "rain" | "station" | "airport" | "car" | "call" | "office" | "stage";
+export type ClarifySetting = "restaurant" | "shop" | "market" | "street" | "rain" | "station" | "airport" | "car" | "call" | "office" | "stage" | "livestream" | "home";
 
 const HAIDILAO: Record<string, ClarifySetting> = {
   entrance_facade: "street",
@@ -57,12 +57,24 @@ const SICHUAN: Record<string, ClarifySetting> = {
   sc_edit_suite: "office",
 };
 
+/** 中国直播间购物记: the flat is home (a phone stream playing), the host reads a scrolling 公屏, the parcel station is a shop. */
+const LIVESTREAM: Record<string, ClarifySetting> = {
+  chengdu_apartment_bare: "home",
+  chengdu_apartment_furnished: "home",
+  douyin_livestream_studio: "livestream",
+  neighborhood_courier_station: "shop",
+  offline_home_goods_store: "shop",
+  university_campus_cafe: "restaurant",
+  neighbor_hallway: "home",
+};
+
 /** The setting of a scene; `call` when the NPC is on the phone or a video call. */
 export function clarifySetting(bg: BackgroundId, call = false): ClarifySetting {
   if (call) return "call";
   if (HAIDILAO[bg]) return HAIDILAO[bg];
   if (MOBILITY[bg]) return MOBILITY[bg];
   if (SICHUAN[bg]) return SICHUAN[bg];
+  if (LIVESTREAM[bg]) return LIVESTREAM[bg];
   if (bg.startsWith("rj_")) return RETAIL[bg] ?? "office";
   if (bg.startsWith("gzm_")) return "market";
   if (bg === "lk_outside" || bg === "mx_outside" || bg === "myj_storefront") return "street";
@@ -112,6 +124,14 @@ const NOISE: Record<ClarifySetting, [Tri, Tri]> = {
     ["不好意思，我刚才没听清楚，您可以再说一遍吗？", "Sorry, I didn't quite catch that. Could you say it again?", "Xin lỗi, tôi vừa rồi nghe chưa rõ. Anh/chị nói lại được không?"],
     ["抱歉，刚才那句我没太听清，您能再说一次吗？", "Sorry, I didn't quite get that last bit. Could you say it once more?", "Xin lỗi, câu vừa rồi tôi nghe chưa rõ lắm, anh/chị nói lại một lần nữa được không?"],
   ],
+  livestream: [
+    ["不好意思，直播间背景音乐有点响，公屏也刷得太快，你刚才说的是什么？再发一遍好吗？", "Sorry, the background music in the stream is loud and the comments scroll so fast. What did you just say? Could you post it again?", "Xin lỗi, nhạc nền phòng live hơi to, bình luận lại trôi nhanh quá, bạn vừa nói gì vậy? Gửi lại được không?"],
+    ["公屏刷得太快了，我没看清这位宝子的问题，麻烦再打一遍？", "The comments are flying by and I missed this viewer's question. Mind typing it again?", "Bình luận trôi nhanh quá, chị chưa đọc kịp câu hỏi của bạn này, phiền gõ lại nhé?"],
+  ],
+  home: [
+    ["不好意思，手机里的直播声音太大了，我没听清，你再说一遍？", "Sorry, the livestream on the phone is so loud I didn't catch that. Say it again?", "Xin lỗi, tiếng livestream trong điện thoại to quá, mình nghe không rõ, cậu nói lại nhé?"],
+    ["等一下，我把直播声音关小一点。你刚才说什么？", "Hang on, let me turn the stream down. What did you just say?", "Đợi chút, mình vặn nhỏ tiếng live lại. Cậu vừa nói gì?"],
+  ],
   stage: [
     ["不好意思，会场里有点回音，我没听清楚，您能再说一遍吗？", "Sorry, there's an echo in the hall and I didn't catch that. Could you say it again?", "Xin lỗi, hội trường hơi vang, tôi nghe không rõ. Anh/chị nói lại được không?"],
     ["抱歉，麦克风有点回音，刚才那句没听清，您能再讲一次吗？", "Sorry, the mic's echoing and I missed that. Could you say it once more?", "Xin lỗi, micro hơi vang, câu vừa rồi tôi nghe chưa rõ, anh/chị nói lại được không?"],
@@ -137,7 +157,7 @@ const NEUTRAL: Record<"low" | "mid" | "high", Tri[]> = {
 const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
 /** NPCs who talk to the learner as an equal (friends, classmates, colleagues) or as an elder to a younger person: 你, not 您. */
-const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen|sc_wang|sc_anna|sc_popo|sc_uncle/;
+const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen|sc_wang|sc_anna|sc_popo|sc_uncle|ls_wang|ls_jie|ls_tingting|ls_ayi|ls_host/;
 export const isPeerNpc = (id: NpcId) => PEERS.test(id);
 
 /** 您 → 你 for peers (the English and Vietnamese already read naturally either way). */

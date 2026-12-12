@@ -950,9 +950,9 @@ export function SichuanPropArt({ scene, prop }: { scene: SichuanBackgroundId; pr
 
 /* ------------------------------------------------------------------ people */
 
-type HairStyle = "short" | "spiky" | "granny" | "pony" | "bob" | "crop" | "bun" | "bald";
+export type HairStyle = "short" | "spiky" | "granny" | "pony" | "bob" | "crop" | "bun" | "bald" | "braid";
 
-interface Look {
+export interface Look {
   skin: string;
   shade: string;
   hair: string;
@@ -967,12 +967,23 @@ interface Look {
   vest?: string;
   scarf?: string;
   glasses?: boolean;
+  /** A call-centre headset with a boom mic (customer service). */
+  headset?: boolean;
   lines?: boolean;
   stubble?: boolean;
   hand?: string;
   prop?: FigureProp;
   /** A towel over the shoulder (the noodle master). */
   towel?: boolean;
+  /** Iris colour and liner weight passed through to the shared Face. */
+  iris?: string;
+  liner?: "soft" | "bold";
+  /** Tassel earrings in this colour (with gold caps). */
+  earrings?: string;
+  /** A small beauty mark under the eye. */
+  beautyMark?: boolean;
+  /** A qipao: mandarin collar, diagonal placket with frog buttons, cloud-and-dragon embroidery. */
+  qipao?: { trim: string; motif: string };
 }
 
 /** Original character designs for the cast (no real people). */
@@ -1040,6 +1051,55 @@ function Hair({ look, back }: { look: Look; back?: boolean }) {
           <HairShine />
         </g>
       );
+    case "braid":
+      // centre part, straight wispy bangs, face-framing locks, long braid over the shoulder
+      return back ? (
+        <path d="M108 178 Q96 78 200 74 Q304 78 292 178 Q304 256 286 306 Q270 318 254 304 L146 304 Q130 318 114 306 Q96 256 108 178z" fill={c} />
+      ) : (
+        <g data-hair="braid">
+          {/* long braid: from behind the far ear, down over the chest */}
+          <g data-braid>
+            <path d="M282 286 Q286 324 266 346" stroke={c} strokeWidth={28} fill="none" strokeLinecap="round" />
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+              const cy = 344 + i * 24;
+              const cx = 266 - i * 2.5;
+              const side = i % 2 === 0 ? -1 : 1;
+              return (
+                <g key={i}>
+                  <ellipse cx={cx + side * 6} cy={cy} rx={19} ry={13} transform={`rotate(${side * 34} ${cx + side * 6} ${cy})`} fill={c} />
+                  <path d={`M${cx + side * 16} ${cy - 10} q${-side * 12} 6 ${-side * 20} 18`} stroke="#FFFFFF" strokeOpacity={0.16} strokeWidth={3} fill="none" strokeLinecap="round" />
+                </g>
+              );
+            })}
+            <rect x={238} y={506} width={32} height={12} rx={5} fill="#D8332B" />
+            <path d="M240 518 Q232 560 244 586 Q254 568 256 542 Q260 568 270 588 Q278 560 268 518z" fill={c} />
+          </g>
+          {/* crown with a centre part and straight bangs ending just above the brows */}
+          <path d="M118 182 Q108 86 200 82 Q292 86 282 182 L276 184 Q272 166 256 166 Q254 154 246 148 Q244 162 234 168 Q232 154 222 150 Q220 164 210 168 Q208 154 200 150 Q192 154 190 168 Q180 164 178 150 Q168 154 166 168 Q156 162 154 148 Q146 154 144 166 Q138 166 124 184z" fill={c} />
+          <path d="M200 84 Q197 104 200 124" stroke="#FFFFFF" strokeOpacity={0.12} strokeWidth={3} fill="none" />
+          <g stroke="#000000" strokeOpacity={0.22} strokeWidth={2} fill="none" strokeLinecap="round">
+            <path d="M176 112 Q170 132 170 160 M224 112 Q230 132 230 160 M150 122 Q146 140 152 156 M250 122 Q254 140 248 156" />
+          </g>
+          {/* face-framing locks */}
+          <path d="M130 146 Q92 196 104 252 Q112 294 98 324 Q134 300 136 262 Q132 212 144 158z" fill={c} />
+          <path d="M270 146 Q308 196 296 252 Q288 294 302 324 Q266 300 264 262 Q268 212 256 158z" fill={c} />
+          <path d="M134 176 Q124 222 132 258 M266 176 Q276 222 268 258" stroke="#FFFFFF" strokeOpacity={0.14} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+          <HairShine opacity={0.12} />
+          {look.earrings && (
+            <g data-earrings>
+              {[110, 290].map((x) => (
+                <g key={x}>
+                  <path d={`M${x} 226 v8`} stroke="#C99A3B" strokeWidth={2} />
+                  <path d={`M${x} 234 l7 7 l-7 7 l-7 -7z`} fill="#E3B65A" stroke="#B0832E" strokeWidth={1.5} />
+                  <rect x={x - 3} y={248} width={6} height={6} fill="#C99A3B" />
+                  <path d={`M${x - 5} 254 h10 l2 34 h-14z`} fill={look.earrings} />
+                  <path d={`M${x - 1} 256 v30`} stroke="#000000" strokeOpacity={0.15} strokeWidth={1.5} />
+                </g>
+              ))}
+            </g>
+          )}
+        </g>
+      );
     case "crop":
       return back ? null : (
         <g>
@@ -1080,13 +1140,42 @@ function Outfit({ look }: { look: Look }) {
         </g>
       )}
       {look.scarf && look.hairStyle !== "bun" && <path d="M150 326 Q200 372 250 326 L262 344 Q200 400 138 344z" fill={look.scarf} />}
+      {look.qipao && (
+        <g data-qipao>
+          {/* diagonal placket from the collar to the side seam, with frog buttons */}
+          <path d="M190 332 Q166 372 104 398" stroke={look.qipao.trim} strokeWidth={5} fill="none" strokeLinecap="round" />
+          {[[176, 356], [140, 382]].map(([x, y]) => (
+            <g key={x} fill="none" stroke={look.qipao!.trim} strokeWidth={3}>
+              <circle cx={x - 8} cy={y} r={5} />
+              <circle cx={x + 8} cy={y} r={5} />
+              <path d={`M${x - 3} ${y} h6`} />
+            </g>
+          ))}
+          {/* auspicious-cloud embroidery: red clouds outlined in gold */}
+          {[[122, 452, 1], [214, 566, 1.2]].map(([x, y, k]) => (
+            <g key={x} transform={`translate(${x} ${y}) scale(${k})`}>
+              <path d="M0 0 q4 -16 20 -12 q6 -14 22 -8 q16 -4 16 12 q12 4 6 16 h-58 q-12 -2 -6 -8z" fill={look.qipao!.motif} stroke={look.qipao!.trim} strokeWidth={2.5} strokeLinejoin="round" />
+              <path d="M14 0 q2 -6 8 -4 q4 2 0 6 M36 -6 q2 -6 8 -4 q4 2 0 6" stroke={look.qipao!.trim} strokeWidth={2} fill="none" strokeLinecap="round" />
+              <path d="M-4 8 q-14 4 -22 -4" stroke={look.qipao!.trim} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+            </g>
+          ))}
+          {/* mandarin collar with gold trim */}
+          <path d="M166 300 Q200 288 234 300 L238 336 Q200 346 162 336z" fill={look.top} stroke={look.qipao.trim} strokeWidth={4} />
+          <path d="M196 312 Q182 318 186 330 M200 330 v12" stroke={look.qipao.motif} strokeOpacity={0.7} strokeWidth={2.5} fill="none" />
+          <circle cx={200} cy={338} r={5} fill="none" stroke={look.qipao.trim} strokeWidth={3} />
+        </g>
+      )}
       {look.towel && <path d="M240 330 Q290 336 300 420 L282 424 Q272 356 232 348z" fill="#FFFFFF" stroke="#D8D2C8" strokeWidth={2} />}
     </g>
   );
 }
 
 export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
-  const look = LOOKS[id] ?? LOOKS.sc_wang;
+  return <LookPerson id={id} look={LOOKS[id] ?? LOOKS.sc_wang} mood={mood} />;
+}
+
+/** Any cast member drawn on the shared Figure rig from a Look (also used by the livestream story). */
+export function LookPerson({ id, look, mood }: { id: NpcId; look: Look; mood: FigureMood }) {
   const speaking = useNpcVoice((s) => s.speaking && (s.npcId === id || s.npcId === null));
   return (
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
@@ -1097,7 +1186,17 @@ export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
         </BackHair>
         <Outfit look={look} />
         <Head mood={mood} speaking={speaking}>
-          <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "granny" || look.hairStyle === "bald" ? "#6E6662" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
+          <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "granny" || look.hairStyle === "bald" ? "#6E6662" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} iris={look.iris} liner={look.liner} hair={<Hair look={look} />}>
+            {look.beautyMark && <circle cx={246} cy={222} r={2.2} fill="#3A2A28" opacity={0.85} />}
+            {look.headset && (
+              <g data-headset>
+                <path d="M112 196 Q110 86 200 82 Q290 86 288 196" stroke="#3A3640" strokeWidth={7} fill="none" />
+                <rect x={100} y={180} width={22} height={40} rx={9} fill="#3A3640" />
+                <rect x={278} y={180} width={22} height={40} rx={9} fill="#3A3640" />
+                <path d="M112 216 Q130 262 180 262" stroke="#3A3640" strokeWidth={5} fill="none" />
+                <circle cx={184} cy={262} r={7} fill="#3A3640" />
+              </g>
+            )}
             {look.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
                 <circle cx={166} cy={196} r={22} />
