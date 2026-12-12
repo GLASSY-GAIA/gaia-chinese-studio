@@ -949,9 +949,9 @@ export function SichuanPropArt({ scene, prop }: { scene: SichuanBackgroundId; pr
 
 /* ------------------------------------------------------------------ people */
 
-type HairStyle = "short" | "spiky" | "granny" | "pony" | "bob" | "crop" | "bun" | "bald";
+export type HairStyle = "short" | "spiky" | "granny" | "pony" | "bob" | "crop" | "bun" | "bald";
 
-interface Look {
+export interface Look {
   skin: string;
   shade: string;
   hair: string;
@@ -964,6 +964,8 @@ interface Look {
   vest?: string;
   scarf?: string;
   glasses?: boolean;
+  /** A call-centre headset with a boom mic (customer service). */
+  headset?: boolean;
   lines?: boolean;
   stubble?: boolean;
   hand?: string;
@@ -1080,7 +1082,11 @@ function Outfit({ look }: { look: Look }) {
 }
 
 export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
-  const look = LOOKS[id] ?? LOOKS.sc_wang;
+  return <LookPerson id={id} look={LOOKS[id] ?? LOOKS.sc_wang} mood={mood} />;
+}
+
+/** Any cast member drawn on the shared Figure rig from a Look (also used by the livestream story). */
+export function LookPerson({ id, look, mood }: { id: NpcId; look: Look; mood: FigureMood }) {
   const speaking = useNpcVoice((s) => s.speaking && (s.npcId === id || s.npcId === null));
   return (
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
@@ -1092,6 +1098,15 @@ export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
         <Outfit look={look} />
         <Head mood={mood} speaking={speaking}>
           <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "granny" || look.hairStyle === "bald" ? "#6E6662" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
+            {look.headset && (
+              <g data-headset>
+                <path d="M112 196 Q110 86 200 82 Q290 86 288 196" stroke="#3A3640" strokeWidth={7} fill="none" />
+                <rect x={100} y={180} width={22} height={40} rx={9} fill="#3A3640" />
+                <rect x={278} y={180} width={22} height={40} rx={9} fill="#3A3640" />
+                <path d="M112 216 Q130 262 180 262" stroke="#3A3640" strokeWidth={5} fill="none" />
+                <circle cx={184} cy={262} r={7} fill="#3A3640" />
+              </g>
+            )}
             {look.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
                 <circle cx={166} cy={196} r={22} />

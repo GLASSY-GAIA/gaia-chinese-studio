@@ -132,6 +132,15 @@ export const SCENE_SOUNDS: Partial<Record<BackgroundId, SceneSound>> = {
     accents: [{ file: A.applause, gain: 0.4, every: [0, 0], first: 1.2, once: true }],
   },
 
+  /* ---------- 中国直播间购物记: a quiet flat with the stream playing, the studio, the parcel station, a store, the café */
+  chengdu_apartment_bare: { layers: [{ file: A.room, gain: 0.55 }, { file: A.quietStreet, gain: 0.2 }] },
+  chengdu_apartment_furnished: { layers: [{ file: A.room, gain: 0.5 }, { file: A.quietStreet, gain: 0.18 }, { file: A.birds, gain: 0.06 }] },
+  douyin_livestream_studio: { layers: [{ file: A.room, gain: 0.35 }, { file: A.computer, gain: 0.2 }, { file: A.crowd, gain: 0.08 }] },
+  neighborhood_courier_station: { layers: [{ file: A.shopHum, gain: 0.4 }, { file: A.street, gain: 0.25 }, { file: A.crowd, gain: 0.12 }], accents: [horns(0.12)] },
+  offline_home_goods_store: { layers: [{ file: A.storeFloor, gain: 0.5 }, { file: A.shopHum, gain: 0.2 }] },
+  university_campus_cafe: { layers: [{ file: A.cafe, gain: 0.55 }, { file: A.birds, gain: 0.08 }] },
+  neighbor_hallway: { layers: [{ file: A.room, gain: 0.45 }, { file: A.quietStreet, gain: 0.25 }] },
+
   /* ---------- 四川街头美食探索记 */
   sc_noodle_shop: { layers: [{ file: A.restaurant, gain: 0.5 }, { file: A.wok, gain: 0.25 }, { file: A.broth, gain: 0.12 }] },
   sc_breakfast: { layers: [{ file: A.street, gain: 0.45 }, { file: A.wok, gain: 0.2 }, { file: A.crowd, gain: 0.15 }], accents: [horns(0.15)] },

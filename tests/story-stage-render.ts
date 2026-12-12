@@ -9,6 +9,7 @@ import { ScenarioStage } from "@/components/story/ScenarioStage";
 import { MetroDidiStage } from "@/components/story/MetroDidiStage";
 import { PkuRentalStage } from "@/components/story/PkuRentalStage";
 import { SichuanFoodStage } from "@/components/story/SichuanFoodStage";
+import { LivestreamShoppingStage } from "@/components/story/LivestreamShoppingStage";
 import { RetailCareerStage } from "@/components/story/RetailCareerStage";
 import { MixueStage } from "@/components/story/MixueStage";
 import { MeiyijiaStage, zoneHotspots } from "@/components/story/MeiyijiaStage";
@@ -27,6 +28,8 @@ export function stageElement(stage: string | undefined, event: StoryEvent): Reac
       return make(PkuRentalStage, { ...common, event });
     case "sichuan":
       return make(SichuanFoodStage, { ...common, event });
+    case "livestream":
+      return make(LivestreamShoppingStage, { ...common, event });
     case "retail":
       return make(RetailCareerStage, { ...common, event });
     case "mixue":

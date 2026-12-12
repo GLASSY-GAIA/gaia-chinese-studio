@@ -1072,6 +1072,119 @@ const MARKET: Partial<Record<BackgroundId, ScenePhysics>> = {
   ),
 };
 
+/* ------------------------------------------------------------------ 中国直播间购物记 (livestream shopping), 1200 × 675 */
+
+const APARTMENT: ScenePhysics = {
+  floor: uy(400),
+  walls: true,
+  surfaces: { bed: us(330, 16, 252), shelf: us(286, 262, 348), desk: us(300, 540, 760) },
+  props: {
+    hangers: ["wall", 80, "fixture"],
+    curtain: ["wall", 200, "flat"],
+    window: ["wall", 150, "flat"],
+    bedding: ["bed", 150, "item"],
+    bed: ["floor", 200, "furniture"],
+    storage: ["shelf", 40, "item"],
+    shelf: ["floor", 150, "furniture"],
+    basket: ["floor", CM.basket, "item"],
+    chair: ["floor", 120, "furniture"],
+    vacuum: ["floor", 110, "item"],
+    lamp: ["desk", 45, "item"],
+    phone: ["desk", CM.phone, "item"],
+    fan: ["desk", 40, "item"],
+    cups: ["desk", 20, "item"],
+    desk: ["floor", CM.table, "furniture"],
+    mat: ["floor", 120, "flat"],
+    trash: ["floor", 35, "item"],
+  },
+};
+const BARE = new Set(["window", "bed", "desk", "lamp", "phone", "fan"]);
+
+const LIVESTREAM: Partial<Record<BackgroundId, ScenePhysics>> = {
+  chengdu_apartment_bare: { ...APARTMENT, props: Object.fromEntries(Object.entries(APARTMENT.props).filter(([k]) => BARE.has(k))) },
+  chengdu_apartment_furnished: APARTMENT,
+  douyin_livestream_studio: {
+    floor: uy(440),
+    walls: true,
+    surfaces: { table: us(350, 210, 600) },
+    props: {
+      live: ["wall", 80, "flat"],
+      screen: ["wall", 120, "flat"],
+      cart: ["wall", 90, "flat"],
+      timer: ["wall", 90, "flat"],
+      tripod: ["floor", 150, "fixture"],
+      cups: ["table", 20, "item"],
+      basket: ["table", CM.basket, "item"],
+      lamp: ["table", 45, "item"],
+      box: ["table", 40, "item"],
+      mic: ["table", CM.mic, "item"],
+      table: ["floor", 160, "furniture"],
+      ringlight: ["floor", 170, "fixture"],
+    },
+  },
+  neighborhood_courier_station: {
+    floor: uy(450),
+    walls: true,
+    surfaces: { counter: us(340, 370, 670) },
+    props: {
+      sign: ["wall", 300, "flat"],
+      notice: ["wall", 80, "flat"],
+      shelves: ["floor", 200, "fixture"],
+      scanner: ["counter", 20, "item"],
+      parcel: ["counter", 60, "item"],
+      monitor: ["counter", CM.monitor, "item"],
+      counter: ["floor", 110, "fixture"],
+      trolley: ["floor", 100, "item"],
+    },
+  },
+  offline_home_goods_store: {
+    floor: uy(450),
+    walls: true,
+    surfaces: { table: us(360, 320, 620) },
+    props: {
+      sign: ["wall", 300, "flat"],
+      shelf: ["floor", 200, "fixture"],
+      lamp: ["table", 45, "item"],
+      cups: ["table", 20, "item"],
+      storage: ["table", 40, "item"],
+      tag: ["table", 15, "flat"],
+      table: ["floor", CM.table, "furniture"],
+      vacuum: ["floor", 110, "item"],
+      trolley: ["floor", 100, "item"],
+    },
+  },
+  university_campus_cafe: {
+    floor: uy(440),
+    walls: true,
+    surfaces: { table: us(370, 160, 580) },
+    props: {
+      window: ["wall", 200, "flat"],
+      menu: ["wall", 100, "flat"],
+      poster: ["wall", 80, "flat"],
+      plant: ["floor", CM.table, "plant"],
+      laptop: ["table", CM.laptop, "item"],
+      coffee: ["table", CM.cup, "item"],
+      notebook: ["table", CM.book, "item"],
+      phone: ["table", CM.phone, "item"],
+      table: ["floor", CM.table, "furniture"],
+      chair: ["floor", CM.chair, "furniture"],
+    },
+  },
+  neighbor_hallway: {
+    floor: uy(450),
+    walls: true,
+    props: {
+      door: ["floor", 210, "fixture"],
+      notice: ["wall", 100, "flat"],
+      meter: ["wall", 50, "fixture"],
+      shoerack: ["floor", 80, "furniture"],
+      plant: ["floor", 60, "plant"],
+      parcel: ["floor", 50, "item"],
+      stairs: ["floor", 300, "fixture"],
+    },
+  },
+};
+
 export const SCENE_PHYSICS: Partial<Record<BackgroundId, ScenePhysics>> = {
   ...METRO,
   ...RETAIL,
@@ -1081,4 +1194,5 @@ export const SCENE_PHYSICS: Partial<Record<BackgroundId, ScenePhysics>> = {
   ...HAIDILAO,
   ...MEIYIJIA,
   ...MARKET,
+  ...LIVESTREAM,
 };
