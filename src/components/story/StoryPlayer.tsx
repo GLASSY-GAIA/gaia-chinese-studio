@@ -11,6 +11,7 @@ import { usePopover } from "@/lib/state/popover";
 import { usePracticeFocus } from "@/lib/state/practice-focus";
 import { targetFor, useRecorder } from "@/lib/state/recorder";
 import { useSpeaking } from "@/lib/state/speaking";
+import { useWordAutoPlay } from "@/lib/state/wordAutoplay";
 import { speakWord } from "@/lib/services/speak-word";
 import { activeWorkspace } from "@/lib/workspace/workspace";
 import { choicesFor } from "@/lib/story/choiceValidator";
@@ -695,10 +696,12 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     sawWord(h.word);
     setSelected(h);
     stopNpc();
-    void speakProduct(h.word, npcId);
     // Like a click in any other scene: the word also opens in the dictionary pane beside the scene. Below lg
     // the dictionary would take the dock's place, so there the product card alone answers.
     if (dictBeside) openInDictionary(h);
+    // One voice per click: the dictionary already reads the word when it opens (word autoplay on), so the
+    // product voice only speaks when the dictionary won't.
+    if (!dictBeside || !useWordAutoPlay.getState().enabled) void speakProduct(h.word, npcId);
     const item = market ? productForHotspot(h) : itemForHotspot(h);
     if (market && item && "unit" in item && item.price > 0 && (item.unit === "斤" || item.unit === "两")) setScaleItem(item);
     if (item && storeProp?.targets?.includes(item.id)) setFoundIds((f) => (f.includes(item.id) ? f : [...f, item.id]));

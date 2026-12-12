@@ -45,6 +45,14 @@ export function SceneMotionStyle() {
       [data-testid="npc-character"] path[fill]:not([fill="none"]):not([stroke]):not([opacity]):not([fill^="url"]),
       [data-testid="npc-character"] ellipse[fill]:not(.npc-glow):not([stroke]):not([opacity]):not([fill^="url"]),
       [data-testid="npc-character"] [data-ink] { stroke: #5B3B2A; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round }
+      /* 美宜佳 props and fixtures: crisp cel-shaded vector like the other stories (no watercolor filter).
+         A thin ink line on every solid shape; shadows, highlights and translucent layers stay unlined. */
+      .myj-prop :is(path, rect, ellipse, circle, polygon)[fill]:not([fill="none"]):not([opacity]):not([fill^="rgba"]):not([fill^="url"]):not([stroke]) { stroke: #3A3236; stroke-width: 1.7px; paint-order: stroke; stroke-linejoin: round }
+      .myj-fix :is(path, rect, ellipse, circle, polygon)[fill]:not([fill="none"]):not([opacity]):not([fill^="rgba"]):not([fill^="url"]):not([data-noline]):not([stroke]) { stroke: rgba(58,50,54,0.55); stroke-width: 1.5px; paint-order: stroke; stroke-linejoin: round }
+      /* 3-tone cel shading: the same shapes again, filled with a hard-stop light → mid → shade ramp */
+      .myj-vol * { stroke: none !important }
+      .myj-vol :is(path, rect, ellipse, circle, polygon) { fill: url(#myjVol) !important }
+      .myj-vol :is(text, [fill="none"], [fill^="rgba"], [opacity]) { display: none }
       @media (prefers-reduced-motion: reduce) {
         .myj-drift, .myj-sway, .myj-swing, .myj-rise, .myj-mist, .myj-blink { animation: none }
       }
@@ -90,6 +98,24 @@ export function WatercolorDefs() {
     <defs>
       {inkFilter("myjInk", { warp: 2.2, ink: 1.4, rim: 2.4, grain: 0.06, sat: 1.18 })}
       {inkFilter("myjInkSoft", { warp: 2, ink: 1.1, rim: 3, grain: 0.05, sat: 1.06 })}
+      <linearGradient id="myjUnderShelf" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2D2730" stopOpacity={0.18} />
+        <stop offset="1" stopColor="#2D2730" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id="myjBayDepth" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#2D2730" stopOpacity={0.06} />
+        <stop offset="0.5" stopColor="#2D2730" stopOpacity={0} />
+        <stop offset="1" stopColor="#2D2730" stopOpacity={0.08} />
+      </linearGradient>
+      {/* cel ramp for the 美宜佳 props: a lit edge on the left, the body colour, a shade band on the right */}
+      <linearGradient id="myjVol" x1="0" y1="0" x2="1" y2="0.18">
+        <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.3} />
+        <stop offset="0.2" stopColor="#FFFFFF" stopOpacity={0.3} />
+        <stop offset="0.2" stopColor="#FFFFFF" stopOpacity={0} />
+        <stop offset="0.64" stopColor="#1C1620" stopOpacity={0} />
+        <stop offset="0.64" stopColor="#1C1620" stopOpacity={0.16} />
+        <stop offset="1" stopColor="#1C1620" stopOpacity={0.22} />
+      </linearGradient>
     </defs>
   );
 }
@@ -190,23 +216,47 @@ function ZoneHeader({ text, cx = pct(33) }: { text: string; cx?: number }) {
   );
 }
 
-/** Shelf bays for the 4×3 product grid: back panel, steel edges, yellow price rails with tags. */
+/**
+ * A shelf board seen a little from above (2.5D): the lit top face the products stand on, the front lip,
+ * the yellow price rail with its tags, and the soft shadow it casts on the panel below.
+ */
+function ShelfBoard({ x0, x1, base, tags = true }: { x0: number; x1: number; base: number; tags?: boolean }) {
+  return (
+    <g>
+      <path d={`M${x0 + 16} ${base - 18} H${x1 - 16} L${x1} ${base} H${x0}z`} fill="#EFE6D6" />
+      <rect x={x0 + 16} y={base - 18} width={x1 - x0 - 32} height={3} fill="#FFFFFF" data-noline opacity={0.7} />
+      <rect x={x0} y={base} width={x1 - x0} height={10} fill="#B9A991" />
+      <rect x={x0} y={base + 10} width={x1 - x0} height={14} fill="#FFE04A" />
+      {tags && Array.from({ length: 8 }, (_, i) => <rect key={i} x={x0 + 30 + i * ((x1 - x0 - 60) / 8)} y={base + 12} width={34} height={10} fill={i % 3 === 0 ? RED : WHITE} data-noline />)}
+      <rect x={x0} y={base + 24} width={x1 - x0} height={22} fill="url(#myjUnderShelf)" />
+    </g>
+  );
+}
+
+/** Shelf bays for the 4×3 product grid: a recessed back panel, uprights with a visible side, and 2.5D boards. */
 function ShelfBays({ rows, x0 = pct(1.8), x1 = pct(64), panel = "#FBF6EC" }: { rows: number[]; x0?: number; x1?: number; panel?: string }) {
   const top = pcty(rows[0]) - 18;
   const bottom = pcty(rows[rows.length - 1] + 19) + 24;
   return (
     <g data-surface="goodsShelf">
+      {/* the unit's shadow on the floor and wall, so it stands on the ground */}
+      <rect x={x0 + 10} y={top + 10} width={x1 - x0} height={bottom - top} fill="#2D2730" opacity={0.08} />
       <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill={panel} />
-      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x0 + ((x1 - x0) / 4) * i - 4} y={top} width={8} height={bottom - top} fill="#CDBFA9" />)}
-      {rows.map((r) => {
-        const base = pcty(r + 19);
+      {/* depth: the back panel darkens towards the top of each bay, under the board above */}
+      <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill="url(#myjBayDepth)" />
+      {/* header cap */}
+      <rect x={x0 - 6} y={top - 12} width={x1 - x0 + 12} height={14} fill="#D9CDB9" />
+      {rows.map((r) => (
+        <ShelfBoard key={r} x0={x0} x1={x1} base={pcty(r + 19)} />
+      ))}
+      {[0, 1, 2, 3, 4].map((i) => {
+        const x = x0 + ((x1 - x0) / 4) * i;
+        const edge = i === 0 || i === 4;
         return (
-          <g key={r}>
-            <rect x={x0} y={base} width={x1 - x0} height={10} fill="#B9A991" />
-            <rect x={x0} y={base + 10} width={x1 - x0} height={14} fill="#FFE04A" />
-            {Array.from({ length: 8 }, (_, i) => (
-              <rect key={i} x={x0 + 30 + i * ((x1 - x0 - 60) / 8)} y={base + 12} width={34} height={10} fill={i % 3 === 0 ? RED : WHITE} />
-            ))}
+          <g key={i}>
+            <rect x={x - (edge ? 9 : 5)} y={top} width={edge ? 18 : 10} height={bottom - top} fill="#CDBFA9" />
+            {/* the lit side of each upright */}
+            <rect x={x - (edge ? 9 : 5)} y={top} width={edge ? 5 : 3} height={bottom - top} fill="#E2D6C3" data-noline />
           </g>
         );
       })}
@@ -405,11 +455,7 @@ const drinks: ZoneLayers = {
       <rect x={pct(1.2)} y={pcty(6.6)} width={pct(97.6)} height={pcty(2.6)} fill="#1F63AE" />
       <rect x={pct(2)} y={pcty(10.5)} width={pct(62)} height={pcty(71)} fill="#DDEFF8" />
       {[13, 36, 59].map((r) => (
-        <g key={r}>
-          <rect x={pct(2)} y={pcty(r + 19)} width={pct(62)} height={9} fill="#C2B49F" />
-          <rect x={pct(2)} y={pcty(r + 19) + 9} width={pct(62)} height={12} fill="#FFE04A" />
-          {Array.from({ length: 8 }, (_, i) => <rect key={i} x={pct(3) + i * 122} y={pcty(r + 19) + 11} width={30} height={8} fill={i % 3 ? WHITE : RED} />)}
-        </g>
+        <ShelfBoard key={r} x0={pct(2)} x1={pct(64)} base={pcty(r + 19)} />
       ))}
       <SlotShadows rows={[13, 36, 59]} />
       {/* door frames + handles + glass glare */}
@@ -638,7 +684,8 @@ const promo: ZoneLayers = {
       <rect data-surface="display" x={pct(1.5)} y={pcty(7.5)} width={pct(63)} height={pcty(41)} fill="#FFFFFF" stroke={RED} strokeWidth={8} />
       <g data-surface="goodsShelf">
         <rect x={pct(1.5)} y={pcty(52)} width={pct(63)} height={pcty(28)} fill="#FBF6EC" stroke="#CDBFA9" strokeWidth={4} />
-        <rect x={pct(1.5)} y={pcty(77)} width={pct(63)} height={14} fill="#FFE04A" />
+        <rect x={pct(1.5)} y={pcty(52)} width={pct(63)} height={pcty(28)} fill="url(#myjBayDepth)" />
+        <ShelfBoard x0={pct(1.5)} x1={pct(64.5)} base={pcty(77)} tags={false} />
       </g>
       <SlotShadows rows={[58]} />
     </g>
@@ -823,7 +870,7 @@ export function MeiyijiaBack({ id, rush }: { id: MeiyijiaZoneId; rush?: boolean 
 
 export function MeiyijiaMid({ id }: { id: MeiyijiaZoneId }) {
   return (
-    <g data-layer="mid" filter="url(#myjInkSoft)">
+    <g data-layer="mid" className="myj-fix">
       {ZONES[id].mid}
     </g>
   );
