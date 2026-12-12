@@ -6,11 +6,17 @@
  * lashes), tapered brows, a shaded nose, lips, hands with fingers and role props. The face keeps
  * the same geometry for every role, so hair and outfits from each story line up on top of it.
  *
+ * Men get their own eye set: a narrower, flatter eye with a thin lid line and no lashes or
+ * flick, heavier straight brows set lower, a muted mouth and less blush. Gender comes from the
+ * NPC registry (`NPC_WORD[seed].gender`, the same field that picks the voice), so every story's
+ * cast follows it without per-story changes; pass `gender` to override.
+ *
  * Moods: idle · welcoming · pleased · thoughtful · attentive, plus "speaking" (live mouth, a
  * light head/brow cadence and a warm rim glow). Motion stays small: breathing, blinks, one wave.
  */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { mouthLevel } from "@/lib/story/ttsEngine";
+import { NPC_WORD, type NpcInfo } from "@/data/story/scenes";
 import { useSvgId } from "./PropArt";
 
 export type FigureMood = "idle" | "welcoming" | "pleased" | "thoughtful" | "attentive";
@@ -23,6 +29,18 @@ export function blinkStyle(seed: string): CSSProperties {
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { animationDuration: `${(3.5 + (h % 18) / 10).toFixed(1)}s`, animationDelay: `${-((h >> 5) % 30) / 10}s` };
+}
+
+/** Gender for a face: an explicit prop wins, otherwise the NPC registry entry for the seed. */
+export function faceGender(seed: string, gender?: NpcInfo["gender"]): NpcInfo["gender"] {
+  return gender ?? (NPC_WORD as Partial<Record<string, NpcInfo>>)[seed]?.gender ?? "female";
+}
+
+/** Blend two #RRGGBB colours (t = 0 → a, 1 → b). */
+function mix(a: string, b: string, t: number) {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
+  return `#${[0, 1, 2].map((i) => Math.round(n(a, i) * (1 - t) + n(b, i) * t).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Mouth ellipse that follows the live voice level while speaking. */
@@ -61,10 +79,58 @@ export interface FaceProps {
   iris?: string;
   /** Slight stubble shadow on the jaw. */
   stubble?: boolean;
+  /** Face set to draw. Defaults to the NPC registry's gender for `seed`. */
+  gender?: NpcInfo["gender"];
   /** Drawn between the face and the front hair (glasses, earpiece…). */
   children?: ReactNode;
   /** Front hair / hat, drawn last. */
   hair?: ReactNode;
+}
+
+/** Men: a narrower, flatter eye under a thin lid line, no lashes or flick, one catchlight. */
+function MaleEye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
+  const out = flip ? 1 : -1; // outer corner direction
+  if (mood === "pleased")
+    return (
+      <g>
+        <path d={`M${x - 15} 199 q15 -9 30 0`} stroke={lash} strokeWidth={4} fill="none" strokeLinecap="round" />
+        <path d={`M${x - 11} 208 q11 4 22 0`} stroke={SHADOW} strokeOpacity={0.16} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      </g>
+    );
+  const wide = mood === "attentive" ? 1.12 : 1;
+  const dx = mood === "thoughtful" ? -5 : 0;
+  const dy = mood === "thoughtful" ? -2 : 0;
+  const cid = `${irisId}m${x}`;
+  // almond: the outer corner sits a touch lower than the inner one, upper lid flatter than the lower
+  const ix = x - out * 15; // inner corner
+  const ox = x + out * 15; // outer corner
+  const top = 187.5 - (wide - 1) * 20;
+  const bot = 205.5 + (wide - 1) * 10;
+  const shape = `M${ix} 196 Q${x - out * 3} ${top - 2} ${ox} 197.5 Q${x} ${bot + 2} ${ix} 196z`;
+  return (
+    <g>
+      <defs>
+        <clipPath id={cid}>
+          <path d={shape} />
+        </clipPath>
+      </defs>
+      <path d={shape} fill="#FBF5EC" />
+      <g clipPath={`url(#${cid})`}>
+        <circle cx={x + dx} cy={197 + dy} r={9.2} fill={`url(#${irisId})`} />
+        <circle cx={x + dx} cy={197 + dy} r={9.2} fill="none" stroke={iris} strokeOpacity={0.9} strokeWidth={1.4} />
+        <circle cx={x + dx} cy={197 + dy} r={4.4} fill="#160F0D" />
+        {/* heavy upper-lid shadow: the lid covers the top of the iris */}
+        <ellipse cx={x} cy={188} rx={18} ry={6.5} fill={SHADOW} opacity={0.22} />
+      </g>
+      <circle cx={x + dx + 3} cy={194 + dy} r={2.1} fill="#FFFFFF" opacity={0.9} />
+      {/* thin, even upper lid line */}
+      <path d={`M${ix} 196 Q${x - out * 3} ${top - 2} ${ox} 197.5`} stroke={lash} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* faint lower lid */}
+      <path d={`M${x - 10} ${bot - 0.5} q10 3 20 0`} stroke={SHADOW} strokeOpacity={0.18} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      {/* deeper lid crease / brow-bone shadow */}
+      <path d={`M${ix} 187 Q${x} ${178} ${ox} 188`} stroke={SHADOW} strokeOpacity={0.2} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+    </g>
+  );
 }
 
 function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
@@ -111,8 +177,11 @@ function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMoo
 
 /** One tapered brow (left side), mirrored for the right. */
 const BROW = "M146 172 q20 -15 40 -5 q1.5 4 -1.5 7 q-18 -8 -36.5 3 q-3 -1 -2 -5z";
+/** Men: a thick, nearly straight brow, square at the inner end, set a little lower. */
+const BROW_M = "M142 177 q18 -11 46 -9 l1.5 10 q-24 -2 -45 6 q-4 -2 -2.5 -7z";
 
-function Brows({ mood, color, speaking }: { mood: FigureMood; color: string; speaking: boolean }) {
+function Brows({ mood, color, speaking, male }: { mood: FigureMood; color: string; speaking: boolean; male: boolean }) {
+  const d = male ? BROW_M : BROW;
   const lift = mood === "attentive" ? -7 : mood === "welcoming" || mood === "pleased" ? -4 : 0;
   // thoughtful: inner ends raised (concern) on one side, the other a touch lower
   const lt = mood === "thoughtful" ? "rotate(-9 184 170)" : mood === "attentive" ? "rotate(-3 184 170)" : "";
@@ -120,17 +189,20 @@ function Brows({ mood, color, speaking }: { mood: FigureMood; color: string; spe
   return (
     <g className={speaking ? "npc-brow-talk" : undefined} fill={color}>
       <g transform={`translate(0 ${lift})`}>
-        <path d={BROW} transform={lt} />
+        <path d={d} transform={lt} />
         <g transform="translate(400 0) scale(-1 1)">
-          <path d={BROW} transform={rt} />
+          <path d={d} transform={rt} />
         </g>
       </g>
     </g>
   );
 }
 
-function Mouth({ mood, speaking, lips }: { mood: FigureMood; speaking: boolean; lips: string }) {
+function Mouth({ mood, speaking, lips, male }: { mood: FigureMood; speaking: boolean; lips: string; male: boolean }) {
   const { ref, tongue } = useLiveMouth(speaking);
+  // men: a thinner closed line, no lower-lip tint
+  const w = male ? 3.6 : 5;
+  const lower = male ? 0 : 0.35;
   if (speaking)
     return (
       <g data-testid="npc-mouth-speaking">
@@ -161,22 +233,22 @@ function Mouth({ mood, speaking, lips }: { mood: FigureMood; speaking: boolean; 
     case "thoughtful":
       return (
         <g>
-          <path d="M184 262 q14 -7 32 1" stroke={lips} strokeWidth={5} fill="none" strokeLinecap="round" />
+          <path d="M184 262 q14 -7 32 1" stroke={lips} strokeWidth={w} fill="none" strokeLinecap="round" />
           <path d="M218 262 q4 1 6 -2" stroke={SHADOW} strokeOpacity={0.2} strokeWidth={2.5} fill="none" strokeLinecap="round" />
         </g>
       );
     case "attentive":
       return (
         <g>
-          <path d="M182 254 q18 13 36 0" stroke={lips} strokeWidth={5} fill="none" strokeLinecap="round" />
-          <path d="M190 264 q10 4 20 0" stroke={lips} strokeOpacity={0.35} strokeWidth={4} fill="none" strokeLinecap="round" />
+          <path d="M182 254 q18 13 36 0" stroke={lips} strokeWidth={w} fill="none" strokeLinecap="round" />
+          <path d="M190 264 q10 4 20 0" stroke={lips} strokeOpacity={lower} strokeWidth={4} fill="none" strokeLinecap="round" />
         </g>
       );
     default:
       return (
         <g>
-          <path d="M178 254 q22 15 44 0" stroke={lips} strokeWidth={5} fill="none" strokeLinecap="round" />
-          <path d="M188 265 q12 4 24 0" stroke={lips} strokeOpacity={0.35} strokeWidth={4} fill="none" strokeLinecap="round" />
+          <path d={male ? "M178 256 q22 9 44 0" : "M178 254 q22 15 44 0"} stroke={lips} strokeWidth={w} fill="none" strokeLinecap="round" />
+          <path d="M188 265 q12 4 24 0" stroke={male ? SHADOW : lips} strokeOpacity={male ? 0.12 : lower} strokeWidth={4} fill="none" strokeLinecap="round" />
           <path d="M175 252 q-2 3 0 5 M225 252 q2 3 0 5" stroke={SHADOW} strokeOpacity={0.18} strokeWidth={2} fill="none" strokeLinecap="round" />
         </g>
       );
@@ -184,9 +256,13 @@ function Mouth({ mood, speaking, lips }: { mood: FigureMood; speaking: boolean; 
 }
 
 /** Neck, ears, shaded head, cheeks, nose, brows, eyes and mouth. Hair goes around it. */
-export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking, lines, iris = "#5A3826", stubble, children, hair }: FaceProps) {
+export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking, lines, iris = "#5A3826", stubble, children, hair, gender }: FaceProps) {
   const id = useSvgId("face");
-  const blush = mood === "pleased" ? 0.7 : mood === "welcoming" ? 0.5 : 0.36;
+  const male = faceGender(seed, gender) === "male";
+  const blush = (mood === "pleased" ? 0.7 : mood === "welcoming" ? 0.5 : 0.36) * (male ? 0.4 : 1);
+  // men: lip colour pulled toward the skin shadow so it reads as a mouth, not lipstick
+  const mouth = male ? mix(mix(lips, shade, 0.45), "#6E4438", 0.2) : lips;
+  const EyeShape = male ? MaleEye : Eye;
   return (
     <g>
       <defs>
@@ -236,16 +312,16 @@ export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking
           <path d="M172 244 q-6 12 2 22 M228 244 q6 12 -2 22" />
         </g>
       )}
-      <Brows mood={mood} color={brow} speaking={speaking} />
+      <Brows mood={mood} color={brow} speaking={speaking} male={male} />
       <g className="npc-blink" style={blinkStyle(seed)}>
-        <Eye x={166} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip={false} />
-        <Eye x={234} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip />
+        <EyeShape x={166} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip={false} />
+        <EyeShape x={234} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip />
       </g>
       {/* nose: side shadow, nostrils, tip highlight */}
       <path d="M205 206 q-11 20 -4 31" stroke={shade} strokeWidth={4} fill="none" strokeLinecap="round" />
       <path d="M190 239 q5 5 10 2 M210 239 q-4 4 -9 2" stroke={SHADOW} strokeOpacity={0.3} strokeWidth={2.5} fill="none" strokeLinecap="round" />
       <ellipse cx={203} cy={229} rx={5} ry={3} fill="#FFFFFF" opacity={0.35} />
-      <Mouth mood={mood} speaking={speaking} lips={lips} />
+      <Mouth mood={mood} speaking={speaking} lips={mouth} male={male} />
       {children}
       {hair}
     </g>
