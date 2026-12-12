@@ -14,6 +14,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { productByName, type MixueArtKind, type Rect } from "@/data/stories/mixue/catalog";
 import type { MixueZoneId, NpcId } from "@/types/story";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { HairBack, HairFront } from "./HairStyles";
 
 export const MXC = {
   red: "#E2312B",
@@ -850,7 +851,6 @@ function Badge({ text, color = MXC.red }: { text: string; color?: string }) {
   );
 }
 
-const longBack = (hair: string) => <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L292 262 Q270 276 250 262 L150 262 Q130 276 108 262z" fill={hair} />;
 const ponytail = (hair: string) => <path d="M262 150 Q330 190 300 300 Q290 250 262 220z" fill={hair} />;
 
 const LOOKS: Record<string, RoleLook> = {
@@ -891,10 +891,10 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_friend: {
     skin: "#F7D6BF", shade: "#E5B497", hair: "#3B2A26", lips: "#CF6070", sleeve: MXC.lemon, outline: MXC.lemonDeep,
-    back: longBack,
+    back: (hair) => <HairBack style="hime" color={hair} />,
     front: (hair) => (
       <g>
-        {hairF(hair)}
+        <HairFront style="hime" color={hair} />
         <path d="M140 110 q20 -24 40 -6" stroke="#F4A3A0" strokeWidth={10} fill="none" strokeLinecap="round" />
       </g>
     ),
@@ -910,12 +910,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_classmate: {
     skin: "#EDC09C", shade: "#D49E78", hair: "#241C1A", lips: "#B66A5E", sleeve: "#6F8FC8", outline: "#4E6EA8", glasses: true,
-    front: (hair) => (
-      <g>
-        <path d="M118 168 Q104 78 206 80 Q298 84 284 164 Q276 110 240 106 Q230 126 196 118 Q170 130 140 120 Q128 136 118 168z" fill={hair} />
-        <HairShine opacity={0.14} />
-      </g>
-    ),
+    front: (hair) => <HairFront style="curtain" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#6F8FC8" />
@@ -927,12 +922,8 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_coworker: {
     skin: "#F4CDB2", shade: "#DFA98A", hair: "#2B1F22", lips: "#C2505E", sleeve: "#D9C3A3", outline: "#B49C7A", prop: "folder",
-    front: (hair) => (
-      <g>
-        {hairF(hair)}
-        <circle cx={200} cy={80} r={28} fill={hair} />
-      </g>
-    ),
+    back: (hair) => <HairBack style="half_up" color={hair} />,
+    front: (hair) => <HairFront style="half_up" color={hair} accent="#B49C7A" />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#D9C3A3" />
@@ -945,12 +936,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_manager: {
     skin: "#EBC1A0", shade: "#D29F7E", hair: "#1C1818", lips: "#AE6A5E", sleeve: MXC.redDeep, outline: "#7E1414", prop: "notepad",
-    front: (hair) => (
-      <g>
-        <path d="M122 160 Q114 86 202 84 Q288 88 280 156 Q266 112 200 110 Q150 112 122 160z" fill={hair} />
-        <HairShine opacity={0.14} />
-      </g>
-    ),
+    front: (hair) => <HairFront style="side_part" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill={MXC.redDeep} />
@@ -980,8 +966,8 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_club_lead: {
     skin: "#F6D4BC", shade: "#E2B092", hair: "#33231F", lips: "#C85868", sleeve: "#7BBFA0", outline: "#559A7C", prop: "notepad",
-    back: longBack,
-    front: (hair) => hairF(hair),
+    back: (hair) => <HairBack style="wavy_half" color={hair} />,
+    front: (hair) => <HairFront style="wavy_half" color={hair} accent="#F2F0E6" />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#7BBFA0" />
@@ -993,12 +979,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_club_member: {
     skin: "#EEC4A2", shade: "#D6A07E", hair: "#201A18", lips: "#B26A5C", sleeve: "#B79AD6", outline: "#8E72B0",
-    front: (hair) => (
-      <g>
-        {hairM(hair)}
-        <path d="M128 150 Q200 112 274 146" stroke={hair} strokeWidth={14} fill="none" />
-      </g>
-    ),
+    front: (hair) => <HairFront style="tousled" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#B79AD6" />
