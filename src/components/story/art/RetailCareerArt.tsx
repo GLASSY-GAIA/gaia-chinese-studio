@@ -1077,6 +1077,23 @@ const LOOKS: Partial<Record<NpcId, PersonLook>> = {
   rjob_liu: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2E2321", hairStyle: "long", lips: "#B8434F", sleeve: "#7A2E3A", edge: "#561E28", shirt: "#F7EFE6", jacket: "#7A2E3A", necklace: true, lines: true, prop: "folder" },
   // 小雅 friend: ponytail, mustard cardigan, glasses
   rjob_friend: { skin: "#EFC39F", shade: "#D9A47E", hair: "#3B2A24", hairStyle: "pony", lips: "#CF5D6E", sleeve: "#E2A93B", edge: "#A9781E", shirt: "#FFF8EC", jacket: "#E2A93B", glasses: true },
+  // 城市出行记 cast (same rig, their own looks)
+  // 小李 colleague: bob, coral cardigan over a cream blouse, glasses
+  colleague_xiaoli: { skin: "#F2C9A6", shade: "#DCA882", hair: "#2B211F", hairStyle: "bob", lips: "#D45C66", sleeve: "#FF8383", edge: "#C95E5E", shirt: "#FFFDF9", jacket: "#FF8383", glasses: true },
+  // 王师傅 DiDi driver: short hair, stubble, laugh lines, grey work jacket over a white shirt
+  driver_wang: { skin: "#E0A87E", shade: "#C48A60", hair: "#262122", hairStyle: "short", lips: "#A85A4E", sleeve: "#5E6670", edge: "#3E444C", shirt: "#F2F4F7", jacket: "#5E6670", stubble: true, lines: true },
+  // 陈阿姨 local auntie: grey hair, plum cardigan, pearl necklace
+  auntie_chen: { skin: "#F0C7A6", shade: "#D8A783", hair: "#8C8582", hairStyle: "grey", lips: "#B5566A", sleeve: "#9E4A6A", edge: "#713248", shirt: "#F4E3D0", jacket: "#9E4A6A", necklace: true, lines: true },
+  // 小张 close friend: side part, peach hoodie
+  friend_xiaozhang: { skin: "#EDBF98", shade: "#D49E76", hair: "#1F1A1A", hairStyle: "side", lips: "#B9675A", sleeve: "#FFC193", edge: "#D99A66", shirt: "#FFC193" },
+  // 地铁工作人员 station staff: bun, navy uniform, red tie, staff badge
+  metro_staff: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2A211F", hairStyle: "bun", lips: "#C9566A", sleeve: "#24395E", edge: "#16243E", shirt: "#FFFFFF", jacket: "#24395E", tie: "#FF3737", badge: "站务" },
+  // 机场地勤 check-in agent: ponytail, teal uniform, yellow scarf-tie
+  airport_staff: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", hairStyle: "pony", lips: "#D45C66", sleeve: "#2F6E7E", edge: "#1E4C58", shirt: "#FFFFFF", jacket: "#2F6E7E", tie: "#F2C14E", badge: "地勤" },
+  // 滴滴客服 support agent: long hair, cream shirt, soft coral jacket (always seen in the call card)
+  didi_support: { skin: "#F1C8A8", shade: "#DAA885", hair: "#2E2321", hairStyle: "long", lips: "#CF5D6E", sleeve: "#FFC193", edge: "#D99A66", shirt: "#FFF0EB", jacket: "#FFC193", prop: "tablet" },
+  // 交通专家 speaker: greying side part, glasses, charcoal suit, red tie
+  panel_speaker: { skin: "#E7B48E", shade: "#CC946C", hair: "#57504E", hairStyle: "grey", lips: "#A85A4E", sleeve: "#33363D", edge: "#1E2025", shirt: "#FFFFFF", jacket: "#33363D", tie: "#FF3737", glasses: true, lines: true },
 };
 
 const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
