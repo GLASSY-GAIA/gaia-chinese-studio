@@ -106,7 +106,7 @@ function EdgeToggle({ label, icon, text, onClick, shortcut }: { label: string; i
       onClick={onClick}
       aria-label={`${label} (${shortcut})`}
       title={`${label} · ${L("phím", "key")} ${shortcut}`}
-      className="press flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[2px_2px_0_#37343A] hover:bg-lavender"
+      className="press flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 border-[1.5px] border-charcoal bg-paper font-mono text-[13px] font-bold leading-none shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender"
     >
       <PixelIcon name={icon} />
       {text && <span className="ml-1 font-sans text-[11px]">{text}</span>}
@@ -149,9 +149,9 @@ function LeftSidebar({ pathname }: { pathname: string }) {
               "flex items-center border-[1.5px] text-sm",
               collapsed ? "justify-center px-0 py-1.5" : "gap-2.5 px-2.5 py-1.5",
               practice
-                ? cx("mt-1.5 border-charcoal font-bold text-on-accent shadow-[3px_3px_0_#37343A]", active ? "bg-accent-hover" : "bg-accent hover:bg-accent-hover")
+                ? cx("mt-1.5 border-charcoal font-bold text-on-accent shadow-[2px_2px_0_var(--ink-shadow)]", active ? "bg-accent-hover" : "bg-accent hover:bg-accent-hover")
                 : active
-                  ? "border-charcoal bg-nav font-bold text-on-nav shadow-[2px_2px_0_#37343A]"
+                  ? "border-charcoal bg-nav font-bold text-on-nav shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
                   : "border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
             )}
           >
@@ -189,7 +189,7 @@ export function WordAutoPlayToggle() {
       title={label}
       data-testid="word-autoplay-toggle"
       className={cx(
-        "press flex h-6 shrink-0 items-center gap-1 rounded-full border-[1.5px] border-charcoal px-1.5 font-mono text-[10px] font-bold shadow-[1px_1px_0_#37343A]",
+        "press flex h-6 shrink-0 items-center gap-1 rounded-full border-[1.5px] border-charcoal px-1.5 font-mono text-[10px] font-bold shadow-[1px_1px_0_var(--ink-shadow)]",
         enabled ? "bg-cream text-charcoal" : "bg-paper text-charcoal/50",
       )}
     >
@@ -285,7 +285,7 @@ function RecordingBadge() {
       <div
         role="alert"
         data-testid="mic-error"
-        className="fixed left-1/2 top-14 z-50 flex max-w-[min(92vw,640px)] -translate-x-1/2 items-start gap-2 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2 text-sm font-bold text-charcoal shadow-[3px_3px_0_#37343A]"
+        className="fixed left-1/2 top-14 z-50 flex max-w-[min(92vw,640px)] -translate-x-1/2 items-start gap-2 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2 text-sm font-bold text-charcoal shadow-[2px_2px_0_var(--ink-shadow)]"
       >
         <span className="min-w-0 flex-1">⚠ {error}</span>
         <button type="button" onClick={() => useRecorder.setState({ error: null })} aria-label={t("common.close")} className="press shrink-0 px-1 leading-none">
@@ -299,7 +299,7 @@ function RecordingBadge() {
       onClick={() => (recording ? void stop() : useRecorder.setState({ error: null }))}
       title={recording ? L("Tự dừng sau 3 giây im lặng (nếu bật) · bấm để dừng ngay", "Stops by itself after 3 s of silence (if on) · click to stop now") : t("common.close")}
       className={cx(
-        "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#37343A] md:bottom-6",
+        "press fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-md border-[1.5px] border-charcoal px-3 py-2 text-sm font-bold shadow-[2px_2px_0_var(--ink-shadow)] md:bottom-6",
         recording ? "bg-accent text-on-accent" : "bg-tile-bad text-charcoal",
       )}
     >
@@ -349,7 +349,7 @@ const WORKSPACE_TITLE: Partial<Record<WorkspaceId, string>> = Object.fromEntries
 export function WorkspaceLoading({ label = EDITION.appName }: { label?: string }) {
   return (
     <div className="canvas-grid flex min-h-dvh items-center justify-center" data-testid="workspace-loading">
-      <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[3px_3px_0_#37343A]">{label}</span>
+      <span className="border-[1.5px] border-charcoal bg-paper px-3 py-2 font-pixel text-[12px] text-rose-deep shadow-[2px_2px_0_var(--ink-shadow)]">{label}</span>
     </div>
   );
 }

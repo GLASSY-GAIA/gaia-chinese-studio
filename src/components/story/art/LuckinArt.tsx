@@ -17,6 +17,7 @@ import { cupLook, LUCKIN_PROPS, SCENE_H, SCENE_W, type Drink, type PropArtKind, 
 import type { LuckinZoneId, NpcId, SceneHotspot } from "@/types/story";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 import { useSvgId } from "./PropArt";
+import { GroundShadows } from "../SceneDepthLayout";
 
 export const LK = {
   cobalt: "#2E4E9E",
@@ -447,39 +448,47 @@ function Outside({ rush }: { rush?: boolean }) {
           <stop offset="100%" stopColor="#E9EEF3" />
         </linearGradient>
       </defs>
-      <rect width={SCENE_W} height={SCENE_H} fill={LK.stone} />
+      <rect data-surface="wall" width={SCENE_W} height={SCENE_H} fill={LK.stone} />
       {/* office tower facade */}
+      <g data-surface="officeTower">
       {[820, 900, 980, 1060, 1140].map((x) => (
         <rect key={x} x={x} y={20} width={60} height={110} fill="#D3D9E2" stroke="#C3C9D2" />
       ))}
       <path d="M780 140 H1200" stroke="#C9C4BA" strokeWidth={4} />
       <rect x={860} y={180} width={300} height={290} fill={`url(#${g}glass)`} stroke="#A9B2BF" strokeWidth={3} />
       <path d="M1010 180 V470" stroke="#A9B2BF" strokeWidth={3} />
+      </g>
+      <g data-surface="shopSign">
       <rect x={880} y={150} width={260} height={24} fill="#5A6070" />
       <text x={1010} y={168} textAnchor="middle" fontSize={14} fill="#F2F2F2" fontFamily={ZH} fontWeight={600}>静安中心 · 写字楼</text>
+      </g>
       {/* the shop front */}
-      <rect x={40} y={40} width={740} height={430} fill={LK.white} {...LINE} />
-      <rect x={40} y={44} width={740} height={92} fill={LK.cobalt} />
-      <rect x={48} y={140} width={724} height={322} fill={`url(#${g}glass)`} stroke={LK.ink} strokeWidth={1.5} />
+      <rect data-surface="storefront" x={40} y={40} width={740} height={430} fill={LK.white} {...LINE} />
+      <rect data-surface="shopSign" x={40} y={44} width={740} height={92} fill={LK.cobalt} />
+      <rect data-surface="shopWindow" x={48} y={140} width={724} height={322} fill={`url(#${g}glass)`} stroke={LK.ink} strokeWidth={1.5} />
       {/* faint interior through the glass */}
-      <g opacity={0.35}>
+      <g data-surface="shopWindow" opacity={0.35}>
         {[120, 300, 520, 680].map((x) => (
           <path key={x} d={`M${x} 140 v40 m-18 0 h36 l-6 16 h-24z`} fill="#F6E3B8" stroke="#8C8A92" />
         ))}
         <rect x={420} y={330} width={340} height={70} fill="#E8D4B4" />
       </g>
       {/* window sill inside the glass: the QR standee and the takeaway bags stand on it */}
-      <rect x={390} y={430} width={260} height={8} fill="#C9B79A" stroke="#9C7A4E" strokeWidth={1.5} />
+      <rect data-surface="ledge" x={390} y={430} width={260} height={8} fill="#C9B79A" stroke="#9C7A4E" strokeWidth={1.5} />
       {/* planter and pavement */}
+      <g data-surface="pavement" data-depth-floor>
       <rect x={0} y={470} width={SCENE_W} height={SCENE_H - 470} fill="#DAD6CE" />
       {[0, 120, 240, 360, 480, 600, 720, 840, 960, 1080].map((x) => (
         <path key={x} d={`M${x} 470 L${x - 60} 675`} stroke="#CBC6BC" strokeWidth={2} />
       ))}
       <path d="M0 560 H1200" stroke="#CBC6BC" strokeWidth={2} />
+      </g>
+      <g data-surface="planter">
       <rect x={40} y={470} width={740} height={26} fill="#B9AE98" />
       {[60, 150, 240, 330, 420, 510, 600, 690].map((x) => (
         <ellipse key={x} cx={x + 30} cy={470} rx={44} ry={16} fill="#8FA88A" opacity={0.75} />
       ))}
+      </g>
       {/* commuters (non-speaking, muted) */}
       <AmbientPerson x={1150} y={470} s={0.9} coat="#8E9AB0" bag="#6B5A4A" />
       {rush && <AmbientPerson x={1080} y={480} s={0.95} coat="#A7A09A" hair="#2E2A30" />}
@@ -501,33 +510,41 @@ function CafeWall({ g }: { g: string }) {
           <stop offset="100%" stopColor="#EEF2F6" />
         </linearGradient>
       </defs>
-      <rect width={SCENE_W} height={SCENE_H} fill={`url(#${g}wall)`} />
+      <rect data-surface="wall" width={SCENE_W} height={SCENE_H} fill={`url(#${g}wall)`} />
       {/* recessed oak slats, low contrast, right of the HUD band */}
+      <g data-surface="slats">
       {[...Array(14)].map((_, i) => (
         <rect key={i} x={420 + i * 28} y={0} width={20} height={380} fill={LK.oak} opacity={0.18} />
       ))}
-      <rect x={0} y={208} width={410} height={6} fill={LK.cobalt} opacity={0.75} />
+      </g>
+      <rect data-surface="ledge" x={0} y={208} width={410} height={6} fill={LK.cobalt} opacity={0.75} />
       {/* window behind the NPC with a soft city view */}
-      <rect x={820} y={60} width={360} height={300} fill={`url(#${g}view)`} stroke="#B7BFCB" strokeWidth={4} />
-      <g opacity={0.45}>
+      <rect data-surface="window" x={820} y={60} width={360} height={300} fill={`url(#${g}view)`} stroke="#B7BFCB" strokeWidth={4} />
+      <g data-surface="skyline" opacity={0.45}>
         <rect x={850} y={200} width={60} height={160} fill="#AEBBCC" />
         <rect x={930} y={150} width={70} height={210} fill="#A2B0C4" />
         <rect x={1020} y={230} width={50} height={130} fill="#B5C1D0" />
         <rect x={1090} y={180} width={70} height={180} fill="#9EADC1" />
       </g>
-      <path d="M1000 60 V360" stroke="#B7BFCB" strokeWidth={4} />
+      <path data-surface="window" d="M1000 60 V360" stroke="#B7BFCB" strokeWidth={4} />
       {/* pendant lamps (right side only) */}
       {[900, 1080].map((x) => (
-        <g key={x}>
+        <g key={x} data-surface="pendant">
           <path d={`M${x} 0 V28`} stroke={LK.ink} strokeWidth={2} />
           <path d={`M${x - 26} 48 Q${x} 18 ${x + 26} 48z`} fill={LK.cobalt} stroke={LK.ink} strokeWidth={2} />
           <ellipse cx={x} cy={50} rx={10} ry={4} fill="#FFE7B0" />
         </g>
       ))}
-      <rect x={0} y={478} width={SCENE_W} height={SCENE_H - 478} fill="#E3DED5" />
-      {[...Array(8)].map((_, i) => (
-        <path key={i} d={`M0 ${500 + i * 24} H1200`} stroke="#D6D0C5" strokeWidth={1.5} />
-      ))}
+      <g data-surface="floor" data-plane data-depth-floor>
+        <rect x={0} y={478} width={SCENE_W} height={SCENE_H - 478} fill="#E3DED5" />
+        {[...Array(8)].map((_, i) => (
+          <path key={i} d={`M0 ${500 + i * 24} H1200`} stroke="#D6D0C5" strokeWidth={1.5} />
+        ))}
+        {Array.from({ length: 13 }, (_, i) => (
+          <path key={`p${i}`} d={`M${i * 100 - 40} 675 L${600 + (i * 100 - 640) * 0.6} 478`} stroke="#D6D0C5" strokeWidth={1.5} />
+        ))}
+        <rect data-decor x={0} y={478} width={SCENE_W} height={16} fill="#2D2730" opacity={0.08} />
+      </g>
     </>
   );
 }
@@ -551,17 +568,17 @@ function Inside({ rush }: { rush?: boolean }) {
     <g pointerEvents="none">
       <CafeWall g={g} />
       {/* back shelf for milk and beans */}
-      <rect x={410} y={188} width={340} height={10} fill={LK.oakDeep} {...LINE} />
+      <rect data-surface="shelf" x={410} y={188} width={340} height={10} fill={LK.oakDeep} {...LINE} />
       {/* paper cup stacks */}
       {[60, 110, 160, 210, 260, 310].map((x, i) => (
-        <g key={x}>
+        <g key={x} data-surface="cupStack">
           {[0, 1, 2, 3].map((k) => (
             <path key={k} d={`M${x} ${290 - k * 16} l4 -16 h28 l4 16z`} fill={i % 2 ? LK.white : LK.cobaltSoft} stroke="#9AA3B5" strokeWidth={1} />
           ))}
         </g>
       ))}
       {/* back counter under the machines */}
-      <rect x={410} y={380} width={380} height={10} fill={LK.oakDeep} />
+      <rect data-surface="counter" x={410} y={380} width={380} height={10} fill={LK.oakDeep} />
       <Counter top={392} />
       {rush && (
         <>
@@ -580,17 +597,19 @@ function Pickup({ rush }: { rush?: boolean }) {
       <CafeWall g={g} />
       {/* order shelf with waiting bags */}
       {[110, 190].map((y) => (
-        <rect key={y} x={450} y={y} width={320} height={8} fill={LK.oakDeep} {...LINE} />
+        <rect data-surface="shelf" key={y} x={450} y={y} width={320} height={8} fill={LK.oakDeep} {...LINE} />
       ))}
       {[470, 540, 610, 680].map((x, i) => (
-        <g key={x}>
+        <g key={x} data-surface="sack">
           <rect x={x} y={110 - 56} width={46} height={56} rx={3} fill="#D9BE90" stroke="#9C7A4E" />
           <rect x={x} y={110 - 34} width={46} height={8} fill={LK.cobalt} />
           {i < 3 && <rect x={x + 6} y={190 - 50} width={40} height={50} rx={3} fill="#D9BE90" stroke="#9C7A4E" />}
         </g>
       ))}
+      <g data-surface="shopSign">
       <rect x={450} y={210} width={320} height={34} rx={4} fill={LK.cobalt} />
       <text x={610} y={233} textAnchor="middle" fontSize={18} fontWeight={700} fill={LK.white} fontFamily={ZH}>取餐区 PICK UP</text>
+      </g>
       <Counter top={408} />
       <AmbientPerson x={1150} y={520} s={1} coat="#E9895A" hair="#2E2A30" bag="#D9BE90" />
       {rush && <AmbientPerson x={1060} y={530} s={1.04} coat="#7F8DA6" />}
@@ -608,9 +627,9 @@ function Office() {
           <stop offset="100%" stopColor="#EDF1F5" />
         </linearGradient>
       </defs>
-      <rect width={SCENE_W} height={SCENE_H} fill="#ECE9E3" />
-      <rect x={560} y={40} width={640} height={330} fill={`url(#${g}sky)`} stroke="#B7BFCB" strokeWidth={5} />
-      <g opacity={0.5}>
+      <rect data-surface="wall" width={SCENE_W} height={SCENE_H} fill="#ECE9E3" />
+      <rect data-surface="window" x={560} y={40} width={640} height={330} fill={`url(#${g}sky)`} stroke="#B7BFCB" strokeWidth={5} />
+      <g data-surface="skyline" opacity={0.5}>
         {[
           [590, 200, 60, 170],
           [670, 140, 54, 230],
@@ -625,18 +644,24 @@ function Office() {
         <path d="M852 110 V60 M840 110 h24" stroke="#A7B6CA" strokeWidth={6} />
       </g>
       {[760, 960].map((x) => (
-        <path key={x} d={`M${x} 40 V370`} stroke="#B7BFCB" strokeWidth={4} />
+        <path data-surface="window" key={x} d={`M${x} 40 V370`} stroke="#B7BFCB" strokeWidth={4} />
       ))}
       {/* desk */}
+      <g data-surface="desk">
       <rect x={0} y={420} width={800} height={18} fill={LK.oak} {...LINE} />
       <rect x={20} y={438} width={14} height={42} fill="#9C7A4E" />
       <rect x={760} y={438} width={14} height={42} fill="#9C7A4E" />
+      </g>
       {/* chair */}
-      <path d="M690 380 h100 v60 h-100z" fill="#4A5266" opacity={0.7} />
+      <path data-surface="chair" d="M690 380 h100 v60 h-100z" fill="#4A5266" opacity={0.7} />
+      <g data-surface="floor" data-plane data-depth-floor>
       <rect x={0} y={480} width={SCENE_W} height={SCENE_H - 480} fill="#D9D4CB" />
       {[...Array(6)].map((_, i) => (
         <path key={i} d={`M${i * 220} 480 L${i * 220 - 80} 675`} stroke="#CCC6BB" strokeWidth={2} />
       ))}
+      {[520, 580, 650].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#CCC6BB" strokeWidth={1.5} />)}
+      <rect data-decor x={0} y={480} width={SCENE_W} height={16} fill="#2D2730" opacity={0.08} />
+      </g>
     </g>
   );
 }
@@ -654,6 +679,7 @@ export function LuckinScene({ id, hotspots, rush, hotSlot, orderCodes }: { id: L
   return (
     <g data-luckin-scene={id}>
       {id === "lk_outside" ? <Outside rush={rush} /> : id === "lk_inside" ? <Inside rush={rush} /> : id === "lk_pickup" ? <Pickup rush={rush} /> : <Office />}
+      <GroundShadows scene={id} props={LUCKIN_PROPS[id].map((p) => ({ slot: p.slot, r: [p.rect.x, p.rect.y, p.rect.w, p.rect.h] as const }))} />
       {LUCKIN_PROPS[id].map((p) => (
         <g key={p.slot} data-prop-id={p.slot} data-word={words[p.slot] ?? p.word} pointerEvents="none" className={p.slot === hotSlot ? "story-sil story-silhouette" : "story-sil"}>
           <PropDrawing art={p.art} r={p.rect} word={words[p.slot] ?? p.word} orderCodes={orderCodes} />

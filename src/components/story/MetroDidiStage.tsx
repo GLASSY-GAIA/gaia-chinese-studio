@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toPinyin } from "@/data/story/author";
 import { MOBILITY_SLOTS, PHONE_CALLS, STAGE_H, STAGE_W, mobilitySceneById, type MobilityProp } from "@/data/stories/metro/world";
 import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
@@ -10,6 +10,9 @@ import { RetailPerson } from "./art/RetailCareerArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
 import { GroundShadows } from "./SceneDepthLayout";
+import { drawnSurfaceAt } from "./hitProbe";
+import { surfaceWord } from "@/data/story/surfaces";
+import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
 
 /*
  * The 城市出行记 stage: one <svg viewBox="0 0 1200 675"> per scene.
@@ -78,6 +81,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
+  const [surface, setSurface] = useState<SceneHotspot | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -87,10 +91,13 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    if (!pinned) return;
-    const t = setTimeout(() => setPinned(null), 2600);
+    if (!pinned && !surface) return;
+    const t = setTimeout(() => {
+      setPinned(null);
+      setSurface(null);
+    }, 2600);
     return () => clearTimeout(t);
-  }, [pinned]);
+  }, [pinned, surface]);
 
   const all = useMemo(() => metroHotspots(bg, event?.hotspots ?? hotspots), [bg, event, hotspots]);
   const npcSpot = all.find((h) => h.isNpc);
@@ -98,10 +105,25 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
   const phone = event ? isPhoneScene(event) : npcId === "didi_support";
   const crowd = rush ?? event?.rush;
   const activeId = hover ?? pinned;
-  const active = all.find((h) => h.id === activeId);
+  const active = all.find((h) => h.id === activeId) ?? (hover ? undefined : (surface ?? undefined));
   const hot = (id: string) => (hover === id || pinned === id ? "1" : undefined);
 
+  /** A bare spot: the word for what is drawn under the pointer (barrier, escalator, rain…), else floor / wall. */
+  const pickSurface = (e: MouseEvent<SVGRectElement>) => {
+    const svg = e.currentTarget.ownerSVGElement;
+    const m = svg?.getScreenCTM();
+    if (!svg || !m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const floor = ((SCENE_PHYSICS[bg]?.floor ?? 70) / 100) * STAGE_H;
+    const w = surfaceWord(drawnSurfaceAt(box.current, e.clientX, e.clientY)) ?? surfaceWord(pt.y >= floor ? "floor" : "wall")!;
+    const h: SceneHotspot = { id: `${bg}:surface:${w[0]}`, word: w[0], pinyin: toPinyin(w[0]), glossByLang: { en: w[1], vi: w[2] }, hskLevel: w[3], bounds: { x: Math.max(0, (pt.x / STAGE_W) * 100 - 2.5), y: Math.max(0, (pt.y / STAGE_H) * 100 - 3), w: 5, h: 6 } };
+    setPinned(null);
+    setSurface(h);
+    playSfx("clink");
+    onPick(h);
+  };
   const pick = (h: SceneHotspot, prop?: MobilityProp) => {
+    setSurface(null);
     setPinned(h.id);
     playSfx(sfxFor(prop));
     onPick(h);
@@ -149,7 +171,10 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
             </feMerge>
           </filter>
         </defs>
-        <MetroRoom id={bg} />
+        <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="transparent" data-testid="scene-surface" className="cursor-pointer" onClick={pickSurface} />
+        <g pointerEvents="none">
+          <MetroRoom id={bg} />
+        </g>
         <GroundShadows scene={bg} props={scene.props} />
         {crowd && bg !== "beijing_transfer_hub" && bg !== "night_concert_station" && <Crowd y={500} n={12} from={20} to={760} />}
         {scene.props.map((pr) => {

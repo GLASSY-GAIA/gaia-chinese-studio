@@ -506,6 +506,12 @@ export interface MenuItem {
   /** Full portion (整份) price in CNY. Half portion (半份) is offered when halfPrice is set. */
   price: number;
   halfPrice?: number;
+  /**
+   * The price printed on Haidilao Vietnam's menu, in VND, when this dish is on it. vndIsHalf marks
+   * a price the menu lists for a half portion (nửa phần) or as a "from" price (từ …).
+   */
+  vnd?: number;
+  vndIsHalf?: boolean;
   /** Prop drawing id in src/components/story/art/PropArt.tsx. */
   icon: string;
   hskLevel: HskStage;

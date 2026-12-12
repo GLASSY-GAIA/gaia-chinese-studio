@@ -26,7 +26,7 @@ export const MYJ_HSK6: ArcSrc[] = [
           ["我想办一张会员卡。", "I'd like to get a membership card.", "Tôi muốn làm thẻ thành viên."],
         ],
         v: [
-          { npc: ["您好，取快递还是寄快递？", "Hi, picking up or sending?", "Chào anh/chị, lấy hàng hay gửi hàng?"], ok: ["取快递是吧，您把取件码给我看一下。", "Picking up, right? Show me your pickup code.", "Lấy hàng phải không, anh/chị cho tôi xem mã nhận hàng."] },
+          { npc: ["又见面了！今天取快递还是寄快递？", "Good to see you again! Picking up or sending today?", "Lại gặp rồi! Hôm nay lấy hàng hay gửi hàng?"], ok: ["取快递是吧，您把取件码给我看一下。", "Picking up, right? Show me your pickup code.", "Lấy hàng phải không, anh/chị cho tôi xem mã nhận hàng."] },
           { npc: ["您好，这边是快递服务台。", "Hi, this is the parcel desk.", "Chào anh/chị, đây là quầy bưu kiện."], ok: ["好的，到这边来，我帮您查。", "Sure, come over here and I'll look it up.", "Được, qua bên này, tôi tra giúp."] },
           { npc: ["要取件吗？最近包裹特别多。", "Collecting? We've had loads of parcels lately.", "Lấy hàng à? Dạo này bưu kiện nhiều lắm."], ok: ["没问题，先看看通知上写的什么。", "No problem, let's see what the notice says.", "Không vấn đề, xem thông báo ghi gì trước đã."] },
         ],

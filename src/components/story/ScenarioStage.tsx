@@ -22,7 +22,8 @@ import { LuckinNpc, LuckinScene } from "./art/LuckinArt";
 import { isLuckinZoneId, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
 import { WORD_ICON } from "./art/wordIcons";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
-import { hudSafeBounds } from "./SceneDepthLayout";
+import { hudSafeBounds, propShadow } from "./SceneDepthLayout";
+import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
 
 /*
  * The scene: layered vector restaurant + props on the hotspot slots + the illustrated NPC.
@@ -74,8 +75,14 @@ function slotArt(bg: BackgroundId, hotspots: SceneHotspot[]) {
 }
 
 /** A warm, soft-edged contact shadow under a prop, so it sits on its surface instead of floating. */
-function ContactShadow({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  return <ellipse cx={x + w / 2} cy={y + h - 2} rx={w * 0.4} ry={Math.max(4, h * 0.055)} fill="rgba(55,52,58,0.18)" data-shadow pointerEvents="none" />;
+/**
+ * The contact shadow under a prop, from the scene's physics (what holds it up): things that stand on the
+ * floor or a table get one; signs, posters and anything hung on a wall or from the ceiling get none.
+ */
+function ContactShadow({ bg, slot, x, y, w, h }: { bg: BackgroundId; slot: string; x: number; y: number; w: number; h: number }) {
+  const phys = SCENE_PHYSICS[bg];
+  if (phys) return <g pointerEvents="none">{propShadow({ x, y, w, h }, phys.props[slot])}</g>;
+  return <ellipse cx={x + w / 2} cy={y + h - 2} rx={w * 0.4} ry={Math.max(4, h * 0.055)} fill="rgba(55,52,58,0.18)" data-shadow data-contact-shadow pointerEvents="none" />;
 }
 
 function Noodle({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
@@ -214,7 +221,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
               if (!b || !icon || slot === "sign" || CONTAINER_SLOTS.has(slot)) return null;
               return (
                 <Fragment key={slot}>
-                  <ContactShadow {...px(b)} />
+                  <ContactShadow bg={backgroundId} slot={slot} {...px(b)} />
                   <g data-slot={slot} className={sil(slot === hotSlot)}>
                     <MarketProduct icon={icon} priced={!isCarrySlot(slot)} gift={isGiftSlot(slot)} {...px(b)} />
                   </g>
@@ -270,7 +277,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           const r = px(b);
           return (
             <Fragment key={slot}>
-            {icon !== "lantern" && <ContactShadow {...r} />}
+            {icon !== "lantern" && <ContactShadow bg={backgroundId} slot={slot} {...r} />}
             <g data-slot={slot} className={sil(slot === hotSlot)}>
               {store ? (
                 <MeiyijiaProduct icon={icon} {...r} />

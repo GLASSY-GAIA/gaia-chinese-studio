@@ -70,14 +70,14 @@ export function GroundedProp({ x, y, w, h, shadow = true, children }: { x: numbe
  * get deeper towards the viewer, grout lines that converge on a vanishing point on the horizon, and a
  * band of ambient occlusion along the baseboard.
  */
-export function PerspectiveFloor({ y, a, b, grout = "rgba(55,52,58,0.18)", vx = 600, x0 = 0, x1 = DEPTH.W, cols = 14, rows = 5, ao = 0.28, id }: { y: number; a: string; b: string; grout?: string; vx?: number; x0?: number; x1?: number; cols?: number; rows?: number; ao?: number; id: string }) {
+export function PerspectiveFloor({ y, a, b, grout = "rgba(55,52,58,0.18)", vx = 600, x0 = 0, x1 = DEPTH.W, cols = 14, rows = 5, ao = 0.28, id, surface = "floor" }: { surface?: string; y: number; a: string; b: string; grout?: string; vx?: number; x0?: number; x1?: number; cols?: number; rows?: number; ao?: number; id: string }) {
   const H = DEPTH.H - y;
   // Row lines spaced like a receding plane: thin far away, deep near the viewer.
   const ys = Array.from({ length: rows }, (_, i) => y + H * ((i + 1) / rows) ** 1.6);
   const vy = y - 520;
   const spread = (x1 - x0) * 2.4;
   return (
-    <g data-depth-floor data-surface="floor">
+    <g data-depth-floor data-surface={surface} data-plane>
       <defs>
         <linearGradient id={`${id}-ao`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2D2730" stopOpacity={ao} />
@@ -107,10 +107,10 @@ export function PerspectiveFloor({ y, a, b, grout = "rgba(55,52,58,0.18)", vx = 
  * the back edge inset for perspective), a front apron with panels standing on the floor at `floor`,
  * and a contact shadow along its foot.
  */
-export function Counter25D({ x, w, top, depth = 32, floor, topFill = "#B87A44", frontFill = "#8B4D2B", edge = "#E0A56B", panels = 4, inset = 14, tile }: { x: number; w: number; top: number; depth?: number; floor: number; topFill?: string; frontFill?: string; edge?: string; panels?: number; inset?: number; tile?: string }) {
+export function Counter25D({ x, w, top, depth = 32, floor, topFill = "#B87A44", frontFill = "#8B4D2B", edge = "#E0A56B", panels = 4, inset = 14, tile, surface = "counter" }: { surface?: string; x: number; w: number; top: number; depth?: number; floor: number; topFill?: string; frontFill?: string; edge?: string; panels?: number; inset?: number; tile?: string }) {
   const front = top + depth;
   return (
-    <g data-depth-counter data-surface="table">
+    <g data-depth-counter data-surface={surface}>
       <ContactShadow cx={x + w / 2} y={floor + 4} rx={w * 0.54} ry={10} />
       <rect x={x} y={front} width={w} height={floor - front} fill={frontFill} stroke={INK} strokeWidth={3} />
       {tile && <rect x={x + 3} y={floor - 26} width={w - 6} height={23} fill={tile} />}
@@ -129,11 +129,11 @@ export function Counter25D({ x, w, top, depth = 32, floor, topFill = "#B87A44", 
  * A dining table in 2.5D: the top seen from above (back edge `top`, front edge `top + depth`, back edge
  * inset), a thick front edge, two front legs to the floor and two shorter back legs, and the floor shadow.
  */
-export function Table25D({ x, w, top, depth = 70, thick = 16, floor, fill = "#D1945A", legFill = "#8F5229", inset = 26, grain = true }: { x: number; w: number; top: number; depth?: number; thick?: number; floor: number; fill?: string; legFill?: string; inset?: number; grain?: boolean }) {
+export function Table25D({ x, w, top, depth = 70, thick = 16, floor, fill = "#D1945A", legFill = "#8F5229", inset = 26, grain = true, surface = "table" }: { surface?: string; x: number; w: number; top: number; depth?: number; thick?: number; floor: number; fill?: string; legFill?: string; inset?: number; grain?: boolean }) {
   const front = top + depth;
   const legW = 14;
   return (
-    <g data-depth-table data-surface="table">
+    <g data-depth-table data-surface={surface}>
       <ContactShadow cx={x + w / 2} y={floor} rx={w * 0.52} ry={14} />
       {/* back legs: inset and shorter (they stand further away) */}
       {[x + inset + 10, x + w - inset - 10 - legW].map((lx) => <rect key={lx} x={lx} y={top + 10} width={legW - 2} height={floor - 12 - top - 10} fill={legFill} stroke={INK} strokeWidth={2} opacity={0.85} />)}
@@ -154,7 +154,7 @@ export function Stool25D({ x, y, w, h, seat = "#C9733E", legs = "#8F5229" }: { x
   const seatD = h * 0.2;
   const foot = y + h;
   return (
-    <g data-depth-stool>
+    <g data-depth-stool data-surface="stool">
       <ContactShadow cx={x + w / 2} y={foot - 1} rx={w * 0.46} ry={7} />
       {/* back legs */}
       <path d={`M${x + w * 0.24} ${y + seatD} V${foot - 8} M${x + w * 0.76} ${y + seatD} V${foot - 8}`} stroke={legs} strokeWidth={7} strokeLinecap="round" opacity={0.8} />
@@ -186,7 +186,7 @@ export function WarmLight({ id, x, y, r, color = "#FFD9A0", o = 0.35 }: { id: st
 /** Timber rafters and a beam across the top: the ceiling plane, drawn only as decoration. */
 export function CeilingBeams({ y = 0, h = 64, fill = "#5C2A20", light = "#7A3A2A" }: { y?: number; h?: number; fill?: string; light?: string }) {
   return (
-    <g data-depth-ceiling>
+    <g data-depth-ceiling data-surface="rafter">
       <rect x={0} y={y} width={DEPTH.W} height={h} fill={fill} />
       {Array.from({ length: 13 }, (_, i) => {
         const bx = i * 100 - 10;

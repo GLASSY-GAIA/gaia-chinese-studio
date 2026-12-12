@@ -99,14 +99,15 @@ function CeilingLights({ y, n = 4, x0 = 60, span = 1080 }: { y: number; n?: numb
 
 function Floor({ y, color, tiles }: { y: number; color: string; tiles?: boolean }) {
   return (
-    <g>
+    <g data-surface="floor" data-plane data-depth-floor>
       <rect x={0} y={y} width={RW} height={RH - y} fill={color} />
-      <rect x={0} y={y} width={RW} height={6} fill="#000" opacity={0.08} />
-      {tiles &&
-        Array.from({ length: 13 }, (_, i) => (
-          <path key={i} d={`M${i * 100 - 40} ${RH} L${600 + (i * 100 - 640) * 0.55} ${y}`} stroke="#000" strokeOpacity={0.06} strokeWidth={2} />
-        ))}
-      {tiles && [0.25, 0.55].map((k) => <path key={k} d={`M0 ${y + (RH - y) * k} H${RW}`} stroke="#000" strokeOpacity={0.06} strokeWidth={2} />)}
+      {/* every floor converges on the room's centre (tiles in the store, boards elsewhere) */}
+      {Array.from({ length: 13 }, (_, i) => (
+        <path key={i} d={`M${i * 100 - 40} ${RH} L${600 + (i * 100 - 640) * 0.55} ${y}`} stroke="#000" strokeOpacity={tiles ? 0.06 : 0.04} strokeWidth={2} />
+      ))}
+      {[0.12, 0.3, 0.55, 0.85].map((k) => <path key={k} d={`M0 ${y + (RH - y) * k} H${RW}`} stroke="#000" strokeOpacity={tiles ? 0.06 : 0.035} strokeWidth={2} />)}
+      <rect data-decor x={0} y={y} width={RW} height={6} fill="#000" opacity={0.08} />
+      <rect data-decor x={0} y={y + 6} width={RW} height={18} fill="#000" opacity={0.035} />
     </g>
   );
 }
@@ -114,10 +115,13 @@ function Floor({ y, color, tiles }: { y: number; color: string; tiles?: boolean 
 function WallBase({ r }: { r: RoomSpec }) {
   return (
     <g>
-      <rect x={0} y={0} width={RW} height={r.floorY} fill={r.wall} />
-      <rect x={0} y={r.floorY * 0.62} width={RW} height={r.floorY * 0.38} fill={r.wallLow} />
-      {r.ceilingY > 0 && <rect x={0} y={0} width={RW} height={r.ceilingY} fill="#F7F8F9" />}
-      {r.ceilingY > 0 && <rect x={0} y={r.ceilingY - 3} width={RW} height={3} fill="#000" opacity={0.07} />}
+      <g data-surface="wall" data-plane>
+        <rect x={0} y={0} width={RW} height={r.floorY} fill={r.wall} />
+        <rect x={0} y={r.floorY * 0.62} width={RW} height={r.floorY * 0.38} fill={r.wallLow} />
+      </g>
+      <rect data-surface="baseboard" x={0} y={r.floorY - 8} width={RW} height={8} fill="#FFFFFF" opacity={0.5} />
+      {r.ceilingY > 0 && <rect data-surface="ceiling" x={0} y={0} width={RW} height={r.ceilingY} fill="#F7F8F9" />}
+      {r.ceilingY > 0 && <rect data-decor x={0} y={r.ceilingY - 3} width={RW} height={3} fill="#000" opacity={0.07} />}
     </g>
   );
 }
@@ -171,7 +175,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
           <circle cx={1145} cy={420} r={12} fill="#E5484D" />
           </g>
           {/* the monitor's feet on the desk; phone and headphones lie on the desk in front */}
-          {[300, 900].map((fx) => <rect key={fx} x={fx} y={460} width={60} height={10} rx={3} fill="#2F3440" />)}
+          {[300, 900].map((fx) => <rect data-surface="screen" key={fx} x={fx} y={460} width={60} height={10} rx={3} fill="#2F3440" />)}
           <g data-surface="table"><rect x={0} y={470} width={1200} height={18} fill="#8E6A48" />
           <rect x={0} y={488} width={1200} height={72} fill="#7A5A3C" /></g>
         </>
@@ -181,7 +185,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <Skyline b={[700, 50, 260, 230]} dusk />
-          <rect x={692} y={42} width={276} height={246} fill="none" stroke="#FFFFFF" strokeWidth={10} />
+          <rect data-surface="window" x={692} y={42} width={276} height={246} fill="none" stroke="#FFFFFF" strokeWidth={10} />
           <g data-surface="table"><rect x={0} y={470} width={800} height={24} fill="#8E6A48" />
           <rect x={0} y={494} width={800} height={66} fill="#7A5A3C" /></g>
         </>
@@ -191,7 +195,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <Skyline b={[790, 40, 380, 360]} />
-          <rect x={150} y={150} width={420} height={6} fill={BRAND} opacity={0.5} />
+          <rect data-surface="ledge" x={150} y={150} width={420} height={6} fill={BRAND} opacity={0.5} />
           <rect x={580} y={100} width={190} height={370} fill="#C9D0D6" data-surface="pillar" />
         </>
       );
@@ -219,8 +223,10 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
     case "rj_checkout":
       extra = (
         <>
-          <rect x={0} y={r.ceilingY} width={RW} height={22} fill={BRAND} />
-          {Array.from({ length: 12 }, (_, i) => <rect key={i} x={i * 100 + 20} y={r.ceilingY + 6} width={60} height={10} rx={3} fill="#FFFFFF" opacity={0.5} />)}
+          <g data-surface="banner">
+            <rect x={0} y={r.ceilingY} width={RW} height={22} fill={BRAND} />
+            {Array.from({ length: 12 }, (_, i) => <rect key={i} x={i * 100 + 20} y={r.ceilingY + 6} width={60} height={10} rx={3} fill="#FFFFFF" opacity={0.5} />)}
+          </g>
           {/* far shelves behind */}
           {[790, 990].map((x) => (
             <g key={x} data-surface="goodsShelf">
@@ -233,7 +239,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       );
       break;
     case "rj_manager_office":
-      extra = <rect x={0} y={r.ceilingY} width={RW} height={10} fill={BRAND} opacity={0.6} />;
+      extra = <rect data-surface="beam" x={0} y={r.ceilingY} width={RW} height={10} fill={BRAND} opacity={0.6} />;
       break;
     case "rj_case_room":
       extra = (
@@ -247,7 +253,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
     case "rj_presentation":
       extra = (
         <>
-          <rect x={0} y={r.ceilingY} width={RW} height={8} fill="#3B4A5A" opacity={0.4} />
+          <rect data-surface="beam" x={0} y={r.ceilingY} width={RW} height={8} fill="#3B4A5A" opacity={0.4} />
           {/* the judges' table: the scoring sheet and the timer lie on it */}
           <g data-surface="table"><rect x={100} y={410} width={290} height={16} fill="#B89B7E" />
           <rect x={118} y={426} width={14} height={44} fill="#8E765F" />

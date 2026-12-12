@@ -85,7 +85,7 @@ export function Atmosphere({ world }: { world: StoryWorld }) {
   const vig = `${id}v`;
   const pl = `${id}p`;
   return (
-    <g data-layer="atmosphere" pointerEvents="none" aria-hidden>
+    <g data-layer="atmosphere" data-decor pointerEvents="none" aria-hidden>
       <defs>
         <radialGradient id={id} cx="50%" cy="20%" r="80%" fx="50%" fy="4%">
           <stop offset="0%" stopColor={cone.color} stopOpacity={cone.opacity * 1.5} />

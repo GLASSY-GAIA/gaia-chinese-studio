@@ -10,6 +10,7 @@ import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence } from "@/lib/types/domain";
 import type { WordStatus } from "@/lib/providers/assessment/types";
 import { statusClasses } from "@/lib/design/tokens";
+import { STATUS_LABEL_VI } from "@/lib/speech/scoring";
 import type { HskStage } from "@/types/story";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx } from "../ui/primitives";
@@ -17,15 +18,15 @@ import { cx } from "../ui/primitives";
 /* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, light print shadows (soft ink, not solid black). */
 export const softCard = "border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]";
 /** A card floating over the full-screen scene: same paper and ink, a slightly deeper soft print shadow. */
-export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[2px_2px_0_var(--color-ink-soft)]";
+export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[2px_2px_0_var(--ink-shadow)]";
 /** Button shape without colours: pair with `pillIdle` or an active set (cx() doesn't merge conflicting classes). */
-export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:cursor-not-allowed disabled:opacity-50";
+export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:cursor-not-allowed disabled:opacity-50";
 export const pillIdle = "bg-paper text-charcoal hover:bg-blush-soft";
 export const pillWarm = "bg-blush text-charcoal";
 export const pillOn = "bg-accent text-on-accent";
 export const pill = `${pillBase} ${pillIdle}`;
 export const primaryPill =
-  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-accent-hover disabled:opacity-50";
+  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover disabled:opacity-50";
 
 /** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
 /** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */
@@ -34,7 +35,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true,
   const open = usePopover((s) => s.open);
   const word = (t: ContentSentence["tokens"][number]) => {
     const st = marks?.get(t.start);
-    return st ? <span className={statusClasses[st].mark} data-word-status={st}>{t.text}</span> : t.text;
+    return st ? <span className={statusClasses[st].mark} title={STATUS_LABEL_VI[st]} data-word-status={st}>{t.text}</span> : t.text;
   };
   return (
     <span
@@ -142,7 +143,7 @@ function Row({ label, on, value, onToggle, onValue, testId }: { label: string; o
   );
 }
 
-/** 🎵 Audio: NPC voice, background music & restaurant sound, sound effects. */
+/** 🎵 Audio: NPC voice, scene sound (rain, traffic, the restaurant…), background music, sound effects. */
 export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoice?: boolean; ambienceLabel?: string } = {}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -179,10 +180,11 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
               </span>
             </div>
           )}
-          <Row label={ambienceLabel ?? L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={ambienceLabel ?? L("Âm thanh cảnh (mưa, xe cộ…)", "Scene sound (rain, traffic…)")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={L("Nhạc nền", "Background music")} on={a.musicOn} value={a.musicVolume} onToggle={() => a.set({ musicOn: !a.musicOn })} onValue={(v) => a.set({ musicVolume: v })} testId="audio-music" />
           <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
           <p className="border-t border-charcoal/15 py-2 text-[11px] leading-snug text-charcoal/70" data-testid="audio-credits">
-            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0).", "Real recordings from the Oculus Audio Pack (CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0).")}{" "}
+            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0).", "Real recordings from the Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0).")}{" "}
             <a href="/audio/story/CREDITS.md" target="_blank" rel="noreferrer" className="underline">
               {L("Chi tiết", "Details")}
             </a>

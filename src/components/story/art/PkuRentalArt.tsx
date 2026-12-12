@@ -79,7 +79,7 @@ function Floor({ r }: { r: RoomSpec }) {
   const H = PH - r.floorY;
   const rows = [0.08, 0.2, 0.38, 0.62, 0.92].map((t) => r.floorY + H * t);
   return (
-    <g data-depth-floor>
+    <g data-depth-floor data-surface="floor" data-plane>
       <defs>
         <linearGradient id={`pku-ao-${r.floorY}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2D2730" stopOpacity={0.22} />
@@ -91,8 +91,10 @@ function Floor({ r }: { r: RoomSpec }) {
       {Array.from({ length: 15 }, (_, i) => <path key={i} d={`M${i * 110 - 170} ${PH} L${600 + (i * 110 - 770) * 0.42} ${r.floorY}`} stroke="#000" strokeOpacity={0.07} strokeWidth={2} />)}
       <rect x={0} y={r.floorY} width={PW} height={34} fill={`url(#pku-ao-${r.floorY})`} />
       {/* baseboard */}
-      <rect x={0} y={r.floorY - 10} width={PW} height={10} fill="#FFFFFF" opacity={0.55} />
-      <rect x={0} y={r.floorY - 1} width={PW} height={3} fill="#000" opacity={0.14} />
+      <g data-surface="baseboard">
+        <rect x={0} y={r.floorY - 10} width={PW} height={10} fill="#FFFFFF" opacity={0.55} />
+        <rect x={0} y={r.floorY - 1} width={PW} height={3} fill="#000" opacity={0.14} />
+      </g>
     </g>
   );
 }
@@ -100,10 +102,10 @@ function Floor({ r }: { r: RoomSpec }) {
 function Window({ b, view = "brick" }: { b: Box; view?: "brick" | "trees" | "street" | "sky" }) {
   const [x, y, w, h] = b;
   return (
-    <g>
+    <g data-surface="window">
       <rect x={x} y={y} width={w} height={h} fill="#DEEDF5" />
       {view === "brick" && (
-        <g>
+        <g data-surface="building">
           <rect x={x} y={y + h * 0.35} width={w * 0.55} height={h * 0.65} fill="#C49082" />
           <rect x={x + w * 0.6} y={y + h * 0.5} width={w * 0.4} height={h * 0.5} fill="#BD8576" />
           {Array.from({ length: 4 }, (_, i) => <rect key={i} x={x + 12 + i * (w * 0.12)} y={y + h * 0.48} width={w * 0.07} height={h * 0.14} fill="#F5E9CC" stroke={INK} strokeWidth={1} />)}
@@ -112,13 +114,13 @@ function Window({ b, view = "brick" }: { b: Box; view?: "brick" | "trees" | "str
         </g>
       )}
       {view === "trees" && (
-        <g>
+        <g data-surface="trees">
           <circle cx={x + w * 0.25} cy={y + h * 0.75} r={h * 0.35} fill="#AFD0B6" />
           <circle cx={x + w * 0.7} cy={y + h * 0.8} r={h * 0.3} fill="#A2C5AA" />
         </g>
       )}
       {view === "street" && (
-        <g>
+        <g data-surface="building">
           {[0.05, 0.3, 0.55, 0.78].map((k, i) => <rect key={k} x={x + w * k} y={y + h * (0.25 + (i % 2) * 0.12)} width={w * 0.18} height={h} fill={i % 2 ? "#C1CDD7" : "#B3C1CC"} />)}
           {[0.05, 0.3, 0.55, 0.78].map((k) => Array.from({ length: 6 }, (_, j) => <rect key={`${k}${j}`} x={x + w * k + 8} y={y + h * 0.32 + j * 44} width={w * 0.12} height={10} fill="#F7FAFB" opacity={0.7} />))}
           <rect x={x} y={y + h * 0.82} width={w} height={h * 0.18} fill="#A1A8AE" />
@@ -132,18 +134,18 @@ function Window({ b, view = "brick" }: { b: Box; view?: "brick" | "trees" | "str
 
 function Wall({ r }: { r: RoomSpec }) {
   return (
-    <g>
+    <g data-surface="wall" data-plane>
       <rect x={0} y={0} width={PW} height={r.floorY} fill={r.wall} />
       <rect x={0} y={r.floorY * 0.7} width={PW} height={r.floorY * 0.3} fill={r.wallLow} />
       <rect x={0} y={r.floorY * 0.7 - 4} width={PW} height={4} fill="#000" opacity={0.06} />
-      <rect x={0} y={r.floorY - 14} width={PW} height={14} fill="#FFFFFF" opacity={0.6} />
+      <rect data-surface="baseboard" x={0} y={r.floorY - 14} width={PW} height={14} fill="#FFFFFF" opacity={0.6} />
     </g>
   );
 }
 
 function Willow({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="tree" data-ground={y + 330 * s} transform={`translate(${x} ${y}) scale(${s})`}>
       <path d="M60 330 Q70 200 40 120 M60 330 Q90 220 140 150" stroke="#9D7D68" strokeWidth={16} fill="none" strokeLinecap="round" />
       <ellipse cx={90} cy={110} rx={150} ry={100} fill="#B9D5AF" />
       {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${-50 + i * 18} ${110 + (i % 3) * 8} q${4 - (i % 2) * 8} 70 ${(i % 2 ? -6 : 6)} ${130 + (i % 4) * 18}`} stroke={i % 2 ? "#A2C498" : "#AFCEA3"} strokeWidth={6} fill="none" strokeLinecap="round" />)}
@@ -163,23 +165,27 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
             <stop offset="1" stopColor="#EDF6F9" />
           </linearGradient>
         </defs>
-        <rect x={0} y={0} width={PW} height={r.floorY} fill="url(#pku-sky)" />
+        <rect data-surface="sky" x={0} y={0} width={PW} height={r.floorY} fill="url(#pku-sky)" />
         {[[160, 60, 50], [980, 80, 40], [560, 40, 34]].map(([cx, cy, rr]) => (
-          <g key={cx} fill="#FFFFFF" opacity={0.9}>
+          <g key={cx} data-surface="cloud" fill="#FFFFFF" opacity={0.9}>
             <ellipse cx={cx} cy={cy} rx={rr * 1.6} ry={rr * 0.6} />
             <ellipse cx={cx - rr * 0.6} cy={cy - 8} rx={rr * 0.7} ry={rr * 0.5} />
           </g>
         ))}
         {/* distant campus: low roofs, a pagoda-like silhouette (generic), trees */}
-        <path d="M0 300 L0 250 Q120 220 240 250 L360 240 Q480 210 600 245 L760 230 Q900 200 1200 240 L1200 300z" fill="#C1D9BC" />
-        <path d="M640 250 v-60 h-12 l18 -14 l-6 0 l20 -16 l20 16 l-6 0 l18 14 h-12 v60z" fill="#AAB4BC" opacity={0.6} />
+        <path data-surface="hill" d="M0 300 L0 250 Q120 220 240 250 L360 240 Q480 210 600 245 L760 230 Q900 200 1200 240 L1200 300z" fill="#C1D9BC" />
+        <path data-surface="building" d="M640 250 v-60 h-12 l18 -14 l-6 0 l20 -16 l20 16 l-6 0 l18 14 h-12 v60z" fill="#AAB4BC" opacity={0.6} />
+        <g data-surface="pavement" data-depth-floor>
         <rect x={0} y={r.floorY} width={PW} height={PH - r.floorY} fill={r.floor} />
         {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M0 ${r.floorY + 30 + i * 36} H${PW}`} stroke="#CAC3B7" strokeWidth={2} opacity={0.6} />)}
         {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY} L${i * 100 - 60} ${PH}`} stroke="#CAC3B7" strokeWidth={2} opacity={0.5} />)}
+        </g>
         <Willow x={820} y={-10} s={1.2} />
         {/* flower bed */}
+        <g data-surface="planter">
         <rect x={600} y={480} width={200} height={20} fill="#AC9179" />
         {[620, 650, 680, 710, 740, 770].map((x, i) => <circle key={x} cx={x} cy={478} r={8} fill={i % 2 ? CORAL : "#F0D88A"} stroke={INK} strokeWidth={1} />)}
+        </g>
       </g>
     );
   let extra: ReactNode = null;
@@ -188,12 +194,16 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="trees" />
-          <rect x={40} y={378} width={520} height={14} fill="#BA9E87" stroke={INK} strokeWidth={2} />
-          <rect x={60} y={392} width={16} height={88} fill="#B08D71" />
-          <rect x={524} y={392} width={16} height={88} fill="#B08D71" />
+          <g data-surface="desk">
+            <rect x={40} y={378} width={520} height={14} fill="#BA9E87" stroke={INK} strokeWidth={2} />
+            <rect x={60} y={392} width={16} height={88} fill="#B08D71" />
+            <rect x={524} y={392} width={16} height={88} fill="#B08D71" />
+          </g>
           {/* bed edge, right */}
-          <rect x={800} y={380} width={400} height={100} fill="#F6F4F0" stroke={INK} strokeWidth={2} />
-          <rect x={800} y={360} width={400} height={30} fill="#D9E6F2" />
+          <g data-surface="bed">
+            <rect x={800} y={380} width={400} height={100} fill="#F6F4F0" stroke={INK} strokeWidth={2} />
+            <rect x={800} y={360} width={400} height={30} fill="#D9E6F2" />
+          </g>
         </g>
       );
       break;
@@ -202,10 +212,12 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
         <g>
           <Window b={r.windows![0]} view="brick" />
           {/* kitchen doorway with tiles, right */}
-          <rect x={780} y={60} width={240} height={420} fill="#F6F4F0" stroke={INK} strokeWidth={3} />
-          {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M780 ${100 + i * 46} h240`} stroke="#E3DED6" strokeWidth={2} />)}
-          <rect x={800} y={300} width={200} height={180} fill="#E0D8CC" stroke={INK} strokeWidth={2} />
-          <path d="M0 30 H1200" stroke="#000" strokeOpacity={0.06} strokeWidth={6} />
+          <g data-surface="wallTiles">
+            <rect x={780} y={60} width={240} height={420} fill="#F6F4F0" stroke={INK} strokeWidth={3} />
+            {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M780 ${100 + i * 46} h240`} stroke="#E3DED6" strokeWidth={2} />)}
+          </g>
+          <rect data-surface="cabinet" x={800} y={300} width={200} height={180} fill="#E0D8CC" stroke={INK} strokeWidth={2} />
+          <path data-decor d="M0 30 H1200" stroke="#000" strokeOpacity={0.06} strokeWidth={6} />
         </g>
       );
       break;
@@ -213,15 +225,21 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           {/* tiled backsplash behind the counter */}
-          <rect x={196} y={220} width={390} height={50} fill="#FFFFFF" />
-          {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${196 + i * 30} 220 v50`} stroke="#EAE5DF" strokeWidth={2} />)}
-          <rect x={196} y={396} width={390} height={84} fill="#E7D7C2" stroke={INK} strokeWidth={2} />
-          {[260, 390, 520].map((x) => <circle key={x} cx={x} cy={430} r={4} fill={INK} />)}
+          <g data-surface="wallTiles">
+            <rect x={196} y={220} width={390} height={50} fill="#FFFFFF" />
+            {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${196 + i * 30} 220 v50`} stroke="#EAE5DF" strokeWidth={2} />)}
+          </g>
+          <g data-surface="cabinet">
+            <rect x={196} y={396} width={390} height={84} fill="#E7D7C2" stroke={INK} strokeWidth={2} />
+            {[260, 390, 520].map((x) => <circle key={x} cx={x} cy={430} r={4} fill={INK} />)}
+          </g>
           {/* hallway door, right */}
-          <rect x={820} y={70} width={210} height={410} fill="#ECDED0" stroke={INK} strokeWidth={3} />
-          <circle cx={1004} cy={290} r={7} fill="#D0B983" stroke={INK} strokeWidth={1.5} />
+          <g data-surface="door">
+            <rect x={820} y={70} width={210} height={410} fill="#ECDED0" stroke={INK} strokeWidth={3} />
+            <circle cx={1004} cy={290} r={7} fill="#D0B983" stroke={INK} strokeWidth={1.5} />
+          </g>
           {/* rug */}
-          <ellipse cx={680} cy={560} rx={260} ry={42} fill={PEACH} opacity={0.7} />
+          <ellipse data-surface="rug" cx={680} cy={560} rx={260} ry={42} fill={PEACH} opacity={0.7} />
         </g>
       );
       break;
@@ -229,13 +247,19 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="street" />
-          <rect x={0} y={0} width={PW} height={24} fill={CORAL} />
-          <T x={60} y={18} s={14} c="#FFFFFF" a="start">安居地产 · 海淀中关村门店</T>
-          <rect x={40} y={456} width={740} height={20} fill="#F9F9F9" stroke={INK} strokeWidth={2} />
-          <rect x={60} y={476} width={700} height={60} fill="#E3E7EA" stroke={INK} strokeWidth={2} />
+          <g data-surface="shopSign">
+            <rect x={0} y={0} width={PW} height={24} fill={CORAL} />
+            <T x={60} y={18} s={14} c="#FFFFFF" a="start">安居地产 · 海淀中关村门店</T>
+          </g>
+          <g data-surface="counter">
+            <rect x={40} y={456} width={740} height={20} fill="#F9F9F9" stroke={INK} strokeWidth={2} />
+            <rect x={60} y={476} width={700} height={60} fill="#E3E7EA" stroke={INK} strokeWidth={2} />
+          </g>
           {/* pot plant */}
+          <g data-surface="plant">
           <rect x={720} y={404} width={40} height={52} fill="#D09783" stroke={INK} strokeWidth={1.5} />
           <ellipse cx={740} cy={392} rx={30} ry={24} fill="#A2C5AA" stroke={INK} strokeWidth={1.5} />
+          </g>
         </g>
       );
       break;
@@ -243,10 +267,14 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="street" />
-          <rect x={300} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
-          <rect x={522} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
-          <rect x={780} y={300} width={140} height={180} fill="#E2CCB2" stroke={INK} strokeWidth={2} />
-          <rect x={790} y={310} width={120} height={70} fill="#EAD8C1" stroke={INK} strokeWidth={1.5} />
+          <g data-surface="curtain">
+            <rect x={300} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
+            <rect x={522} y={30} width={18} height={190} fill={CORAL} opacity={0.75} />
+          </g>
+          <g data-surface="cabinet">
+            <rect x={780} y={300} width={140} height={180} fill="#E2CCB2" stroke={INK} strokeWidth={2} />
+            <rect x={790} y={310} width={120} height={70} fill="#EAD8C1" stroke={INK} strokeWidth={1.5} />
+          </g>
         </g>
       );
       break;
@@ -254,14 +282,20 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           {/* counter */}
-          <rect x={260} y={458} width={430} height={22} fill="#A0A8A4" stroke={INK} strokeWidth={2} />
-          <rect x={270} y={480} width={410} height={60} fill="#CBD3CF" stroke={INK} strokeWidth={2} />
+          <g data-surface="counter">
+            <rect x={260} y={458} width={430} height={22} fill="#A0A8A4" stroke={INK} strokeWidth={2} />
+            <rect x={270} y={480} width={410} height={60} fill="#CBD3CF" stroke={INK} strokeWidth={2} />
+          </g>
           {/* door to the boiler room */}
-          <rect x={20} y={130} width={240} height={350} fill="#949D98" stroke={INK} strokeWidth={3} />
-          <T x={140} y={124} s={14}>锅炉房</T>
-          <rect x={800} y={60} width={260} height={110} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
-          <T x={930} y={100} s={18}>物业服务中心</T>
-          <T x={930} y={130} s={12} w={500}>服务时间 8:00–20:00</T>
+          <g data-surface="door">
+            <rect x={20} y={130} width={240} height={350} fill="#949D98" stroke={INK} strokeWidth={3} />
+            <T x={140} y={124} s={14}>锅炉房</T>
+          </g>
+          <g data-surface="hours">
+            <rect x={800} y={60} width={260} height={110} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
+            <T x={930} y={100} s={18}>物业服务中心</T>
+            <T x={930} y={130} s={12} w={500}>服务时间 8:00–20:00</T>
+          </g>
         </g>
       );
       break;
@@ -269,20 +303,26 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
       extra = (
         <g>
           <Window b={r.windows![0]} view="trees" />
-          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY * 0.7} v${r.floorY * 0.3}`} stroke="#BBA58B" strokeWidth={3} />)}
-          <rect x={270} y={456} width={510} height={22} fill="#AB815D" stroke={INK} strokeWidth={2} />
-          <rect x={290} y={478} width={470} height={70} fill="#B1957B" stroke={INK} strokeWidth={2} />
+          <g data-surface="wall" data-plane>
+            {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 100} ${r.floorY * 0.7} v${r.floorY * 0.3}`} stroke="#BBA58B" strokeWidth={3} />)}
+          </g>
+          <g data-surface="counter">
+            <rect x={270} y={456} width={510} height={22} fill="#AB815D" stroke={INK} strokeWidth={2} />
+            <rect x={290} y={478} width={470} height={70} fill="#B1957B" stroke={INK} strokeWidth={2} />
+          </g>
         </g>
       );
       break;
     case "pku_forum":
       extra = (
         <g>
-          <rect x={0} y={0} width={PW} height={24} fill="#CE8680" />
-          <rect x={0} y={24} width={PW} height={8} fill="#E5C282" />
+          <g data-surface="banner">
+            <rect x={0} y={0} width={PW} height={24} fill="#CE8680" />
+            <rect x={0} y={24} width={PW} height={8} fill="#E5C282" />
+          </g>
           {/* audience rows */}
           {[500, 560, 620].map((y, i) => (
-            <g key={y}>
+            <g key={y} data-surface="audience">
               {Array.from({ length: 13 }, (_, j) => (
                 <g key={j}>
                   <rect x={20 + j * 92 + (i % 2) * 40} y={y} width={70} height={40} rx={6} fill="#B7645E" stroke={INK} strokeWidth={1.5} />
@@ -291,7 +331,7 @@ export function PkuRoom({ id }: { id: PkuBackgroundId }) {
               ))}
             </g>
           ))}
-          <rect x={0} y={466} width={800} height={12} fill="#AB735D" />
+          <rect data-surface="stage" x={0} y={466} width={800} height={12} fill="#AB735D" />
         </g>
       );
       break;

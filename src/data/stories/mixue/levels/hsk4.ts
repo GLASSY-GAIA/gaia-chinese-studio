@@ -25,7 +25,7 @@ export const MX_HSK4: ArcSrc[] = [
           ["我不认识这些字，回家吧。", "I can't read these characters, let's go home.", "Tôi không đọc được mấy chữ này, về nhà thôi."],
         ],
         v: [
-          { npc: ["快看海报！甜筒第二支半价，还有柠檬水加甜筒套餐！", "Look at the poster! Second cone half price, and a lemonade-plus-cone combo!", "Nhìn áp phích kìa! Kem cây thứ hai nửa giá, còn có combo nước chanh với kem!"], ok: ["对，下面有小字，写着活动时间。", "Right, there's small print at the bottom with the times.", "Đúng, phía dưới có chữ nhỏ ghi thời gian khuyến mãi."] },
+          { npc: ["我们又来蜜雪了！快看海报！甜筒第二支半价，还有柠檬水加甜筒套餐！", "Back at Mixue again! Look at the poster! Second cone half price, and a lemonade-plus-cone combo!", "Mình lại đến Mixue rồi! Nhìn áp phích kìa! Kem cây thứ hai nửa giá, còn có combo nước chanh với kem!"], ok: ["对，下面有小字，写着活动时间。", "Right, there's small print at the bottom with the times.", "Đúng, phía dưới có chữ nhỏ ghi thời gian khuyến mãi."] },
           {
             npc: ["今天有特价！我们要不要多买一点？", "There's a special price today! Should we buy a bit more?", "Hôm nay có giá đặc biệt! Mình có nên mua nhiều hơn không?"],
             ok: ["你说得对，别为了优惠乱买。", "You're right, don't buy stuff just for a deal.", "Bạn nói đúng, đừng vì ưu đãi mà mua bừa."],

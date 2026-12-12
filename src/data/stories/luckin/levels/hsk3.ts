@@ -57,7 +57,7 @@ export const LK_HSK3: ArcSrc[] = [
         v: [
           { npc: ["想喝什么味道的？我可以给你推荐。", "What kind of flavour do you want? I can recommend something.", "Bạn muốn vị thế nào? Tôi gợi ý cho."], ok: ["那试试生椰拿铁，比美式甜，不太苦。", "Then try the coconut latte, it's sweeter than an Americano, not too bitter.", "Vậy thử latte dừa, ngọt hơn Americano, không đắng lắm."] },
           { npc: ["美式比较苦，拿铁有牛奶，比较香。", "The Americano is more bitter, the latte has milk and is more fragrant.", "Americano đắng hơn, latte có sữa nên thơm hơn."], ok: ["想要浓的话，可以加一份浓缩。", "If you want it stronger, add a shot of espresso.", "Muốn đậm thì có thể thêm một shot espresso."] },
-          { npc: ["第一次来？我们的生椰拿铁卖得最好。", "First time here? Our coconut latte sells best.", "Lần đầu đến à? Latte dừa bán chạy nhất."], ok: ["好，我帮你做一杯不太甜的。", "OK, I'll make you one that's not too sweet.", "Được, tôi làm cho bạn một ly không quá ngọt."] },
+          { npc: ["又来啦？想换个口味的话，我们的生椰拿铁卖得最好。", "Back again? If you fancy a change, our coconut latte sells best.", "Lại đến à? Muốn đổi vị thì latte dừa bán chạy nhất."], ok: ["好，我帮你做一杯不太甜的。", "OK, I'll make you one that's not too sweet.", "Được, tôi làm cho bạn một ly không quá ngọt."] },
         ],
       },
       {

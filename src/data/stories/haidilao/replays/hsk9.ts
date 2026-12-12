@@ -21,7 +21,7 @@ export const HDL_R9: ReplaySrc = {
       say: [["麻来自花椒，辣来自辣椒，没错吧？", "Numbing comes from Sichuan pepper, heat from chilli, right?", "Tê từ hoa tiêu, cay từ ớt, không sai chứ?", "direct"], ["辣我扛得住，麻还得适应适应。", "I can take the heat, but I'm still adjusting to the numbing.", "Cay thì tôi chịu được, tê thì còn phải làm quen.", "colloquial"], ["麻辣不就是一回事嘛。", "Isn't ma-la just one thing?", "Tê cay chẳng phải là một sao.", "colloquial"]],
     },
     {
-      npc: ["第一次吃麻辣锅，感觉怎么样？", "First time with mala broth: how does it feel?", "Lần đầu ăn lẩu cay tê, cảm giác thế nào?"],
+      npc: ["麻辣锅您也吃了这么多次了，现在感觉怎么样？", "You've had mala broth so many times now. How does it feel these days?", "Lẩu cay tê anh/chị cũng ăn bao nhiêu lần rồi, giờ cảm giác thế nào?"],
       ok: ["说得好，麻是舌头发麻，辣是嘴里发烫。", "Well put: numbing tingles the tongue, heat burns the mouth.", "Nói hay lắm, tê là lưỡi tê rần, cay là miệng nóng ran."],
       say: [["花椒管“麻”，辣椒管“辣”，我理解得对吗？", "Sichuan pepper handles 'numbing' and chilli 'hot'; have I got that right?", "Hoa tiêu lo 'tê', ớt lo 'cay', tôi hiểu đúng không?", "polite"], ["辣还行，就是这个麻劲儿有点不习惯。", "The heat's fine; it's the numbing kick I'm not used to.", "Cay thì được, chỉ là độ tê này hơi chưa quen.", "detailed"], ["麻跟辣没区别吧。", "There's no difference between numbing and hot, surely.", "Tê với cay chắc không khác gì.", "direct"]],
     },

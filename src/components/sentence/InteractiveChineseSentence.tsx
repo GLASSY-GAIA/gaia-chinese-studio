@@ -567,7 +567,7 @@ function SentenceActions({
         aria-pressed={recording}
         data-rec-stop={recording || undefined}
         title={L("Luyện nói câu này (G)", "Practice this sentence (G)")}
-        className={cx(actBtn, h, "font-bold text-on-accent shadow-[2px_2px_0_#37343A]", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
+        className={cx(actBtn, h, "font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]", recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover")}
       >
         {recording ? <RecElapsed /> : <span aria-hidden>🎙</span>}
         {recording && <PixelMeter />}
@@ -651,7 +651,7 @@ function TranslationEditor({ initial, onSave, onCancel }: { initial: string; onS
         data-testid="translation-editor"
         className="min-h-[28px] flex-1 resize-y rounded-none border-[1.5px] border-solid border-[#37343A] bg-[#FFFDF9] px-2 py-1 font-vi text-[14px] leading-[1.3] text-charcoal"
       />
-      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-accent px-2 text-[12px] text-on-accent shadow-[2px_2px_0_#37343A]")}>
+      <button type="button" disabled={busy} onClick={() => void save()} className={cx(actBtn, "h-7 bg-accent px-2 text-[12px] text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]")}>
         {L("Lưu", "Save")}
       </button>
       <button type="button" onClick={onCancel} className={cx(actBtn, "h-7 bg-paper px-2 text-[12px]")}>

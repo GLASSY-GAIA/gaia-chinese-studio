@@ -148,9 +148,9 @@ function MiniPlayer({
       ref={panel}
       style={style}
       className={cx(
-        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[color-mix(in_srgb,var(--accent-alt)_35%,#FFFDF9)] shadow-[3px_3px_0_#37343A]",
+        "fixed z-40 rounded-none border-[1.5px] border-[#37343A] bg-[color-mix(in_srgb,var(--accent-alt)_35%,#FFFDF9)] shadow-[2px_2px_0_var(--ink-shadow)]",
         pill ? "w-auto" : "w-[228px]",
-        dragging && "shadow-[5px_5px_0_#37343A]",
+        dragging && "shadow-[2.5px_2.5px_0_var(--ink-shadow)]",
       )}
       aria-label={`${L("Nhạc nền", "Background music")}: ${label}`}
       data-testid="youtube-bgm"
@@ -237,7 +237,7 @@ function FileBgm({ id }: { id: string }) {
   });
   if (missing)
     return (
-      <p role="status" className="fixed bottom-3 right-3 z-40 rounded-none border-[1.5px] border-charcoal bg-paper px-2 py-1 text-[11px] shadow-[3px_3px_0_#37343A]">
+      <p role="status" className="fixed bottom-3 right-3 z-40 rounded-none border-[1.5px] border-charcoal bg-paper px-2 py-1 text-[11px] shadow-[2px_2px_0_var(--ink-shadow)]">
         {L("Không tìm thấy tệp nhạc này trong trình duyệt. Hãy thêm lại.", "This music file isn't in the browser anymore. Please add it again.")}
       </p>
     );
@@ -277,7 +277,7 @@ function BigPlay({ playing, onToggle }: { playing: boolean; onToggle: () => void
   return (
     <button
       type="button"
-      className="press flex h-7 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent text-[12px] leading-none text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover"
+      className="press flex h-7 w-8 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent text-[12px] leading-none text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover"
       onClick={onToggle}
       aria-label={playing ? L("Tạm dừng nhạc", "Pause music") : L("Phát nhạc", "Play music")}
       data-testid="bgm-play-main"

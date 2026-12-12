@@ -95,7 +95,7 @@ export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
     p("scooter", 600, 360, 190, 140, "scooter", "电动车"),
   ],
   lk_inside: [
-    p("menu_screen", 40, 46, 360, 160, "menu_screen", "菜单屏幕"),
+    p("menu_screen", 40, 78, 360, 128, "menu_screen", "菜单屏幕"),
     p("milk", 430, 96, 70, 92, "milk", "牛奶"),
     p("oat", 516, 96, 70, 92, "oat", "燕麦奶"),
     p("beans", 602, 104, 110, 84, "beans", "咖啡豆"),
@@ -107,7 +107,7 @@ export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
     p("qr", 368, 310, 64, 98, "qr", "扫码点单"),
   ],
   lk_pickup: [
-    p("pickup_screen", 40, 46, 380, 176, "pickup_screen", "取餐屏"),
+    p("pickup_screen", 40, 78, 380, 144, "pickup_screen", "取餐屏"),
     p("cup1", 70, 300, 76, 108, "cup", "生椰拿铁"),
     p("cup2", 160, 300, 76, 108, "cup", "蓝莓拿铁"),
     p("cup3", 250, 300, 76, 108, "cup", "厚乳拿铁"),
@@ -116,8 +116,8 @@ export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
     p("straws", 630, 300, 76, 108, "straws", "吸管"),
   ],
   lk_office: [
-    p("whiteboard", 40, 50, 330, 180, "whiteboard", "白板"),
-    p("clock", 400, 50, 124, 124, "clock", "时钟"),
+    p("whiteboard", 40, 78, 330, 152, "whiteboard", "白板"),
+    p("clock", 400, 78, 124, 99, "clock", "时钟"),
     p("cup1", 90, 316, 76, 104, "cup", "拿铁"),
     p("laptop", 250, 300, 190, 120, "laptop", "笔记本电脑"),
     p("phone", 470, 352, 64, 72, "phone", "手机"),

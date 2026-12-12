@@ -26,7 +26,7 @@ export const GZM_HSK4: ArcSrc[] = [
           ["我只喝可乐，不喝汤，帮我选汤料。", "I only drink cola, not soup. Choose soup ingredients for me.", "Tôi chỉ uống cô-ca, không ăn canh, chọn đồ nấu canh giúp tôi."],
         ],
         v: [
-          { npc: ["今天想做什么菜？", "What are you cooking today?", "Hôm nay định nấu gì?"], ok: ["天热，冬瓜玉米排骨汤最好，冬瓜和玉米在我这儿买。", "It's hot, so winter melon, corn and rib soup is best. Get the melon and corn from me.", "Trời nóng, canh bí đao ngô sườn là ngon nhất, bí và ngô mua ở chỗ tôi."] },
+          { npc: ["又见面了！今天想做什么菜？", "Good to see you again! What are you cooking today?", "Lại gặp rồi! Hôm nay định nấu gì?"], ok: ["天热，冬瓜玉米排骨汤最好，冬瓜和玉米在我这儿买。", "It's hot, so winter melon, corn and rib soup is best. Get the melon and corn from me.", "Trời nóng, canh bí đao ngô sườn là ngon nhất, bí và ngô mua ở chỗ tôi."] },
           { npc: ["一家人吃饭吗？", "Cooking for the family?", "Nấu cho cả nhà à?"], ok: ["广州人吃饭一定要有汤，冬瓜汤清热。", "In Guangzhou a meal needs soup. Winter-melon soup is cooling.", "Người Quảng Châu ăn cơm phải có canh, canh bí đao giải nhiệt."] },
           { npc: ["你好，买菜做饭啊？", "Hi, shopping for dinner?", "Chào bạn, đi chợ nấu cơm à?"], ok: ["煲汤简单：冬瓜、玉米，再去买点排骨。", "Soup is easy: winter melon, corn, then go and get some ribs.", "Nấu canh đơn giản: bí đao, ngô, rồi đi mua ít sườn."] },
         ],

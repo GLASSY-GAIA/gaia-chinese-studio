@@ -74,7 +74,7 @@ function FolderForm({ onDone, submitLabel = L(L("Tạo thư mục", "Create fold
             aria-label={c.name}
             title={c.name}
             onClick={() => setColor(c.id)}
-            className={cx(swatchBtn, color === c.id && "shadow-[2px_2px_0_#37343A] outline outline-2 outline-offset-1 outline-charcoal")}
+            className={cx(swatchBtn, color === c.id && "shadow-[1.5px_1.5px_0_var(--ink-shadow)] outline outline-2 outline-offset-1 outline-charcoal")}
             style={{ background: c.hex }}
           />
         ))}
@@ -89,7 +89,7 @@ function FolderForm({ onDone, submitLabel = L(L("Tạo thư mục", "Create fold
             role="radio"
             aria-checked={icon === ic.id}
             onClick={() => setIcon(ic.id)}
-            className={cx("press flex items-center gap-1 rounded-md border-[1.5px] px-1.5 py-1 text-left text-[11px] font-semibold", icon === ic.id ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-hairline hover:border-charcoal")}
+            className={cx("press flex items-center gap-1 rounded-md border-[1.5px] px-1.5 py-1 text-left text-[11px] font-semibold", icon === ic.id ? "border-charcoal bg-blush shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-hairline hover:border-charcoal")}
           >
             <span>{ic.glyph}</span>
             <span className="truncate">{ic.name}</span>
@@ -274,7 +274,7 @@ function FolderCard({
       data-testid={folder ? `folder-card-${folder.name}` : "folder-card-all"}
       className={cx(
         "group/folder relative border-[1.5px] bg-paper transition-transform",
-        active ? "border-rose-deep shadow-[3px_3px_0_var(--accent-strong)]" : "border-charcoal shadow-[2px_2px_0_#37343A]",
+        active ? "border-rose-deep shadow-[3px_3px_0_var(--accent-strong)]" : "border-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]",
         over && "-translate-y-0.5 outline outline-2 outline-offset-2 outline-dashed outline-rose-deep",
       )}
     >
@@ -420,7 +420,7 @@ function ContentToolbar({ q, setQ, pool }: { q: ContentQuery; setQ: (p: Partial<
               role="radio"
               aria-checked={q.type === t}
               onClick={() => setQ({ type: t })}
-              className={cx(pillBtn, q.type === t ? "border-charcoal bg-blush shadow-[2px_2px_0_#37343A]" : "border-hairline hover:border-charcoal")}
+              className={cx(pillBtn, q.type === t ? "border-charcoal bg-blush shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-hairline hover:border-charcoal")}
             >
               {label} <span className="tabular-nums text-charcoal/60">({count(t)})</span>
             </button>
@@ -580,7 +580,7 @@ function ContentList({ items, refresh }: { items: ContentItem[]; refresh: () => 
         )}
       </WindowCard>
       {toast && (
-        <div role="status" className="fixed bottom-5 left-1/2 z-[300] -translate-x-1/2 border-[1.5px] border-charcoal bg-sage px-3 py-1.5 text-xs font-semibold shadow-[3px_3px_0_#37343A]" data-testid="folder-toast">
+        <div role="status" className="fixed bottom-5 left-1/2 z-[300] -translate-x-1/2 border-[1.5px] border-charcoal bg-sage px-3 py-1.5 text-xs font-semibold shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="folder-toast">
           ✓ {toast}
         </div>
       )}

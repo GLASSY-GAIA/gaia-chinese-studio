@@ -22,7 +22,7 @@ function download(data: BlobPart, type: string, name: string) {
 type Format = "apkg" | "tsv";
 
 const triggerBtn =
-  "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold shadow-[2px_2px_0_#37343A] hover:bg-lavender disabled:opacity-40";
+  "press inline-flex h-9 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender disabled:opacity-40";
 
 /** SAVE → L("⇩ Xuất Anki", "⇩ Export to Anki"): exports exactly the cards currently shown (search + filters applied). */
 export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences: Record<string, ContentSentence> }) {
@@ -112,7 +112,7 @@ export function AnkiExport({ items, sentences }: { items: SavedItem[]; sentences
           type="button"
           onClick={() => void run()}
           disabled={busy || items.length === 0}
-          className="press inline-flex h-9 w-full items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent px-4 font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover disabled:opacity-50"
+          className="press inline-flex h-9 w-full items-center justify-center rounded-md border-[1.5px] border-charcoal bg-accent px-4 font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? L("Đang xuất…", "Exporting…") : L("Tải xuống", "Download")}
         </button>

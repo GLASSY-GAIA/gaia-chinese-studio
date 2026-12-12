@@ -10,7 +10,7 @@ import type { ContentItem } from "@/lib/types/domain";
 import { cx, WindowCard } from "../ui/primitives";
 
 const practiceBtn =
-  "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
+  "press inline-flex h-7 items-center gap-1 rounded-md border-[1.5px] border-charcoal bg-accent px-2.5 text-xs font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover";
 
 function Card({ c, children }: { c: AutoCollection; children?: React.ReactNode }) {
   const n = c.itemIds.length;

@@ -20,7 +20,7 @@ import { syncNow } from "./CloudSync";
  */
 
 const INK = "var(--ink-primary,#37343A)";
-const btn = "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[2px_2px_0_var(--ink-primary,#37343A)] disabled:cursor-not-allowed disabled:opacity-55";
+const btn = "press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-charcoal px-2 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:cursor-not-allowed disabled:opacity-55";
 const primary = "bg-[var(--brand-strong,var(--accent-strong))] text-[var(--brand-on-strong,var(--accent-contrast-text))] hover:brightness-110";
 const field = "h-9 w-full rounded-none border-[1.5px] border-charcoal bg-paper px-2 text-[13px] outline-none focus:bg-cream";
 const label = "block text-[11.5px] font-bold text-charcoal/75";
