@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { STAGE_H, STAGE_W, type SichuanProp } from "@/data/stories/sichuan/world";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcId, SichuanBackgroundId } from "@/types/story";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, type FigureMood, type FigureProp } from "../art/Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, type FigureMood, type FigureProp } from "../art/Figure";
 
 /*
  * 四川街头美食探索记: original warm, vivid street-food scenes drawn in SVG (viewBox 0 0 1200 675).
@@ -941,9 +941,11 @@ export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        <Hair look={look} back />
+        <BackHair mood={mood} speaking={speaking}>
+          <Hair look={look} back />
+        </BackHair>
         <Outfit look={look} />
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "granny" || look.hairStyle === "bald" ? "#6E6662" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
             {look.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
@@ -953,7 +955,7 @@ export function SichuanPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
               </g>
             )}
           </Face>
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={look.sleeve} skin={look.skin} shade={look.shade} outline={look.edge} prop={look.prop} rolled={Boolean(look.apron)} />
       </g>
       <MoodAccent mood={mood} />

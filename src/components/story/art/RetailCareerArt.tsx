@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { NpcId, RetailBackgroundId } from "@/types/story";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { RetailProp } from "@/data/stories/retail/world";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 
 /*
  * 零售求职冒险 art: thirteen rooms on one 1200 × 675 stage, the props drawn inside their own
@@ -1205,9 +1205,11 @@ export function RetailPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        <Hair look={look} back />
+        <BackHair mood={mood} speaking={speaking}>
+          <Hair look={look} back />
+        </BackHair>
         <Outfit look={look} />
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "grey" ? "#5A5250" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
             {look.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
@@ -1217,7 +1219,7 @@ export function RetailPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
               </g>
             )}
           </Face>
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={look.sleeve} skin={look.skin} shade={look.shade} outline={look.edge} prop={look.prop} />
       </g>
       <MoodAccent mood={mood} />
