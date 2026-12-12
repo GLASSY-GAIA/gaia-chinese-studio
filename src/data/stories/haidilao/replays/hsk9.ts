@@ -90,12 +90,12 @@ export const HDL_R9: ReplaySrc = {
     {
       npc: ["您家乡的火锅是什么样的？", "What's hotpot like back home?", "Lẩu ở quê anh/chị thế nào?"],
       ok: ["有意思！等我们出酸汤锅，请您来品鉴。", "Fascinating! When we launch a sour broth, you must come and judge it.", "Thú vị! Khi quán ra nồi lẩu chua, mời anh/chị tới thẩm định."],
-      say: [["越南的火锅偏酸，香草放得特别多。", "Vietnamese hotpot is on the sour side, with loads of herbs.", "Lẩu Việt Nam thiên chua, cho rất nhiều rau thơm.", "detailed"], ["一方水土养一方人，火锅也是。", "Every place shapes its people, and its hotpot too.", "Một phương thuỷ thổ nuôi một phương người, lẩu cũng vậy.", "formal"], ["说实话，我们那儿的更好吃。", "Honestly, ours back home is tastier.", "Nói thật, bên chúng tôi ngon hơn.", "colloquial"]],
+      say: [["我老家的火锅偏酸，香草放得特别多。", "Hotpot back home is on the sour side, with loads of herbs.", "Lẩu ở quê tôi thiên chua, cho rất nhiều rau thơm.", "detailed"], ["一方水土养一方人，火锅也是。", "Every place shapes its people, and its hotpot too.", "Một phương thuỷ thổ nuôi một phương người, lẩu cũng vậy.", "formal"], ["说实话，我们那儿的更好吃。", "Honestly, ours back home is tastier.", "Nói thật, bên chúng tôi ngon hơn.", "colloquial"]],
     },
     {
       npc: ["外国朋友常跟我们比较各国火锅。", "Foreign friends often compare hotpots from different countries with us.", "Bạn nước ngoài hay so sánh lẩu các nước với chúng tôi."],
       ok: ["学到了！不同的锅，不同的生活。", "I've learned something! Different pots, different ways of life.", "Học thêm được rồi! Nồi khác nhau, cuộc sống khác nhau."],
-      say: [["我们越南也吃火锅，汤是酸的，配很多香草。", "We eat hotpot in Vietnam too: sour broth with lots of herbs.", "Việt Nam cũng ăn lẩu, nước chua, ăn với nhiều rau thơm.", "direct"], ["各地火锅都带着当地的生活习惯。", "Each region's hotpot carries its local way of life.", "Lẩu mỗi vùng đều mang thói quen sống của địa phương.", "detailed"], ["我还是更喜欢家乡的。", "I still prefer the one from home.", "Tôi vẫn thích lẩu quê nhà hơn.", "warm"]],
+      say: [["我们那儿也吃火锅，汤是酸的，配很多香草。", "We eat hotpot back home too: sour broth with lots of herbs.", "Bên chúng tôi cũng ăn lẩu, nước chua, ăn với nhiều rau thơm.", "direct"], ["各地火锅都带着当地的生活习惯。", "Each region's hotpot carries its local way of life.", "Lẩu mỗi vùng đều mang thói quen sống của địa phương.", "detailed"], ["我还是更喜欢家乡的。", "I still prefer the one from home.", "Tôi vẫn thích lẩu quê nhà hơn.", "warm"]],
     },
   ],
   "arc2-e1": [

@@ -45,7 +45,7 @@ export const MD_HSK3: ArcSrc[] = [
               {
                 npc: ["往前走就行。你第一次来上海吗？", "Just walk straight on. First time in Shanghai?", "Cứ đi thẳng là được. Bạn lần đầu đến Thượng Hải à?"],
                 ok: ["欢迎欢迎！坐地铁很方便，有问题就问工作人员。", "Welcome! The metro's easy; ask the staff if you need anything.", "Chào mừng! Đi tàu điện tiện lắm, có gì cứ hỏi nhân viên."],
-                say: [["对，我是越南人，刚来上海工作。", "Yes, I'm Vietnamese; I've just come to Shanghai for work.", "Vâng, tôi là người Việt, mới đến Thượng Hải làm việc.", "detailed"], ["是的，第一次。", "Yes, first time.", "Vâng, lần đầu.", "direct"], ["对啊，第一次坐上海地铁。", "Yeah, my first ride on the Shanghai metro.", "Đúng vậy, lần đầu đi tàu điện Thượng Hải.", "colloquial"]],
+                say: [["对，我是外国人，刚来上海工作。", "Yes, I'm from abroad; I've just come to Shanghai for work.", "Vâng, tôi là người nước ngoài, mới đến Thượng Hải làm việc.", "detailed"], ["是的，第一次。", "Yes, first time.", "Vâng, lần đầu.", "direct"], ["对啊，第一次坐上海地铁。", "Yeah, my first ride on the Shanghai metro.", "Đúng vậy, lần đầu đi tàu điện Thượng Hải.", "colloquial"]],
                 wrong: ["我不喜欢吃米饭。", "I don't like rice.", "Tôi không thích ăn cơm."],
               },
             ],
@@ -172,8 +172,8 @@ export const MD_HSK3: ArcSrc[] = [
             more: [
               {
                 npc: ["你是哪里人呀？中文说得不错嘛。", "Where are you from? Your Chinese is pretty good.", "Cháu người ở đâu? Tiếng Trung nói khá đấy."],
-                ok: ["越南来的呀！欢迎来上海，有空去外滩走走。", "From Vietnam! Welcome to Shanghai. Go for a walk on the Bund sometime.", "Từ Việt Nam à! Chào mừng đến Thượng Hải, rảnh thì ra Bến Thượng Hải dạo nhé."],
-                say: [["我是越南人，在这儿工作。谢谢阿姨！", "I'm Vietnamese and I work here. Thank you, auntie!", "Cháu là người Việt, làm việc ở đây. Cảm ơn cô!", "polite"], ["我从越南来。", "I'm from Vietnam.", "Cháu đến từ Việt Nam.", "direct"], ["哪里哪里，我还在学呢！我是越南人。", "Oh, not at all, I'm still learning! I'm Vietnamese.", "Đâu có ạ, cháu vẫn đang học! Cháu là người Việt.", "warm"]],
+                ok: ["原来是外国朋友呀！欢迎来上海，有空去外滩走走。", "A friend from abroad! Welcome to Shanghai. Go for a walk on the Bund sometime.", "Bạn nước ngoài à! Chào mừng đến Thượng Hải, rảnh thì ra Bến Thượng Hải dạo nhé."],
+                say: [["我是外国人，在这儿工作。谢谢阿姨！", "I'm from abroad and I work here. Thank you, auntie!", "Cháu là người nước ngoài, làm việc ở đây. Cảm ơn cô!", "polite"], ["我从国外来。", "I'm from abroad.", "Cháu đến từ nước ngoài.", "direct"], ["哪里哪里，我还在学呢！我是外国人。", "Oh, not at all, I'm still learning! I'm from abroad.", "Đâu có ạ, cháu vẫn đang học! Cháu là người nước ngoài.", "warm"]],
                 wrong: ["我是地铁站。", "I am a metro station.", "Tôi là ga tàu điện."],
               },
             ],
@@ -496,7 +496,7 @@ export const MD_HSK3: ArcSrc[] = [
         ],
         wrong: [
           ["喂，你好，我要订一个蛋糕。", "Hello, I'd like to order a cake.", "Alo, chào anh, tôi muốn đặt một cái bánh kem."],
-          ["师傅，我在越南，您过来吧。", "Master, I'm in Vietnam, come over.", "Bác ơi, cháu đang ở Việt Nam, bác qua đi."],
+          ["师傅，我在国外，您过来吧。", "Master, I'm abroad, come over.", "Bác ơi, cháu đang ở nước ngoài, bác qua đi."],
         ],
         v: [
           {
@@ -588,8 +588,8 @@ export const MD_HSK3: ArcSrc[] = [
             more: [
               {
                 npc: ["你中文说得好，在成都上班吗？", "Your Chinese is good. Do you work in Chengdu?", "Cháu nói tiếng Trung giỏi, làm ở Thành Đô à?"],
-                ok: ["越南来的呀！欢迎欢迎，成都人最好客了。", "From Vietnam! Welcome; Chengdu people love guests.", "Từ Việt Nam à! Chào mừng, người Thành Đô hiếu khách lắm."],
-                say: [["我在深圳工作，周末来成都玩。", "I work in Shenzhen and came to Chengdu for the weekend.", "Cháu làm ở Thâm Quyến, cuối tuần đến Thành Đô chơi.", "detailed"], ["我是越南人，来这儿玩。", "I'm Vietnamese, here on a trip.", "Cháu là người Việt, đến đây chơi.", "direct"], ["哪里哪里，还在学习呢。", "Oh no, I'm still learning.", "Đâu có, cháu vẫn đang học.", "warm"]],
+                ok: ["是吗！欢迎欢迎，成都人最好客了。", "Is that so! Welcome; Chengdu people love guests.", "Vậy à! Chào mừng, người Thành Đô hiếu khách lắm."],
+                say: [["我在深圳工作，周末来成都玩。", "I work in Shenzhen and came to Chengdu for the weekend.", "Cháu làm ở Thâm Quyến, cuối tuần đến Thành Đô chơi.", "detailed"], ["我是外国人，来这儿玩。", "I'm from abroad, here on a trip.", "Cháu là người nước ngoài, đến đây chơi.", "direct"], ["哪里哪里，还在学习呢。", "Oh no, I'm still learning.", "Đâu có, cháu vẫn đang học.", "warm"]],
                 wrong: ["我在汽车里上班。", "I work inside the car.", "Cháu làm việc trong xe ô tô."],
               },
             ],
@@ -647,7 +647,7 @@ export const MD_HSK3: ArcSrc[] = [
                 npc: ["好嘞，那我走了。下次来成都还叫我的车！", "Righto, I'm off. Call my car next time you're in Chengdu!", "Được rồi, bác đi đây. Lần sau đến Thành Đô lại gọi xe bác nhé!"],
                 ok: ["拜拜！注意安全！", "Bye-bye! Stay safe!", "Tạm biệt! Đi cẩn thận!"],
                 say: [["一定！谢谢王师傅，再见！", "Definitely! Thank you, Master Wang, bye!", "Nhất định! Cảm ơn bác Vương, tạm biệt!", "warm"], ["好的，再见！", "OK, bye!", "Vâng, tạm biệt!", "direct"], ["谢谢您的推荐，我会去吃火锅的！", "Thanks for the tips; I'll go have hot pot!", "Cảm ơn bác giới thiệu, cháu sẽ đi ăn lẩu!", "detailed"]],
-                wrong: ["下次我开您的车回越南。", "Next time I'll drive your car back to Vietnam.", "Lần sau cháu lái xe bác về Việt Nam."],
+                wrong: ["下次我开您的车回老家。", "Next time I'll drive your car back to my hometown.", "Lần sau cháu lái xe bác về quê."],
               },
             ],
           },

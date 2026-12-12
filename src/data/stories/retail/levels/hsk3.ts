@@ -206,7 +206,7 @@ export const RJ_HSK3: ArcSrc[] = [
         mem: { 0: { cand: { education: "marketing" } }, 1: { cand: { education: "business" } }, 2: { cand: { education: "chinese" } } },
         opts: [
           ["我叫陈明，大学学的是市场营销，我对零售很感兴趣。", "I'm Chen Ming; I studied marketing at university and I'm very interested in retail.", "Tôi là Trần Minh, đại học học marketing, tôi rất quan tâm đến bán lẻ.", true, ["Name → studies → interest: three short facts make a clear self-introduction.", "Tên → ngành học → sở thích: ba ý ngắn là một lời giới thiệu rõ ràng."]],
-          ["我叫陈明，学的是工商管理，老家在越南。", "I'm Chen Ming; I studied business administration and I'm from Vietnam.", "Tôi là Trần Minh, học quản trị kinh doanh, quê ở Việt Nam."],
+          ["我叫陈明，学的是工商管理，对公司运营很感兴趣。", "I'm Chen Ming; I studied business administration and I'm interested in how companies run.", "Tôi là Trần Minh, học quản trị kinh doanh, quan tâm đến vận hành doanh nghiệp."],
           ["我叫陈明，是汉语专业的留学生，想在中国工作。", "I'm Chen Ming, an international student of Chinese, and I want to work in China.", "Tôi là Trần Minh, du học sinh ngành Hán ngữ, muốn làm việc ở Trung Quốc."],
         ],
         replies: {
@@ -223,12 +223,12 @@ export const RJ_HSK3: ArcSrc[] = [
           {
             npc: ["我们开始吧。您先自我介绍一下。", "Let's begin. Please introduce yourself.", "Chúng ta bắt đầu nhé. Bạn tự giới thiệu đi."],
             ok: ["好的，谢谢您的介绍。", "Good, thank you for the introduction.", "Được, cảm ơn phần giới thiệu."],
-            say: [["我是陈明，学市场营销，对零售行业很感兴趣。", "I'm Chen Ming, a marketing graduate, very interested in retail.", "Tôi là Trần Minh, học marketing, rất quan tâm ngành bán lẻ.", "detailed"], ["我叫陈明，工商管理专业毕业，来自越南。", "I'm Chen Ming, business administration graduate, from Vietnam.", "Tôi là Trần Minh, tốt nghiệp quản trị kinh doanh, đến từ Việt Nam.", "direct"], ["我是陈明，在中国读汉语专业，希望留在中国工作。", "I'm Chen Ming, studying Chinese in China, hoping to work here.", "Tôi là Trần Minh, học Hán ngữ ở Trung Quốc, mong được làm việc ở đây.", "polite"]],
+            say: [["我是陈明，学市场营销，对零售行业很感兴趣。", "I'm Chen Ming, a marketing graduate, very interested in retail.", "Tôi là Trần Minh, học marketing, rất quan tâm ngành bán lẻ.", "detailed"], ["我叫陈明，工商管理专业毕业。", "I'm Chen Ming, a business administration graduate.", "Tôi là Trần Minh, tốt nghiệp quản trị kinh doanh.", "direct"], ["我是陈明，在中国读汉语专业，希望留在中国工作。", "I'm Chen Ming, studying Chinese in China, hoping to work here.", "Tôi là Trần Minh, học Hán ngữ ở Trung Quốc, mong được làm việc ở đây.", "polite"]],
           },
           {
             npc: ["能用一两分钟介绍一下您自己吗？", "Could you introduce yourself in a minute or two?", "Bạn giới thiệu về mình trong một hai phút được không?"],
             ok: ["好的，谢谢您的介绍。", "Good, thank you for the introduction.", "Được, cảm ơn phần giới thiệu."],
-            say: [["好的。我叫陈明，读的是市场营销，很喜欢零售。", "Sure. I'm Chen Ming, I studied marketing and I love retail.", "Vâng. Tôi là Trần Minh, học marketing, rất thích bán lẻ.", "polite"], ["我叫陈明，学工商管理，是越南人。", "I'm Chen Ming, I study business administration, and I'm Vietnamese.", "Tôi là Trần Minh, học quản trị kinh doanh, là người Việt Nam.", "direct"], ["我叫陈明，汉语专业，想在中国的公司工作。", "I'm Chen Ming, a Chinese major, hoping to work for a Chinese company.", "Tôi là Trần Minh, ngành Hán ngữ, muốn làm ở công ty Trung Quốc.", "detailed"]],
+            say: [["好的。我叫陈明，读的是市场营销，很喜欢零售。", "Sure. I'm Chen Ming, I studied marketing and I love retail.", "Vâng. Tôi là Trần Minh, học marketing, rất thích bán lẻ.", "polite"], ["我叫陈明，学的是工商管理。", "I'm Chen Ming, and I studied business administration.", "Tôi là Trần Minh, học quản trị kinh doanh.", "direct"], ["我叫陈明，汉语专业，想在中国的公司工作。", "I'm Chen Ming, a Chinese major, hoping to work for a Chinese company.", "Tôi là Trần Minh, ngành Hán ngữ, muốn làm ở công ty Trung Quốc.", "detailed"]],
           },
         ],
       },

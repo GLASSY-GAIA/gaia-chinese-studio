@@ -6,7 +6,7 @@ import type { StoryCard, StoryMeta, StoryRewards } from "./types";
 /**
  * 《四川街头美食探索记》 Exploring Chinese Sichuan Street Food: HSK 4–9, 16 arcs, 71 scenes.
  *
- * 小林, a Vietnamese student in Chengdu, eats their way from a first bowl of 担担面 to a thesis
+ * 小林, an international student in Chengdu, eats their way from a first bowl of 担担面 to a thesis
  * documentary about street food and city memory, with 小王, 王婆婆, 老周, 阿杰, 林教授, 安娜,
  * 刘姐 and 张大爷. Every scene is two exchanges with three paraphrase sets each; six culinary props
  * (flavour profiler, market scale, skewer counter, stall economics, review audit, storyboard) feed
@@ -69,13 +69,13 @@ export const SC_STORY: StoryMeta = {
     vi: "Từ bát mì đam đam đầu tiên đến bộ phim tài liệu về ký ức ẩm thực của một thành phố.",
   },
   aboutByLang: {
-    en: "You are 小林, a Vietnamese student in Chengdu. HSK 4 to 9, 16 chapters, 71 scenes, each with two exchanges and one speaking per exchange. Set the heat of your noodles, weigh chilies at the market, count skewer sticks, price a bowl for a family shop, sort online reviews and cut a documentary with consent. HSK 7–9 add a 🎧 Sichuan-flavoured listening line. Prices, shops, reviews and people are simulated teaching data; real app names appear only in dialogue.",
-    vi: "Bạn là 小林, du học sinh Việt Nam ở Thành Đô. HSK 4 đến 9, 16 chương, 71 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Chỉnh độ cay bát mì, cân ớt ngoài chợ, đếm que xiên, tính giá một bát cho quán gia đình, phân loại đánh giá trên mạng và dựng phim tài liệu có sự đồng ý. HSK 7–9 có thêm câu nghe 🎧 giọng Tứ Xuyên. Giá cả, quán, đánh giá và nhân vật là dữ liệu mô phỏng để học; tên ứng dụng thật chỉ xuất hiện trong lời thoại.",
+    en: "You are 小林, an international student in Chengdu. HSK 4 to 9, 16 chapters, 71 scenes, each with two exchanges and one speaking per exchange. Set the heat of your noodles, weigh chilies at the market, count skewer sticks, price a bowl for a family shop, sort online reviews and cut a documentary with consent. HSK 7–9 add a 🎧 Sichuan-flavoured listening line. Prices, shops, reviews and people are simulated teaching data; real app names appear only in dialogue.",
+    vi: "Bạn là 小林, du học sinh nước ngoài ở Thành Đô. HSK 4 đến 9, 16 chương, 71 cảnh, mỗi cảnh hai lượt thoại, mỗi lượt một lần nói. Chỉnh độ cay bát mì, cân ớt ngoài chợ, đếm que xiên, tính giá một bát cho quán gia đình, phân loại đánh giá trên mạng và dựng phim tài liệu có sự đồng ý. HSK 7–9 có thêm câu nghe 🎧 giọng Tứ Xuyên. Giá cả, quán, đánh giá và nhân vật là dữ liệu mô phỏng để học; tên ứng dụng thật chỉ xuất hiện trong lời thoại.",
   },
   icon: "noodles",
   source: "Story · Sichuan street food",
   tag: "sichuan-food",
-  translationContext: "Casual and academic dialogue about Sichuan street food in Chengdu between a Vietnamese student and friends, vendors, a noodle-shop owner and a professor",
+  translationContext: "Casual and academic dialogue about Sichuan street food in Chengdu between an international student and friends, vendors, a noodle-shop owner and a professor",
   npcRate: sichuanNpcRate,
   stage: "sichuan",
   soundscape: "hotpot",

@@ -4,7 +4,7 @@ import type { ApartmentFurnishingState, HskStage, LivestreamBackgroundId, NpcId 
 /*
  * 《中国直播间购物记：从网购新手到理性消费者》 · the world in one file.
  *
- * The learner plays 小林, a Vietnamese university student in Chengdu, over about six months and four
+ * The learner plays 小林, an international university student in Chengdu, over about six months and four
  * HSK bands (3 → 6). Six people speak to them; seven scenes draw their clickable things inside their
  * own rectangle on a 1200 × 675 stage. The shared apartment starts bare (bed and desk) and fills up
  * with what 小林 buys, level after level. Prices, shops, parcels and reviews are illustrative teaching
