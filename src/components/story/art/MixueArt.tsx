@@ -14,6 +14,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { productByName, type MixueArtKind, type Rect } from "@/data/stories/mixue/catalog";
 import type { MixueZoneId, NpcId } from "@/types/story";
 import { BodyShade, Face, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { GarmentArt } from "./Clothing";
 import { HairBack, HairFront } from "./HairStyles";
 
 export const MXC = {
@@ -885,27 +886,13 @@ const LOOKS: Record<string, RoleLook> = {
         <path d="M140 110 q20 -24 40 -6" stroke="#F4A3A0" strokeWidth={10} fill="none" strokeLinecap="round" />
       </g>
     ),
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill={MXC.lemon} />
-        <path d="M150 324 Q200 372 250 324" fill="none" stroke={MXC.lemonDeep} strokeWidth={6} />
-        <circle cx={200} cy={470} r={30} fill={MXC.white} opacity={0.8} />
-        <path d="M188 470 h24 M200 458 v24" stroke={MXC.red} strokeWidth={5} strokeLinecap="round" />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    // lemon knit cardigan with cherries over a white tee
+    outfit: () => <GarmentArt g={{ kind: "cardigan", color: MXC.lemon, edge: MXC.lemonDeep, inner: MXC.white, motif: "cherries" }} />,
   },
   mx_classmate: {
     skin: "#EDC09C", shade: "#D49E78", hair: "#241C1A", lips: "#B66A5E", sleeve: "#6F8FC8", outline: "#4E6EA8", glasses: true,
     front: (hair) => <HairFront style="curtain" color={hair} />,
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill="#6F8FC8" />
-        <path d="M150 324 Q200 380 250 324 L240 360 Q200 392 160 360z" fill="#5E7EB8" />
-        <path d="M110 400 L150 330 M290 400 L250 330" stroke="#3A3640" strokeWidth={10} />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    outfit: () => <GarmentArt g={{ kind: "bomber", color: "#6F8FC8", edge: "#4E6EA8", accent: "#2E3A5E" }} />,
   },
   mx_coworker: {
     skin: "#F4CDB2", shade: "#DFA98A", hair: "#2B1F22", lips: "#C2505E", sleeve: "#D9C3A3", outline: "#B49C7A", prop: "folder",
@@ -913,10 +900,7 @@ const LOOKS: Record<string, RoleLook> = {
     front: (hair) => <HairFront style="half_up" color={hair} accent="#B49C7A" />,
     outfit: () => (
       <g>
-        <path d={TORSO} fill="#D9C3A3" />
-        <path d="M166 324 L200 420 L234 324z" fill={MXC.white} />
-        <path d="M150 324 L200 470 M250 324 L200 470" stroke="#B49C7A" strokeWidth={3} fill="none" />
-        <BodyShade d={TORSO} />
+        <GarmentArt g={{ kind: "knit_sweater", color: "#D9C3A3", edge: "#B49C7A", neck: "collar", inner: MXC.white }} />
         <rect x={180} y={450} width={40} height={52} rx={4} fill={MXC.white} stroke="#C9CED4" strokeWidth={2} />
       </g>
     ),
@@ -953,14 +937,12 @@ const LOOKS: Record<string, RoleLook> = {
     ),
   },
   mx_club_lead: {
-    skin: "#F6D4BC", shade: "#E2B092", hair: "#33231F", lips: "#C85868", sleeve: "#7BBFA0", outline: "#559A7C", prop: "notepad",
+    skin: "#F6D4BC", shade: "#E2B092", hair: "#33231F", lips: "#C85868", sleeve: MXC.white, outline: "#B8B4AC", prop: "notepad",
     back: (hair) => <HairBack style="wavy_half" color={hair} />,
     front: (hair) => <HairFront style="wavy_half" color={hair} accent="#F2F0E6" />,
     outfit: () => (
       <g>
-        <path d={TORSO} fill="#7BBFA0" />
-        <path d="M166 324 L200 380 L234 324z" fill={MXC.white} />
-        <BodyShade d={TORSO} />
+        <GarmentArt g={{ kind: "sweater_vest", color: "#7BBFA0", edge: "#559A7C", inner: MXC.white }} />
         <Badge text="社长 · 周敏" color="#559A7C" />
       </g>
     ),
@@ -968,14 +950,7 @@ const LOOKS: Record<string, RoleLook> = {
   mx_club_member: {
     skin: "#EEC4A2", shade: "#D6A07E", hair: "#201A18", lips: "#B26A5C", sleeve: "#B79AD6", outline: "#8E72B0",
     front: (hair) => <HairFront style="tousled" color={hair} />,
-    outfit: () => (
-      <g>
-        <path d={TORSO} fill="#B79AD6" />
-        <path d="M150 324 Q200 372 250 324" fill="none" stroke="#8E72B0" strokeWidth={6} />
-        <rect x={150} y={450} width={100} height={40} fill="#8E72B0" opacity={0.6} />
-        <BodyShade d={TORSO} />
-      </g>
-    ),
+    outfit: () => <GarmentArt g={{ kind: "hoodie", color: "#B79AD6", edge: "#8E72B0" }} />,
   },
 };
 

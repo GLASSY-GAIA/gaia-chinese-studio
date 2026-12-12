@@ -4,6 +4,7 @@ import type { NpcExpression, NpcId, PkuBackgroundId } from "@/types/story";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { pkuSceneById, type PkuProp } from "@/data/stories/pku/world";
 import { BodyShade, Face, HairShine, BackHair, Head, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { GarmentArt, type Garment } from "./Clothing";
 import { HairBack as SharedHairBack, HairFront as SharedHairFront, isGaiaHairStyle, type GaiaHairStyle } from "./HairStyles";
 
 /*
@@ -1094,28 +1095,30 @@ interface Look {
   badge?: string;
   iris?: string;
   prop?: FigureProp;
+  /** A garment from the shared wardrobe (replaces shirt/jacket). */
+  garment?: Garment;
 }
 
 /** Nine original characters (no likeness of anyone in the reference images). */
 const LOOKS: Record<string, Look> = {
   // 小王 senior student: textured crop, round glasses, sage hoodie over a white tee
-  pku_wang: { skin: "#F2C9A8", shade: "#DCA882", hair: "#22202A", style: "textured_crop", lips: "#C0675E", sleeve: "#8FB59A", edge: "#5E8A6B", shirt: "#FFFFFF", jacket: "#8FB59A", hood: true, glasses: true },
+  pku_wang: { skin: "#F2C9A8", shade: "#DCA882", hair: "#22202A", style: "textured_crop", lips: "#C0675E", sleeve: "#8FB59A", edge: "#5E8A6B", shirt: "#FFFFFF", jacket: "#8FB59A", hood: true, glasses: true, garment: { kind: "hoodie", color: "#8FB59A", edge: "#5E8A6B" } },
   // 李阿姨 landlord: tight dark perm, plum cardigan, pearl studs
-  pku_li: { skin: "#EDBE98", shade: "#D49F78", hair: "#3A2A2A", style: "granny_perm", lips: "#B8434F", sleeve: "#8C4A6B", edge: "#62304A", shirt: "#F7EFE6", jacket: "#8C4A6B", lines: true, prop: "receipt" },
+  pku_li: { skin: "#EDBE98", shade: "#D49F78", hair: "#3A2A2A", style: "granny_perm", lips: "#B8434F", sleeve: "#8C4A6B", edge: "#62304A", shirt: "#F7EFE6", jacket: "#8C4A6B", lines: true, prop: "receipt", garment: { kind: "cardigan", color: "#8C4A6B", edge: "#62304A", inner: "#F7EFE6", motif: "flowers", accent: "#F4C2D0" } },
   // 张先生 agent: quiff, navy suit, coral tie, name badge, folder
-  pku_zhang: { skin: "#EBB894", shade: "#CF9870", hair: "#1E1C22", style: "quiff", lips: "#AD5F50", sleeve: "#24324F", edge: "#141C30", shirt: "#F2F4F7", jacket: "#24324F", tie: CORAL_D, badge: "张", prop: "folder" },
+  pku_zhang: { skin: "#EBB894", shade: "#CF9870", hair: "#1E1C22", style: "quiff", lips: "#AD5F50", sleeve: "#24324F", edge: "#141C30", shirt: "#F2F4F7", jacket: "#24324F", tie: CORAL_D, badge: "张", prop: "folder", garment: { kind: "blazer", color: "#24324F", edge: "#141C30", inner: "#F2F4F7", tie: CORAL_D, accent: CORAL } },
   // 小陈 roommate: curtain fringe, mustard sweatshirt
-  pku_chen: { skin: "#E9B48C", shade: "#CC946C", hair: "#1A1716", style: "curtain", lips: "#B66A5A", sleeve: "#E2A93B", edge: "#A9781E", shirt: "#E2A93B" },
+  pku_chen: { skin: "#E9B48C", shade: "#CC946C", hair: "#1A1716", style: "curtain", lips: "#B66A5A", sleeve: "#E2A93B", edge: "#A9781E", shirt: "#E2A93B", garment: { kind: "streetwear", color: "#3A3640", edge: "#24212A", layer: "#E2A93B", accent: "#FFFFFF" } },
   // 安娜 friend: long straight hair, blunt fringe and a high ponytail, coral knit, light eyes
-  pku_anna: { skin: "#F6D6C2", shade: "#E3B49A", hair: "#8A5A3C", style: "blunt_pony", hairAccent: CORAL_D, lips: "#D45C66", sleeve: CORAL, edge: "#C95C5C", shirt: TINT, jacket: CORAL, iris: "#4E7A5A" },
+  pku_anna: { skin: "#F6D6C2", shade: "#E3B49A", hair: "#8A5A3C", style: "blunt_pony", hairAccent: CORAL_D, lips: "#D45C66", sleeve: CORAL, edge: "#C95C5C", shirt: TINT, jacket: CORAL, iris: "#4E7A5A", garment: { kind: "knit_sweater", color: CORAL, edge: "#C95C5C", motif: "flowers", accent: "#FFFFFF" } },
   // 物业经理: receding grey hair swept back, teal work jacket with badge, tablet
   pku_wuye: { skin: "#E3AE85", shade: "#C88F66", hair: "#55504E", style: "receding", lips: "#A85A4E", sleeve: "#2F7A78", edge: "#1E5654", shirt: "#E9EEF0", jacket: "#2F7A78", badge: "物业", lines: true, prop: "tablet" },
   // 刘叔叔 neighbour: tired, grey crew cut, brown cardigan over pyjamas
-  pku_neighbor: { skin: "#E0A87E", shade: "#C48A62", hair: "#6A6460", style: "grey_crew", lips: "#A55A4E", sleeve: "#7A5A44", edge: "#56402F", shirt: "#B9D0E6", jacket: "#7A5A44", lines: true },
+  pku_neighbor: { skin: "#E0A87E", shade: "#C48A62", hair: "#6A6460", style: "grey_crew", lips: "#A55A4E", sleeve: "#7A5A44", edge: "#56402F", shirt: "#B9D0E6", jacket: "#7A5A44", lines: true, garment: { kind: "cardigan", color: "#7A5A44", edge: "#56402F", inner: "#B9D0E6", neck: "collar" } },
   // 周老师 legal adviser: soft pixie cut, glasses, charcoal blazer, folder
-  pku_legal: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2B2120", style: "pixie", lips: "#B8434F", sleeve: "#3E4048", edge: "#25272D", shirt: "#FFFFFF", jacket: "#3E4048", glasses: true, prop: "folder" },
+  pku_legal: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2B2120", style: "pixie", lips: "#B8434F", sleeve: "#3E4048", edge: "#25272D", shirt: "#FFFFFF", jacket: "#3E4048", glasses: true, prop: "folder", garment: { kind: "blazer", color: "#3E4048", edge: "#25272D", inner: "#F2EDE4", neck: "turtle" } },
   // 孙老师 coordinator: wavy half ponytail, coral-red lanyard, cream blazer, tablet
-  pku_office: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", style: "wavy_half", hairAccent: CORAL_D, lips: "#D45C66", sleeve: "#F3E3CC", edge: "#C9B08E", shirt: "#FFFFFF", jacket: "#F3E3CC", badge: "迎新", scarf: CORAL_D, prop: "tablet" },
+  pku_office: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", style: "wavy_half", hairAccent: CORAL_D, lips: "#D45C66", sleeve: "#F3E3CC", edge: "#C9B08E", shirt: "#FFFFFF", jacket: "#F3E3CC", badge: "迎新", scarf: CORAL_D, prop: "tablet", garment: { kind: "blazer", color: "#F3E3CC", edge: "#C9B08E", inner: "#FFFFFF", neck: "crew", pattern: "check" } },
 };
 
 const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
@@ -1216,6 +1219,22 @@ function HairFront({ l }: { l: Look }) {
 }
 
 function Outfit({ l }: { l: Look }) {
+  if (l.garment) {
+    return (
+      <g>
+        <GarmentArt g={l.garment} />
+        {l.scarf && <path d="M176 336 L196 430 M224 336 L204 430" stroke={l.scarf} strokeWidth={6} />}
+        {l.badge && (
+          <g>
+            <rect x={226} y={410} width={58} height={26} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
+            <text x={255} y={428} textAnchor="middle" fontSize={12} fontWeight={700} fill={CORAL_D} fontFamily="'Noto Sans SC',sans-serif">
+              {l.badge}
+            </text>
+          </g>
+        )}
+      </g>
+    );
+  }
   return (
     <g>
       <path data-ink d={TORSO} fill={l.shirt} />

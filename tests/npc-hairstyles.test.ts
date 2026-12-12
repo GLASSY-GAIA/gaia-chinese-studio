@@ -57,3 +57,23 @@ describe("shared NPC hairstyles", () => {
     expect(style(svg(h(MeiyijiaClerk, { gender: "female", mood })))).toBe("hime");
   });
 });
+
+describe("shared NPC wardrobe", () => {
+  const garment = (html: string) => html.match(/data-garment="([a-z_]+)"/)?.[1];
+  it("dresses casual and office characters from the wardrobe, keeping staff uniforms", () => {
+    expect(garment(svg(h(NpcCharacter, { id: "local_friend_anu" as never, mood })))).toBe("cardigan");
+    expect(garment(svg(h(NpcCharacter, { id: "greeter_xiaolin" as never, mood })))).toBeUndefined();
+    expect(garment(svg(h(RetailPerson, { id: "rjob_zhang" as never, mood })))).toBe("blazer");
+    expect(garment(svg(h(RetailPerson, { id: "metro_staff" as never, mood })))).toBeUndefined();
+    expect(garment(svg(h(LuckinNpc, { id: "lk_friend" as never, mood })))).toBe("streetwear");
+    expect(garment(svg(h(MixueNpc, { id: "mx_club_lead" as never, mood })))).toBe("sweater_vest");
+    expect(garment(svg(h(SichuanPerson, { id: "sc_popo" as never, mood })))).toBe("tangzhuang");
+    expect(garment(svg(h(LivestreamPerson, { id: "ls_jie" as never, mood })))).toBe("trucker");
+    expect(garment(svg(h(LivestreamPerson, { id: "ls_host" as never, mood })))).toBeUndefined();
+  });
+
+  it("keeps 安娜 in the same coral flower knit in both stories", () => {
+    expect(garment(svg(h(PkuPerson, { id: "pku_anna" as never, expression: "neutral" as never })))).toBe("knit_sweater");
+    expect(garment(svg(h(SichuanPerson, { id: "sc_anna" as never, mood })))).toBe("knit_sweater");
+  });
+});
