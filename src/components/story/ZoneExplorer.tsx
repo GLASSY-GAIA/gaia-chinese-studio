@@ -68,7 +68,7 @@ export function ZoneExplorer({
     onVisit(z.id);
   };
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="zone-explorer" data-zone={zone.id}>
+    <div className="flex w-full flex-col border-[1.5px] border-[#37343A] bg-[#FFFDF9] shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="zone-explorer" data-zone={zone.id}>
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-[#37343A] bg-[var(--brand-tint-bg)] px-3.5 py-2" data-testid="explore-header">
         <div className="flex min-w-0 items-center gap-2">
           <span lang="zh-Hans" className="shrink-0 border-[1.5px] border-[#37343A] bg-[var(--brand-strong)] px-1.5 py-0.5 font-zh text-[12px] font-bold leading-none text-white">🗺️<span className="max-sm:hidden"> 探索海底捞</span></span>
@@ -78,7 +78,7 @@ export function ZoneExplorer({
         <span className="shrink-0 font-mono text-[11.5px] text-[#5F5B63]">{L(`Đã xem ${seen.size}/${zones.length}`, `${seen.size}/${zones.length} explored`)}</span>
       </div>
 
-      <div className="grid grid-cols-5 gap-2 p-3 max-sm:gap-1.5 max-sm:p-2" role="tablist" aria-label={L("Các khu", "Areas")}>
+      <div className="grid grid-cols-5 gap-2 p-3 lg:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] max-sm:gap-1.5 max-sm:p-2" role="tablist" aria-label={L("Các khu", "Areas")}>
         {zones.map((z) => (
           <button
             key={z.id}
@@ -111,7 +111,7 @@ export function ZoneExplorer({
             ))}
           </div>
         )}
-        <div className="app-sheet-scroll grid max-h-[clamp(100px,17vh,150px)] grid-cols-3 gap-1 overflow-y-auto overscroll-contain pr-0.5 sm:grid-cols-4 lg:grid-cols-5" data-testid="zone-items">
+        <div className="app-sheet-scroll grid max-h-[clamp(100px,17vh,150px)] grid-cols-3 gap-1 overflow-y-auto overscroll-contain pr-0.5 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8" data-testid="zone-items">
           {group?.items.map((item) => {
             const status = item.service ? services?.[item.service] : undefined;
             return (
