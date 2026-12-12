@@ -485,7 +485,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
                 <HairFront style="hime" color={hair} />
               ) : (
                 <g>
-                  <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
+                  <HairFront style="swept_fringe" color={hair} />
                   <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={RED} />
                   <path d="M200 138 h96 q4 10 -6 14 h-90z" fill={RED_D} />
                   <path d="M140 96 q60 -22 120 0" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={5} fill="none" strokeLinecap="round" />

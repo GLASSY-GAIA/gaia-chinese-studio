@@ -1087,12 +1087,12 @@ const LOOKS: Partial<Record<NpcId, PersonLook>> = {
   rjob_lin: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", hairStyle: "flip_bob", hairAccent: "#2C3A5A", lips: "#D45C66", sleeve: "#2C3A5A", edge: "#1E2840", shirt: "#CFE3F5", jacket: "#2C3A5A", badge: "林 · 招聘", prop: "tablet" },
   // 王经理 HR manager: neat side part, glasses, grey suit, blue shirt, navy tie
   rjob_wang: { skin: "#E9B791", shade: "#CF9870", hair: "#252022", hairStyle: "side_part", lips: "#B5675A", sleeve: "#6B7178", edge: "#474C52", shirt: "#DCE8F5", jacket: "#6B7178", tie: "#23395B", glasses: true, prop: "folder" },
-  // 陈主管 retail operations manager: bun, white shirt, brand-green vest, tablet
-  rjob_chen: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2A24", hairStyle: "bun", lips: "#C9566A", sleeve: "#FFFFFF", edge: "#B8B4AC", shirt: "#FFFFFF", jacket: BRAND, badge: "陈 · 运营", prop: "tablet" },
+  // 陈主管 retail operations manager: sleek low chignon, white shirt, brand-green vest, tablet
+  rjob_chen: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2A24", hairStyle: "low_chignon", lips: "#C9566A", sleeve: "#FFFFFF", edge: "#B8B4AC", shirt: "#FFFFFF", jacket: BRAND, badge: "陈 · 运营", prop: "tablet" },
   // 李店长 store manager: quiff, green store polo, name badge, notepad
   rjob_li: { skin: "#E3AE85", shade: "#C88F66", hair: "#2A2322", hairStyle: "quiff", lips: "#B0604E", sleeve: BRAND, edge: BRAND_D, shirt: BRAND, polo: true, badge: "李 · 店长", prop: "notepad" },
-  // 张总 regional director: greying side part, charcoal suit, burgundy tie
-  rjob_zhang: { skin: "#E7B48E", shade: "#CC946C", hair: "#57504E", hairStyle: "grey", lips: "#A85A4E", sleeve: "#33363D", edge: "#1E2025", shirt: "#FFFFFF", jacket: "#33363D", tie: "#7A2531", lines: true },
+  // 张总 regional director: receding grey hair swept back, charcoal suit, burgundy tie
+  rjob_zhang: { skin: "#E7B48E", shade: "#CC946C", hair: "#57504E", hairStyle: "receding", lips: "#A85A4E", sleeve: "#33363D", edge: "#1E2025", shirt: "#FFFFFF", jacket: "#33363D", tie: "#7A2531", lines: true },
   // 周同事 current employee: young, curtain fringe, casual knit over a collar
   rjob_zhou: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#1F1A1A", hairStyle: "curtain", lips: "#BF6B5E", sleeve: "#8BA88E", edge: "#5E7A62", shirt: "#8BA88E", badge: "周 · 星禾" },
   // 赵先生 recruitment consultant: swept fringe, navy blazer, open collar, light stubble
@@ -1106,21 +1106,24 @@ const LOOKS: Partial<Record<NpcId, PersonLook>> = {
   colleague_xiaoli: { skin: "#F2C9A6", shade: "#DCA882", hair: "#2B211F", hairStyle: "curly_bun", hairAccent: "#FF8383", lips: "#D45C66", sleeve: "#FF8383", edge: "#C95E5E", shirt: "#FFFDF9", jacket: "#FF8383", glasses: true },
   // 王师傅 DiDi driver: textured crop, stubble, laugh lines, grey work jacket over a white shirt
   driver_wang: { skin: "#E0A87E", shade: "#C48A60", hair: "#262122", hairStyle: "textured_crop", lips: "#A85A4E", sleeve: "#5E6670", edge: "#3E444C", shirt: "#F2F4F7", jacket: "#5E6670", stubble: true, lines: true },
-  // 陈阿姨 local auntie: grey hair, plum cardigan, pearl necklace
-  auntie_chen: { skin: "#F0C7A6", shade: "#D8A783", hair: "#8C8582", hairStyle: "grey", lips: "#B5566A", sleeve: "#9E4A6A", edge: "#713248", shirt: "#F4E3D0", jacket: "#9E4A6A", necklace: true, lines: true },
+  // 陈阿姨 local auntie: silver bob, plum cardigan, pearl necklace
+  auntie_chen: { skin: "#F0C7A6", shade: "#D8A783", hair: "#8C8582", hairStyle: "silver_bob", lips: "#B5566A", sleeve: "#9E4A6A", edge: "#713248", shirt: "#F4E3D0", jacket: "#9E4A6A", necklace: true, lines: true },
   // 小张 close friend: tousled top, peach hoodie
   friend_xiaozhang: { skin: "#EDBF98", shade: "#D49E76", hair: "#1F1A1A", hairStyle: "tousled", lips: "#B9675A", sleeve: "#FFC193", edge: "#D99A66", shirt: "#FFC193" },
-  // 地铁工作人员 station staff: bun, navy uniform, red tie, staff badge
-  metro_staff: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2A211F", hairStyle: "bun", lips: "#C9566A", sleeve: "#24395E", edge: "#16243E", shirt: "#FFFFFF", jacket: "#24395E", tie: "#FF3737", badge: "站务" },
-  // 机场地勤 check-in agent: ponytail, teal uniform, yellow scarf-tie
-  airport_staff: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", hairStyle: "pony", lips: "#D45C66", sleeve: "#2F6E7E", edge: "#1E4C58", shirt: "#FFFFFF", jacket: "#2F6E7E", tie: "#F2C14E", badge: "地勤" },
+  // 地铁工作人员 station staff: low chignon, navy uniform, red tie, staff badge
+  metro_staff: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2A211F", hairStyle: "low_chignon", hairAccent: "#FF3737", lips: "#C9566A", sleeve: "#24395E", edge: "#16243E", shirt: "#FFFFFF", jacket: "#24395E", tie: "#FF3737", badge: "站务" },
+  // 机场地勤 check-in agent: flipped bob with a yellow headband, teal uniform, yellow scarf-tie
+  airport_staff: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", hairStyle: "flip_bob", hairAccent: "#F2C14E", lips: "#D45C66", sleeve: "#2F6E7E", edge: "#1E4C58", shirt: "#FFFFFF", jacket: "#2F6E7E", tie: "#F2C14E", badge: "地勤" },
   // 滴滴客服 support agent: straight hime cut, cream shirt, soft coral jacket (always seen in the call card)
   didi_support: { skin: "#F1C8A8", shade: "#DAA885", hair: "#2E2321", hairStyle: "hime", lips: "#CF5D6E", sleeve: "#FFC193", edge: "#D99A66", shirt: "#FFF0EB", jacket: "#FFC193", prop: "tablet" },
-  // 交通专家 speaker: greying side part, glasses, charcoal suit, red tie
-  panel_speaker: { skin: "#E7B48E", shade: "#CC946C", hair: "#57504E", hairStyle: "grey", lips: "#A85A4E", sleeve: "#33363D", edge: "#1E2025", shirt: "#FFFFFF", jacket: "#33363D", tie: "#FF3737", glasses: true, lines: true },
+  // 交通专家 speaker: grey crew cut, glasses, charcoal suit, red tie
+  panel_speaker: { skin: "#E7B48E", shade: "#CC946C", hair: "#57504E", hairStyle: "grey_crew", lips: "#A85A4E", sleeve: "#33363D", edge: "#1E2025", shirt: "#FFFFFF", jacket: "#33363D", tie: "#FF3737", glasses: true, lines: true },
 };
 
 const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
+
+/** Grey-haired styles get soft grey brows. */
+const GREY_BROW = new Set<HairStyle>(["grey", "receding", "grey_crew", "silver_bob"]);
 
 function Hair({ look, back }: { look: PersonLook; back?: boolean }) {
   const c = look.hair;
@@ -1237,7 +1240,7 @@ export function RetailPerson({ id, mood }: { id: NpcId; mood: FigureMood }) {
         </BackHair>
         <Outfit look={look} />
         <Head mood={mood} speaking={speaking}>
-          <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hairStyle === "grey" ? "#5A5250" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
+          <Face seed={id} skin={look.skin} shade={look.shade} brow={GREY_BROW.has(look.hairStyle) ? "#5A5250" : look.hair} lips={look.lips} mood={mood} speaking={speaking} lines={look.lines} stubble={look.stubble} hair={<Hair look={look} />}>
             {look.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
                 <rect x={140} y={178} width={50} height={36} rx={12} />

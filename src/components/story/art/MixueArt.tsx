@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { productByName, type MixueArtKind, type Rect } from "@/data/stories/mixue/catalog";
 import type { MixueZoneId, NpcId } from "@/types/story";
-import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { BodyShade, Face, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 import { HairBack, HairFront } from "./HairStyles";
 
 export const MXC = {
@@ -800,18 +800,6 @@ interface RoleLook {
   glasses?: boolean;
 }
 
-const hairF = (hair: string) => (
-  <g>
-    <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />
-    <HairShine />
-  </g>
-);
-const hairM = (hair: string) => (
-  <g>
-    <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
-    <HairShine opacity={0.16} />
-  </g>
-);
 const visor = (color: string) => (
   <g>
     <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={color} />
@@ -851,15 +839,14 @@ function Badge({ text, color = MXC.red }: { text: string; color?: string }) {
   );
 }
 
-const ponytail = (hair: string) => <path d="M262 150 Q330 190 300 300 Q290 250 262 220z" fill={hair} />;
 
 const LOOKS: Record<string, RoleLook> = {
   mx_staff: {
     skin: "#F6D2B8", shade: "#E4AE8E", hair: "#2A1E1C", lips: "#D45C66", sleeve: MXC.white, outline: "#B8B4AC", prop: "receipt",
-    back: ponytail,
+    back: (hair) => <HairBack style="blunt_pony" color={hair} accent={MXC.red} />,
     front: (hair) => (
       <g>
-        {hairF(hair)}
+        <HairFront style="blunt_pony" color={hair} />
         {visor(MXC.red)}
       </g>
     ),
@@ -876,7 +863,7 @@ const LOOKS: Record<string, RoleLook> = {
     skin: "#EFC39F", shade: "#D8A27C", hair: "#1F1A1A", lips: "#B86A5E", sleeve: MXC.red, outline: MXC.redDeep,
     front: (hair) => (
       <g>
-        {hairM(hair)}
+        <HairFront style="textured_crop" color={hair} />
         {visor(MXC.redDeep)}
       </g>
     ),
@@ -949,8 +936,9 @@ const LOOKS: Record<string, RoleLook> = {
   },
   mx_rider: {
     skin: "#E5B48F", shade: "#C99370", hair: "#1E1A18", lips: "#A8624F", sleeve: "#F2A33A", outline: "#C27A20",
-    front: () => (
+    front: (hair) => (
       <g>
+        <HairFront style="swept_fringe" color={hair} />
         <path d="M112 160 Q112 70 200 68 Q288 70 288 160 L284 172 Q200 150 116 172z" fill="#F7F3EC" stroke={MXC.ink} strokeWidth={2} />
         <path d="M120 150 Q200 128 280 150" stroke="#F2A33A" strokeWidth={10} fill="none" />
       </g>

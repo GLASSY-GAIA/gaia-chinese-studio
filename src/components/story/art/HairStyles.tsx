@@ -13,14 +13,20 @@ import { HairShine } from "./Figure";
  * a 60s flipped bob with a headband, half-up straight with a wispy fringe, a wavy half ponytail,
  * a curly messy bun with a fringe, and a straight hime cut. Men's styles are short cuts:
  * quiff, side part, textured crop, swept fringe, curtains and a tousled top.
+ *
+ * Grown-up and elder styles: a side braid, a sleek low chignon, a silver bob, a short pixie,
+ * a tight granny perm; a grey crew cut, a receding swept-back cut and a comb-over.
+ * Styles also read under caps and visors: the fringe and sides below the brim still show.
  */
 
-export type FemaleHairStyle = "blunt_pony" | "flip_bob" | "half_up" | "wavy_half" | "curly_bun" | "hime";
-export type MaleHairStyle = "quiff" | "side_part" | "textured_crop" | "swept_fringe" | "curtain" | "tousled";
+export type FemaleHairStyle = "blunt_pony" | "flip_bob" | "half_up" | "wavy_half" | "curly_bun" | "hime" | "side_braid" | "low_chignon" | "silver_bob" | "pixie" | "granny_perm";
+export type MaleHairStyle = "quiff" | "side_part" | "textured_crop" | "swept_fringe" | "curtain" | "tousled" | "grey_crew" | "receding" | "comb_over";
 export type GaiaHairStyle = FemaleHairStyle | MaleHairStyle;
 
-export const FEMALE_HAIR_STYLES: readonly FemaleHairStyle[] = ["blunt_pony", "flip_bob", "half_up", "wavy_half", "curly_bun", "hime"];
-export const MALE_HAIR_STYLES: readonly MaleHairStyle[] = ["quiff", "side_part", "textured_crop", "swept_fringe", "curtain", "tousled"];
+export const FEMALE_HAIR_STYLES: readonly FemaleHairStyle[] = ["blunt_pony", "flip_bob", "half_up", "wavy_half", "curly_bun", "hime", "side_braid", "low_chignon", "silver_bob", "pixie", "granny_perm"];
+export const MALE_HAIR_STYLES: readonly MaleHairStyle[] = ["quiff", "side_part", "textured_crop", "swept_fringe", "curtain", "tousled", "grey_crew", "receding", "comb_over"];
+/** Styles with a layer behind the body (long hair, buns, braids). */
+export const BACK_HAIR_STYLES: readonly GaiaHairStyle[] = ["blunt_pony", "flip_bob", "half_up", "wavy_half", "curly_bun", "hime", "side_braid", "low_chignon", "silver_bob"];
 const ALL = new Set<string>([...FEMALE_HAIR_STYLES, ...MALE_HAIR_STYLES]);
 
 export function isGaiaHairStyle(style: string | undefined): style is GaiaHairStyle {
@@ -109,6 +115,27 @@ export function HairBack({ style, color: c, accent = "#2E2A33" }: HairProps): Re
           <Gloss d="M110 200 L110 326 M290 200 L290 326" />
         </g>
       );
+    case "side_braid":
+      return (
+        <g data-hair-back={style}>
+          <path d="M106 176 Q100 84 200 80 Q300 84 294 176 L296 250 Q270 262 250 252 L150 252 Q130 262 104 250z" fill={c} />
+        </g>
+      );
+    case "low_chignon":
+      return (
+        <g data-hair-back={style}>
+          <ellipse cx={276} cy={250} rx={32} ry={28} fill={c} />
+          <path d="M254 236 q22 -12 44 4 M256 256 q20 -8 40 4" stroke="#000" strokeOpacity={0.2} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+          <path d="M252 236 q24 -18 46 0" stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={3} fill="none" strokeLinecap="round" />
+          <rect x={244} y={238} width={8} height={26} rx={3} fill={accent} />
+        </g>
+      );
+    case "silver_bob":
+      return (
+        <g data-hair-back={style}>
+          <path d="M106 176 Q100 84 200 80 Q300 84 294 176 L298 272 Q270 284 250 274 L150 274 Q130 284 102 272z" fill={c} />
+        </g>
+      );
     default:
       return null;
   }
@@ -180,6 +207,71 @@ export function HairFront({ style, color: c, accent = "#F7F5F0" }: HairProps): R
           <HairShine />
         </g>
       );
+    case "side_braid": {
+      // braid over the near shoulder: overlapping lobes from the ear down to the chest
+      const lobes = Array.from({ length: 10 }, (_, i) => ({ x: 116 + i * 3 + (i % 2 ? 5 : -5), y: 214 + i * 21 }));
+      return (
+        <g data-hair={style}>
+          <path d="M108 206 Q98 88 200 82 Q300 88 292 196 L280 196 Q280 160 262 140 Q230 124 196 128 Q160 142 140 168 Q128 186 128 212 L130 226 L104 230z" fill={c} />
+          <Strands d="M196 128 Q166 150 146 178 M224 92 Q218 110 220 126" opacity={0.2} />
+          {lobes.map(({ x, y }, i) => (
+            <g key={y}>
+              <ellipse cx={x} cy={y} rx={17} ry={14} fill={c} transform={`rotate(${i % 2 ? -24 : 24} ${x} ${y})`} />
+              <path d={`M${x - 10} ${y - 4} q10 8 20 0`} stroke="#000" strokeOpacity={0.22} strokeWidth={2} fill="none" />
+            </g>
+          ))}
+          <rect x={136} y={420} width={20} height={9} rx={4} fill={accent} transform="rotate(8 146 424)" />
+          <path d="M140 428 q-4 18 -2 26 M148 428 q2 16 6 24 M144 428 v26" stroke={c} strokeWidth={5} strokeLinecap="round" />
+          <HairShine />
+        </g>
+      );
+    }
+    case "low_chignon":
+      return (
+        <g data-hair={style}>
+          <path d="M112 210 Q102 90 200 84 Q298 90 288 210 Q290 232 270 244 L264 236 Q278 220 276 200 Q276 168 262 146 Q236 124 200 118 Q164 124 138 146 Q124 168 124 200 Q124 214 128 226 L118 230 Q110 222 112 210z" fill={c} />
+          <path d="M200 86 V118" stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={3} fill="none" strokeLinecap="round" />
+          <Gloss d="M190 96 Q150 110 130 160 M210 96 Q252 110 272 160" opacity={0.2} width={4} />
+          <Strands d="M180 104 Q144 130 132 180 M220 104 Q256 130 270 180" opacity={0.16} />
+        </g>
+      );
+    case "silver_bob":
+      return (
+        <g data-hair={style}>
+          <path d="M104 272 L104 176 Q100 86 200 82 Q300 86 296 176 L296 272 Q284 280 272 270 Q278 222 272 180 Q262 136 222 120 Q190 142 150 146 Q130 160 128 190 Q126 232 132 270 Q118 282 104 272z" fill={c} />
+          <path d="M222 86 Q218 104 222 120" stroke="#000" strokeOpacity={0.2} strokeWidth={3} fill="none" />
+          <Gloss d="M150 132 Q186 124 218 100 M112 200 Q108 236 114 264 M288 200 Q292 236 286 264" opacity={0.28} width={4} />
+          <HairShine opacity={0.3} />
+        </g>
+      );
+    case "pixie":
+      // soft cropped cut: rounded crown, a long fringe swept over one brow, feathered over the ears
+      return (
+        <g data-hair={style}>
+          <path d="M112 234 Q100 182 110 140 Q120 84 200 80 Q282 84 290 140 Q298 182 288 230 L278 224 Q282 188 272 162 Q252 142 226 150 Q200 168 168 178 Q146 184 134 174 Q128 198 126 228z" fill={c} />
+          <path d="M112 234 l4 16 l10 -22z M288 230 l-2 16 l-10 -20z M134 174 q-6 14 -4 24 l8 -22z" fill={c} />
+          <Strands d="M262 112 Q222 134 172 168 M244 98 Q208 120 160 150 M118 180 Q114 204 118 226 M282 176 Q286 200 282 222" opacity={0.2} />
+          <Gloss d="M230 104 Q196 122 164 146" opacity={0.22} width={4} />
+          <HairShine opacity={0.18} />
+        </g>
+      );
+    case "granny_perm": {
+      const rim = [[116, 192], [112, 168], [118, 144], [130, 122], [150, 104], [174, 92], [200, 88], [226, 92], [250, 104], [270, 122], [282, 144], [288, 168], [284, 192]];
+      const line = [[142, 138], [166, 126], [190, 120], [214, 120], [238, 126], [260, 138]];
+      return (
+        <g data-hair={style}>
+          <path d="M116 200 Q104 94 200 88 Q296 94 284 200 L276 200 Q276 160 260 140 Q200 126 140 140 Q124 160 124 200z" fill={c} />
+          {rim.map(([x, y]) => <circle key={`r${x}-${y}`} cx={x} cy={y} r={16} fill={c} />)}
+          {line.map(([x, y]) => <circle key={`l${x}`} cx={x} cy={y} r={13} fill={c} />)}
+          <g stroke="#000" strokeOpacity={0.18} strokeWidth={2} fill="none" strokeLinecap="round">
+            {[...rim, ...line].map(([x, y]) => <path key={`c${x}-${y}`} d={`M${x - 6} ${y + 2} q6 -8 12 0`} />)}
+          </g>
+          <g stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={2.5} fill="none" strokeLinecap="round">
+            <path d="M160 100 q6 -6 12 0 M196 92 q6 -6 12 0 M232 98 q6 -6 12 0 M130 128 q6 -6 12 0" />
+          </g>
+        </g>
+      );
+    }
     /* ------------------------------------------------------------------ men */
     case "quiff":
       return (
@@ -230,6 +322,32 @@ export function HairFront({ style, color: c, accent = "#F7F5F0" }: HairProps): R
           <path d="M150 70 q-10 -12 -2 -22 M216 52 q6 -14 20 -14 M262 68 q14 -6 18 -18" stroke={c} strokeWidth={6} fill="none" strokeLinecap="round" />
           <Strands d="M146 96 q16 -10 30 0 M190 80 q16 -10 30 0 M232 92 q16 -10 30 0 M164 118 q18 -8 34 2" opacity={0.2} />
           <HairShine opacity={0.14} />
+        </g>
+      );
+    case "grey_crew":
+      return (
+        <g data-hair={style}>
+          <path d="M120 184 L120 132 Q122 98 150 92 L250 92 Q278 98 280 132 L280 184 L272 184 Q272 152 266 140 L134 140 Q128 152 128 184z" fill={c} />
+          <Strands d="M150 98 v14 M170 96 v16 M190 96 v16 M210 96 v16 M230 96 v16 M250 98 v14" opacity={0.18} width={2} />
+          <path d="M150 96 H250" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={4} strokeLinecap="round" />
+        </g>
+      );
+    case "receding":
+      return (
+        <g data-hair={style}>
+          <path d="M118 196 L116 150 Q112 92 200 84 Q288 92 284 150 L282 196 L274 196 Q274 160 264 134 Q246 128 236 114 Q218 122 200 122 Q182 122 164 114 Q154 128 136 134 Q126 160 126 196z" fill={c} />
+          <Strands d="M176 112 Q190 96 212 90 M200 118 Q220 100 246 98 M154 120 Q166 104 186 98" opacity={0.2} />
+          <Gloss d="M180 100 Q210 88 240 96" opacity={0.24} width={4} />
+        </g>
+      );
+    case "comb_over":
+      return (
+        <g data-hair={style}>
+          <path d="M118 204 Q110 160 126 128 Q132 166 134 204z M282 204 Q290 160 274 128 Q268 166 266 204z" fill={c} />
+          <g stroke={c} strokeWidth={4} fill="none" strokeLinecap="round">
+            <path d="M126 152 Q186 114 270 140 M128 162 Q190 126 274 152 M134 142 Q182 108 256 124" />
+          </g>
+          <ellipse cx={180} cy={118} rx={24} ry={7} fill="#FFFFFF" opacity={0.22} />
         </g>
       );
     default:
