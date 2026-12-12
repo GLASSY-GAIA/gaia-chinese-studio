@@ -30,6 +30,7 @@ import { storyLabel } from "@/lib/story/storyText";
 import type { GuangdongPropGoal, InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { AppSheet } from "./AppSheet";
+import type { PropHelp } from "./propHelpTypes";
 import { gloss } from "./Gloss";
 
 /*
@@ -66,7 +67,7 @@ function Shell({ title, sub, testId, children, icon }: { title: string; sub: str
 
 function Confirm({ ok, hint, onClick }: { ok: boolean; hint: string; onClick(): void }) {
   return (
-    <div className="flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 pt-2">
+    <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 bg-[#FFFAF6] px-3 pb-3 pt-2">
       <span className={cx("min-w-0 flex-1 text-[11.5px] leading-snug", ok ? "text-[#2F7F5A]" : "text-charcoal/65")} data-testid="prop-goal-hint">
         {ok ? "✓ " : "◆ "}
         {hint}
@@ -569,6 +570,59 @@ export function IncotermExportDocChecker({ config, onConfirm }: { config: Intera
       <Confirm ok={ok} hint={hint} onClick={() => onConfirm(docsSelection(mode))} />
     </Shell>
   );
+}
+
+/* ------------------------------------------------------------------ hints & answers */
+
+/** Step-by-step hints and the worked answer for each 广东工厂 widget (see PropHelpBar). */
+export function guangdongHelp(config: InteractivePropConfig): PropHelp {
+  const mode = config.guangdong?.mode;
+  const done = L("Khi dòng dưới chuyển xanh, bấm Xong.", "When the line at the bottom turns green, tap Done.");
+  switch (config.type) {
+    case "fan_component_inspector": {
+      const m = mode ?? "parts";
+      if (m === "noise") return { hints: [L("Bộ phận nào quay cánh quạt và tạo ra tiếng ồn?", "Which part turns the blades and makes the noise?"), L("Chạm vào 电机 (động cơ).", "Tap 电机 (the motor).")], answer: fanSelection(m) };
+      if (m === "buttons") return { hints: [L("Đo dây nguồn trước (chuẩn là 1,8 m).", "Measure the power cord first (the spec is 1.8 m)."), L("Rồi bấm thử từng nút trong năm nút để tìm nút lỏng.", "Then press each of the five buttons to find the loose ones."), done], answer: fanSelection(m) };
+      return {
+        hints: [L("Lắp từ dưới lên: bắt đầu từ 底座 (đế).", "Build from the bottom up: start with 底座 (the base)."), L(`Thứ tự: ${ASSEMBLY_ORDER.map((id) => PART(id).zh).join(" → ")}.`, `The order: ${ASSEMBLY_ORDER.map((id) => PART(id).zh).join(" → ")}.`)],
+        answer: fanSelection(m),
+      };
+    }
+    case "quotation_moq_negotiator": {
+      const m = mode ?? "quote";
+      if (m === "terms") return { hints: [L("Đơn đầu tiên thường đặt cọc 30%, phần còn lại trả trước khi xuất hàng.", "A first order usually puts 30% down and pays the rest before shipping."), L("Chọn mức cọc 30%.", "Pick the 30% deposit.")], answer: quoteSelection(m, 1000, 30) };
+      const target = TARGET_QTY[m] ?? 1000;
+      const why = m === "trial" ? L("Đơn thử nằm dưới số lượng tối thiểu 1000.", "A trial order goes under the 1,000 MOQ.") : m === "volume" ? L("Đơn thứ hai là đơn lớn, ba nghìn cái.", "The second order is the big one: three thousand units.") : L("So bậc 1000 cái với giá đơn thử.", "Compare the 1,000 tier with the trial price.");
+      return { hints: [why, L(`Chọn dòng ${target} cái trên báo giá.`, `Pick the ${target}-unit line on the quote.`), done], answer: quoteSelection(m, target, 30) };
+    }
+    case "production_gantt_tracker": {
+      const m = mode ?? "plan";
+      if (m === "shortage") return { hints: [L("Đừng bỏ bước kiểm thử, cũng đừng ngồi chờ cả tuần.", "Don't skip the tests, and don't wait a whole week."), L("Chọn phương án lắp sẵn vỏ và đế trong lúc chờ động cơ.", "Pick the plan that pre-assembles housings and bases while the motors are on their way.")], answer: ganttSelection(m) };
+      if (m === "substitute") return { hints: [L("Chip chưa kiểm định không được vào sản xuất hàng loạt.", "An unvalidated chip can't go into mass production."), L("Chọn B款芯片: kiểm định 5 ngày rồi mới sản xuất.", "Pick B款芯片: five days of lab validation first.")], answer: ganttSelection(m) };
+      return { hints: [L("Chạm năm giai đoạn theo thứ tự thời gian.", "Tap the five stages in time order."), L(`Thứ tự: ${GANTT_TASKS.map((t) => t.zh).join(" → ")}.`, `The order: ${GANTT_TASKS.map((t) => t.zh).join(" → ")}.`)], answer: ganttSelection(m) };
+    }
+    case "qc_root_cause_matrix": {
+      const m = mode ?? "trace";
+      if (m === "quarantine") {
+        const lots = quarantineLots();
+        return { hints: [L(`Chỉ cách ly lô vượt ${NOISE_LIMIT_DB} dB mà vẫn còn tồn kho.`, `Hold only the lots over ${NOISE_LIMIT_DB} dB that still have stock.`), L(`Đó là ${lots.map((l) => l.id).join(" và ")}.`, `That's ${lots.map((l) => l.id).join(" and ")}.`)], answer: qcSelection(m) };
+      }
+      return { hints: [L("Xem cột nào thay đổi cùng với tiếng ồn.", "Look for the column that changes together with the noise."), L("Số liệu chỉ ra lô động cơ đầu vào (来料).", "The data points to the incoming motor lots (来料).")], answer: qcSelection(m) };
+    }
+    case "supplier_scorecard_auditor": {
+      const m = mode ?? "compare";
+      if (m === "report") return { hints: [L("Tính điểm cho cả hai nhà cung cấp.", "Score both suppliers."), L("Chọn kết luận phù hợp với điểm: nhà điểm cao làm chủ lực, nhà kia dự phòng.", "Pick the verdict the scores support: the higher score as main supplier, the other as backup.")], answer: scorecardSelection(m) };
+      return { hints: [L("Cộng phí bao bì vào giá trước.", "Add the packaging charge to the price first."), L(`Chênh lệch thật = (giá + bao bì) của hai nhà: ${realGap()} tệ.`, `The real gap = the difference in (price + packaging): ¥${realGap()}.`)], answer: scorecardSelection(m) };
+    }
+    case "incoterm_export_doc_checker": {
+      const m = mode ?? "docs";
+      if (m === "split") return { hints: [L("Đợi đủ hàng thì trễ 4 tuần; ba đợt thì cước gấp đôi.", "Waiting for everything is 4 weeks late; three batches double the freight."), L("Chọn giao hai đợt: 60% trước, 40% sau.", "Pick two batches: 60% now, 40% later.")], answer: docsSelection(m) };
+      const { qty, perCarton, cartons } = TRIAL_SHIPMENT;
+      return { hints: [L("Hợp đồng ghi FOB Thâm Quyến: chọn điều kiện đó trước.", "The contract says FOB Shenzhen: pick that term first."), L(`${qty} cái, ${perCarton} cái/thùng = ${cartons} thùng. Tìm chứng từ không khớp.`, `${qty} units at ${perCarton} a carton = ${cartons} cartons. Find the document that doesn't match.`)], answer: docsSelection(m) };
+    }
+    default:
+      return { hints: [], answer: null };
+  }
 }
 
 /** The widget for a factory / trade prop, or null for any other prop type. */

@@ -8,6 +8,7 @@ import type { CulinaryPropGoal, InteractivePropConfig, PropSelection } from "@/t
 import { cx } from "../ui/primitives";
 import { gloss } from "./Gloss";
 import { AppSheet } from "./AppSheet";
+import type { PropHelp } from "./propHelpTypes";
 
 /*
  * 四川街头美食探索记: six in-scene widgets. Each returns a PropSelection so what the learner then
@@ -48,7 +49,7 @@ function Shell({ title, sub, testId, children, wide }: { title: string; sub: str
 
 function Confirm({ ok, hint, onClick, label }: { ok: boolean; hint: string; onClick(): void; label?: string }) {
   return (
-    <div className="flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 pt-2">
+    <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 bg-[#FFFAF6] px-3 pb-3 pt-2">
       <span className={cx("min-w-0 flex-1 text-[11.5px] leading-snug", ok ? "text-[#2F7F5A]" : "text-charcoal/65")} data-testid="prop-goal-hint">
         {ok ? "✓ " : "◆ "}
         {hint}
@@ -428,6 +429,103 @@ export function DocumentaryStoryboard({ config, onConfirm }: { config: Interacti
       />
     </Shell>
   );
+}
+
+/* ------------------------------------------------------------------ hints & answers */
+
+/** Step-by-step hints and the worked answer for each 四川 widget (see PropHelpBar). */
+export function sichuanHelp(config: InteractivePropConfig): PropHelp {
+  const goal = config.culinary;
+  switch (config.type) {
+    case "flavor_spice_profiler": {
+      const la = goal?.la ?? (goal?.cool ? 3 : 2);
+      const ma = goal?.ma ?? 2;
+      const cool = Boolean(goal?.cool);
+      return {
+        hints: [
+          L(`Độ cay: chọn ${LA_LEVELS[la].zh} (${LA_LEVELS[la].vi}).`, `Heat: pick ${LA_LEVELS[la].zh} (${LA_LEVELS[la].en}).`),
+          cool ? L("Chọn món giải cay 冰粉 (thạch băng phấn).", "Pick the cooling remedy 冰粉 (bingfen).") : L(`Độ tê: chọn ${MA_LEVELS[ma].zh} (${MA_LEVELS[ma].vi}).`, `Numbing: pick ${MA_LEVELS[ma].zh} (${MA_LEVELS[ma].en}).`),
+          L("Khi dòng dưới chuyển xanh, bấm Xong.", "When the line at the bottom turns green, tap Done."),
+        ],
+        answer: flavorSelection(la, ma, cool),
+      };
+    }
+    case "wet_market_scale_cart": {
+      const cart = goal?.cart ?? [];
+      const items = cart.map(([id, l]) => `${liangZh(l)} ${MARKET_ITEMS.find((m) => m.id === id)?.zh ?? id}`).join("、");
+      return {
+        hints: [
+          L("10 两 = 1 斤 (cân). Dùng + / − để cân từng món.", "10 两 = 1 斤 (jin). Use + / − to weigh each item."),
+          L(`Cần cân: ${items}. Các món khác để 0.`, `Weigh exactly: ${items}. Leave the rest at 0.`),
+          L("Khi dòng dưới chuyển xanh, bấm Xong.", "When the line at the bottom turns green, tap Done."),
+        ],
+        answer: cartSelection(cart),
+      };
+    }
+    case "skewer_pot_counter": {
+      const target = goal?.sticks ?? 8;
+      const counts = skewerAnswer(target);
+      return {
+        hints: [
+          L(`Bấm + để lấy đúng ${target} xiên (bộ đếm ở khay que).`, `Tap + to take exactly ${target} skewers (the tray counts them).`),
+          L(`Rồi bấm “Đếm que”: 荤 ¥${SKEWER_PRICE.meat}/xiên, 素 ¥${SKEWER_PRICE.veg}/xiên.`, `Then tap “Count sticks”: 荤 ¥${SKEWER_PRICE.meat}, 素 ¥${SKEWER_PRICE.veg} a stick.`),
+        ],
+        answer: skewerSelection(counts),
+      };
+    }
+    case "stall_unit_economics": {
+      const margin = goal?.margin ?? 15;
+      const price = stallAnswer(margin);
+      return {
+        hints: [
+          L(`Bấm + / − để đổi giá một bát; cần biên lợi nhuận ≥ ${margin}%.`, `Use + / − to change the bowl price; you need a margin of at least ${margin}%.`),
+          L("Giá không được quá 16 tệ, nếu không khách sẽ bỏ đi.", "Keep the price at ¥16 or less, or customers walk away."),
+          L(`Thử ¥${money(price)}.`, `Try ¥${money(price)}.`),
+        ],
+        answer: stallSelection(price),
+      };
+    }
+    case "dianping_review_auditor":
+      return {
+        hints: [
+          L("Thật (真实): kể chi tiết cụ thể như giá, thời gian chờ, hương vị.", "Genuine (真实): specific details such as price, waiting time, taste."),
+          L("Thổi phồng (炒作): khẩu hiệu “nhất”, nhiều 🔥, chỉ nói ảnh đẹp.", "Hype (炒作): “No. 1” slogans, lots of 🔥, only about photos."),
+          L("Không công bằng (不公平): chê điều quán không kiểm soát được.", "Unfair (不公平): blames the stall for something it can't control."),
+        ],
+        answer: reviewSelection(Object.fromEntries(REVIEWS.map((r) => [r.id, r.verdict]))),
+      };
+    case "documentary_storyboard": {
+      const final = goal?.set === "final";
+      const clips = DOC_CLIPS.filter((c) => c.consent !== "refused" && c.consent !== "withdrawn").map((c) => c.id);
+      const thesis = final ? (DOC_THESES.find((t) => t.ok)?.id ?? null) : null;
+      return {
+        hints: [
+          L("Bỏ mọi đoạn bị từ chối hoặc rút lại sự đồng ý (偷拍, 撤回).", "Drop every clip whose consent was refused or withdrawn (偷拍, 撤回)."),
+          L("Giữ ít nhất 3 đoạn có sự đồng ý.", "Keep at least 3 clips with consent."),
+          ...(final ? [L("Chọn luận điểm mà tư liệu thật sự chứng minh, không nói quá.", "Pick the thesis the footage really supports, without overclaiming.")] : []),
+        ],
+        answer: storyboardSelection(thesis, clips),
+      };
+    }
+    default:
+      return { hints: [], answer: null };
+  }
+}
+
+/** A valid pick of `target` skewers: meat and veg alternately. */
+function skewerAnswer(target: number): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (let i = 0; i < target; i++) {
+    const s = SKEWERS[i % SKEWERS.length];
+    counts[s.id] = (counts[s.id] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** The lowest bowl price (¥6–16, in ¥0.5 steps) that keeps the margin. */
+function stallAnswer(margin: number): number {
+  for (let p = 6; p <= 16; p += 0.5) if (stallMath(p).margin >= margin) return p;
+  return 16;
 }
 
 /** The widget for a culinary prop, or null for any other prop type. */
