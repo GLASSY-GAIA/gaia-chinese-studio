@@ -195,8 +195,8 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
   sc_noodle_shop: (g) => <NoodleShopRoom g={g} />,
   sc_breakfast: () => (
     <>
-      <ellipse cx={180} cy={120} rx={160} ry={70} fill="#9FCB8E" data-surface="trees" />
-      <ellipse cx={1050} cy={110} rx={180} ry={80} fill="#9FCB8E" data-surface="trees" />
+      <ellipse cx={180} cy={120} rx={160} ry={70} fill="#9FCB8E" data-surface="trees" data-behind="wall" />
+      <ellipse cx={1050} cy={110} rx={180} ry={80} fill="#9FCB8E" data-surface="trees" data-behind="wall" />
       <rect x={0} y={130} width={STAGE_W} height={240} fill="#E9DCC6" data-surface="wall" />
       <Eaves x={0} y={110} w={STAGE_W} color="#5E5966" />
       {[160, 420, 680, 940].map((x) => <rect key={x} x={x} y={170} width={150} height={120} fill="#B7D4E4" stroke="#7B6B5E" strokeWidth={8} data-surface="window" />)}

@@ -145,7 +145,7 @@ function Wall({ r }: { r: RoomSpec }) {
 
 function Willow({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
-    <g data-surface="tree" transform={`translate(${x} ${y}) scale(${s})`}>
+    <g data-surface="tree" data-ground={y + 330 * s} transform={`translate(${x} ${y}) scale(${s})`}>
       <path d="M60 330 Q70 200 40 120 M60 330 Q90 220 140 150" stroke="#9D7D68" strokeWidth={16} fill="none" strokeLinecap="round" />
       <ellipse cx={90} cy={110} rx={150} ry={100} fill="#B9D5AF" />
       {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${-50 + i * 18} ${110 + (i % 3) * 8} q${4 - (i % 2) * 8} 70 ${(i % 2 ? -6 : 6)} ${130 + (i % 4) * 18}`} stroke={i % 2 ? "#A2C498" : "#AFCEA3"} strokeWidth={6} fill="none" strokeLinecap="round" />)}

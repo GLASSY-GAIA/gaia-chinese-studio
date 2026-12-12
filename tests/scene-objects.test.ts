@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { stageBox } from "./scene-geometry-helper";
 import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { HOT_BAND } from "@/components/story/SceneDepthLayout";
@@ -80,4 +82,43 @@ describe("wall boards hang below the HUD band", () => {
       }
     });
   }
+});
+
+/*
+ * Nothing in the background floats. Every tree declares where it stands (data-ground: the pavement, a
+ * lawn, a window sill when seen through glass) or that only its crown shows over a wall (data-behind),
+ * and its trunk really reaches that line; a tree seen through a window stays inside the glass; a
+ * full-body passer-by (data-full-body) has their feet on their ground line.
+ */
+describe("background trees and passers-by stand on the ground", () => {
+  for (const s of STORIES) {
+    const seen = new Set<string>();
+    const events = s.levels().flatMap((l) => l.arcs.flatMap((a) => a.events)).filter((e) => !seen.has(e.backgroundId) && seen.add(e.backgroundId));
+    for (const e of events)
+      it(`${s.id} · ${e.backgroundId}`, () => {
+        const doc = new JSDOM(`<body>${renderStage(s.stage, e)}</body>`).window.document;
+        const windows = [...doc.querySelectorAll('[data-surface="window"],[data-surface="shopWindow"]')].map(stageBox).filter(Boolean) as NonNullable<ReturnType<typeof stageBox>>[];
+        for (const el of doc.querySelectorAll('[data-surface="tree"],[data-surface="trees"],[data-full-body]')) {
+          if (el.parentElement?.closest('[data-surface="window"],[data-surface="shopWindow"]')) continue; // part of a window's view
+          const what = `${el.getAttribute("data-surface")} at ${el.getAttribute("transform") ?? ""}`;
+          if (el.hasAttribute("data-behind")) continue;
+          const ground = Number(el.getAttribute("data-ground"));
+          expect(el.hasAttribute("data-ground"), `${what}: declares where it stands`).toBe(true);
+          const b = stageBox(el)!;
+          expect(Math.abs(b.y1 - ground), `${what}: reaches its ground line ${ground} (bottom ${b.y1.toFixed(0)})`).toBeLessThanOrEqual(6);
+          if (el.hasAttribute("data-in-window")) {
+            const cx = (b.x0 + b.x1) / 2;
+            const win = windows.find((w) => cx >= w.x0 && cx <= w.x1 && b.y1 <= w.y1 + 2);
+            expect(win && b.x0 >= win.x0 - 2 && b.x1 <= win.x1 + 2 && b.y0 >= win.y0 - 2, `${what}: stays inside the window`).toBeTruthy();
+          }
+        }
+      });
+  }
+});
+
+it("draws no ink outline around a prop's transparent click box (the silhouette is the only highlight)", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  const rule = css.split("\n").find((l) => l.startsWith("[data-slot] :is(path, rect"))!;
+  expect(rule).toContain(':not([fill="transparent"])');
+  expect(rule).toContain(":not([data-hit])");
 });

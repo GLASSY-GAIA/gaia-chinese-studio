@@ -283,7 +283,7 @@ const storefront: ZoneLayers = {
         <path d="M1120 226 l200 130 M1360 226 l200 130" stroke={WHITE} strokeWidth={8} opacity={0.35} />
       </g>
       {/* banyan */}
-      <g data-surface="tree">
+      <g data-surface="tree" data-ground={710}>
       <rect x={1030} y={250} width={22} height={460} fill="#7A5A42" />
       <g className="myj-sway">
         <g fill="#5E8C66">

@@ -77,9 +77,11 @@ function Beams() {
   );
 }
 
+/** A shopper far down the aisle, feet on the aisle floor behind the stall top (FEET), smaller with distance. */
+const FEET = 712;
 function Shopper({ x, s, color, bag }: { x: number; s: number; color: string; bag?: string }) {
   return (
-    <g data-surface="customer" transform={`translate(${x} ${pcty(30)}) scale(${s})`}>
+    <g data-surface="customer" data-full-body data-ground={FEET} transform={`translate(${x} ${FEET - 190 * s}) scale(${s})`}>
       <circle cx={0} cy={0} r={30} fill={color} />
       <path d="M-50 190 q0 -140 50 -140 q50 0 50 140z" fill={color} />
       {bag && <path d="M38 110 h34 l-4 46 h-26z" fill={bag} />}
@@ -153,8 +155,8 @@ function Street() {
           </g>
         );
       })}
-      <g data-surface="tree" className="myj-sway" opacity={0.6}>
-        <path d={`M${pct(92)} ${pcty(80)} q-10 -200 20 -380`} stroke="#6A5A44" strokeWidth={26} fill="none" />
+      <g data-surface="tree" data-ground={780} className="myj-sway" opacity={0.6}>
+        <path d={`M${pct(92)} 780 q-10 -300 20 -500`} stroke="#6A5A44" strokeWidth={26} fill="none" />
         <ellipse cx={pct(93)} cy={pcty(22)} rx={170} ry={110} fill="#7FA36A" />
       </g>
     </g>
