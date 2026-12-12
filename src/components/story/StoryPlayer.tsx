@@ -41,7 +41,7 @@ import { clerkNpc, prefetchNpcLines, prefetchNpcSpeeds, speakNpcLine, speakProdu
 import { npcLinesAhead, openingLine } from "@/lib/story/npcPrefetch";
 import { NPC_SPEEDS, speedLabel, useNpcSpeed, type NpcSpeed } from "@/lib/story/npcSpeed";
 import { DIMENSION_LABEL, facetsFor, feedbackFor } from "@/lib/story/feedbackEngine";
-import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, pct } from "@/data/stories/luckin/catalog";
+import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, isLuckinZoneId, orderCodesIn, pct } from "@/data/stories/luckin/catalog";
 
 const DRINK_CATEGORY: Record<string, CoffeeProfile["favoriteCategory"]> = Object.fromEntries(DRINKS.map((d) => [d.id, d.category]));
 import { LuckinOrderSimulator } from "./LuckinOrderSimulator";
@@ -950,6 +950,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                   onPick={pick}
                   view={stageBox.view}
                   rush={event.rush}
+                  orderCodes={isLuckinZoneId(event.backgroundId) ? orderCodesIn(event) : undefined}
                 />
               )}
             </div>

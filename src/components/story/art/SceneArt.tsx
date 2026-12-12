@@ -408,9 +408,9 @@ function WaitingArea() {
         </g>
       ))}
       {/* the snack table */}
-      <rect x={560} y={600} width={300} height={22} fill="#8C5838" />
+      <rect x={560} y={600} width={440} height={22} fill="#8C5838" />
       <rect x={580} y={622} width={18} height={140} fill="#6A3E28" />
-      <rect x={822} y={622} width={18} height={140} fill="#6A3E28" />
+      <rect x={962} y={622} width={18} height={140} fill="#6A3E28" />
       <Plant x={1540} y={560} s={0.9} />
     </g>
   );

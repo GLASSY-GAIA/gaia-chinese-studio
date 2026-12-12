@@ -106,9 +106,11 @@ export interface ScenarioStageProps {
   hideNpc?: boolean;
   /** The hotspot to keep highlighted (e.g. the product picked in the store walk). */
   selectedId?: string | null;
+  /** 瑞幸: order numbers the dialogue mentions, so the pickup screen shows them. */
+  orderCodes?: string[];
 }
 
-export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId }: ScenarioStageProps) {
+export function ScenarioStage({ backgroundId, npcId, expression, intro = false, hotspots, onPick, overlay, className, view, rush, hideNpc, selectedId, orderCodes }: ScenarioStageProps) {
   const store = isMeiyijiaZone(backgroundId);
   const market = isMarketZoneId(backgroundId);
   /** 瑞幸咖啡: editorial vector scenes drawn in their own 1200×675 units, props as <g data-prop-id>. */
@@ -178,7 +180,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         {luckin ? (
           <>
             <svg x={0} y={0} width={VW} height={VH} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} data-scene-units="1200x675">
-              <LuckinScene id={backgroundId} hotspots={hotspots} rush={rush} hotSlot={hotSlot} />
+              <LuckinScene id={backgroundId} hotspots={hotspots} rush={rush} hotSlot={hotSlot} orderCodes={orderCodes} />
             </svg>
             {!hideNpc && (
               <g className={sil(Boolean(hot?.isNpc))}>

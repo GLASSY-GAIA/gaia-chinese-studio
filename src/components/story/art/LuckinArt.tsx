@@ -169,7 +169,11 @@ function QrBlocks({ x, y, s }: { x: number; y: number; s: number }) {
 }
 
 /** Draws one prop inside its rectangle. */
-function PropDrawing({ art, r, word }: { art: PropArtKind; r: Rect; word: string }) {
+/** The pickup screen's own numbers: orders being made, and orders ready to collect. */
+const PICKUP_PREPARING = ["A038", "A041", "A045"];
+const PICKUP_READY = ["A036", "A042"];
+
+function PropDrawing({ art, r, word, orderCodes = [] }: { art: PropArtKind; r: Rect; word: string; orderCodes?: string[] }) {
   const { x, y, w, h } = r;
   switch (art) {
     case "sign":
@@ -351,10 +355,11 @@ function PropDrawing({ art, r, word }: { art: PropArtKind; r: Rect; word: string
           <Txt x={x + w * 0.26} y={y + 68} size={16} fill="#F3C56B">准备中</Txt>
           <Txt x={x + w * 0.74} y={y + 68} size={16} fill="#8EE3A8">请取餐</Txt>
           <path d={`M${x + w / 2} ${y + 52} V${y + h - 12}`} stroke="#3C4870" strokeWidth={2} />
-          {["A038", "A041", "A045"].map((n, i) => (
+          {/* an order the dialogue talks about is on the screen too, still being made */}
+          {[...new Set([...orderCodes.filter((c) => !PICKUP_READY.includes(c)), ...PICKUP_PREPARING])].slice(0, 3).map((n, i) => (
             <Txt key={n} x={x + w * 0.26} y={y + 98 + i * 26} size={19} fill="#E7ECF6" weight={600}>{n}</Txt>
           ))}
-          {["A036", "A042"].map((n, i) => (
+          {PICKUP_READY.map((n, i) => (
             <Txt key={n} x={x + w * 0.74} y={y + 98 + i * 26} size={19} fill="#FFFFFF" weight={800}>{n}</Txt>
           ))}
         </g>
@@ -463,6 +468,8 @@ function Outside({ rush }: { rush?: boolean }) {
         ))}
         <rect x={420} y={330} width={340} height={70} fill="#E8D4B4" />
       </g>
+      {/* window sill inside the glass: the QR standee and the takeaway bags stand on it */}
+      <rect x={390} y={430} width={260} height={8} fill="#C9B79A" stroke="#9C7A4E" strokeWidth={1.5} />
       {/* planter and pavement */}
       <rect x={0} y={470} width={SCENE_W} height={SCENE_H - 470} fill="#DAD6CE" />
       {[0, 120, 240, 360, 480, 600, 720, 840, 960, 1080].map((x) => (
@@ -637,7 +644,7 @@ function Office() {
 /* ------------------------------------------------------------------ the scene */
 
 /** The background, every prop of the zone (words from the event's hotspots where given) and nothing else. */
-export function LuckinScene({ id, hotspots, rush, hotSlot }: { id: LuckinZoneId; hotspots: SceneHotspot[]; rush?: boolean; hotSlot?: string | null }) {
+export function LuckinScene({ id, hotspots, rush, hotSlot, orderCodes }: { id: LuckinZoneId; hotspots: SceneHotspot[]; rush?: boolean; hotSlot?: string | null; orderCodes?: string[] }) {
   const words: Record<string, string> = {};
   for (const h of hotspots) {
     if (h.isNpc) continue;
@@ -649,7 +656,7 @@ export function LuckinScene({ id, hotspots, rush, hotSlot }: { id: LuckinZoneId;
       {id === "lk_outside" ? <Outside rush={rush} /> : id === "lk_inside" ? <Inside rush={rush} /> : id === "lk_pickup" ? <Pickup rush={rush} /> : <Office />}
       {LUCKIN_PROPS[id].map((p) => (
         <g key={p.slot} data-prop-id={p.slot} data-word={words[p.slot] ?? p.word} pointerEvents="none" className={p.slot === hotSlot ? "story-sil story-silhouette" : "story-sil"}>
-          <PropDrawing art={p.art} r={p.rect} word={words[p.slot] ?? p.word} />
+          <PropDrawing art={p.art} r={p.rect} word={words[p.slot] ?? p.word} orderCodes={orderCodes} />
         </g>
       ))}
     </g>

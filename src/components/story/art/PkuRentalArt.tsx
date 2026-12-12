@@ -505,7 +505,8 @@ function PropBody({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
     case "pku_campus:banner":
       return (
         <g>
-          <path d={`M${x} ${y + 4} v${h} M${x + w} ${y + 4} v${h}`} stroke={INK} strokeWidth={3} />
+          {/* two poles down to the pavement (floor line 320) */}
+          <path d={`M${x} ${y + 4} V320 M${x + w} ${y + 4} V320`} stroke={INK} strokeWidth={4} />
           <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 16} fill={CORAL_D} stroke={INK} strokeWidth={2} />
           <T x={x + w / 2} y={y + h / 2 + 8} s={24} c="#FDF8EA">
             欢迎新同学 · 迎新季
@@ -588,9 +589,9 @@ function PropBody({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
     case "pku_guestroom:phone":
       return (
         <g>
-          <rect data-ink x={x + 14} y={y} width={w - 28} height={h} rx={12} fill="#2F3440" stroke={INK} strokeWidth={2} />
-          <rect x={x + 20} y={y + 12} width={w - 40} height={h - 26} rx={4} fill={TINT} />
-          {[0, 1, 2].map((i) => <rect key={i} x={i % 2 ? x + 36 : x + 24} y={y + 22 + i * 30} width={w - 60} height={20} rx={8} fill={i % 2 ? CORAL : "#FFFFFF"} stroke={INK} strokeWidth={1} />)}
+          <rect data-ink x={x + w * 0.1} y={y} width={w * 0.8} height={h} rx={w * 0.14} fill="#2F3440" stroke={INK} strokeWidth={2} />
+          <rect x={x + w * 0.18} y={y + h * 0.1} width={w * 0.64} height={h * 0.78} rx={3} fill={TINT} />
+          {[0, 1, 2].map((i) => <rect key={i} x={x + w * (i % 2 ? 0.3 : 0.24)} y={y + h * (0.16 + i * 0.22)} width={w * 0.46} height={h * 0.14} rx={3} fill={i % 2 ? CORAL : "#FFFFFF"} stroke={INK} strokeWidth={1} />)}
         </g>
       );
     case "pku_guestroom:suitcase":
@@ -606,18 +607,18 @@ function PropBody({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
     case "pku_guestroom:card":
       return (
         <g>
-          <rect data-ink x={x + 6} y={y + 8} width={w - 12} height={h - 16} rx={0} fill="#CD6560" stroke={INK} strokeWidth={2} />
-          <rect x={x + 16} y={y + 18} width={34} height={40} fill="#F7ECDE" stroke={INK} strokeWidth={1} />
-          <T x={x + 90} y={y + 34} s={13} c="#FFFFFF">校园卡</T>
-          <Lines x={x + 60} y={y + 42} w={56} n={2} c="#F2CDC8" gap={9} />
+          {/* lying on top of the suitcase */}
+          <rect data-ink x={x} y={y} width={w} height={h} rx={4} fill="#CD6560" stroke={INK} strokeWidth={2} transform={`rotate(-4 ${x + w / 2} ${y + h / 2})`} />
+          <rect x={x + 6} y={y + 6} width={h * 0.55} height={h - 12} fill="#F7ECDE" stroke={INK} strokeWidth={1} />
+          <T x={x + w * 0.62} y={y + h * 0.62} s={13} c="#FFFFFF">校园卡</T>
         </g>
       );
     case "pku_guestroom:notes":
       return (
         <g>
           <rect data-ink x={x + 6} y={y + 10} width={w - 12} height={h - 20} fill="#FCF6DA" stroke={INK} strokeWidth={2} transform={`rotate(-3 ${x + w / 2} ${y + h / 2})`} />
-          <T x={x + w / 2} y={y + 32} s={12} a="middle">预算 ¥4000 · 近地铁</T>
-          <path d={`M${x + w - 30} ${y + 18} l18 40`} stroke="#5977C3" strokeWidth={5} strokeLinecap="round" />
+          <T x={x + w / 2 - 6} y={y + h / 2 + 4} s={11} a="middle">预算 ¥4000 · 近地铁</T>
+          <path d={`M${x + w - 16} ${y + 8} l10 ${h - 16}`} stroke="#5977C3" strokeWidth={4} strokeLinecap="round" />
         </g>
       );
     case "pku_weigongcun:ac":

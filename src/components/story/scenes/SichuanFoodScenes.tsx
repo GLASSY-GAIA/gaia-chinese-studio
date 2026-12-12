@@ -120,8 +120,14 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <Eaves x={0} y={110} w={STAGE_W} />
       <rect x={760} y={190} width={420} height={250} fill="#F6D9A8" opacity={0.85} />
       <path d="M760 190 h420 v250 h-420z M970 190 v250 M760 315 h420" stroke="#5C2A20" strokeWidth={8} fill="none" />
-      <rect x={0} y={480} width={STAGE_W} height={195} fill={`url(#${g}-wood)`} data-surface="table" />
-      <rect x={0} y={480} width={STAGE_W} height={12} fill="#C58B5A" />
+      <rect x={0} y={480} width={STAGE_W} height={195} fill="#8E8278" data-surface="floor" />
+      <rect x={0} y={480} width={660} height={195} fill={`url(#${g}-wood)`} data-surface="table" />
+      <rect x={0} y={480} width={660} height={12} fill="#C58B5A" />
+      <rect x={648} y={480} width={12} height={195} fill="#5C2A20" />
+      {/* brick stove the noodle pot sits on */}
+      <rect x={110} y={346} width={216} height={134} fill="#7A4A3A" stroke={INK} strokeWidth={3} />
+      {[372, 400, 428, 456].map((y, i) => <path key={y} d={`M110 ${y} H326 ${Array.from({ length: 4 }, (_, k) => `M${110 + ((k * 2 + (i % 2)) * 27)} ${y - 28} v28`).join(" ")}`} stroke="#5C3428" strokeWidth={2} />)}
+      <rect x={104} y={340} width={228} height={10} rx={3} fill="#3A3436" />
       <Glow x={600} y={300} r={220} o={0.25} />
     </>
   ),
@@ -147,6 +153,13 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <rect x={0} y={360} width={STAGE_W} height={315} fill="#B9B0A2" data-surface="floor" />
       {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110} 360 L${i * 110 - 80} 675`} stroke="#A59C8E" strokeWidth={3} />)}
       <path d="M0 470 H1200 M0 560 H1200" stroke="#A59C8E" strokeWidth={3} />
+      {/* low tea tables */}
+      {[[30, 396, 440, 104], [610, 422, 140, 78]].map(([x, y, w, h]) => (
+        <g key={x}>
+          <rect x={x} y={y} width={w} height={14} rx={4} fill="#8E5A2E" stroke={INK} strokeWidth={3} />
+          <path d={`M${x + 16} ${y + 14} V${y + h} M${x + w - 16} ${y + 14} V${y + h}`} stroke="#6B4A2E" strokeWidth={10} />
+        </g>
+      ))}
     </>
   ),
   sc_night_market: () => (
@@ -163,6 +176,11 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       ))}
       <rect x={0} y={480} width={STAGE_W} height={195} fill="#3A2F2A" data-surface="floor" />
       <rect x={0} y={480} width={STAGE_W} height={10} fill="#8C6A4A" />
+      {/* stall counter (back) and a low table in front of it */}
+      <rect x={50} y={308} width={620} height={172} fill="#5A4438" stroke={INK} strokeWidth={3} />
+      <rect x={44} y={302} width={632} height={12} rx={3} fill="#9C7A58" stroke={INK} strokeWidth={2} />
+      <rect x={80} y={440} width={700} height={10} rx={3} fill="#B07F58" stroke={INK} strokeWidth={2} />
+      <path d="M96 450 V480 M764 450 V480 M430 450 V480" stroke="#6B4A2E" strokeWidth={8} />
     </>
   ),
   sc_wet_market: () => (
@@ -179,6 +197,9 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       ))}
       <rect x={0} y={260} width={STAGE_W} height={50} fill="#D2DCD4" data-surface="wall" />
       <rect x={0} y={456} width={STAGE_W} height={44} fill="#4E8C6A" />
+      {/* overhead rail the chilies, steelyard and pork hang from */}
+      <path d="M20 136 H790" stroke="#7E8A86" strokeWidth={8} strokeLinecap="round" />
+      <path d="M130 60 V136 M650 60 V136" stroke="#7E8A86" strokeWidth={6} />
       <rect x={0} y={500} width={STAGE_W} height={175} fill="#B5BDB4" data-surface="floor" />
     </>
   ),
@@ -201,9 +222,12 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <rect x={0} y={300} width={STAGE_W} height={180} fill="#6D3E2A" data-surface="wall" />
       {[0, 240, 480, 720, 960].map((x) => <rect key={x} x={x} y={300} width={14} height={180} fill="#4A2618" />)}
       <Eaves x={-10} y={270} w={1220} color="#3F3A44" />
-      {[180, 460, 760, 1040].map((x) => <Lantern key={x} x={x} y={310} s={0.7} />)}
+      {[760, 1040].map((x) => <Lantern key={x} x={x} y={310} s={0.7} />)}
       <rect x={0} y={480} width={STAGE_W} height={195} fill="#8E8278" data-surface="floor" />
       {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 90} 480 v195`} stroke="#7A6F66" strokeWidth={3} />)}
+      {/* snack counter */}
+      <rect x={250} y={410} width={530} height={70} fill="#7A4A2E" stroke={INK} strokeWidth={3} />
+      <rect x={244} y={404} width={542} height={12} rx={3} fill="#B07F58" stroke={INK} strokeWidth={2} />
     </>
   ),
   sc_zigong: () => (
@@ -248,7 +272,7 @@ export function sichuanSurfaceAt(bg: SichuanBackgroundId, x: number, y: number):
   const counter = bg === "sc_noodle_shop" || bg === "sc_kitchen" || bg === "sc_zigong" || bg === "sc_archive" || bg === "sc_edit_suite";
   const line = bg === "sc_kitchen" ? 420 : bg === "sc_zigong" ? 470 : bg === "sc_archive" ? 490 : bg === "sc_edit_suite" ? 500 : 480;
   if (outdoor && y < (bg === "sc_leshan" ? 270 : 120)) return "sky";
-  if (y >= line) return counter ? "table" : outdoor ? "street" : "floor";
+  if (y >= line) return counter && !(bg === "sc_noodle_shop" && x > 660) ? "table" : outdoor ? "street" : "floor";
   if (x > 0 && y < line) return "wall";
   return "floor";
 }
@@ -448,10 +472,10 @@ const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
     ),
     kettle: (b) => (
       <g>
-        <ellipse cx={b.x + b.w * 0.4} cy={b.y + b.h * 0.6} rx={b.w * 0.3} ry={b.h * 0.26} fill="#C77B3E" stroke={INK} strokeWidth={3} />
-        <path d={`M${b.x + b.w * 0.66} ${b.y + b.h * 0.56} L${b.x + b.w} ${b.y + 6}`} stroke="#C77B3E" strokeWidth={8} strokeLinecap="round" />
-        <path d={`M${b.x + b.w * 0.2} ${b.y + b.h * 0.4} Q${b.x + b.w * 0.4} ${b.y + b.h * 0.1} ${b.x + b.w * 0.6} ${b.y + b.h * 0.4}`} stroke={INK} strokeWidth={4} fill="none" />
-        <ellipse cx={b.x + b.w * 0.32} cy={b.y + b.h * 0.52} rx={8} ry={12} fill="#FFFFFF" opacity={0.3} />
+        <ellipse cx={b.x + b.w * 0.4} cy={b.y + b.h * 0.72} rx={b.w * 0.3} ry={b.h * 0.26} fill="#C77B3E" stroke={INK} strokeWidth={3} />
+        <path d={`M${b.x + b.w * 0.66} ${b.y + b.h * 0.68} L${b.x + b.w} ${b.y + 6}`} stroke="#C77B3E" strokeWidth={8} strokeLinecap="round" />
+        <path d={`M${b.x + b.w * 0.2} ${b.y + b.h * 0.52} Q${b.x + b.w * 0.4} ${b.y + b.h * 0.22} ${b.x + b.w * 0.6} ${b.y + b.h * 0.52}`} stroke={INK} strokeWidth={4} fill="none" />
+        <ellipse cx={b.x + b.w * 0.32} cy={b.y + b.h * 0.64} rx={8} ry={12} fill="#FFFFFF" opacity={0.3} />
       </g>
     ),
     gaiwan: (b) => (
@@ -508,9 +532,9 @@ const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
     ),
     pot: (b) => (
       <g>
-        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h * 0.5} rx={b.w * 0.48} ry={b.h * 0.3} fill="#B5281A" stroke={INK} strokeWidth={4} />
-        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h * 0.48} rx={b.w * 0.4} ry={b.h * 0.22} fill="#D63A22" />
-        {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={b.x + b.w * 0.2 + ((i * 29) % (b.w * 0.6))} cy={b.y + b.h * 0.44 + ((i * 7) % 14)} r={4} fill="#7E1A10" />)}
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h * 0.68} rx={b.w * 0.48} ry={b.h * 0.3} fill="#B5281A" stroke={INK} strokeWidth={4} />
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h * 0.66} rx={b.w * 0.4} ry={b.h * 0.22} fill="#D63A22" />
+        {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={b.x + b.w * 0.2 + ((i * 29) % (b.w * 0.6))} cy={b.y + b.h * 0.62 + ((i * 7) % 14)} r={4} fill="#7E1A10" />)}
         <Steam x={b.x + b.w * 0.45} y={b.y + b.h * 0.3} s={0.8} />
       </g>
     ),
@@ -637,9 +661,8 @@ const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
     tofu: (b) => bowl(b, "#E7C88A", <path d={`M${b.x + b.w * 0.3} ${b.y + b.h * 0.44} q${b.w * 0.2} -10 ${b.w * 0.4} 0`} stroke="#8E5A26" strokeWidth={5} fill="none" />),
     ticket: (b) => (
       <g transform={`rotate(-6 ${b.x + b.w / 2} ${b.y + b.h / 2})`}>
-        <rect x={b.x + 4} y={b.y + 8} width={b.w - 8} height={b.h - 16} rx={4} fill="#9ED0E6" stroke={INK} strokeWidth={3} />
-        <text x={b.x + 14} y={b.y + 32} fontSize={14} fontWeight={800} fill={INK} fontFamily={FONT}>成都 → 乐山</text>
-        <path d={`M${b.x + 14} ${b.y + 44} h${b.w - 40}`} stroke={INK} strokeWidth={2} strokeDasharray="4 4" />
+        <rect x={b.x + 2} y={b.y + 2} width={b.w - 4} height={b.h - 4} rx={3} fill="#9ED0E6" stroke={INK} strokeWidth={2.5} />
+        <text x={b.x + b.w / 2} y={b.y + b.h * 0.62} textAnchor="middle" fontSize={Math.min(14, b.h * 0.42, b.w / 7)} fontWeight={800} fill={INK} fontFamily={FONT}>成都 → 乐山</text>
       </g>
     ),
   },
@@ -736,12 +759,11 @@ const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
       <g>
         {[0, 1].map((i) => (
           <g key={i}>
-            <rect x={b.x + i * (b.w / 2 + 6)} y={b.y} width={b.w / 2 - 6} height={b.h * 0.78} rx={6} fill="#14161F" stroke={INK} strokeWidth={4} />
-            <rect x={b.x + 10 + i * (b.w / 2 + 6)} y={b.y + 10} width={b.w / 2 - 26} height={b.h * 0.78 - 20} fill={i ? "#F2A65A" : "#6CA8FF"} opacity={0.75} />
+            <rect x={b.x + i * (b.w / 2 + 6)} y={b.y} width={b.w / 2 - 6} height={b.h} rx={6} fill="#14161F" stroke={INK} strokeWidth={4} />
+            <rect x={b.x + 10 + i * (b.w / 2 + 6)} y={b.y + 10} width={b.w / 2 - 26} height={b.h - 20} fill={i ? "#F2A65A" : "#6CA8FF"} opacity={0.75} />
           </g>
         ))}
         <path d={`M${b.x + 40} ${b.y + 40} q40 30 80 10 M${b.x + b.w / 2 + 40} ${b.y + 60} l40 30 l40 -20`} stroke="#FFFFFF" strokeWidth={4} fill="none" opacity={0.7} />
-        <rect x={b.x + b.w / 2 - 30} y={b.y + b.h * 0.78} width={60} height={b.h * 0.22} fill="#3A3436" />
       </g>
     ),
     poster: (b) => (

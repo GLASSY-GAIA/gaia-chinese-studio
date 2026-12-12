@@ -128,7 +128,8 @@ export const MARKET_SLOTS: Record<MarketZoneId, Record<string, Bounds>> = {
     g1: { x: 3, y: 58, w: 13.5, h: 19 },
     g2: { x: 18.5, y: 58, w: 13.5, h: 19 },
     g3: { x: 34, y: 58, w: 13.5, h: 19 },
-    trolley: { x: 49.5, y: 58, w: 13.5, h: 19 },
+    // the shopping trolley stands on the floor in front of the stall (like the wet-floor sign), not on the food table
+    trolley: { x: 48, y: 40, w: 15, h: 54 },
   },
   gzm_veg: { ...grid(4), ...CARRY },
   // 11 fruits; the tasting plate sits on the counter where a 12th basket would be.
@@ -185,7 +186,7 @@ export const MARKET_SLOTS: Record<MarketZoneId, Record<string, Bounds>> = {
     bag: { x: 3, y: 58, w: 13.5, h: 19 },
     ecobag: { x: 18.5, y: 58, w: 13.5, h: 19 },
     goods: { x: 34, y: 58, w: 13.5, h: 19 },
-    change: { x: 49.5, y: 58, w: 13.5, h: 19 },
+    change: { x: 51, y: 64, w: 9, h: 13 },
   },
 };
 

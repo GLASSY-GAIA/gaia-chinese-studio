@@ -51,7 +51,7 @@ export const GZM_HSK7: ArcSrc[] = [
           ["我想知道明天的股票。", "I want to know tomorrow's stock prices.", "Tôi muốn biết giá cổ phiếu ngày mai."],
         ],
         v: [
-          { npc: ["今天菜心七块一斤。", "Choy sum's seven a jin today.", "Cải ngồng hôm nay bảy tệ một cân."], ok: ["对啊，前几天落大雨，菜地淹了，货少就贵。", "Yeah, it poured a few days back and fields flooded; less supply, higher prices.", "Đúng vậy, mấy hôm trước mưa to ngập ruộng, ít hàng thì đắt."] },
+          { npc: ["今天菜心六块一斤，上个礼拜才五块。", "Choy sum's six a jin today; last week it was five.", "Cải ngồng hôm nay sáu tệ một cân, tuần trước mới năm tệ."], ok: ["对啊，前几天落大雨，菜地淹了，货少就贵。", "Yeah, it poured a few days back and fields flooded; less supply, higher prices.", "Đúng vậy, mấy hôm trước mưa to ngập ruộng, ít hàng thì đắt."] },
           { npc: ["最近菜价有点乱。", "Prices have been all over the place.", "Dạo này giá rau hơi loạn."], ok: ["天气一热叶菜就贵，过两个礼拜就好了。", "When it gets hot leafy greens go up; it'll settle in a couple of weeks.", "Trời nóng là rau lá đắt, qua hai tuần là ổn."] },
           { npc: ["你也觉得贵了吧？", "You've noticed it's dearer too?", "Bạn cũng thấy đắt hơn rồi nhỉ?"], ok: ["冇办法，天气不好，大家都贵。", "Nothing to be done, bad weather, it's dearer everywhere.", "Chẳng còn cách nào, thời tiết xấu, chỗ nào cũng đắt."] },
         ],

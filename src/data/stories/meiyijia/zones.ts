@@ -83,22 +83,23 @@ export const MEIYIJIA_SLOTS: Record<MeiyijiaZoneId, Record<string, Bounds>> = {
   },
   myj_cashier: {
     sign: { x: 18, y: 2, w: 34, h: 11 },
-    wechat: { x: 3, y: 36, w: 11, h: 20 },
-    alipay: { x: 15.5, y: 36, w: 11, h: 20 },
-    scanner: { x: 28, y: 42, w: 11, h: 16 },
-    pos: { x: 40.5, y: 36, w: 12, h: 22 },
-    receipt: { x: 54, y: 42, w: 9.5, h: 16 },
-    bag: { x: 3, y: 60, w: 13, h: 17 },
-    goods: { x: 20, y: 60, w: 16, h: 17 },
+    // everything stands on the counter top (y 58%); each icon is a square of side min(w, h)
+    wechat: { x: 2, y: 42, w: 9, h: 16 },
+    alipay: { x: 11.5, y: 42, w: 9, h: 16 },
+    scanner: { x: 21, y: 43.8, w: 8, h: 14.2 },
+    pos: { x: 29.5, y: 40.2, w: 10, h: 17.8 },
+    receipt: { x: 40, y: 45.6, w: 7, h: 12.4 },
+    goods: { x: 47.5, y: 41.1, w: 9.5, h: 16.9 },
+    bag: { x: 57.5, y: 42, w: 9, h: 16 },
   },
   myj_parcel: {
     shelf: { x: 3, y: 10, w: 38, h: 40 },
     code: { x: 44, y: 10, w: 19, h: 18 },
     topup: { x: 44, y: 31, w: 19, h: 18 },
     parcel: { x: 3, y: 58, w: 15, h: 19 },
-    scanner: { x: 21, y: 58, w: 11, h: 19 },
-    phone: { x: 35, y: 58, w: 10, h: 19 },
-    receipt: { x: 48, y: 58, w: 11, h: 18 },
+    scanner: { x: 21, y: 63.7, w: 7.5, h: 13.3 },
+    phone: { x: 35, y: 65.9, w: 6.25, h: 11.1 },
+    receipt: { x: 48, y: 64.8, w: 6.9, h: 12.2 },
   },
 };
 
