@@ -1,4 +1,5 @@
 import { pinyin as pinyinPro } from "pinyin-pro";
+import { clarifyPool } from "@/lib/story/clarify";
 import type {
   BackgroundId,
   DialogueVariant,
@@ -113,6 +114,8 @@ export interface EventSrc {
   remember?: MemoryPatch;
   /** Target vocabulary the feedback checks for (defaults to the hotspot words). */
   keys?: string[];
+  /** The NPC is on a phone or video call (their "didn't catch that" line blames the connection). */
+  call?: boolean;
 }
 
 /**
@@ -260,26 +263,6 @@ export function inferRegister(zh: string): RegisterKey {
   return "direct";
 }
 
-/** Clarification lines, by band: polite and simple at first, natural and colloquial later. */
-const HUH_POOL: Record<"low" | "mid" | "high", Tri[]> = {
-  low: [
-    ["不好意思，店里有点吵，我没听清楚，您可以再说一遍吗？", "Sorry, it's a bit noisy in here and I didn't catch that. Could you say it again?", "Xin lỗi, trong quán hơi ồn, tôi nghe không rõ. Anh/chị nói lại được không?"],
-    ["对不起，我没听懂，请再说一次，好吗？", "Sorry, I didn't understand. Could you say it once more?", "Xin lỗi, tôi chưa hiểu. Anh/chị nói lại một lần nữa nhé?"],
-    ["嗯？您说什么？慢一点说就好。", "Hm? What did you say? Just say it a little slower.", "Hả? Anh/chị nói gì ạ? Cứ nói chậm một chút là được."],
-  ],
-  mid: [
-    ["不好意思，店里有点吵，我没听清楚，您可以再说一遍吗？", "Sorry, it's a bit noisy in here and I didn't catch that. Could you say it again?", "Xin lỗi, trong quán hơi ồn, tôi nghe không rõ. Anh/chị nói lại được không?"],
-    ["抱歉，您刚才说的是……？麻烦您再说一次。", "Sorry, you just said…? Would you mind saying it again?", "Xin lỗi, anh/chị vừa nói là…? Phiền anh/chị nói lại lần nữa."],
-    ["嗯？我好像没听明白，您能慢一点再说一遍吗？", "Hm? I don't think I caught that. Could you say it again, a bit slower?", "Hả? Hình như tôi chưa nghe rõ, anh/chị nói chậm lại một lần nữa được không?"],
-  ],
-  high: [
-    ["哎，您说的是……？我怕听岔了，您再讲一下？", "Sorry, did you say…? I'm afraid I misheard. Could you run that by me again?", "Ơ, anh/chị nói là…? Tôi sợ nghe nhầm, anh/chị nói lại giúp tôi nhé?"],
-    ["不好意思，这边太热闹了，刚才那句我没抓住，您再说一遍？", "Sorry, it's lively over here and I missed that last bit. Say it once more?", "Xin lỗi, bên này náo nhiệt quá, câu vừa rồi tôi chưa nghe kịp, anh/chị nói lại nhé?"],
-    ["您的意思我大概懂，但想确认一下，您能换个说法再说一次吗？", "I think I get the gist, but just to be sure, could you say that again another way?", "Ý anh/chị tôi hiểu đại khái, nhưng muốn xác nhận lại, anh/chị nói lại theo cách khác được không?"],
-  ],
-};
-
-const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
 /**
  * Expand one level. `prefix` keeps event ids unique across stories (Haidilao has none for
@@ -306,7 +289,7 @@ export function expandLevel(level: HskStage, competency: Duo, arcs: ArcSrc[], gl
 
 function expandEvent(level: HskStage, arcId: string, index: number, e: EventSrc, glossary: Glossary): StoryEvent {
   const id = `${arcId}-${e.id}`;
-  const pool = HUH_POOL[band(level)];
+  const pool = clarifyPool(level, e.bg, e.npc, e.call);
   const variants: DialogueVariant[] = e.v.map((v, vi) => ({
     variantId: `${id}-v${vi + 1}`,
     npcLine: line(v.npc),

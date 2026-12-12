@@ -4,7 +4,7 @@ import { MD_HSK3 } from "./metro/levels/hsk3";
 import { MD_HSK4 } from "./metro/levels/hsk4";
 import { MD_HSK5 } from "./metro/levels/hsk5";
 import { MD_HSK6 } from "./metro/levels/hsk6";
-import { MOBILITY_GLOSSARY, mobilitySceneById } from "./metro/world";
+import { MOBILITY_GLOSSARY, PHONE_CALLS, mobilitySceneById } from "./metro/world";
 import type { StoryCard, StoryMeta, StoryRewards } from "./types";
 
 /**
@@ -32,9 +32,13 @@ const SOURCES: Array<[HskStage, Duo, ArcSrc[]]> = [
 
 let cache: StoryLevel[] | null = null;
 
+/** Phone-call scenes (滴滴客服 always): their "didn't catch that" line blames the connection. */
+const withCalls = (level: number, arcs: ArcSrc[]): ArcSrc[] =>
+  arcs.map((a) => ({ ...a, events: a.events.map((e) => (e.npc === "didi_support" || PHONE_CALLS.has(`hsk${level}-${a.id}-${e.id}`) ? { ...e, call: true } : e)) }));
+
 /** The whole campaign (expanded once, then cached). */
 export function metroDidiCampaign(): StoryLevel[] {
-  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, arcs, MOBILITY_GLOSSARY, MD_PREFIX));
+  if (!cache) cache = SOURCES.map(([level, competency, arcs]) => expandLevel(level, competency, withCalls(level, arcs), MOBILITY_GLOSSARY, MD_PREFIX));
   return cache;
 }
 

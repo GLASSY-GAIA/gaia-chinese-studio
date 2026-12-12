@@ -132,6 +132,22 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
     >
       <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" data-testid="metro-svg">
         <style>{HOVER_CSS}</style>
+        <defs>
+          {/* Sticker finish: a white cut-line around each prop and a hard offset shadow, like the app's cards. */}
+          <filter id="md-sticker" x="-10%" y="-10%" width="125%" height="125%">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="grow" />
+            <feFlood floodColor="#FFFFFF" result="white" />
+            <feComposite in="white" in2="grow" operator="in" result="outline" />
+            <feOffset in="grow" dx="3" dy="4" result="off" />
+            <feFlood floodColor="#37343A" floodOpacity="0.16" result="ink" />
+            <feComposite in="ink" in2="off" operator="in" result="shadow" />
+            <feMerge>
+              <feMergeNode in="shadow" />
+              <feMergeNode in="outline" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
         <MetroRoom id={bg} />
         {crowd && bg !== "beijing_transfer_hub" && bg !== "night_concert_station" && <Crowd y={500} n={12} from={20} to={760} />}
         {scene.props.map((pr) => {
@@ -156,7 +172,9 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
               onClick={() => pick(h, pr)}
               onKeyDown={keys(h, pr)}
             >
-              <MetroPropArt scene={bg} prop={pr} />
+              <g filter="url(#md-sticker)">
+                <MetroPropArt scene={bg} prop={pr} />
+              </g>
             </g>
           );
         })}

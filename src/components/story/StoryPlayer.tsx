@@ -65,6 +65,7 @@ import { itemForHotspot, MeiyijiaStage, ServiceBadges, useClerkId, zoneHotspots 
 import { StoreExploreOverlay } from "./StoreExploreOverlay";
 import { GuangzhouMarketStage, marketZoneHotspots, productForHotspot } from "./GuangzhouMarketStage";
 import { RetailCareerStage } from "./RetailCareerStage";
+import { forNpc } from "@/lib/story/clarify";
 import { MetroDidiStage } from "./MetroDidiStage";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
@@ -299,14 +300,16 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const spokenSentence = useMemo(() => (option ? storySentence(`${event.id}:${option.id}:${spokenZh}`, spokenZh, spokenTr) : null), [event.id, option, spokenZh, spokenTr]);
   const target = useMemo(() => (spokenSentence ? targetFor(spokenSentence) : null), [spokenSentence]);
 
-  const wrongLine = wrongLineFor(state);
+  // Fallback lines speak to the learner the way this NPC would (a friend says 你).
+  const wrongLine = forNpc(wrongLineFor(state), npcId);
+  const autoLine = forNpc(AUTO_ADVANCE_LINE, npcId);
   const rawNpcLine =
     state.npcSays === "success"
       ? npcReplyFor(variant, option)
       : state.npcSays === "confused"
         ? variant.npcFollowUpConfused
         : state.npcSays === "auto_advance"
-          ? { chinese: AUTO_ADVANCE_LINE.chinese, pinyin: "", translationsByLang: { en: AUTO_ADVANCE_LINE.en, vi: AUTO_ADVANCE_LINE.vi } }
+          ? { chinese: autoLine.chinese, pinyin: "", translationsByLang: { en: autoLine.en, vi: autoLine.vi } }
           : state.npcSays === "wrong"
             ? { chinese: wrongLine.chinese, pinyin: "", translationsByLang: { en: wrongLine.en, vi: wrongLine.vi } }
             : ((turn === 0 ? recallLineFor(event, memory) : null) ?? variant.npcLine);

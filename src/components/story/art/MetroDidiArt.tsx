@@ -105,47 +105,221 @@ export function Crowd({ y = 470, n = 14, tone = "#8E8A96", from = 0, to = 780 }:
   );
 }
 
+/* ------------------------------------------------------------------ shared polish */
+
+/** Flat ceiling light strips in perspective, with a pale glow band (no blur). */
+function CeilingLights({ y0, y1, vx, n = 5, from = 0, to = 1200 }: { y0: number; y1: number; vx: number; n?: number; from?: number; to?: number }) {
+  return (
+    <g>
+      {Array.from({ length: n }, (_, i) => {
+        const t = i / (n - 1);
+        const y = y0 + (y1 - y0) * t * t;
+        const half = (to - from) * 0.42 * (1 - t * 0.8);
+        const h = 10 - t * 6;
+        return (
+          <g key={i}>
+            <rect x={vx - half - 8} y={y - 4} width={half * 2 + 16} height={h + 8} rx={4} fill="#FFFBEA" opacity={0.35} />
+            <rect x={vx - half} y={y} width={half * 2} height={h} rx={3} fill="#FFFDF4" stroke={INK} strokeWidth={1.25} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** A soft flat contact shadow under something standing on the floor. */
+function Contact({ cx, y, rx, op = 0.18 }: { cx: number; y: number; rx: number; op?: number }) {
+  return <ellipse cx={cx} cy={y} rx={rx} ry={rx * 0.12} fill={INK} opacity={op} />;
+}
+
+/** Original delivery rider on a scooter (coral jacket, insulated box), facing right; local box 0–220 × 0–200. */
+export function Rider({ x, y, s = 1, rain = false }: { x: number; y: number; s?: number; rain?: boolean }) {
+  const jacket = rain ? "#FFC193" : "#FF6F61";
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} pointerEvents="none" data-testid="metro-rider">
+      <ellipse cx={110} cy={196} rx={92} ry={8} fill={INK} opacity={0.18} />
+      {/* scooter */}
+      <path d="M40 150 Q60 120 110 124 L150 124 Q176 126 182 150 L178 162 H44z" fill="#FFFDF9" {...ink} />
+      <path d="M150 124 L166 74 h16" {...ink} strokeWidth={5} fill="none" />
+      <path d="M58 150 h112" stroke="#8FD0E8" strokeWidth={6} />
+      <circle cx={52} cy={168} r={24} fill="#2E3038" {...ink} />
+      <circle cx={52} cy={168} r={9} fill={STEEL} />
+      <circle cx={170} cy={168} r={24} fill="#2E3038" {...ink} />
+      <circle cx={170} cy={168} r={9} fill={STEEL} />
+      <circle cx={184} cy={92} r={6} fill="#FFF3C4" {...ink} />
+      {/* delivery box */}
+      <rect x={10} y={66} width={64} height={60} rx={6} fill={MID} {...ink} />
+      <path d="M10 84 h64" stroke="#E06A6A" strokeWidth={4} />
+      <circle cx={42} cy={104} r={10} fill="#FFFDF9" {...ink} />
+      <path d="M37 104 l4 4 l7 -8" stroke={STRONG} strokeWidth={3} fill="none" />
+      {/* rider */}
+      <path d="M92 126 L100 92 Q104 76 122 78 L138 82 Q150 88 146 104 L134 128z" fill={jacket} {...ink} />
+      <path d="M140 92 L168 80" stroke={jacket} strokeWidth={12} strokeLinecap="round" />
+      <path d="M140 92 L168 80" {...ink} fill="none" />
+      <circle cx={170} cy={80} r={6} fill="#F0C7A6" {...ink} />
+      <path d="M100 124 L132 124 L146 150 L136 152 L122 134 L104 134z" fill="#3E4A6A" {...ink} />
+      <circle cx={124} cy={60} r={20} fill="#F0C7A6" {...ink} />
+      <path d="M102 58 Q104 34 126 34 Q148 36 146 58 L140 54 Q124 46 108 56z" fill={jacket} {...ink} />
+      <path d="M134 52 h16 v8 h-16z" fill="#8FD0E8" {...ink} />
+      {rain && <path d="M84 70 Q118 20 156 66" stroke="#8FD0E8" strokeWidth={4} fill="none" opacity={0.8} />}
+    </g>
+  );
+}
+
+/** Platform: curved tunnel, a train alongside, tactile strip, a far tiled wall where the NPC stands. */
+function PlatformRoom() {
+  return (
+    <g pointerEvents="none">
+      <rect x={0} y={0} width={1200} height={675} fill="#3E4A52" />
+      {/* tunnel ribs and ceiling */}
+      <path d="M0 0 H1200 V130 Q900 70 600 92 Q300 112 0 150z" fill="#D9DEE2" />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M${i * 190 - 40} 0 Q${i * 190 + 30} 70 ${i * 190 + 10} ${150 - i * 8}`} stroke="#C2C9CF" strokeWidth={6} fill="none" />)}
+      <CeilingLights y0={18} y1={110} vx={980} n={5} from={760} to={1200} />
+      {/* station wall beside the train: tiles, coral band, a pillar between wall and train */}
+      <rect x={500} y={110} width={700} height={360} fill="#F3EBDD" />
+      {Array.from({ length: 15 }, (_, i) => <path key={`v${i}`} d={`M${508 + i * 48} 110 V470`} stroke="#E4D9C6" strokeWidth={2} />)}
+      {Array.from({ length: 8 }, (_, i) => <path key={`h${i}`} d={`M500 ${140 + i * 42} H1200`} stroke="#E4D9C6" strokeWidth={2} />)}
+      <rect x={500} y={316} width={700} height={14} fill={MID} />
+      <path d="M500 112 Q850 94 1200 104" stroke="#F2C14E" strokeWidth={14} fill="none" />
+      {/* the train: rounded cab end, roof, body, coral stripe, skirt */}
+      <path d="M-10 172 Q260 140 470 146 Q512 150 516 200 L516 450 H-10z" fill="#E6EBEF" {...ink} />
+      <path d="M-10 172 Q260 140 470 146 Q506 150 512 176 Q260 158 -10 192z" fill="#C9D1D8" />
+      <rect x={-10} y={392} width={526} height={22} fill={STRONG} />
+      <rect x={-10} y={414} width={526} height={36} fill="#6E7480" {...ink} />
+      <rect x={504} y={110} width={30} height={360} fill="#E2D8C8" {...ink} />
+      <rect x={504} y={110} width={8} height={360} fill="#FFFFFF" opacity={0.6} />
+      {/* platform */}
+      <path d="M0 450 H1200 V675 H0z" fill="#D8D2C8" />
+      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110 - 40} 675 L${980 + (i - 6) * 18} 470`} stroke="#C9C2B6" strokeWidth={1.5} />)}
+      {[520, 580, 650].map((y) => <path key={y} d={`M0 ${y} H1200`} stroke="#C9C2B6" strokeWidth={1.5} />)}
+      <path d="M0 450 H1200" {...ink} strokeWidth={2.5} />
+      <Contact cx={640} y={444} rx={140} />
+    </g>
+  );
+}
+
+/** Ticket hall: tiled walls with a coral line band, recessed lights in perspective, a gate line and a polished floor. */
+function TicketHallRoom() {
+  return (
+    <g pointerEvents="none">
+      <rect x={0} y={0} width={1200} height={480} fill="#F6F1E8" />
+      <path d="M0 0 H1200 V40 Q600 64 0 40z" fill="#E4DDD3" {...ink} />
+      <CeilingLights y0={6} y1={36} vx={600} n={3} />
+      {Array.from({ length: 25 }, (_, i) => <path key={`v${i}`} d={`M${i * 50} 40 V480`} stroke="#ECE4D8" strokeWidth={2} />)}
+      {Array.from({ length: 10 }, (_, i) => <path key={`h${i}`} d={`M0 ${70 + i * 42} H1200`} stroke="#ECE4D8" strokeWidth={2} />)}
+      <rect x={0} y={172} width={1200} height={16} fill={STRONG} />
+      <rect x={0} y={188} width={1200} height={4} fill={MID} />
+      {[780, 1150].map((x) => (
+        <g key={x}>
+          <rect x={x} y={40} width={44} height={440} fill="#EDE5D9" {...ink} />
+          <rect x={x} y={40} width={10} height={440} fill="#FFFFFF" opacity={0.6} />
+        </g>
+      ))}
+      <TileFloor y={480} color="#E9E2D8" />
+      <path d="M0 480 H1200" {...ink} strokeWidth={2} />
+      {/* floor reflections of the lights */}
+      {[300, 600, 900].map((x) => <rect key={x} x={x - 60} y={520} width={120} height={8} rx={4} fill="#FFFFFF" opacity={0.5} />)}
+    </g>
+  );
+}
+
+/** Street with plane trees, a low shopfront row and a crossing (Shanghai, day). */
+function EntranceRoom() {
+  return (
+    <g pointerEvents="none">
+      <Sky id="shanghai_metro_entrance" top="#BFE3F2" bottom="#FFF0EB" />
+      <circle cx={1080} cy={70} r={34} fill="#FFF3C4" />
+      <Skyline y={300} color="#D8DEE6" seed={1} />
+      <rect x={0} y={150} width={1200} height={260} fill="#EDE4D8" {...ink} />
+      <rect x={0} y={150} width={1200} height={18} fill="#D9CDBB" />
+      <Windows x={20} y={176} w={1160} h={200} cols={18} rows={3} />
+      {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${i * 200 + 20} 250 h160 l-12 20 h-136z`} fill={i % 2 ? SOFT : MID} {...ink} opacity={0.9} />)}
+      <rect x={0} y={410} width={1200} height={265} fill="#B9B2A8" />
+      <rect x={0} y={410} width={1200} height={30} fill="#D9D2C6" {...ink} />
+      {[80, 360, 640, 920].map((x) => <path key={x} d={`M${x} 540 h120`} stroke={CANVAS} strokeWidth={10} />)}
+      <Rider x={690} y={440} s={0.55} />
+    </g>
+  );
+}
+
+/** Ticket machine, drawn like a little 3D cabinet: front, side, top, glossy screen, slots and stickers. */
+function MachineArt({ r }: { r: readonly [number, number, number, number] }) {
+  const [x, y, w, h] = r;
+  const d = 22;
+  return (
+    <g>
+      <Contact cx={x + w / 2} y={y + h} rx={w * 0.62} op={0.22} />
+      <path d={`M${x + w - d} ${y + 6} l${d} -${d * 0.4} V${y + h - d * 0.4} l-${d} ${d * 0.4}z`} fill="#C8463C" {...ink} />
+      <path d={`M${x} ${y + 6} l${d} -${d * 0.4} H${x + w} l-${d} ${d * 0.4}z`} fill="#FF8C7E" {...ink} />
+      <rect x={x} y={y + 6} width={w - d} height={h - 6} rx={6} fill="#FF5A4E" {...ink} />
+      <rect x={x + 6} y={y + 12} width={10} height={h - 20} rx={4} fill="#FFFFFF" opacity={0.25} />
+      <rect x={x + 14} y={y + 16} width={w - d - 28} height={28} rx={4} fill={CANVAS} {...ink} />
+      <Label x={x + (w - d) / 2} y={y + 30} size={16} fill={STRONG}>自动售票 · 地铁</Label>
+      {/* screen */}
+      <rect x={x + 14} y={y + 54} width={w - d - 28} height={104} rx={8} fill="#24395E" {...ink} />
+      <rect x={x + 20} y={y + 60} width={w - d - 40} height={92} rx={4} fill="#2F5D8C" />
+      {[0, 1, 2].map((rr) => [0, 1].map((c) => <rect key={`${rr}${c}`} x={x + 26 + c * ((w - d - 52) / 2 + 2)} y={y + 66 + rr * 28} width={(w - d - 56) / 2} height={22} rx={3} fill={rr === 0 && c === 1 ? SOFT : GLASS} />))}
+      <path d={`M${x + 24} ${y + 150} l60 -86`} stroke="#FFFFFF" strokeWidth={10} opacity={0.14} />
+      {/* coin / note / card / QR */}
+      <rect x={x + 14} y={y + 170} width={54} height={44} rx={6} fill={CANVAS} {...ink} />
+      <path d={`M${x + 22} ${y + 180} h12 v12 h-12z M${x + 40} ${y + 188} h12 v12 h-12z M${x + 22} ${y + 198} h8 v8 h-8z`} fill={INK} />
+      <rect x={x + 80} y={y + 172} width={w - d - 96} height={14} rx={7} fill="#2E3038" {...ink} />
+      <rect x={x + 80} y={y + 196} width={w - d - 96} height={14} rx={7} fill="#2E3038" {...ink} />
+      <circle cx={x + w - d - 30} cy={y + 228} r={8} fill="#F2C14E" {...ink} />
+      {/* ticket tray */}
+      <rect x={x + 24} y={y + h - 54} width={w - d - 48} height={30} rx={6} fill="#3A3238" {...ink} />
+      <rect x={x + 44} y={y + h - 50} width={36} height={14} fill={SOFT} {...ink} transform={`rotate(-8 ${x + 62} ${y + h - 43})`} />
+      {/* stickers */}
+      <circle cx={x + w - d - 18} cy={y + h - 74} r={12} fill="#FFFFFF" {...ink} />
+      <path d={`M${x + w - d - 24} ${y + h - 74} l4 4 l8 -9`} stroke="#4E9A45" strokeWidth={3} fill="none" />
+    </g>
+  );
+}
+
+/** Open train doors with the carriage inside: grab handles, a pale bench, caution edges. */
+function DoorsArt({ r }: { r: readonly [number, number, number, number] }) {
+  const [x, y, w, h] = r;
+  const dw = (w - 30) / 2;
+  return (
+    <g>
+      {[0, 1].map((i) => {
+        const dx = x + i * (dw + 30);
+        return (
+          <g key={i}>
+            <rect x={dx} y={y} width={dw} height={h} rx={8} fill="#F4F6F8" {...ink} />
+            <rect x={dx + 10} y={y + 26} width={dw - 20} height={10} rx={3} fill="#B7C6D3" />
+            {[0.2, 0.5, 0.8].map((t) => (
+              <g key={t}>
+                <path d={`M${dx + dw * t} ${y + 36} v22`} stroke="#7F93A6" strokeWidth={4} />
+                <rect x={dx + dw * t - 12} y={y + 56} width={24} height={20} rx={8} fill="none" stroke={STRONG} strokeWidth={6} />
+              </g>
+            ))}
+            <rect x={dx + 14} y={y + h * 0.56} width={dw - 28} height={h * 0.18} rx={10} fill="#CFE6F1" {...ink} />
+            <rect x={dx + 14} y={y + h * 0.56 + h * 0.18 - 10} width={dw - 28} height={10} rx={4} fill="#9CC3D6" />
+            <rect x={dx + 8} y={y + h * 0.56 + 4} width={10} height={h * 0.16} rx={4} fill={STRONG} />
+            <rect x={dx + dw - 18} y={y + h * 0.56 + 4} width={10} height={h * 0.16} rx={4} fill={STRONG} />
+            <path d={`M${dx} ${y + h - 18} H${dx + dw}`} stroke="#6E8193" strokeWidth={10} />
+            {/* caution edges */}
+            {[dx + 2, dx + dw - 8].map((ex) => <rect key={ex} x={ex} y={y + 8} width={6} height={h - 16} fill="#F2C14E" />)}
+            {[dx + 2, dx + dw - 8].map((ex) => Array.from({ length: 10 }, (_, k) => <path key={`${ex}${k}`} d={`M${ex} ${y + 16 + k * 24} l6 8`} stroke={INK} strokeWidth={3} />))}
+          </g>
+        );
+      })}
+      <rect x={x + dw} y={y - 6} width={30} height={h + 12} fill="#C9D1D8" {...ink} />
+    </g>
+  );
+}
+
 /* ------------------------------------------------------------------ rooms */
 
 export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
   switch (id) {
     case "shanghai_metro_entrance":
-      return (
-        <g pointerEvents="none">
-          <Sky id={id} top="#BFE3F2" bottom="#FFF0EB" />
-          <Skyline y={300} color="#D8DEE6" seed={1} />
-          <rect x={0} y={150} width={1200} height={260} fill="#EDE4D8" {...ink} />
-          <Windows x={20} y={170} w={1160} h={200} cols={18} rows={3} />
-          <rect x={0} y={410} width={1200} height={265} fill="#B9B2A8" />
-          <rect x={0} y={410} width={1200} height={30} fill="#D9D2C6" {...ink} />
-          {[80, 360, 640, 920].map((x) => <path key={x} d={`M${x} 520 h120`} stroke={CANVAS} strokeWidth={10} />)}
-        </g>
-      );
+      return <EntranceRoom />;
     case "metro_ticket_hall":
-      return (
-        <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={480} fill="#F2EEE8" />
-          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 100} 0 V480`} stroke="#E4DDD3" strokeWidth={2} />)}
-          <rect x={0} y={0} width={1200} height={26} fill="#E4DDD3" {...ink} />
-          {[150, 450, 750, 1050].map((x) => <rect key={x} x={x - 60} y={8} width={120} height={10} rx={4} fill="#FFFBEA" {...ink} />)}
-          <rect x={0} y={170} width={1200} height={14} fill={STRONG} />
-          <TileFloor y={480} />
-        </g>
-      );
+      return <TicketHallRoom />;
     case "metro_platform_train":
-      return (
-        <g pointerEvents="none">
-          <rect x={0} y={0} width={1200} height={675} fill="#E8E4DE" />
-          <rect x={0} y={150} width={1200} height={300} fill="#3F4450" />
-          {/* the train behind the platform doors */}
-          <rect x={0} y={170} width={1200} height={250} fill="#DCE3EA" {...ink} />
-          <rect x={0} y={190} width={1200} height={16} fill={STRONG} />
-          <Windows x={0} y={220} w={1200} h={110} cols={10} rows={1} lit="#BFE0EF" off="#A9C8DA" />
-          <rect x={0} y={450} width={1200} height={225} fill="#D8D2C8" />
-          <rect x={0} y={0} width={1200} height={30} fill="#CFC8BE" {...ink} />
-          {[200, 600, 1000].map((x) => <rect key={x} x={x - 70} y={10} width={140} height={10} rx={4} fill="#FFFBEA" {...ink} />)}
-        </g>
-      );
+      return <PlatformRoom />;
     case "shenzhen_office_exit":
       return (
         <g pointerEvents="none">
@@ -154,6 +328,7 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={390} width={1200} height={285} fill="#D6D0C6" />
           {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 390 L${i * 160 - 120} 675`} stroke="#C7C0B4" strokeWidth={2} />)}
           <path d="M0 390 H1200" {...ink} />
+          <Rider x={400} y={380} s={0.5} />
           <g fill="#6FA86B" {...ink}>
             <circle cx={1150} cy={360} r={34} />
             <circle cx={1110} cy={372} r={24} />
@@ -169,6 +344,7 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={420} width={1200} height={255} fill="#8D8A92" />
           <rect x={0} y={410} width={1200} height={16} fill="#D9D2C6" {...ink} />
           {[120, 420, 720, 1020].map((x) => <path key={x} d={`M${x} 560 h140`} stroke="#F2E6A6" strokeWidth={8} />)}
+          <Rider x={600} y={250} s={0.5} />
         </g>
       );
     case "didi_car_interior":
@@ -192,7 +368,7 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={0} width={1200} height={675} fill="#EFEAE2" />
           <path d="M0 0 H1200 V40 H0z" fill="#DAD2C6" {...ink} />
           {[120, 400, 680, 960].map((x) => <rect key={x} x={x} y={40} width={36} height={420} fill="#E2DACE" {...ink} />)}
-          {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={30 + i * 200} y={50} width={150} height={8} rx={3} fill="#FFFBEA" {...ink} />)}
+          <CeilingLights y0={8} y1={36} vx={600} n={3} />
           <rect x={0} y={150} width={1200} height={10} fill="#3B7BBF" />
           <TileFloor y={460} color="#E4DDD2" />
           <Crowd y={500} n={18} from={20} to={1180} tone="#9A95A2" />
@@ -206,6 +382,7 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={300} width={1200} height={375} fill="#5E6670" />
           <rect x={0} y={300} width={1200} height={20} fill="#8B949E" {...ink} />
           {[100, 350, 600, 850, 1100].map((x) => <path key={x} d={`M${x} 360 v300`} stroke="#FFF3C4" strokeOpacity={0.18} strokeWidth={18} />)}
+          <Rider x={200} y={300} s={0.5} rain />
           <Rain dense={1.4} />
         </g>
       );
@@ -269,6 +446,10 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
   const cx = x + w / 2;
   const cy = y + h / 2;
   switch (prop.slot) {
+    case "machine":
+      return <MachineArt r={prop.r} />;
+    case "doors":
+      return <DoorsArt r={prop.r} />;
     case "sign":
       if (scene === "night_concert_station")
         return (
@@ -336,20 +517,6 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
           <circle cx={cx} cy={y + h * 0.3} r={w * 0.42} fill="#7DB07A" {...ink} />
           <circle cx={cx - w * 0.25} cy={y + h * 0.4} r={w * 0.22} fill="#6FA86B" {...ink} />
           <circle cx={cx + w * 0.26} cy={y + h * 0.38} r={w * 0.22} fill="#8ABD86" {...ink} />
-        </g>
-      );
-    case "machine":
-      return (
-        <g>
-          <rect x={x} y={y} width={w} height={h} fill="#DDE4EA" {...ink} />
-          <rect x={x} y={y} width={w} height={36} fill={STRONG} {...ink} />
-          <Label x={cx} y={y + 18} size={18} fill={CANVAS}>自动售票</Label>
-          <rect x={x + 20} y={y + 52} width={w - 40} height={110} fill="#2F5D8C" {...ink} />
-          {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={x + 30 + c * 48} y={y + 62 + r * 32} width={40} height={24} fill={GLASS} />))}
-          <rect x={x + 30} y={y + 180} width={60} height={40} fill={CANVAS} {...ink} />
-          <path d={`M${x + 40} ${y + 190} h14 v14 h-14z M${x + 62} ${y + 196} h14 v14 h-14z`} fill={INK} />
-          <rect x={x + 110} y={y + 190} width={60} height={10} fill={INK} />
-          <rect x={x + 40} y={y + 240} width={w - 80} height={22} fill="#8A8F99" {...ink} />
         </g>
       );
     case "map":
@@ -424,21 +591,6 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
           <rect x={x} y={y} width={w} height={h} fill="#1F2430" {...ink} />
           <Label x={x + 20} y={y + 30} size={20} fill="#F2C14E" anchor="start">下一班 2分钟</Label>
           <Label x={x + 20} y={y + 68} size={20} fill="#9FE0A0" anchor="start">往 静安寺</Label>
-        </g>
-      );
-    case "doors":
-      return (
-        <g>
-          {[0, 1].map((i) => {
-            const dx = x + i * (w / 2);
-            return (
-              <g key={i}>
-                <rect x={dx + 6} y={y} width={w / 2 - 12} height={h} fill={GLASS} fillOpacity={0.55} {...ink} />
-                <path d={`M${dx + w / 4} ${y} V${y + h}`} {...ink} />
-                <rect x={dx + 20} y={y + 20} width={w / 2 - 40} height={20} fill={STRONG} {...ink} />
-              </g>
-            );
-          })}
         </g>
       );
     case "seat":
