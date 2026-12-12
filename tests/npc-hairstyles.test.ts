@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { HairBack, HairFront, FEMALE_HAIR_STYLES, MALE_HAIR_STYLES, BACK_HAIR_STYLES } from "@/components/story/art/HairStyles";
 import { MarketVendor } from "@/components/story/art/GuangzhouMarketArt";
 import { LivestreamPerson } from "@/components/story/scenes/LivestreamShoppingScenes";
+import { GuangdongPerson } from "@/components/story/scenes/GuangdongFactoryScenes";
 import { NpcCharacter } from "@/components/story/art/NpcCharacter";
 import { MeiyijiaClerk } from "@/components/story/art/MeiyijiaArt";
 import { LuckinNpc } from "@/components/story/art/LuckinArt";
@@ -36,6 +37,7 @@ describe("shared NPC hairstyles", () => {
     sichuan: Object.fromEntries(["sc_anna", "sc_prof", "sc_wang", "sc_jie", "sc_popo", "sc_zhou", "sc_vendor", "sc_uncle"].map((id) => [id, style(svg(h(SichuanPerson, { id: id as never, mood })))])),
     market: Object.fromEntries(["gzm_veg", "gzm_fruit", "gzm_tofu", "gzm_meat", "gzm_seafood", "gzm_dry", "gzm_deli"].map((id) => [id, style(svg(h(MarketVendor, { id: id as never, mood })))])),
     livestream: Object.fromEntries(["ls_wang", "ls_jie", "ls_tingting", "ls_host", "ls_cs", "ls_ayi"].map((id) => [id, style(svg(h(LivestreamPerson, { id: id as never, mood })))])),
+    guangdong: Object.fromEntries(["gd_chen", "gd_aming", "gd_wang", "gd_li", "gd_zhang", "gd_liu", "gd_zhao", "gd_huang", "gd_lin"].map((id) => [id, style(svg(h(GuangdongPerson, { id: id as never, mood })))])),
   };
   it.each(Object.keys(stories))("%s: every character has its own hairstyle", (story) => {
     const styles = Object.values(stories[story]);

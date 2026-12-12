@@ -75,6 +75,8 @@ import { MetroDidiStage } from "./MetroDidiStage";
 import { SichuanFoodStage } from "./SichuanFoodStage";
 import { LivestreamShoppingStage } from "./LivestreamShoppingStage";
 import { saveApartmentState } from "@/data/stories/livestream/world";
+import { GuangdongFactoryStage } from "./GuangdongFactoryStage";
+import { saveSourcingState } from "@/data/stories/guangdong/world";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
@@ -278,6 +280,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const sichuan = story.stage === "sichuan";
   /** 中国直播间购物记: its own SVG stage (the flat that fills up, the studio, 快递驿站…) and the six e-commerce widgets. */
   const livestream = story.stage === "livestream";
+  const guangdong = story.stage === "guangdong";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -482,6 +485,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
     recordPlay(story.id, event.id);
     // 中国直播间购物记: the flat keeps what 小林 has bought so far (gaia_zh_studio_livestream_apartment_state).
     if (livestream) saveApartmentState(event.id);
+    // 广东工厂参观记: the sourcing project ledger (gaia_zh_studio_guangdong_sourcing_state).
+    if (guangdong) saveSourcingState(event.id);
     const st = useStoryProgress.getState();
     const idx = pick0.optionId ? optionIndex(pick0.optionId) : -1;
     st.remember(event.memoryByOption?.[idx]);
@@ -931,6 +936,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 <SichuanFoodStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : livestream ? (
                 <LivestreamShoppingStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
+              ) : guangdong ? (
+                <GuangdongFactoryStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : retail ? (
                 <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (

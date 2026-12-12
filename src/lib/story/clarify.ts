@@ -9,7 +9,7 @@ import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 type Tri = readonly [string, string, string];
 
 /** Where a scene happens, as far as "I didn't catch that" is concerned. */
-export type ClarifySetting = "restaurant" | "shop" | "market" | "street" | "rain" | "station" | "airport" | "car" | "call" | "office" | "stage" | "livestream" | "home";
+export type ClarifySetting = "restaurant" | "shop" | "market" | "street" | "rain" | "station" | "airport" | "car" | "call" | "office" | "stage" | "livestream" | "home" | "factory";
 
 const HAIDILAO: Record<string, ClarifySetting> = {
   entrance_facade: "street",
@@ -68,6 +68,21 @@ const LIVESTREAM: Record<string, ClarifySetting> = {
   neighbor_hallway: "home",
 };
 
+/** 广东工厂参观记: machines in the workshop, a hall at the fair, a quiet office or meeting room. */
+const GUANGDONG: Record<string, ClarifySetting> = {
+  hcmc_trading_office: "office",
+  guangzhou_airport_hsr: "airport",
+  dongguan_business_hotel: "shop",
+  dongguan_factory_showroom: "office",
+  dongguan_assembly_workshop: "factory",
+  dongguan_qc_testing_lab: "factory",
+  dongguan_warehouse_loading: "factory",
+  dongguan_conference_room: "office",
+  foshan_alternative_factory: "factory",
+  shenzhen_rd_electronics_hub: "office",
+  guangzhou_canton_fair: "market",
+};
+
 /** The setting of a scene; `call` when the NPC is on the phone or a video call. */
 export function clarifySetting(bg: BackgroundId, call = false): ClarifySetting {
   if (call) return "call";
@@ -75,6 +90,7 @@ export function clarifySetting(bg: BackgroundId, call = false): ClarifySetting {
   if (MOBILITY[bg]) return MOBILITY[bg];
   if (SICHUAN[bg]) return SICHUAN[bg];
   if (LIVESTREAM[bg]) return LIVESTREAM[bg];
+  if (GUANGDONG[bg]) return GUANGDONG[bg];
   if (bg.startsWith("rj_")) return RETAIL[bg] ?? "office";
   if (bg.startsWith("gzm_")) return "market";
   if (bg === "lk_outside" || bg === "mx_outside" || bg === "myj_storefront") return "street";
@@ -128,6 +144,10 @@ const NOISE: Record<ClarifySetting, [Tri, Tri]> = {
     ["不好意思，直播间背景音乐有点响，公屏也刷得太快，你刚才说的是什么？再发一遍好吗？", "Sorry, the background music in the stream is loud and the comments scroll so fast. What did you just say? Could you post it again?", "Xin lỗi, nhạc nền phòng live hơi to, bình luận lại trôi nhanh quá, bạn vừa nói gì vậy? Gửi lại được không?"],
     ["公屏刷得太快了，我没看清这位宝子的问题，麻烦再打一遍？", "The comments are flying by and I missed this viewer's question. Mind typing it again?", "Bình luận trôi nhanh quá, chị chưa đọc kịp câu hỏi của bạn này, phiền gõ lại nhé?"],
   ],
+  factory: [
+    ["不好意思，车间这边机器声音有点大，没听清，您能再说一遍吗？", "Sorry, the machines are loud over here and I didn't catch that. Could you say it again?", "Xin lỗi, máy móc bên xưởng hơi ồn, tôi nghe không rõ, anh/chị nói lại được không?"],
+    ["不好意思，车间这边机器声音有点大，没听清，您刚才说的是什么？麻烦再讲一遍。", "Sorry, the machines here are loud and I missed it. What did you just say? Once more, please.", "Xin lỗi, máy bên xưởng ồn quá, tôi nghe không rõ. Anh/chị vừa nói gì vậy? Phiền nói lại lần nữa."],
+  ],
   home: [
     ["不好意思，手机里的直播声音太大了，我没听清，你再说一遍？", "Sorry, the livestream on the phone is so loud I didn't catch that. Say it again?", "Xin lỗi, tiếng livestream trong điện thoại to quá, mình nghe không rõ, cậu nói lại nhé?"],
     ["等一下，我把直播声音关小一点。你刚才说什么？", "Hang on, let me turn the stream down. What did you just say?", "Đợi chút, mình vặn nhỏ tiếng live lại. Cậu vừa nói gì?"],
@@ -157,7 +177,7 @@ const NEUTRAL: Record<"low" | "mid" | "high", Tri[]> = {
 const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
 /** NPCs who talk to the learner as an equal (friends, classmates, colleagues) or as an elder to a younger person: 你, not 您. */
-const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen|sc_wang|sc_anna|sc_popo|sc_uncle|ls_wang|ls_jie|ls_tingting|ls_ayi|ls_host/;
+const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen|sc_wang|sc_anna|sc_popo|sc_uncle|ls_wang|ls_jie|ls_tingting|ls_ayi|ls_host|gd_chen|gd_aming|gd_wang|gd_li|gd_huang|gd_zhang/;
 export const isPeerNpc = (id: NpcId) => PEERS.test(id);
 
 /** 您 → 你 for peers (the English and Vietnamese already read naturally either way). */

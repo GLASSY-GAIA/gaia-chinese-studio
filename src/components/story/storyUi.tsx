@@ -195,8 +195,21 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
   );
 }
 
-/** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream, a briefcase, a walk-up flat with a key, a metro train, a bowl of noodles or a phone showing a livestream with a shopping bag. */
-export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" | "home" | "metro" | "noodles" | "livestream" }) {
+/** The story switcher icon: a hot pot, a little red-and-white corner store, a market basket of greens, a coffee cup, an ice cream, a briefcase, a walk-up flat with a key, a metro train, a bowl of noodles a phone showing a livestream with a shopping bag, or a saw-tooth factory with a desk fan. */
+export function StoryIcon({ size = 22, icon = "hotpot" }: { size?: number; icon?: "hotpot" | "store" | "market" | "cafe" | "icecream" | "career" | "home" | "metro" | "noodles" | "livestream" | "factory" }) {
+  if (icon === "factory")
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <rect x={70} y={10} width={12} height={34} fill="#FF8383" stroke="#37343A" strokeWidth={4} />
+        <path d="M8 90 V44 L30 30 V44 L52 30 V44 L74 30 V90z" fill="#FFF0EB" stroke="#37343A" strokeWidth={4} strokeLinejoin="round" />
+        <rect x={74} y={40} width={18} height={50} fill="#FFC193" stroke="#37343A" strokeWidth={4} />
+        <rect x={16} y={56} width={12} height={10} fill="#9CC9E4" stroke="#37343A" strokeWidth={3} />
+        <rect x={38} y={56} width={12} height={10} fill="#9CC9E4" stroke="#37343A" strokeWidth={3} />
+        <circle cx={62} cy={68} r={11} fill="#FFFDF9" stroke="#37343A" strokeWidth={3} />
+        <path d="M62 68 l0 -9 M62 68 l8 5 M62 68 l-8 5" stroke="#FF3737" strokeWidth={4} strokeLinecap="round" />
+        <path d="M62 79 v8 M54 89 h16" stroke="#37343A" strokeWidth={4} strokeLinecap="round" />
+      </svg>
+    );
   if (icon === "livestream")
     return (
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
