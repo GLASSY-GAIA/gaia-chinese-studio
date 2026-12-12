@@ -4,6 +4,7 @@ import type { NpcExpression, NpcId, PkuBackgroundId } from "@/types/story";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { pkuSceneById, type PkuProp } from "@/data/stories/pku/world";
 import { BodyShade, Face, HairShine, BackHair, Head, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { HairBack as SharedHairBack, HairFront as SharedHairFront, isGaiaHairStyle, type GaiaHairStyle } from "./HairStyles";
 
 /*
  * 北京大学租房记 art: nine Haidian scenes on one 1200 × 675 stage, every prop drawn inside its own
@@ -1070,13 +1071,15 @@ function PropBody({ scene, prop }: { scene: PkuBackgroundId; prop: PkuProp }) {
 
 /* ------------------------------------------------------------------ characters */
 
-type Hair = "fringe" | "bob_perm" | "slick" | "messy" | "long_pony" | "crop" | "grey_short" | "low_bun" | "side_long";
+type Hair = "fringe" | "bob_perm" | "slick" | "messy" | "long_pony" | "crop" | "grey_short" | "low_bun" | "side_long" | GaiaHairStyle;
 
 interface Look {
   skin: string;
   shade: string;
   hair: string;
   style: Hair;
+  /** Headband / hair-tie colour for the shared styles. */
+  hairAccent?: string;
   lips: string;
   sleeve: string;
   edge: string;
@@ -1099,26 +1102,27 @@ const LOOKS: Record<string, Look> = {
   pku_wang: { skin: "#F2C9A8", shade: "#DCA882", hair: "#22202A", style: "messy", lips: "#C0675E", sleeve: "#8FB59A", edge: "#5E8A6B", shirt: "#FFFFFF", jacket: "#8FB59A", hood: true, glasses: true },
   // 李阿姨 landlord: short permed bob, plum cardigan, pearl studs
   pku_li: { skin: "#EDBE98", shade: "#D49F78", hair: "#3A2A2A", style: "bob_perm", lips: "#B8434F", sleeve: "#8C4A6B", edge: "#62304A", shirt: "#F7EFE6", jacket: "#8C4A6B", lines: true, prop: "receipt" },
-  // 张先生 agent: slick side part, navy suit, coral tie, name badge, folder
-  pku_zhang: { skin: "#EBB894", shade: "#CF9870", hair: "#1E1C22", style: "slick", lips: "#AD5F50", sleeve: "#24324F", edge: "#141C30", shirt: "#F2F4F7", jacket: "#24324F", tie: CORAL_D, badge: "张", prop: "folder" },
-  // 小陈 roommate: cropped hair, mustard sweatshirt
-  pku_chen: { skin: "#E9B48C", shade: "#CC946C", hair: "#1A1716", style: "crop", lips: "#B66A5A", sleeve: "#E2A93B", edge: "#A9781E", shirt: "#E2A93B" },
-  // 安娜 friend: long hair in a high ponytail, coral knit, light eyes
-  pku_anna: { skin: "#F6D6C2", shade: "#E3B49A", hair: "#8A5A3C", style: "long_pony", lips: "#D45C66", sleeve: CORAL, edge: "#C95C5C", shirt: TINT, jacket: CORAL, iris: "#4E7A5A" },
+  // 张先生 agent: quiff, navy suit, coral tie, name badge, folder
+  pku_zhang: { skin: "#EBB894", shade: "#CF9870", hair: "#1E1C22", style: "quiff", lips: "#AD5F50", sleeve: "#24324F", edge: "#141C30", shirt: "#F2F4F7", jacket: "#24324F", tie: CORAL_D, badge: "张", prop: "folder" },
+  // 小陈 roommate: curtain fringe, mustard sweatshirt
+  pku_chen: { skin: "#E9B48C", shade: "#CC946C", hair: "#1A1716", style: "curtain", lips: "#B66A5A", sleeve: "#E2A93B", edge: "#A9781E", shirt: "#E2A93B" },
+  // 安娜 friend: long straight hair, blunt fringe and a high ponytail, coral knit, light eyes
+  pku_anna: { skin: "#F6D6C2", shade: "#E3B49A", hair: "#8A5A3C", style: "blunt_pony", hairAccent: CORAL_D, lips: "#D45C66", sleeve: CORAL, edge: "#C95C5C", shirt: TINT, jacket: CORAL, iris: "#4E7A5A" },
   // 物业经理: grey short hair, teal work jacket with badge, tablet
   pku_wuye: { skin: "#E3AE85", shade: "#C88F66", hair: "#55504E", style: "grey_short", lips: "#A85A4E", sleeve: "#2F7A78", edge: "#1E5654", shirt: "#E9EEF0", jacket: "#2F7A78", badge: "物业", lines: true, prop: "tablet" },
   // 刘叔叔 neighbour: tired, grey crop, brown cardigan over pyjamas
   pku_neighbor: { skin: "#E0A87E", shade: "#C48A62", hair: "#6A6460", style: "grey_short", lips: "#A55A4E", sleeve: "#7A5A44", edge: "#56402F", shirt: "#B9D0E6", jacket: "#7A5A44", lines: true },
   // 周老师 legal adviser: low bun, glasses, charcoal blazer, folder
   pku_legal: { skin: "#F2CBAE", shade: "#DDAB8A", hair: "#2B2120", style: "low_bun", lips: "#B8434F", sleeve: "#3E4048", edge: "#25272D", shirt: "#FFFFFF", jacket: "#3E4048", glasses: true, prop: "folder" },
-  // 孙老师 coordinator: side-swept long hair, coral-red lanyard, cream blazer, tablet
-  pku_office: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", style: "side_long", lips: "#D45C66", sleeve: "#F3E3CC", edge: "#C9B08E", shirt: "#FFFFFF", jacket: "#F3E3CC", badge: "迎新", scarf: CORAL_D, prop: "tablet" },
+  // 孙老师 coordinator: wavy half ponytail, coral-red lanyard, cream blazer, tablet
+  pku_office: { skin: "#F4CDB2", shade: "#E0AE8E", hair: "#2B211F", style: "wavy_half", hairAccent: CORAL_D, lips: "#D45C66", sleeve: "#F3E3CC", edge: "#C9B08E", shirt: "#FFFFFF", jacket: "#F3E3CC", badge: "迎新", scarf: CORAL_D, prop: "tablet" },
 };
 
 const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 640z";
 
 function HairBack({ l }: { l: Look }) {
   const c = l.hair;
+  if (isGaiaHairStyle(l.style)) return <SharedHairBack style={l.style} color={c} accent={l.hairAccent} />;
   switch (l.style) {
     case "bob_perm":
       return <path d="M104 176 Q96 86 200 80 Q304 86 296 176 Q312 230 288 262 Q270 280 250 266 L150 266 Q130 280 112 262 Q88 230 104 176z" fill={c} />;
@@ -1135,6 +1139,7 @@ function HairBack({ l }: { l: Look }) {
 
 function HairFront({ l }: { l: Look }) {
   const c = l.hair;
+  if (isGaiaHairStyle(l.style)) return <SharedHairFront style={l.style} color={c} accent={l.hairAccent} />;
   const shine = <HairShine opacity={0.2} />;
   switch (l.style) {
     case "messy":

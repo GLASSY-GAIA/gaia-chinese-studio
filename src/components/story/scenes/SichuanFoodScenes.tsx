@@ -5,6 +5,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcId, SichuanBackgroundId } from "@/types/story";
 import { CeilingBeams, Counter25D, PerspectiveFloor, Stool25D, Table25D, WarmLight } from "../SceneDepthLayout";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, type FigureMood, type FigureProp } from "../art/Figure";
+import { HairBack, HairFront, isGaiaHairStyle, type GaiaHairStyle } from "../art/HairStyles";
 
 /*
  * 四川街头美食探索记: original warm, vivid street-food scenes drawn in SVG (viewBox 0 0 1200 675).
@@ -955,7 +956,9 @@ export interface Look {
   skin: string;
   shade: string;
   hair: string;
-  hairStyle: HairStyle;
+  hairStyle: HairStyle | GaiaHairStyle;
+  /** Headband / hair-tie colour for the shared styles. */
+  hairAccent?: string;
   lips: string;
   sleeve: string;
   edge: string;
@@ -985,18 +988,18 @@ export interface Look {
 
 /** Original character designs for the cast (no real people). */
 const LOOKS: Record<string, Look> = {
-  // 小王: Chengdu college friend, spiky hair, teal hoodie
-  sc_wang: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#1E1A1A", hairStyle: "spiky", lips: "#BF6B5E", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A" },
+  // 小王: Chengdu college friend, tousled hair, teal hoodie
+  sc_wang: { skin: "#F0C4A0", shade: "#D9A47E", hair: "#1E1A1A", hairStyle: "tousled", lips: "#BF6B5E", sleeve: "#2F8F8A", edge: "#1F6460", top: "#2F8F8A" },
   // 王婆婆: grey bun, plum cardigan over a flowered blouse
   sc_popo: { skin: "#EDBE9C", shade: "#D29E7C", hair: "#BDB6B2", hairStyle: "granny", lips: "#B5675A", sleeve: "#7E3F5E", edge: "#5A2C43", top: "#F4D9C8", vest: "#7E3F5E", lines: true, prop: "ladle" },
   // 老周: noodle master, crew cut, white chef top, red apron, towel
   sc_zhou: { skin: "#E3AE85", shade: "#C88F66", hair: "#3A3333", hairStyle: "crop", lips: "#A85A4E", sleeve: "#F7F4EC", edge: "#B8B4AC", top: "#F7F4EC", apron: "#C4473A", lines: true, stubble: true, towel: true },
-  // 阿杰: entrepreneur, side-swept hair, mustard bomber, phone
-  sc_jie: { skin: "#EDBE9A", shade: "#D49E78", hair: "#2A2322", hairStyle: "short", lips: "#B0604E", sleeve: "#D9A23B", edge: "#A9781E", top: "#2D2A2E", vest: "#D9A23B", prop: "tablet" },
-  // 林教授: bob with glasses, sage blazer, scarf
-  sc_prof: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2E2A", hairStyle: "bob", lips: "#B8434F", sleeve: "#5E7A62", edge: "#3E5642", top: "#F7EFE6", vest: "#5E7A62", glasses: true, scarf: "#C98A6B", prop: "notepad" },
-  // 安娜: exchange student, light brown ponytail, lavender sweater
-  sc_anna: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#8A5A3A", hairStyle: "pony", lips: "#D45C66", sleeve: "#A58BD1", edge: "#7560A3", top: "#A58BD1", prop: "notepad" },
+  // 阿杰: entrepreneur, neat side part, mustard bomber, phone
+  sc_jie: { skin: "#EDBE9A", shade: "#D49E78", hair: "#2A2322", hairStyle: "side_part", lips: "#B0604E", sleeve: "#D9A23B", edge: "#A9781E", top: "#2D2A2E", vest: "#D9A23B", prop: "tablet" },
+  // 林教授: long straight hair half-up, glasses, sage blazer, scarf
+  sc_prof: { skin: "#F2C9A6", shade: "#DCA882", hair: "#3A2E2A", hairStyle: "half_up", hairAccent: "#C98A6B", lips: "#B8434F", sleeve: "#5E7A62", edge: "#3E5642", top: "#F7EFE6", vest: "#5E7A62", glasses: true, scarf: "#C98A6B", prop: "notepad" },
+  // 安娜: exchange student, light brown hair with a blunt fringe and high ponytail, lavender sweater
+  sc_anna: { skin: "#F6D5C0", shade: "#E3B49C", hair: "#8A5A3A", hairStyle: "blunt_pony", hairAccent: "#7560A3", lips: "#D45C66", sleeve: "#A58BD1", edge: "#7560A3", top: "#A58BD1", prop: "notepad" },
   // 刘姐: Shaanxi vendor, headscarf bun, blue apron, sleeve covers
   sc_vendor: { skin: "#E9B791", shade: "#CF9870", hair: "#2B211F", hairStyle: "bun", lips: "#C9566A", sleeve: "#E9DCC6", edge: "#B8A88E", top: "#E9DCC6", apron: "#3E78B2", scarf: "#E2453C", prop: "scoop" },
   // 张大爷: old uncle, bald with grey sides, white undershirt, fan-less hands
@@ -1007,6 +1010,9 @@ const TORSO = "M66 640 L84 388 Q94 338 150 324 L250 324 Q306 338 316 388 L334 64
 
 function Hair({ look, back }: { look: Look; back?: boolean }) {
   const c = look.hair;
+  if (isGaiaHairStyle(look.hairStyle)) {
+    return back ? <HairBack style={look.hairStyle} color={c} accent={look.hairAccent} /> : <HairFront style={look.hairStyle} color={c} accent={look.hairAccent} />;
+  }
   switch (look.hairStyle) {
     case "spiky":
       return back ? null : (

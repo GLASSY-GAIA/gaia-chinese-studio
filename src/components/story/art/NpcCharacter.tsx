@@ -4,6 +4,7 @@ import { NPC_WORD } from "@/data/story/scenes";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcExpression, NpcId } from "@/types/story";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
+import { HairBack, HairFront, isGaiaHairStyle, type GaiaHairStyle } from "./HairStyles";
 
 /*
  * Illustrated half-body restaurant NPCs (vector, 400×640 local box, waist at the bottom edge),
@@ -40,7 +41,9 @@ interface Look {
   skin: string;
   skinShade: string;
   hair: string;
-  hairStyle: "bun" | "short" | "bob" | "long" | "veteran";
+  hairStyle: "bun" | "short" | "bob" | "long" | "veteran" | GaiaHairStyle;
+  /** Headband / hair-tie colour for the shared styles. */
+  hairAccent?: string;
   outfit: (mood: NpcMood) => ReactNode;
   sleeve: string;
   /** Darker edge of the sleeve. */
@@ -91,7 +94,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     skin: "#F6D2B8",
     skinShade: "#E4AE8E",
     hair: "#2A1E1C",
-    hairStyle: "bun",
+    hairStyle: "blunt_pony", hairAccent: "#C8232B",
     sleeve: RED,
     sleeveEdge: "#6E1218",
     lips: "#D9535A",
@@ -119,7 +122,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     skin: "#F1C7A6",
     skinShade: "#DCA986",
     hair: "#1F1A1A",
-    hairStyle: "short",
+    hairStyle: "textured_crop",
     sleeve: WHITE,
     sleeveEdge: "#B8B4AC",
     lips: "#C96B5E",
@@ -181,7 +184,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     skin: "#F4CDB2",
     skinShade: "#E0AE8E",
     hair: "#2B211F",
-    hairStyle: "bob",
+    hairStyle: "flip_bob", hairAccent: "#2C3550",
     sleeve: WHITE,
     sleeveEdge: "#B8B4AC",
     lips: "#C4515A",
@@ -206,7 +209,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     skin: "#F4CDB0",
     skinShade: "#E0AE8C",
     hair: "#4A2E24",
-    hairStyle: "long",
+    hairStyle: "half_up", hairAccent: "#C8232B",
     sleeve: WHITE,
     sleeveEdge: "#B8B4AC",
     lips: "#D45C66",
@@ -227,7 +230,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
     skin: "#EFC39F",
     skinShade: "#D9A47E",
     hair: "#3B2A24",
-    hairStyle: "long",
+    hairStyle: "wavy_half", hairAccent: "#F6C945",
     sleeve: "#F28FA0",
     sleeveEdge: "#B4586A",
     lips: "#CF5D6E",
@@ -247,6 +250,9 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
 
 function Hair({ look, back }: { look: Look; back?: boolean }) {
   const c = look.hair;
+  if (isGaiaHairStyle(look.hairStyle)) {
+    return back ? <HairBack style={look.hairStyle} color={c} accent={look.hairAccent} /> : <HairFront style={look.hairStyle} color={c} accent={look.hairAccent} />;
+  }
   switch (look.hairStyle) {
     case "bun":
       return back ? (

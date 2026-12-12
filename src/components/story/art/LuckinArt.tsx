@@ -16,6 +16,7 @@ import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { cupLook, LUCKIN_PROPS, SCENE_H, SCENE_W, type Drink, type PropArtKind, type Rect } from "@/data/stories/luckin/catalog";
 import type { LuckinZoneId, NpcId, SceneHotspot } from "@/types/story";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { HairBack, HairFront } from "./HairStyles";
 import { useSvgId } from "./PropArt";
 import { GroundShadows } from "../SceneDepthLayout";
 
@@ -715,12 +716,6 @@ const hairFemaleFront = (hair: string) => (
     <HairShine />
   </g>
 );
-const hairMaleFront = (hair: string) => (
-  <g>
-    <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
-    <HairShine opacity={0.16} />
-  </g>
-);
 const cap = (color: string, text?: string) => (
   <g>
     <path d="M118 140 Q120 76 200 74 Q280 76 282 140z" fill={color} />
@@ -785,7 +780,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_barista: {
     skin: "#EFC39F", shade: "#D8A27C", hair: "#1F1A1A", lips: "#B86A5E", female: false, sleeve: "#D9DDE3", outline: "#A9AFBA",
-    front: (hair) => hairMaleFront(hair),
+    front: (hair) => <HairFront style="swept_fringe" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#D9DDE3" />
@@ -797,8 +792,8 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_coworker: {
     skin: "#F7D6BF", shade: "#E5B497", hair: "#3B2A26", lips: "#CF6070", female: true, sleeve: "#D9C3A3", outline: "#B49C7A", prop: "folder",
-    back: (hair) => <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L292 262 Q270 276 250 262 L150 262 Q130 276 108 262z" fill={hair} />,
-    front: (hair) => hairFemaleFront(hair),
+    back: (hair) => <HairBack style="curly_bun" color={hair} accent={LK.cobalt} />,
+    front: (hair) => <HairFront style="curly_bun" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#D9C3A3" />
@@ -814,13 +809,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_friend: {
     skin: "#EDC09C", shade: "#D49E78", hair: "#241C1A", lips: "#B66A5E", female: false, sleeve: "#9CB59A", outline: "#7A9478",
-    front: (hair) => (
-      <g>
-        <path d="M118 168 Q104 78 206 80 Q298 84 284 164 Q276 110 240 106 Q230 126 196 118 Q170 130 140 120 Q128 136 118 168z" fill={hair} />
-        <path d="M150 96 l14 -20 l10 22 l14 -24 l10 22 l16 -20 l6 24" fill={hair} />
-        <HairShine opacity={0.14} />
-      </g>
-    ),
+    front: (hair) => <HairFront style="tousled" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#9CB59A" />
@@ -833,13 +822,8 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_manager: {
     skin: "#F4CDB2", shade: "#DFA98A", hair: "#2B1F22", lips: "#C2505E", female: true, sleeve: LK.cobaltDeep, outline: "#16295A", prop: "tablet",
-    front: (hair) => (
-      <g>
-        {hairFemaleFront(hair)}
-        <circle cx={200} cy={78} r={30} fill={hair} />
-        <HairShine opacity={0.18} y={-30} />
-      </g>
-    ),
+    back: (hair) => <HairBack style="flip_bob" color={hair} />,
+    front: (hair) => <HairFront style="flip_bob" color={hair} accent={LK.white} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill={LK.cobaltDeep} />
@@ -853,12 +837,7 @@ const LOOKS: Record<string, RoleLook> = {
   },
   lk_supervisor: {
     skin: "#EBC1A0", shade: "#D29F7E", hair: "#1C1818", lips: "#AE6A5E", female: false, sleeve: "#3A4258", outline: "#272D3E", prop: "notepad", glasses: true,
-    front: (hair) => (
-      <g>
-        <path d="M122 160 Q114 86 202 84 Q288 88 280 156 Q266 112 200 110 Q150 112 122 160z" fill={hair} />
-        <HairShine opacity={0.14} />
-      </g>
-    ),
+    front: (hair) => <HairFront style="side_part" color={hair} />,
     outfit: () => (
       <g>
         <path d={TORSO} fill="#3A4258" />

@@ -6,7 +6,8 @@
  */
 import type { ReactNode } from "react";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
-import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch } from "./Figure";
+import { BodyShade, Face, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch } from "./Figure";
+import { HairBack, HairFront } from "./HairStyles";
 import { MeiyijiaBack, MeiyijiaMid } from "./MeiyijiaScenes";
 import type { MeiyijiaZoneId } from "@/types/story";
 
@@ -444,7 +445,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
       <g className="npc-breathe">
         {female && (
           <BackHair mood={mood} speaking={speaking}>
-            <path d="M104 170 Q100 80 200 78 Q300 80 296 170 L300 300 Q280 316 256 300 L144 300 Q120 316 100 300z" fill={hair} />
+            <HairBack style="hime" color={hair} />
           </BackHair>
         )}
         {/* white polo, placket and collar */}
@@ -481,10 +482,7 @@ export function MeiyijiaClerk({ gender, mood }: { gender: "female" | "male"; moo
             speaking={speaking}
             hair={
               female ? (
-                <g>
-                  <path d="M118 170 Q112 92 200 88 Q288 92 282 170 Q270 128 232 120 Q210 140 160 136 Q130 140 118 170z" fill={hair} />
-                  <HairShine />
-                </g>
+                <HairFront style="hime" color={hair} />
               ) : (
                 <g>
                   <path d="M120 168 Q110 84 204 84 Q290 88 282 160 Q272 118 236 112 Q196 132 140 124 Q126 138 120 168z" fill={hair} />
