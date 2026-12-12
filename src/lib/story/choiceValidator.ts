@@ -135,7 +135,7 @@ export function validateStory(levels: StoryLevel[]): ChoiceIssue[] {
   for (const l of levels)
     for (const a of l.arcs)
       for (const e of a.events)
-        for (const v of e.variants) {
+        for (const v of [...e.variants, ...e.variants.flatMap((x) => x.turns ?? [])]) {
           const authored: StoryChoice[] = v.options.map((o) => ({ ...o, isCorrect: o.isCorrect ?? true }));
           const list = authored.some((c) => !c.isCorrect) ? authored : [...authored, distractorFor(e, v, levels)];
           issues.push(...choiceIssues(`${e.id}:${v.variantId}`, list));
