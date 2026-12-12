@@ -8,27 +8,34 @@ import { usePopover } from "@/lib/state/popover";
 import { gloss } from "./Gloss";
 import { useSaved } from "@/lib/state/saved";
 import type { ContentSentence } from "@/lib/types/domain";
+import type { WordStatus } from "@/lib/providers/assessment/types";
+import { statusClasses } from "@/lib/design/tokens";
 import type { HskStage } from "@/types/story";
 import { PixelIcon } from "../ui/PixelIcon";
 import { cx } from "../ui/primitives";
 
-/* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, hard print shadows. */
+/* The story pane uses the app's own retro stationery look: square cards, 1.5px ink borders, light print shadows (soft ink, not solid black). */
 export const softCard = "border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]";
-/** A card floating over the full-screen scene: same paper and ink, a stronger print shadow. */
-export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[3px_3px_0_#37343A]";
+/** A card floating over the full-screen scene: same paper and ink, a slightly deeper soft print shadow. */
+export const overlayCard = "border-[1.5px] border-charcoal bg-paper/95 shadow-[2px_2px_0_var(--color-ink-soft)]";
 /** Button shape without colours: pair with `pillIdle` or an active set (cx() doesn't merge conflicting classes). */
-export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[2px_2px_0_#37343A] disabled:cursor-not-allowed disabled:opacity-50";
+export const pillBase = "press inline-flex items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal px-3 text-[13px] font-semibold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:cursor-not-allowed disabled:opacity-50";
 export const pillIdle = "bg-paper text-charcoal hover:bg-blush-soft";
 export const pillWarm = "bg-blush text-charcoal";
 export const pillOn = "bg-accent text-on-accent";
 export const pill = `${pillBase} ${pillIdle}`;
 export const primaryPill =
-  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover disabled:opacity-50";
+  "press inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-charcoal bg-accent px-4 text-[14px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--color-ink-soft)] hover:bg-accent-hover disabled:opacity-50";
 
 /** A Chinese line as tappable words (opens the dictionary) with optional pinyin ruby; always wraps. */
 /** `lookup={false}` renders plain words, so a tap on a reply card picks the reply instead of opening the dictionary. */
-export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true }: { sentence: ContentSentence; pinyin: boolean; size?: "sm" | "md" | "lg"; testId?: string; lookup?: boolean }) {
+/** `marks` (token start → status) draws the same coloured speaking underlines as the TEXT / VIDEO panes. */
+export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true, marks }: { sentence: ContentSentence; pinyin: boolean; size?: "sm" | "md" | "lg"; testId?: string; lookup?: boolean; marks?: ReadonlyMap<number, WordStatus> | null }) {
   const open = usePopover((s) => s.open);
+  const word = (t: ContentSentence["tokens"][number]) => {
+    const st = marks?.get(t.start);
+    return st ? <span className={statusClasses[st].mark} data-word-status={st}>{t.text}</span> : t.text;
+  };
   return (
     <span
       lang="zh-Hans"
@@ -44,11 +51,11 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true 
           <span key={i} className="px-[1px]">
             {pinyin ? (
               <ruby>
-                {t.text}
+                {word(t)}
                 <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
               </ruby>
             ) : (
-              t.text
+              word(t)
             )}
           </span>
         ) : t.isHan ? (
@@ -63,11 +70,11 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true 
           >
             {pinyin ? (
               <ruby>
-                {t.text}
+                {word(t)}
                 <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
               </ruby>
             ) : (
-              t.text
+              word(t)
             )}
           </button>
         ) : (

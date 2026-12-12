@@ -146,7 +146,7 @@ export function LuckinOrderSimulator({ config, level, coffee, onConfirm, onClose
   const confirmCart = () => onConfirm?.(orderSelection(cart, payable));
 
   return (
-    <div className="flex h-full max-h-full w-[min(100%,380px)] flex-col overflow-hidden border-[1.5px] border-charcoal bg-[#1C2540] p-1.5 shadow-[3px_3px_0_#37343A]" data-testid="luckin-simulator" data-view={view} data-step={step ?? "free"}>
+    <div className="flex h-full max-h-full w-[min(100%,380px)] flex-col overflow-hidden border-[1.5px] border-charcoal bg-[#1C2540] p-1.5 shadow-[2px_2px_0_var(--color-ink-soft)]" data-testid="luckin-simulator" data-view={view} data-step={step ?? "free"}>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F6F7FA]">
         {/* app bar: store + 自取 / 外卖 */}
         <div className="flex shrink-0 items-center gap-2 bg-[#2E4E9E] px-3 py-1.5 text-white">

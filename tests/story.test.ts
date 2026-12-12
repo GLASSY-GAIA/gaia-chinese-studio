@@ -56,6 +56,28 @@ describe("story engine: the event loop", () => {
     expect(s.phase).toBe("EVALUATE_SPEECH");
   });
 
+  it("passes on more than 55/100: 56 moves on, 55 asks again", () => {
+    expect(PASS_SCORE).toBe(56);
+    expect(take(toSpeaking(), 56).phase).toBe("EVENT_SUCCESS");
+    expect(take(toSpeaking(), 55).phase).toBe("EVENT_RETRY");
+  });
+
+  it("lets the learner continue without speaking once a reply is picked", () => {
+    // Not before a reply is chosen.
+    const choosing = storyReducer(initialEventState("e", 0, false), { type: "NPC_DONE" });
+    expect(storyReducer(choosing, { type: "SKIP_SPEAKING" })).toBe(choosing);
+    const s = storyReducer(toSpeaking(), { type: "SKIP_SPEAKING" });
+    expect(s.phase).toBe("EVENT_SUCCESS");
+    expect(s.completed).toBe(true);
+    expect(s.skippedSpeaking).toBe(true);
+    expect(s.needsPractice).toBe(false);
+    // Also from a retry, and never while a take is being scored.
+    const retry = take(toSpeaking(), 30);
+    expect(storyReducer(retry, { type: "SKIP_SPEAKING" }).completed).toBe(true);
+    const scoring = storyReducer(toSpeaking(), { type: "SPEAK_START" });
+    expect(storyReducer(scoring, { type: "SKIP_SPEAKING" })).toBe(scoring);
+  });
+
   it("skips the prop step when the event has none", () => {
     expect(storyReducer(initialEventState("e", 0, false), { type: "NPC_DONE" }).phase).toBe("PLAYER_CHOOSES_RESPONSE");
   });

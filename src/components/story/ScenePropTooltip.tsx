@@ -49,7 +49,7 @@ export function ScenePropTooltip({ hotspot, stageW, stageH, view }: { hotspot: S
       ref={ref}
       role="tooltip"
       data-testid="hotspot-tooltip"
-      className="pointer-events-none absolute z-30 w-max max-w-[min(280px,78vw)] whitespace-normal break-words border-[1.5px] border-charcoal bg-paper px-2.5 py-1 text-[13px] leading-snug text-charcoal shadow-[2px_2px_0_#37343A]"
+      className="pointer-events-none absolute z-30 w-max max-w-[min(280px,78vw)] whitespace-normal break-words border-[1.5px] border-charcoal bg-paper px-2.5 py-1 text-[13px] leading-snug text-charcoal shadow-[1.5px_1.5px_0_var(--color-ink-soft)]"
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
     >
       <b lang="zh-Hans" className="font-zh text-[15px]">{hotspot.word}</b>

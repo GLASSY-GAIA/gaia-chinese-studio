@@ -13,14 +13,14 @@ import { cx } from "../ui/primitives";
  *   入住拍照清单 move_in_photo_checklist · 水电账单计算器 utility_bill_calculator
  *   海淀区域对比表 haidian_neighborhood_matrix
  *
- * House style: square cards (rounded-none), 1.5px #37343A borders, 3px 3px 0 #37343A shadows,
+ * House style: square cards (rounded-none), 1.5px #37343A borders, light soft-ink print shadows,
  * coral header; only buttons have rounded corners. Platform names appear as words only, on our
  * own neutral cards (no real logos or UI).
  */
 
 const INK = "#37343A";
 const CORAL = "#F07A5E";
-const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[2px_2px_0_#37343A] disabled:opacity-40";
+const btn = "press inline-flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#37343A] px-3 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)] disabled:opacity-40";
 const go = cx(btn, "bg-[#F07A5E] text-white");
 const tr = (o: { en: string; vi: string }) => L(o.vi, o.en);
 const yuan = (n: number) => `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;

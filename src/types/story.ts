@@ -572,6 +572,8 @@ export interface StoryEventState {
   attempts: number;
   /** Set when the event ends after 3 fails: the line goes to SPEAKING review as Needs Practice. */
   needsPractice: boolean;
+  /** The learner chose "continue without speaking" for this turn. */
+  skippedSpeaking?: boolean;
   completed: boolean;
 }
 
@@ -586,7 +588,9 @@ export type StoryAction =
   | { type: "SPEAK_START" }
   | { type: "SCORED"; score: number }
   /** A take that could not be scored (noise, mic error): no fail is counted. */
-  | { type: "UNSCORED" };
+  | { type: "UNSCORED" }
+  /** The learner picked a reply but carries on without speaking it (no mic, or not now). */
+  | { type: "SKIP_SPEAKING" };
 
 /** Saved in localStorage under gaia_zh_studio_story_progress. */
 export interface StoryProgress {

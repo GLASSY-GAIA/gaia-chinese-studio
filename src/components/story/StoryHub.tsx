@@ -106,7 +106,7 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
             <li
               key={s.id}
               ref={expanded ? openRef : undefined}
-              className={cx("flex flex-col border-[1.5px] border-charcoal bg-paper", expanded ? "shadow-[4px_4px_0_#37343A]" : "shadow-[2px_2px_0_#37343A]")}
+              className={cx("flex flex-col border-[1.5px] border-charcoal bg-paper", expanded ? "shadow-[3px_3px_0_var(--color-ink-soft)]" : "shadow-[1.5px_1.5px_0_var(--color-ink-soft)]")}
               data-testid="story-card"
               data-story={s.id}
               data-open={expanded || undefined}

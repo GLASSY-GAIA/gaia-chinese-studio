@@ -1,7 +1,7 @@
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
 /*
- * What an NPC says when the learner's take scores under 65 (and the other in-character fallback
+ * What an NPC says when the learner's take scores 55 or below (and the other in-character fallback
  * lines) must fit where the scene happens and who is talking: "店里有点吵" belongs in a restaurant
  * or a shop, not on a metro platform, in a car or on a phone call; a friend says 你, not 您.
  */
