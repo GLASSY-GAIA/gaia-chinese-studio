@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { productByName, type MixueArtKind, type Rect } from "@/data/stories/mixue/catalog";
 import type { MixueZoneId, NpcId } from "@/types/story";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 
 export const MXC = {
   red: "#E2312B",
@@ -1004,13 +1004,13 @@ export function MixueNpc({ id, mood }: { id: NpcId; mood: FigureMood }) {
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        {look.back?.(look.hair)}
+        <BackHair mood={mood} speaking={speaking}>{look.back?.(look.hair)}</BackHair>
         {look.outfit()}
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face seed={id} skin={look.skin} shade={look.shade} brow={look.hair} lips={look.lips} mood={mood} speaking={speaking} hair={look.front(look.hair)}>
             {look.glasses && <Glasses />}
           </Face>
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={look.sleeve} skin={look.skin} shade={look.shade} outline={look.outline} prop={look.prop} />
       </g>
       <MoodAccent mood={mood} />

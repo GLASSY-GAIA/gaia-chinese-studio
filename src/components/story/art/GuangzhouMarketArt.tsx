@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { productByIcon, seasonOf, type MarketProduct } from "@/data/stories/guangzhou/zones";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
 import type { NpcId } from "@/types/story";
 import type { NpcMood } from "./NpcCharacter";
 
@@ -1086,7 +1086,7 @@ const LOOKS: Partial<Record<NpcId, Look>> = {
 export const isMarketVendor = (id: NpcId) => Boolean(LOOKS[id]);
 
 /** Hair behind the head (ponytail, bun). */
-function BackHair({ look }: { look: Look }) {
+function MarketBackHair({ look }: { look: Look }) {
   if (look.style === "ponytail") return <path d="M270 150 q60 10 50 110 q-10 30 -30 20 q20 -60 -20 -110z" fill={look.hair} />;
   if (look.style === "bun") return <circle cx={200} cy={86} r={34} fill={look.hair} />;
   return null;
@@ -1171,7 +1171,9 @@ export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : mood} data-mood={mood} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        <BackHair look={look} />
+        <BackHair mood={mood} speaking={speaking}>
+          <MarketBackHair look={look} />
+        </BackHair>
         <g transform={`translate(200 0) scale(${k} 1) translate(-200 0)`}>
           {/* shirt, then a long apron with straps, pocket and stitching */}
           <path d={torso} fill={look.shirt} />
@@ -1205,7 +1207,7 @@ export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
             </g>
           )}
         </g>
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face
             seed={id}
             skin={look.skin}
@@ -1227,7 +1229,7 @@ export function MarketVendor({ id, mood }: { id: NpcId; mood: NpcMood }) {
               </g>
             )}
           </Face>
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={look.sleeves ?? look.shirt} skin={look.skin} shade={look.shade} outline="#5B3B2A" rolled={look.rolled} cuff={look.shirt} hand={look.gloves} prop={look.prop} />
       </g>
       <MoodAccent mood={mood} />
