@@ -7,6 +7,7 @@ import type { PkuBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { PkuPerson, PkuPropArt, PkuRoom, pkuSurfaceAt } from "./art/PkuRentalArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { GroundShadows } from "./SceneDepthLayout";
 
 /*
  * The 北京大学租房记 stage: one <svg viewBox="0 0 1200 675"> per scene.
@@ -76,6 +77,9 @@ const NPC_Y = STAGE_H - 640 * NPC_SCALE;
 const INK_CSS = [1.6, 1.8, 2, 3, 4, 5, 7].map((w) => `.story-silhouette [data-ink][stroke-width="${w}"] { stroke-width: ${Math.round((w + 0.8) * 10) / 10}px; }`).join("\n") +
   // Sticker-sheet look: every prop sits on a white die-cut contour with a soft, warm drop shadow.
   "\n.pku-sticker { filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 4px 3px rgba(120,72,80,0.22)); }";
+
+/** Furniture is drawn first, so what stands on it is drawn over its top. */
+const FURNITURE = new Set(["desk", "table", "sofa", "bed", "counter", "bench", "cabinet"]);
 
 export function PkuRentalStage({ event, backgroundId, npcId, expression, intro = false, hotspots, onPick, view, className }: ScenarioStageProps & { event?: StoryEvent }) {
   const bg = backgroundId as PkuBackgroundId;
@@ -162,8 +166,9 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
         <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="transparent" data-testid="scene-surface" className="cursor-pointer" onClick={pickSurface} />
         <g pointerEvents="none">
           <PkuRoom id={bg} />
+          <GroundShadows scene={bg} props={scene.props} />
         </g>
-        {scene.props.map((pr) => {
+        {[...scene.props].sort((a, b) => Number(FURNITURE.has(b.slot)) - Number(FURNITURE.has(a.slot))).map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);
           if (!h) return null;
           return (

@@ -172,7 +172,7 @@ function Entrance() {
       <rect x={0} y={0} width={VW} height={180} fill="#A81C23" />
       <rect x={0} y={150} width={VW} height={30} fill="#6A3E28" />
       {Array.from({ length: 24 }, (_, i) => <rect key={i} x={i * 70} y={150} width={40} height={30} fill="#7A4A30" />)}
-      <SignBoard x={416} y={22} w={480} h={112} text="海底捞火锅" sub="HAIDILAO HOT POT" />
+      <SignBoard x={416} y={100} w={480} h={100} text="海底捞火锅" sub="HAIDILAO HOT POT" />
       <g data-surface="door">
       <rect x={460} y={196} width={392} height={444} fill="#5A3624" />
       <rect x={480} y={216} width={170} height={424} fill="#FFD9A0" />
@@ -239,6 +239,15 @@ function Booth() {
           <path d={`M${x + 70} 560 l50 -10 M${x + 70} 570 l50 -6`} stroke="#B9824F" strokeWidth={5} strokeLinecap="round" />
         </g>
       ))}
+      {/* the induction cooker set into the table top, right under the pot (pot slot 352–704 × 360–558) */}
+      <g data-testid="induction-cooker">
+        <ellipse cx={528} cy={552} rx={136} ry={26} fill="#2B2628" />
+        <ellipse cx={528} cy={549} rx={124} ry={21} fill="#3B3436" stroke="#1C1A1B" strokeWidth={3} />
+        <ellipse cx={528} cy={550} rx={104} ry={15} fill="none" stroke="#FF6A3D" strokeOpacity={0.55} strokeWidth={4} />
+        <rect x={612} y={572} width={46} height={14} rx={4} fill="#1C1A1B" />
+        <circle cx={624} cy={579} r={3} fill="#FF6A3D" />
+        <circle cx={644} cy={579} r={3} fill="#7FD1B9" />
+      </g>
       <Steam x={528} y={420} w={260} />
     </g>
   );
@@ -253,7 +262,7 @@ function SauceBarScene() {
         Array.from({ length: 7 }, (_, j) => <rect key={`${i}-${j}`} x={i * 82 + 2} y={140 + j * 40 + 2} width={78} height={36} fill={(i + j) % 2 ? "#FBF6EE" : "#F1E8DA"} />),
       )}
       <rect x={0} y={0} width={VW} height={140} fill="#7A4A30" />
-      <SignBoard x={192} y={36} w={512} h={99} text="自助小料台" />
+      <SignBoard x={192} y={100} w={512} h={99} text="自助小料台" />
       {/* sneeze guard */}
       <rect x={40} y={300} width={1000} height={70} fill="#E6F2F7" opacity={0.55} />
       <rect x={40} y={296} width={1000} height={8} fill="#B9C3CA" />
@@ -299,7 +308,7 @@ function Checkout() {
     <g>
       <Slats x={0} y={0} w={VW} h={520} gap={40} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
       <rect x={0} y={0} width={VW} height={24} fill="#6A3E28" />
-      <SignBoard x={288} y={36} w={480} h={99} text="收银台" />
+      <SignBoard x={288} y={100} w={480} h={99} text="收银台" />
       {/* gift shelves */}
       {[220, 330].map((y) => (
         <g key={y}>
@@ -364,7 +373,7 @@ function Reception() {
     <g>
       <Slats x={0} y={0} w={VW} h={600} gap={40} colors={["#8C5838", "#9C6642", "#A87148", "#6A3E28"]} />
       <rect x={0} y={0} width={VW} height={28} fill="#5A3624" />
-      <SignBoard x={672} y={52} w={320} h={92} text="前台接待" />
+      <SignBoard x={672} y={100} w={320} h={92} text="前台接待" />
       <QueueScreen x={120} y={90} w={460} h={250} />
       <Floor y={600} color="#C99A6E" />
       {/* the reception desk */}
@@ -390,7 +399,7 @@ function WaitingArea() {
     <g>
       <Slats x={0} y={0} w={VW} h={560} gap={44} colors={["#E7D2B6", "#DCC4A4", "#E2CBAE", "#CDB391"]} />
       <rect x={0} y={0} width={VW} height={28} fill="#6A3E28" />
-      <SignBoard x={560} y={44} w={300} h={86} text="等位区" />
+      <SignBoard x={560} y={100} w={300} h={86} text="等位区" />
       <QueueScreen x={70} y={70} w={380} h={200} />
       <Lattice x={940} y={80} w={300} h={170} />
       <Floor y={560} color="#D8B48A" />
@@ -426,15 +435,15 @@ const SCENES: Partial<Record<BackgroundId, () => ReactNode>> = {
   checkout_counter: Checkout,
 };
 
-/** Pendant lanterns that belong to each scene (the lantern hotspot slot is drawn on top). */
+/** Pendant lanterns that belong to each scene (the lantern hotspot slot is drawn on top), clear of the HUD band. */
 const AMBIENT_LANTERNS: Partial<Record<BackgroundId, Array<[number, number, number]>>> = {
-  entrance_facade: [[1300, 80, 46]],
-  reception_desk: [[1180, 70, 44]],
-  waiting_area: [[1380, 70, 42]],
-  dining_booth: [[860, 70, 40]],
-  sauce_bar: [[1260, 60, 40]],
-  noodle_stage: [[1300, 70, 46]],
-  checkout_counter: [[1260, 70, 40]],
+  entrance_facade: [[1300, 170, 46]],
+  reception_desk: [[1180, 165, 44]],
+  waiting_area: [[1380, 165, 42]],
+  dining_booth: [[860, 165, 40]],
+  sauce_bar: [[1260, 165, 40]],
+  noodle_stage: [[1300, 170, 46]],
+  checkout_counter: [[1260, 165, 40]],
 };
 
 export function SceneBackground({ id }: { id: BackgroundId }) {
@@ -442,7 +451,13 @@ export function SceneBackground({ id }: { id: BackgroundId }) {
   return (
     <g>
       <S />
-      {(AMBIENT_LANTERNS[id] ?? []).map(([x, y, r]) => <Lantern key={`${x}`} cx={x} cy={y} r={r} />)}
+      {/* hung on long cords from the ceiling, below the HUD band */}
+      {(AMBIENT_LANTERNS[id] ?? []).map(([x, y, r]) => (
+        <g key={`${x}`}>
+          <path d={`M${x} 0 V${y - r * 1.9}`} stroke="#3A2E2A" strokeWidth={r * 0.06} />
+          <Lantern cx={x} cy={y} r={r} />
+        </g>
+      ))}
     </g>
   );
 }

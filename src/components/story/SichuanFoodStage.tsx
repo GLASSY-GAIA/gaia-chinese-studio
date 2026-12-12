@@ -9,6 +9,7 @@ import { moodFor } from "./art/NpcCharacter";
 import { drawnSurfaceAt } from "./hitProbe";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { GroundShadows, hudSafeRect } from "./SceneDepthLayout";
 import { SichuanPerson, SichuanPropArt, SichuanRoom, sichuanSurfaceAt } from "./scenes/SichuanFoodScenes";
 
 /*
@@ -53,6 +54,9 @@ function sfxFor(prop: SichuanProp | undefined): StorySfx {
   if (SIZZLE.has(prop.slot)) return "clink";
   return "clink";
 }
+
+/** Furniture is drawn first, so what stands on it is drawn over its top. */
+const FURNITURE = new Set(["table", "stool"]);
 
 const NPC_SCALE = 0.8625;
 const NPC_X = 796;
@@ -132,10 +136,11 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
       <svg ref={svg} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" data-testid="sichuan-svg">
         <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="transparent" data-testid="scene-surface" className="cursor-pointer" onClick={pickSurface} />
         <SichuanRoom id={bg} light={scene.light} rush={event?.rush} />
-        {scene.props.map((pr) => {
+        <GroundShadows scene={bg} props={scene.props} />
+        {[...scene.props].sort((a, b) => Number(FURNITURE.has(b.slot)) - Number(FURNITURE.has(a.slot))).map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);
           if (!h) return null;
-          const [x, y, w, hh] = pr.r;
+          const [x, y, w, hh] = hudSafeRect(pr.r);
           return (
             <g
               key={pr.slot}

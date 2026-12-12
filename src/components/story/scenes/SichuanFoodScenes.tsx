@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { STAGE_H, STAGE_W, type SichuanProp } from "@/data/stories/sichuan/world";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcId, SichuanBackgroundId } from "@/types/story";
+import { CeilingBeams, Counter25D, PerspectiveFloor, Stool25D, Table25D, WarmLight } from "../SceneDepthLayout";
 import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, type FigureMood, type FigureProp } from "../art/Figure";
 
 /*
@@ -110,27 +111,72 @@ export function SichuanRoom({ id, light, rush }: { id: SichuanBackgroundId; ligh
   );
 }
 
-const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
-  sc_noodle_shop: (g) => (
+/**
+ * 老面馆 on the 3-plane depth system (SceneDepthLayout):
+ *   plane 1  timber rafters (HUD band, nothing clickable) → tiled eave → red wall with the hanging
+ *            sign, the framed menu board and the lit kitchen pass-through window
+ *   plane 2  the service counter with an angled oak top; the noodle pot sits in a burner ring on it
+ *   plane 3  the slate floor in perspective, the dining table in front of the counter, two stools
+ */
+export const NOODLE = {
+  floor: 440,
+  counter: { x: 30, w: 640, top: 318, depth: 36 },
+  table: { x: 136, w: 446, top: 424, depth: 78, legsTo: 600 },
+  burner: { cx: 174, y: 340 },
+} as const;
+
+function NoodleShopRoom({ g }: { g: string }) {
+  const { floor, counter: c, table: t, burner } = NOODLE;
+  return (
     <>
-      <circle cx={980} cy={130} r={70} fill="#FFD48A" opacity={0.9} />
-      <rect x={0} y={150} width={STAGE_W} height={330} fill="#8E3B2E" data-surface="wall" />
-      <rect x={0} y={150} width={STAGE_W} height={18} fill="#5C2A20" />
-      {[40, 360, 700, 1040].map((x) => <rect key={x} x={x} y={150} width={24} height={330} fill="#5C2A20" />)}
-      <Eaves x={0} y={110} w={STAGE_W} />
-      <rect x={760} y={190} width={420} height={250} fill="#F6D9A8" opacity={0.85} />
-      <path d="M760 190 h420 v250 h-420z M970 190 v250 M760 315 h420" stroke="#5C2A20" strokeWidth={8} fill="none" />
-      <rect x={0} y={480} width={STAGE_W} height={195} fill="#8E8278" data-surface="floor" />
-      <rect x={0} y={480} width={660} height={195} fill={`url(#${g}-wood)`} data-surface="table" />
-      <rect x={0} y={480} width={660} height={12} fill="#C58B5A" />
-      <rect x={648} y={480} width={12} height={195} fill="#5C2A20" />
-      {/* brick stove the noodle pot sits on */}
-      <rect x={110} y={346} width={216} height={134} fill="#7A4A3A" stroke={INK} strokeWidth={3} />
-      {[372, 400, 428, 456].map((y, i) => <path key={y} d={`M110 ${y} H326 ${Array.from({ length: 4 }, (_, k) => `M${110 + ((k * 2 + (i % 2)) * 27)} ${y - 28} v28`).join(" ")}`} stroke="#5C3428" strokeWidth={2} />)}
-      <rect x={104} y={340} width={228} height={10} rx={3} fill="#3A3436" />
-      <Glow x={600} y={300} r={220} o={0.25} />
+      {/* plane 1: ceiling, eave, wall */}
+      <CeilingBeams h={58} fill="#4A2219" light="#6B3326" />
+      <Eaves x={0} y={58} w={STAGE_W} color="#4A4550" />
+      <rect x={0} y={100} width={STAGE_W} height={floor - 100} fill="#8E3B2E" data-surface="wall" />
+      <rect x={0} y={100} width={STAGE_W} height={14} fill="#5C2A20" />
+      {[0, 320, 540, 930, 1176].map((x) => <rect key={x} x={x} y={100} width={24} height={floor - 100} fill="#5C2A20" />)}
+      {/* kitchen pass-through window, recessed and lit from inside */}
+      <g data-testid="kitchen-window">
+        <rect x={553} y={148} width={330} height={190} fill="#3E1E16" />
+        <rect x={565} y={160} width={306} height={170} fill="#F6D8A8" />
+        <rect x={565} y={160} width={306} height={58} fill="#FFF3DE" opacity={0.7} />
+        <path d="M565 218 H871 M667 160 V218 M769 160 V218" stroke="#C9A77A" strokeWidth={4} />
+        <path d="M600 236 H850" stroke="#8C6A44" strokeWidth={6} />
+        {[620, 650, 680].map((x, i) => (
+          <g key={x} stroke="#7D858C" strokeWidth={3} fill="#A9B0B6">
+            <path d={`M${x} 236 V${270 + i * 6}`} />
+            <ellipse cx={x} cy={276 + i * 6} rx={9} ry={6} />
+          </g>
+        ))}
+        {[740, 790].map((x) => (
+          <g key={x}>
+            {[0, 1, 2, 3].map((k) => <ellipse key={k} cx={x} cy={318 - k * 9} rx={20} ry={6} fill="#FBF6EC" stroke="#B9A88E" strokeWidth={2} />)}
+          </g>
+        ))}
+        <rect x={553} y={148} width={330} height={190} fill="none" stroke="#5C2A20" strokeWidth={10} />
+        <rect x={565} y={160} width={306} height={18} fill="#000" opacity={0.12} />
+      </g>
+      <WarmLight id={`${g}-win`} x={718} y={250} r={260} color="#FFD9A0" o={0.3} />
+      {/* plane 3 floor (drawn before the counter so the counter stands on it) */}
+      <PerspectiveFloor id={`${g}-fl`} y={floor} a="#4E7A68" b="#5D8B78" vx={520} />
+      {/* plane 2: service counter with the burner the pot sits in */}
+      <Counter25D x={c.x} w={c.w} top={c.top} depth={c.depth} floor={floor} topFill="#B87A44" frontFill="#8B4D2B" edge="#D9A066" panels={5} tile="#6E3A22" />
+      <g data-testid="burner">
+        <ellipse cx={burner.cx} cy={burner.y} rx={76} ry={13} fill="#2B2628" stroke={INK} strokeWidth={3} />
+        <ellipse cx={burner.cx} cy={burner.y - 2} rx={64} ry={9} fill="#3E3639" />
+        <path d={`M${burner.cx - 60} ${burner.y - 2} H${burner.cx + 60} M${burner.cx} ${burner.y - 10} V${burner.y + 7}`} stroke="#141214" strokeWidth={3} />
+        <ellipse cx={burner.cx} cy={burner.y + 1} rx={46} ry={5} fill="#FF8A3D" opacity={0.55} />
+      </g>
+      {/* plane 3: a stool tucked by the table's far end, the dining table */}
+      <Stool25D x={58} y={440} w={74} h={90} seat="#C9733E" />
+      <Table25D x={t.x} w={t.w} top={t.top} depth={t.depth} floor={t.legsTo} fill="#D1945A" legFill="#8F5229" />
+      <WarmLight id={`${g}-lamp`} x={330} y={230} r={300} color="#FFC98A" o={0.18} />
     </>
-  ),
+  );
+}
+
+const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
+  sc_noodle_shop: (g) => <NoodleShopRoom g={g} />,
   sc_breakfast: () => (
     <>
       <ellipse cx={180} cy={120} rx={160} ry={70} fill="#9FCB8E" />
@@ -138,9 +184,8 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <rect x={0} y={130} width={STAGE_W} height={240} fill="#E9DCC6" data-surface="wall" />
       <Eaves x={0} y={110} w={STAGE_W} color="#5E5966" />
       {[160, 420, 680, 940].map((x) => <rect key={x} x={x} y={170} width={150} height={120} fill="#B7D4E4" stroke="#7B6B5E" strokeWidth={8} />)}
-      <rect x={0} y={370} width={STAGE_W} height={305} fill="#C7B9A6" data-surface="floor" />
-      <path d="M0 470 H1200" stroke="#A89A88" strokeWidth={4} />
-      <rect x={70} y={470} width={720} height={30} fill="#3E78B2" />
+      <PerspectiveFloor id="sc-bf-fl" y={370} a="#C7B9A6" b="#BBAC97" />
+      <WarmLight id="sc-bf-sun" x={420} y={300} r={420} color="#FFF3DA" o={0.35} />
     </>
   ),
   sc_teahouse: () => (
@@ -150,15 +195,10 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <Eaves x={-20} y={120} w={1240} color="#56505E" />
       <path d="M840 360 V200 h300 v160" fill="#8A3B2A" />
       <circle cx={990} cy={270} r={60} fill="#C7DDE6" stroke="#5C2A20" strokeWidth={10} />
-      <rect x={0} y={360} width={STAGE_W} height={315} fill="#B9B0A2" data-surface="floor" />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 110} 360 L${i * 110 - 80} 675`} stroke="#A59C8E" strokeWidth={3} />)}
-      <path d="M0 470 H1200 M0 560 H1200" stroke="#A59C8E" strokeWidth={3} />
-      {/* low tea tables */}
+      <PerspectiveFloor id="sc-th-fl" y={360} a="#B9B0A2" b="#ADA393" />
+      {/* low tea tables: angled tops, legs on the paving */}
       {[[30, 396, 440, 104], [610, 422, 140, 78]].map(([x, y, w, h]) => (
-        <g key={x}>
-          <rect x={x} y={y} width={w} height={14} rx={4} fill="#8E5A2E" stroke={INK} strokeWidth={3} />
-          <path d={`M${x + 16} ${y + 14} V${y + h} M${x + w - 16} ${y + 14} V${y + h}`} stroke="#6B4A2E" strokeWidth={10} />
-        </g>
+        <Table25D key={x} x={x} w={w} top={y - 12} depth={24} thick={10} floor={y + h} fill="#A86B38" legFill="#6B4A2E" inset={14} grain={false} />
       ))}
     </>
   ),
@@ -174,13 +214,11 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
           <Glow x={(x as number) + 145} y={260} r={120} color="#FFB35C" o={0.35} />
         </g>
       ))}
-      <rect x={0} y={480} width={STAGE_W} height={195} fill="#3A2F2A" data-surface="floor" />
-      <rect x={0} y={480} width={STAGE_W} height={10} fill="#8C6A4A" />
-      {/* stall counter (back) and a low table in front of it */}
-      <rect x={50} y={308} width={620} height={172} fill="#5A4438" stroke={INK} strokeWidth={3} />
-      <rect x={44} y={302} width={632} height={12} rx={3} fill="#9C7A58" stroke={INK} strokeWidth={2} />
-      <rect x={80} y={440} width={700} height={10} rx={3} fill="#B07F58" stroke={INK} strokeWidth={2} />
-      <path d="M96 450 V480 M764 450 V480 M430 450 V480" stroke="#6B4A2E" strokeWidth={8} />
+      <PerspectiveFloor id="sc-nm-fl" y={480} a="#3A2F2A" b="#463931" grout="rgba(255,220,180,0.12)" ao={0.4} />
+      {/* stall cart (back) with an angled top, and a low table in front of it */}
+      <Counter25D x={44} w={632} top={296} depth={24} floor={480} topFill="#9C7A58" frontFill="#5A4438" edge="#C9A27A" panels={4} />
+      <Table25D x={80} w={700} top={430} depth={20} thick={8} floor={480} fill="#B07F58" legFill="#6B4A2E" inset={20} grain={false} />
+      <WarmLight id="sc-nm-glow" x={360} y={300} r={340} color="#FFB35C" o={0.22} />
     </>
   ),
   sc_wet_market: () => (
@@ -196,11 +234,11 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
         </g>
       ))}
       <rect x={0} y={260} width={STAGE_W} height={50} fill="#D2DCD4" data-surface="wall" />
-      <rect x={0} y={456} width={STAGE_W} height={44} fill="#4E8C6A" />
+      <PerspectiveFloor id="sc-wm-fl" y={500} a="#B5BDB4" b="#A9B2A8" />
+      <Counter25D x={-10} w={1220} top={444} depth={24} floor={500} topFill="#E4EAE3" frontFill="#4E8C6A" edge="#FFFFFF" panels={8} inset={0} />
       {/* overhead rail the chilies, steelyard and pork hang from */}
       <path d="M20 136 H790" stroke="#7E8A86" strokeWidth={8} strokeLinecap="round" />
       <path d="M130 60 V136 M650 60 V136" stroke="#7E8A86" strokeWidth={6} />
-      <rect x={0} y={500} width={STAGE_W} height={175} fill="#B5BDB4" data-surface="floor" />
     </>
   ),
   sc_kitchen: () => (
@@ -211,8 +249,7 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <rect x={760} y={60} width={300} height={220} fill="#CDE7F2" stroke="#8A7A66" strokeWidth={12} />
       <path d="M910 60 V280 M760 170 H1060" stroke="#8A7A66" strokeWidth={8} />
       <Glow x={910} y={170} r={160} color="#FFF4C8" o={0.5} />
-      <rect x={0} y={420} width={STAGE_W} height={255} fill="#B98E62" data-surface="table" />
-      <rect x={0} y={420} width={STAGE_W} height={14} fill="#D9B48A" />
+      <Counter25D x={-10} w={1220} top={404} depth={32} floor={675} topFill="#D9B48A" frontFill="#B98E62" edge="#F0D2AA" panels={6} inset={0} />
     </>
   ),
   sc_leshan: () => (
@@ -223,11 +260,9 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       {[0, 240, 480, 720, 960].map((x) => <rect key={x} x={x} y={300} width={14} height={180} fill="#4A2618" />)}
       <Eaves x={-10} y={270} w={1220} color="#3F3A44" />
       {[760, 1040].map((x) => <Lantern key={x} x={x} y={310} s={0.7} />)}
-      <rect x={0} y={480} width={STAGE_W} height={195} fill="#8E8278" data-surface="floor" />
-      {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 90} 480 v195`} stroke="#7A6F66" strokeWidth={3} />)}
-      {/* snack counter */}
-      <rect x={250} y={410} width={530} height={70} fill="#7A4A2E" stroke={INK} strokeWidth={3} />
-      <rect x={244} y={404} width={542} height={12} rx={3} fill="#B07F58" stroke={INK} strokeWidth={2} />
+      <PerspectiveFloor id="sc-ls-fl" y={480} a="#8E8278" b="#82766C" />
+      {/* snack counter with an angled top */}
+      <Counter25D x={244} w={542} top={398} depth={24} floor={480} topFill="#B07F58" frontFill="#7A4A2E" edge="#D9A879" panels={4} />
     </>
   ),
   sc_zigong: () => (
@@ -236,8 +271,7 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <path d="M0 0 H1200 V30 H0z" fill="#B48A5C" />
       {[0, 300, 600, 900].map((x) => <path key={x} d={`M${x} 30 L${x + 150} 0 L${x + 300} 30`} stroke="#8E6A44" strokeWidth={6} fill="none" />)}
       <Glow x={600} y={60} r={260} color="#FFFFFF" o={0.45} />
-      <rect x={0} y={470} width={STAGE_W} height={205} fill="#A07656" data-surface="table" />
-      <rect x={0} y={470} width={STAGE_W} height={12} fill="#C99B70" />
+      <Counter25D x={-10} w={1220} top={456} depth={30} floor={675} topFill="#C99B70" frontFill="#A07656" edge="#E2BC92" panels={6} inset={0} />
     </>
   ),
   sc_archive: () => (
@@ -251,8 +285,7 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
           <Glow x={x} y={80} r={90} o={0.4} />
         </g>
       ))}
-      <rect x={0} y={490} width={STAGE_W} height={185} fill="#8C5E3E" data-surface="table" />
-      <rect x={0} y={490} width={STAGE_W} height={10} fill="#B07F58" />
+      <Counter25D x={-10} w={1220} top={476} depth={30} floor={675} topFill="#B07F58" frontFill="#8C5E3E" edge="#D3A275" panels={6} inset={0} />
     </>
   ),
   sc_edit_suite: () => (
@@ -260,19 +293,24 @@ const ROOM: Record<SichuanBackgroundId, (g: string) => ReactNode> = {
       <rect x={0} y={0} width={STAGE_W} height={500} fill="#2B2D3E" data-surface="wall" />
       <Glow x={240} y={160} r={220} color="#6CA8FF" o={0.25} />
       <Glow x={980} y={180} r={180} color="#FF9F6B" o={0.18} />
-      <rect x={0} y={500} width={STAGE_W} height={175} fill="#4A3B36" data-surface="table" />
-      <rect x={0} y={500} width={STAGE_W} height={10} fill="#6E5A50" />
+      <Counter25D x={-10} w={1220} top={486} depth={30} floor={675} topFill="#6E5A50" frontFill="#4A3B36" edge="#8C786C" panels={6} inset={0} />
     </>
   ),
 };
 
 /** Which bare surface a stage point (stage units) falls on. */
 export function sichuanSurfaceAt(bg: SichuanBackgroundId, x: number, y: number): "sky" | "street" | "wall" | "floor" | "table" {
-  const outdoor = bg === "sc_noodle_shop" || bg === "sc_breakfast" || bg === "sc_teahouse" || bg === "sc_night_market" || bg === "sc_leshan";
-  const counter = bg === "sc_noodle_shop" || bg === "sc_kitchen" || bg === "sc_zigong" || bg === "sc_archive" || bg === "sc_edit_suite";
+  if (bg === "sc_noodle_shop") {
+    const { counter: c, table: t, floor } = NOODLE;
+    if (y >= t.top && y <= t.top + t.depth + 16 && x >= t.x && x <= t.x + t.w) return "table";
+    if (y >= c.top && y < floor && x >= c.x && x <= c.x + c.w) return "table";
+    return y >= floor ? "floor" : "wall";
+  }
+  const outdoor = bg === "sc_breakfast" || bg === "sc_teahouse" || bg === "sc_night_market" || bg === "sc_leshan";
+  const counter = bg === "sc_kitchen" || bg === "sc_zigong" || bg === "sc_archive" || bg === "sc_edit_suite";
   const line = bg === "sc_kitchen" ? 420 : bg === "sc_zigong" ? 470 : bg === "sc_archive" ? 490 : bg === "sc_edit_suite" ? 500 : 480;
   if (outdoor && y < (bg === "sc_leshan" ? 270 : 120)) return "sky";
-  if (y >= line) return counter && !(bg === "sc_noodle_shop" && x > 660) ? "table" : outdoor ? "street" : "floor";
+  if (y >= line) return counter ? "table" : outdoor ? "street" : "floor";
   if (x > 0 && y < line) return "wall";
   return "floor";
 }
@@ -293,6 +331,28 @@ const bowl = (b: Box, soup: string, top?: ReactNode) => {
       <path d={`M${cx - rw * 0.8} ${y + (b.h - 8 - (y - b.y)) * 0.55} h${rw * 1.6}`} stroke="#3B6EA5" strokeWidth={4} />
       <ellipse cx={cx} cy={y} rx={rw} ry={b.h * 0.13} fill={soup} stroke={INK} strokeWidth={3} />
       {top}
+    </g>
+  );
+};
+
+/**
+ * A bowl on a tabletop seen from above at the table's angle: a perspective oval rim, a shallow body and a
+ * contact shadow under its foot.
+ */
+const tableBowl = (b: Box, soup: string, top: (cx: number, cy: number, rx: number) => ReactNode, depth = 0.6) => {
+  const cx = b.x + b.w / 2;
+  const rx = b.w / 2 - 2;
+  const ry = Math.min(b.h * 0.3, rx * 0.32);
+  const rimY = b.y + ry + 2;
+  const foot = b.y + b.h - 3;
+  return (
+    <g>
+      <ellipse cx={cx} cy={foot} rx={rx * 0.72} ry={Math.max(3, ry * 0.4)} fill="rgba(45,39,48,0.24)" data-contact-shadow />
+      <path d={`M${cx - rx} ${rimY} Q${cx - rx * 0.9} ${foot - 2} ${cx - rx * 0.35} ${foot - 2} H${cx + rx * 0.35} Q${cx + rx * 0.9} ${foot - 2} ${cx + rx} ${rimY}z`} fill="#F7F2EA" stroke={INK} strokeWidth={2.5} />
+      <path d={`M${cx - rx * 0.8} ${rimY + (foot - rimY) * 0.5} Q${cx} ${rimY + (foot - rimY) * 0.5 + 4} ${cx + rx * 0.8} ${rimY + (foot - rimY) * 0.5}`} stroke="#3B6EA5" strokeWidth={3} fill="none" />
+      <ellipse cx={cx} cy={rimY} rx={rx} ry={ry} fill="#F7F2EA" stroke={INK} strokeWidth={2.5} />
+      <ellipse cx={cx} cy={rimY + 1} rx={rx * 0.86} ry={ry * depth * 1.2} fill={soup} />
+      {top(cx, rimY, rx)}
     </g>
   );
 };
@@ -369,45 +429,85 @@ const SHARED: Record<string, Draw> = {
 
 const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
   sc_noodle_shop: {
-    sign: (b) => sign(b, "老 面 馆"),
-    menu: (b) => board(b, ["担担面 ··· 12", "燃　面 ··· 13", "钟水饺 ··· 15", "抄　手 ··· 14"]),
-    pot: (b) => (
+    sign: (b) => (
       <g>
-        <Steam x={b.x + b.w * 0.4} y={b.y + 40} />
-        <rect x={b.x + 6} y={b.y + 40} width={b.w - 12} height={b.h - 50} rx={10} fill="#9DA3A8" stroke={INK} strokeWidth={4} />
-        <ellipse cx={b.x + b.w / 2} cy={b.y + 42} rx={b.w / 2 - 6} ry={14} fill="#E9E4D6" stroke={INK} strokeWidth={3} />
-        <rect x={b.x} y={b.y + b.h - 18} width={b.w} height={18} rx={4} fill="#3A3436" />
+        {/* iron brackets from the beam */}
+        <path d={`M${b.x + 30} ${b.y - 12} v14 M${b.x + b.w - 30} ${b.y - 12} v14`} stroke="#2B2226" strokeWidth={5} />
+        <path d={`M${b.x + 18} ${b.y - 12} h24 M${b.x + b.w - 42} ${b.y - 12} h24`} stroke="#2B2226" strokeWidth={5} />
+        <rect x={b.x + 4} y={b.y + 6} width={b.w} height={b.h} rx={6} fill="#000" opacity={0.22} />
+        {sign(b, "老 面 馆")}
+      </g>
+    ),
+    menu: (b) => (
+      <g>
+        <rect x={b.x + 4} y={b.y + 6} width={b.w} height={b.h} rx={6} fill="rgba(55,52,58,0.22)" />
+        {board(b, ["担担面 ··· 12", "燃　面 ··· 13", "钟水饺 ··· 15", "抄　手 ··· 14"])}
+        <path d={`M${b.x + 4} ${b.y + 4} H${b.x + b.w - 4}`} stroke="#C9A06A" strokeWidth={2} />
+      </g>
+    ),
+    pot: (b) => {
+      const cx = b.x + b.w / 2;
+      const base = b.y + b.h - 4;
+      const rw = b.w / 2 - 8;
+      const rimY = b.y + 22;
+      return (
+        <g>
+          <Steam x={cx - 14} y={rimY - 6} s={0.9} />
+          <path d={`M${cx - rw} ${rimY} V${base - 10} Q${cx - rw} ${base} ${cx - rw + 12} ${base} H${cx + rw - 12} Q${cx + rw} ${base} ${cx + rw} ${base - 10} V${rimY}z`} fill="#A7AEB4" stroke={INK} strokeWidth={4} />
+          <path d={`M${cx - rw + 10} ${rimY + 8} V${base - 12}`} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={8} />
+          <path d={`M${cx + rw - 18} ${rimY + 8} V${base - 12}`} stroke="#6E757B" strokeOpacity={0.5} strokeWidth={6} />
+          <path d={`M${cx - rw - 10} ${rimY + 14} h10 M${cx + rw} ${rimY + 14} h10`} stroke={INK} strokeWidth={6} strokeLinecap="round" />
+          <ellipse cx={cx} cy={rimY} rx={rw} ry={12} fill="#EEE8DA" stroke={INK} strokeWidth={3} />
+          <ellipse cx={cx} cy={rimY + 2} rx={rw - 10} ry={7} fill="#F7F1E4" />
+        </g>
+      );
+    },
+    chopsticks: (b) => (
+      <g>
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h - 2} rx={b.w * 0.6} ry={4} fill="rgba(45,39,48,0.24)" data-contact-shadow />
+        {[-6, -2, 2, 6].map((d, i) => <path key={d} d={`M${b.x + b.w / 2 + d} ${b.y + b.h * 0.4} L${b.x + b.w / 2 + d * 2.2} ${b.y + 2 + (i % 2) * 4}`} stroke={i % 2 ? "#E8CFA0" : "#C99E62"} strokeWidth={3} strokeLinecap="round" />)}
+        <rect x={b.x + 3} y={b.y + b.h * 0.38} width={b.w - 6} height={b.h * 0.62 - 2} rx={5} fill="#B9C36A" stroke={INK} strokeWidth={2.5} />
+        <path d={`M${b.x + 3} ${b.y + b.h * 0.62} h${b.w - 6} M${b.x + 3} ${b.y + b.h * 0.84} h${b.w - 6}`} stroke="#7E8A3A" strokeWidth={2} />
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h * 0.38} rx={(b.w - 6) / 2} ry={3} fill="#8E9A48" stroke={INK} strokeWidth={2} />
       </g>
     ),
     dandan: (b) =>
-      bowl(b, "#C8471F", (
+      tableBowl(b, "#C8471F", (cx, cy, rx) => (
         <g>
-          <path d={`M${b.x + b.w * 0.25} ${b.y + b.h * 0.42} q20 -10 40 0 q20 10 40 0`} stroke="#F3D58C" strokeWidth={6} fill="none" />
-          <circle cx={b.x + b.w * 0.6} cy={b.y + b.h * 0.4} r={8} fill="#6B3B22" />
-          <circle cx={b.x + b.w * 0.4} cy={b.y + b.h * 0.38} r={5} fill="#5FA34A" />
+          <path d={`M${cx - rx * 0.55} ${cy} q${rx * 0.25} -6 ${rx * 0.5} 0 q${rx * 0.25} 6 ${rx * 0.5} 0`} stroke="#F3D58C" strokeWidth={4} fill="none" />
+          <circle cx={cx + rx * 0.3} cy={cy - 1} r={5} fill="#6B3B22" />
+          <circle cx={cx - rx * 0.25} cy={cy - 2} r={3.5} fill="#5FA34A" />
         </g>
       )),
     dumplings: (b) =>
-      bowl(b, "#B3321E", (
+      tableBowl(b, "#B3321E", (cx, cy, rx) => (
         <g>
-          {[0.32, 0.5, 0.68].map((t) => <path key={t} d={`M${b.x + b.w * t - 14} ${b.y + b.h * 0.44} q14 -22 28 0z`} fill="#F8EEDC" stroke={INK} strokeWidth={2} />)}
+          {[-0.4, 0, 0.4].map((t) => <path key={t} d={`M${cx + rx * t - 9} ${cy + 2} q9 -14 18 0z`} fill="#F8EEDC" stroke={INK} strokeWidth={1.6} />)}
         </g>
       )),
-    chili_oil: (b) => jar(b, "#C0301E", "#E6C36A", "红油"),
+    pepper: (b) =>
+      tableBowl(b, "#8E2A1E", (cx, cy, rx) => (
+        <g>
+          {Array.from({ length: 9 }, (_, i) => <circle key={i} cx={cx - rx * 0.6 + ((i * 7) % 10) * rx * 0.13} cy={cy - 1 + ((i * 5) % 3) - 1} r={2.4} fill="#A3322A" stroke={INK} strokeWidth={0.8} />)}
+        </g>
+      ), 0.5),
+    chili_oil: (b) => (
+      <g>
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h - 2} rx={b.w * 0.52} ry={5} fill="rgba(45,39,48,0.24)" data-contact-shadow />
+        {jar(b, "#C0301E", "#E6C36A", "红油")}
+      </g>
+    ),
     vinegar: (b) => (
       <g>
-        <rect x={b.x + b.w * 0.36} y={b.y} width={b.w * 0.28} height={b.h * 0.24} fill="#3B2A22" stroke={INK} strokeWidth={3} />
-        <path d={`M${b.x + b.w * 0.2} ${b.y + b.h * 0.3} q${b.w * 0.3} -20 ${b.w * 0.6} 0 V${b.y + b.h - 4} H${b.x + b.w * 0.2}z`} fill="#4A2A1C" stroke={INK} strokeWidth={3} />
-        <rect x={b.x + b.w * 0.24} y={b.y + b.h * 0.5} width={b.w * 0.52} height={b.h * 0.24} fill="#F4E6C4" />
-        <text x={b.x + b.w / 2} y={b.y + b.h * 0.67} textAnchor="middle" fontSize={16} fontWeight={800} fill="#4A2A1C" fontFamily={FONT}>醋</text>
+        <ellipse cx={b.x + b.w / 2} cy={b.y + b.h - 2} rx={b.w * 0.5} ry={4} fill="rgba(45,39,48,0.24)" data-contact-shadow />
+        <rect x={b.x + b.w * 0.38} y={b.y} width={b.w * 0.24} height={b.h * 0.2} fill="#3B2A22" stroke={INK} strokeWidth={2} />
+        <path d={`M${b.x + b.w * 0.38} ${b.y + b.h * 0.2} q${-b.w * 0.24} ${b.h * 0.1} ${-b.w * 0.24} ${b.h * 0.24} V${b.y + b.h - 3} H${b.x + b.w * 0.86} V${b.y + b.h * 0.44} q0 ${-b.h * 0.14} ${-b.w * 0.24} ${-b.h * 0.24}z`} fill="#4A2A1C" stroke={INK} strokeWidth={2.5} />
+        <path d={`M${b.x + b.w * 0.24} ${b.y + b.h * 0.5} V${b.y + b.h - 8}`} stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={3} />
+        <rect x={b.x + b.w * 0.2} y={b.y + b.h * 0.54} width={b.w * 0.6} height={b.h * 0.26} fill="#F4E6C4" />
+        <text x={b.x + b.w / 2} y={b.y + b.h * 0.74} textAnchor="middle" fontSize={Math.min(14, b.w * 0.5)} fontWeight={800} fill="#4A2A1C" fontFamily={FONT}>醋</text>
       </g>
     ),
-    stool: (b) => (
-      <g>
-        <rect x={b.x + 4} y={b.y + 10} width={b.w - 8} height={18} rx={6} fill="#D9443A" stroke={INK} strokeWidth={3} />
-        <path d={`M${b.x + 14} ${b.y + 28} L${b.x + 6} ${b.y + b.h} M${b.x + b.w - 14} ${b.y + 28} L${b.x + b.w - 6} ${b.y + b.h}`} stroke="#B23028" strokeWidth={10} strokeLinecap="round" />
-      </g>
-    ),
+    stool: (b) => <Stool25D x={b.x} y={b.y} w={b.w} h={b.h} seat="#C9733E" />,
   },
   sc_breakfast: {
     awning: (b) => (
@@ -445,12 +545,8 @@ const BY_SCENE: Partial<Record<SichuanBackgroundId, Record<string, Draw>>> = {
         {[0, 1, 2, 3].map((i) => <circle key={i} cx={b.x + 22 + i * ((b.w - 44) / 3)} cy={b.y + b.h * 0.55} r={16} fill={["#C0301E", "#4A2A1C", "#F2D16B", "#5FA34A"][i]} stroke={INK} strokeWidth={3} />)}
       </g>
     ),
-    table: (b) => (
-      <g>
-        <rect x={b.x} y={b.y} width={b.w} height={22} rx={4} fill="#B97C46" stroke={INK} strokeWidth={3} />
-        <path d={`M${b.x + 20} ${b.y + 22} V${b.y + b.h} M${b.x + b.w - 20} ${b.y + 22} V${b.y + b.h}`} stroke="#8E5A2E" strokeWidth={12} />
-      </g>
-    ),
+    // drawn before the things on it (SichuanFoodStage draws furniture first): the angled top spans their feet
+    table: (b) => <Table25D x={b.x} w={b.w} top={b.y - 16} depth={30} thick={10} floor={b.y + b.h} fill="#B97C46" legFill="#8E5A2E" inset={18} grain={false} />,
   },
   sc_teahouse: {
     ginkgo: (b) => (

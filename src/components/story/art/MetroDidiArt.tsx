@@ -83,6 +83,15 @@ function TileFloor({ y, color = "#E9E2D8", line = "#D6CCBF" }: { y: number; colo
       <rect x={0} y={y} width={1200} height={675 - y} fill={color} />
       {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${600 + (i - 7) * 40} ${y} L${600 + (i - 7) * 190} 675`} stroke={line} strokeWidth={1.5} />)}
       {[0.18, 0.42, 0.72].map((t) => <path key={t} d={`M0 ${y + (675 - y) * t} H1200`} stroke={line} strokeWidth={1.5} />)}
+      {/* ambient occlusion where the floor meets the wall */}
+      <defs>
+        <linearGradient id={`md-ao-${y}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2D2730" stopOpacity={0.2} />
+          <stop offset="1" stopColor="#2D2730" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <rect x={0} y={y} width={1200} height={32} fill={`url(#md-ao-${y})`} />
+      <path d={`M0 ${y} H1200`} stroke="#2D2730" strokeOpacity={0.25} strokeWidth={2} />
     </g>
   );
 }

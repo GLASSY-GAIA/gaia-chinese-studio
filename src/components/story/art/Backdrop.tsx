@@ -387,7 +387,6 @@ const item = (x: number, y: number, w: number, h: number, node: ReactNode): Back
 const BACKDROPS: Partial<Record<BackgroundId, BackdropItem[]>> = {
   /* ── 海底捞 ── */
   entrance_facade: [
-    item(480, 168, 352, 30, <Frieze x={480} y={168} w={352} />),
     item(1340, 150, 260, 150, <TeaShelf x={1340} y={150} />),
     item(1490, 380, 90, 230, <Bamboo x={1535} y={610} />),
     item(985, 330, 50, 70, <Sconce x={1010} y={340} />),
@@ -418,7 +417,7 @@ const BACKDROPS: Partial<Record<BackgroundId, BackdropItem[]>> = {
     item(1362, 142, 216, 146, <InkPainting x={1370} y={150} w={200} h={130} />),
   ],
   checkout_counter: [
-    item(760, 167, 216, 146, <InkPainting x={768} y={175} w={200} h={130} />),
+    item(760, 263, 216, 130, <InkPainting x={768} y={268} w={200} h={120} />),
     item(1490, 400, 90, 230, <Bamboo x={1535} y={630} />),
     item(990, 170, 50, 70, <Sconce x={1015} y={180} />),
   ],

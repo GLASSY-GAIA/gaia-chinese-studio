@@ -97,16 +97,21 @@ export const SICHUAN_SCENES: SichuanScene[] = [
     vi: "Quán mì phố Khuê Tinh Lâu",
     light: "dusk",
     props: [
-      p("lantern", "灯笼", "lantern", "đèn lồng", 5, [30, 150, 76, 118]),
-      p("sign", "招牌", "shop sign", "biển hiệu", 5, [130, 36, 320, 74]),
-      p("menu", "菜单", "menu board", "bảng thực đơn", 3, [470, 170, 250, 170]),
-      p("pot", "煮面锅", "noodle-boiling pot", "nồi luộc mì", 6, [120, 214, 196, 132]),
-      p("dandan", "担担面", "dan dan noodles", "mì đam đam", 6, [116, 404, 104, 76], "dàndàn miàn"),
-      p("dumplings", "钟水饺", "Zhong-style dumplings in red oil", "sủi cảo họ Chung sốt dầu đỏ", 7, [236, 406, 100, 74], "Zhōng shuǐjiǎo"),
-      p("chili_oil", "辣椒油", "chili oil", "dầu ớt", 5, [356, 376, 70, 104]),
-      p("pepper", "花椒", "Sichuan pepper", "hoa tiêu", 6, [440, 410, 76, 70]),
-      p("vinegar", "醋", "vinegar", "giấm", 4, [536, 370, 52, 110]),
-      p("stool", "小板凳", "little stool", "ghế đẩu nhỏ", 6, [656, 360, 124, 120]),
+      // Plane 1 (wall), under the HUD band (y < 72 stays clear)
+      p("lantern", "灯笼", "lantern", "đèn lồng", 5, [14, 114, 60, 104]),
+      p("sign", "招牌", "shop sign", "biển hiệu", 5, [84, 122, 216, 50]),
+      p("menu", "菜单", "menu board", "bảng thực đơn", 3, [333, 142, 192, 162]),
+      // Plane 2: the pot sits in the burner ring on the counter top (y 318–354)
+      p("pot", "煮面锅", "noodle-boiling pot", "nồi luộc mì", 6, [108, 248, 132, 96]),
+      // Plane 3: on the dining table top (back edge y 424, front edge y 502)
+      p("chopsticks", "筷子", "chopsticks", "đôi đũa", 3, [150, 422, 28, 54]),
+      p("dandan", "担担面", "dan dan noodles", "mì đam đam", 6, [188, 440, 90, 50], "dàndàn miàn"),
+      p("dumplings", "钟水饺", "Zhong-style dumplings in red oil", "sủi cảo họ Chung sốt dầu đỏ", 7, [294, 444, 86, 46], "Zhōng shuǐjiǎo"),
+      p("pepper", "花椒", "Sichuan pepper", "hoa tiêu", 6, [394, 458, 52, 30]),
+      p("chili_oil", "辣椒油", "chili oil", "dầu ớt", 5, [456, 420, 42, 60]),
+      p("vinegar", "醋", "vinegar", "giấm", 4, [512, 404, 30, 70]),
+      // Plane 3: on the floor, beside the table (taller than any bottle on it)
+      p("stool", "小板凳", "little stool", "ghế đẩu nhỏ", 6, [604, 410, 78, 95]),
     ],
   },
   {
