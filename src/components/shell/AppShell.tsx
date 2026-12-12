@@ -33,6 +33,7 @@ import { AccountButton, AccountDialog } from "./AccountButton";
 import { GlobalSettings } from "./GlobalSettings";
 import { HUD } from "./HUD";
 import { SECTION_ICON } from "@/components/icons/SectionPixelIcons";
+import { EcosystemBrandButton } from "../ecosystem/EcosystemBrandButton";
 
 const STORY_ENABLED = IS_ZH;
 
@@ -128,19 +129,8 @@ function LeftSidebar({ pathname }: { pathname: string }) {
       <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-end")}>
         <EdgeToggle label={collapsed ? L("Mở thanh bên", "Expand sidebar") : L("Thu gọn thanh bên", "Collapse sidebar")} icon={collapsed ? "chevrons-right" : "chevrons-left"} text={collapsed ? undefined : t("nav.collapse")} onClick={toggle} shortcut="[" />
       </div>
-      <Link
-        href="/text"
-        title={EDITION.appName}
-        className={cx("flex items-center gap-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--accent-shadow)]", collapsed ? "justify-center px-0.5 py-1.5" : "px-2 py-1.5")}
-      >
-        <Sprite name="mochi" size={collapsed ? 2 : 3} title="Mochi" />
-        {!collapsed && (
-          <span className="leading-tight">
-            <span className="block font-pixel text-[12px] leading-[1.15] tracking-wide text-rose-deep">{EDITION.appName}</span>
-            <span className="block text-[10.5px] text-charcoal/60">{t("brand.tagline")}</span>
-          </span>
-        )}
-      </Link>
+      {/* Brand card = Gaia Language Ecosystem launcher (all ten studios). */}
+      <EcosystemBrandButton collapsed={collapsed} />
       {/* Workspace dropdown (EN · VI · JA · KO · FR), right under the brand card. */}
       <div className={cx("mb-1", collapsed && "flex justify-center")}>{collapsed ? <WorkspaceSwitcher variant="badge" /> : <WorkspaceSwitcher />}</div>
       {/* The five tabs, evenly spaced as one group in the upper half. */}
