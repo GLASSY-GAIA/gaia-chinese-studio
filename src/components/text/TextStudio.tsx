@@ -170,7 +170,7 @@ function NewTextPanel({ onCreated }: { onCreated: (id: string) => void }) {
         data-testid="new-reading"
       >
         {dragging && (
-          <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-none border-[1.5px] border-dashed border-charcoal bg-cream/95 p-4 text-center text-[14px] font-bold text-charcoal shadow-[3px_3px_0_#37343A]" data-testid="ocr-drop-banner">
+          <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-none border-[1.5px] border-dashed border-charcoal bg-cream/95 p-4 text-center text-[14px] font-bold text-charcoal shadow-[2px_2px_0_var(--ink-shadow)]" data-testid="ocr-drop-banner">
             📷 {L("Thả ảnh vào đây để trích xuất chữ Hán (OCR)", "Drop image here to extract Chinese text (OCR)")}
           </div>
         )}

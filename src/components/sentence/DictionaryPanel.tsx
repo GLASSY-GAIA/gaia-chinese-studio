@@ -255,7 +255,7 @@ function SearchBox() {
           data-testid="dict-search"
           className="h-8 min-w-0 flex-1 border-[1.5px] border-charcoal bg-paper px-2 font-mixed text-xs placeholder:text-charcoal/40"
         />
-        <button type="submit" disabled={!valid} className="press h-8 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-xs font-bold shadow-[2px_2px_0_#37343A] disabled:opacity-50">
+        <button type="submit" disabled={!valid} className="press h-8 rounded-md border-[1.5px] border-charcoal bg-lavender px-2.5 text-xs font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)] disabled:opacity-50">
           {tr("dict.searchBtn")}
         </button>
       </form>
@@ -368,7 +368,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
               onClick={() => playWordInstant(spokenFormOf(t))}
               aria-label={L("Nghe phát âm", "Play pronunciation")}
               title={L("Nghe phát âm", "Play pronunciation")}
-              className="press flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9.5px] shadow-[1px_1px_0_#37343A]"
+              className="press flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9.5px] shadow-[1px_1px_0_var(--ink-shadow)]"
             >
               🔊
             </button>
@@ -390,7 +390,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
             onClick={() => void toggleVocab(t, target.sentence, target.sourceTitle)}
             aria-pressed={Boolean(savedId)}
             className={cx(
-              "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 py-1 text-xs font-bold shadow-[2px_2px_0_#37343A]",
+              "press inline-flex items-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 py-1 text-xs font-bold shadow-[1.5px_1.5px_0_var(--ink-shadow)]",
               savedId ? "!border-2 bg-saved text-rose-deep" : "bg-accent text-on-accent hover:bg-accent-hover",
             )}
           >

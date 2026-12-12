@@ -121,7 +121,7 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
                   onClick={() => (open ? onPick(c.id) : setToast(L(`Cần đạt ${c.unlockXp} XP luyện nói để mở khóa ${c.nameVi}!`, `Reach ${c.unlockXp} speaking XP to unlock ${c.nameVi}!`)))}
                   className={cx(
                     "press relative flex h-full w-full flex-col items-center gap-2 rounded-md border-[1.5px] bg-paper p-3 pt-7 text-center",
-                    open ? "border-charcoal shadow-[2px_2px_0_#37343A] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-cream",
+                    open ? "border-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-sage/40" : "cursor-not-allowed border-charcoal/35 shadow-[2px_2px_0_var(--accent-shadow)] hover:bg-cream",
                   )}
                 >
                   <span className="absolute left-2 top-2 font-pixel text-[9.5px] text-charcoal/55">{L("Hạng", "Tier")} {tier.tier} · {tier.name}</span>
@@ -150,7 +150,7 @@ function Picker({ onPick, carry, lifetime, onCancel }: { onPick: (id: GardenCata
         </ul>
       </div>
       {toast && (
-        <div role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 border-[1.5px] border-charcoal bg-paper px-3 py-2 text-[13px] font-semibold shadow-[3px_3px_0_#37343A] md:bottom-8">
+        <div role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 border-[1.5px] border-charcoal bg-paper px-3 py-2 text-[13px] font-semibold shadow-[2px_2px_0_var(--ink-shadow)] md:bottom-8">
           🔒 {toast}
         </div>
       )}
@@ -168,7 +168,7 @@ function MilestoneBanner({ project, stage, onDone, onPickNext }: { project: Gard
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-x-4 top-4 z-[120] mx-auto flex max-w-md flex-col items-center gap-2 border-[1.5px] border-charcoal bg-paper p-4 text-center shadow-[3px_3px_0_#37343A]"
+      className="absolute inset-x-4 top-4 z-[120] mx-auto flex max-w-md flex-col items-center gap-2 border-[1.5px] border-charcoal bg-paper p-4 text-center shadow-[2px_2px_0_var(--ink-shadow)]"
       role="status"
     >
       <span className="stamp bg-lavender font-pixel text-[12px]">STAGE {stage}</span>
@@ -278,7 +278,7 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="absolute bottom-[60%] left-full z-50 ml-2 w-max max-w-[220px] border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs leading-snug shadow-[2px_2px_0_#37343A]"
+                className="absolute bottom-[60%] left-full z-50 ml-2 w-max max-w-[220px] border-[1.5px] border-charcoal bg-paper px-2 py-1 font-mixed text-xs leading-snug shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
                 data-testid="companion-bubble"
                 lang="zh-Hans"
               >
@@ -292,7 +292,7 @@ function Scene({ view, active, week, onPickNext }: { view: GardenView[]; active:
         <>
           {!hero && (
             <div className="absolute inset-x-0 top-[30%] text-center">
-              <span className="inline-block border-[1.5px] border-charcoal bg-paper/95 px-3 py-1.5 text-sm text-charcoal/75 shadow-[2px_2px_0_#37343A]">
+              <span className="inline-block border-[1.5px] border-charcoal bg-paper/95 px-3 py-1.5 text-sm text-charcoal/75 shadow-[1.5px_1.5px_0_var(--ink-shadow)]">
                 {L("Chưa có gì ở đây. Chọn một cây hoặc bạn đồng hành ở khung bên dưới, rồi luyện nói để nó lớn lên.", "Nothing here yet. Pick a plant or companion below, then practise speaking to help it grow.")}
               </span>
             </div>
@@ -545,7 +545,7 @@ export function GaiaWorld() {
               </p>
             </div>
             <div className="flex gap-2 sm:flex-col">
-              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover">
+              <Link href="/practice" role="button" className="press inline-flex h-9 items-center justify-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3.5 text-sm font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover">
                 {L("🎙 Luyện nói", "🎙 Practise speaking")}
               </Link>
               <Button size="md" variant="ghost" onClick={() => setPicking(true)}>

@@ -58,7 +58,7 @@ export function FilePicker({
           ref.current?.click();
         }}
         className={cx(
-          "press shrink-0 rounded-md border-[1.5px] border-charcoal bg-paper font-semibold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender",
+          "press shrink-0 rounded-md border-[1.5px] border-charcoal bg-paper font-semibold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender",
           small ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         )}
       >

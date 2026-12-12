@@ -153,7 +153,7 @@ function GlossTip({ tip }: { tip: Tip }) {
       ref={ref}
       role="tooltip"
       data-testid="gloss-tip"
-      className="pointer-events-none fixed z-50 max-w-[min(320px,calc(100vw-12px))] rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-2.5 py-1 text-xs leading-snug shadow-[2px_2px_0_var(--color-ink-soft)]"
+      className="pointer-events-none fixed z-50 max-w-[min(320px,calc(100vw-12px))] rounded-none border-[1.5px] border-[#37343A] bg-[#FFFDF9] px-2.5 py-1 text-xs leading-snug shadow-[2px_2px_0_var(--ink-shadow)]"
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}
     >
       <b lang="zh-Hans" className="font-zh text-[13px] font-bold text-[#37343A]" data-testid="gloss-zh">{tip.zh}</b>

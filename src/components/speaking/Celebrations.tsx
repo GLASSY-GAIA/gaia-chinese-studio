@@ -91,10 +91,10 @@ export function Celebrations() {
             role="status"
             className={
               c.kind === "daily"
-                ? "pointer-events-auto flex max-w-lg items-center gap-3 border-2 border-charcoal bg-sage px-4 py-3 shadow-[4px_4px_0_#37343A]"
+                ? "pointer-events-auto flex max-w-lg items-center gap-3 border-2 border-charcoal bg-sage px-4 py-3 shadow-[2.5px_2.5px_0_var(--ink-shadow)]"
                 : c.kind === "streak"
-                  ? "pointer-events-auto flex max-w-md items-center gap-3 border-2 border-charcoal bg-tile-warn px-4 py-3 shadow-[4px_4px_0_#37343A]"
-                  : "pointer-events-auto flex max-w-md items-center gap-2.5 border-[1.5px] border-charcoal bg-lavender px-3 py-2 shadow-[3px_3px_0_#37343A]"
+                  ? "pointer-events-auto flex max-w-md items-center gap-3 border-2 border-charcoal bg-tile-warn px-4 py-3 shadow-[2.5px_2.5px_0_var(--ink-shadow)]"
+                  : "pointer-events-auto flex max-w-md items-center gap-2.5 border-[1.5px] border-charcoal bg-lavender px-3 py-2 shadow-[2px_2px_0_var(--ink-shadow)]"
             }
           >
             {c.kind === "daily" && (

@@ -20,5 +20,5 @@ export function EdgeControls({ side, onAdd, addDisabled, onRemove, removeDisable
 }
 
 const edgeBtn =
-  "press flex h-6 w-7 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_#37343A] hover:bg-lavender active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none disabled:hover:bg-paper";
+  "press flex h-6 w-7 items-center justify-center rounded-md border-[1.5px] border-charcoal bg-paper shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none disabled:hover:bg-paper";
 

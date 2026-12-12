@@ -159,7 +159,7 @@ function Screen() {
             type="button"
             onClick={() => void toggle()}
             aria-label={L("Phát (Space)", "Play (Space)")}
-            className="press absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream text-xl text-charcoal shadow-[3px_3px_0_#37343A] hover:bg-blush"
+            className="press absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-charcoal bg-cream text-xl text-charcoal shadow-[2px_2px_0_var(--ink-shadow)] hover:bg-blush"
           >
             ▶
           </button>
@@ -282,7 +282,7 @@ function Transport() {
         type="button"
         onClick={() => void v.toggle()}
         aria-label={v.playing ? L("Tạm dừng (Space)", "Pause (Space)") : L("Phát (Space)", "Play (Space)")}
-        className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender @[400px]:h-9 @[400px]:w-9 text-base text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush"
+        className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender @[400px]:h-9 @[400px]:w-9 text-base text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush"
       >
         <PixelIcon name={v.playing ? "pause" : "play"} size={18} />
       </button>
@@ -294,7 +294,7 @@ function Transport() {
         data-rec-stop={recording || undefined}
         aria-label={recording ? L("Dừng & chấm điểm (G)", "Stop & score (G)") : L("Nhại theo câu này (G)", "Shadow this sentence (G)")}
         className={cx(
-          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-on-accent shadow-[3px_3px_0_#37343A] disabled:opacity-50",
+          "press mx-0.5 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-charcoal px-3 text-[13.5px] @[400px]:h-10 @[400px]:px-3.5 @[400px]:text-[14px] font-extrabold text-on-accent shadow-[2px_2px_0_var(--ink-shadow)] disabled:opacity-50",
           recording ? "animate-pulse-rec bg-accent-hover" : "bg-accent hover:bg-accent-hover",
         )}
       >
@@ -325,7 +325,7 @@ function Transport() {
         title={L("Tốc độ phát", "Playback speed")}
         value={String(RATES.find((r) => Math.abs(rate - r) < 0.01) ?? 1)}
         onChange={(e) => v.setRate(Number(e.target.value))}
-        className="h-7 shrink-0 cursor-pointer border-[1.5px] border-charcoal bg-paper px-0.5 font-mono @[400px]:h-8 @[400px]:px-1 text-[11.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft"
+        className="h-7 shrink-0 cursor-pointer border-[1.5px] border-charcoal bg-paper px-0.5 font-mono @[400px]:h-8 @[400px]:px-1 text-[11.5px] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft"
       >
         {RATES.map((r) => (
           <option key={r} value={r}>
@@ -598,7 +598,7 @@ export function VideoPlayerView() {
     // lg+: locked to the viewport — the player column fits, only the Phụ đề list scrolls.
     <div className="mt-3 grid gap-4 lg:-mt-[1.5px] lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:gap-0 lg:overflow-hidden">
       <div className="space-y-3 lg:min-h-0 lg:space-y-1.5 lg:overflow-y-auto lg:overscroll-contain">
-        <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A] lg:shadow-none">
+        <section className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)] lg:shadow-none">
           <header className="titlebar bg-lavender">
             <h2 className="min-w-0 flex-1 truncate">{L("TRÌNH PHÁT", "PLAYER")}</h2>
             <span className="flex gap-1 font-sans text-[10.5px] tracking-normal">

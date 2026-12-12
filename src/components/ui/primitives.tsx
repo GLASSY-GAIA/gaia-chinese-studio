@@ -88,7 +88,7 @@ export function WindowCard({
     <section
       className={cx(
         "border-[1.5px] border-charcoal bg-paper",
-        raised ? "shadow-[3px_3px_0_#37343A]" : "shadow-[2px_2px_0_var(--accent-shadow)]",
+        raised ? "shadow-[2px_2px_0_var(--ink-shadow)]" : "shadow-[2px_2px_0_var(--accent-shadow)]",
         className,
       )}
     >
@@ -100,10 +100,10 @@ export function WindowCard({
 
 type Variant = "primary" | "soft" | "ghost" | "outline" | "speak";
 const BTN: Record<Variant, string> = {
-  primary: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover",
-  speak: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover font-bold",
-  soft: "border-[1.5px] border-charcoal bg-blush text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
-  outline: "border-[1.5px] border-charcoal bg-paper text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-cream-deep",
+  primary: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover",
+  speak: "border-[1.5px] border-charcoal bg-accent text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover font-bold",
+  soft: "border-[1.5px] border-charcoal bg-blush text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft",
+  outline: "border-[1.5px] border-charcoal bg-paper text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-cream-deep",
   ghost: "border border-transparent text-charcoal/80 hover:border-charcoal hover:bg-blush-soft",
 };
 
@@ -141,7 +141,7 @@ export function IconButton({
       aria-pressed={active}
       className={cx(
         "press inline-flex h-9 w-9 items-center justify-center rounded-md border-[1.5px] text-base",
-        active ? "border-charcoal bg-accent text-on-accent shadow-[2px_2px_0_#37343A]" : "border-charcoal bg-paper text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-blush-soft",
+        active ? "border-charcoal bg-accent text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-charcoal bg-paper text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft",
         className,
       )}
       {...rest}

@@ -38,8 +38,8 @@ function ScoreCard({ practice, r, gained, isBest }: { practice: SentencePractice
   return (
     <div
       data-testid="score-card"
-      className="relative inline-flex shrink-0 items-baseline gap-1.5 rounded-none border-[1.5px] border-[#37343A] px-2 py-1 shadow-[2px_2px_0_#37343A]"
-      style={{ background: tier.fill, boxShadow: `inset 0 -3px 0 ${tier.bar}, 2px 2px 0 #37343A` }}
+      className="relative inline-flex shrink-0 items-baseline gap-1.5 rounded-none border-[1.5px] border-[#37343A] px-2 py-1 shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
+      style={{ background: tier.fill, boxShadow: `inset 0 -3px 0 ${tier.bar}, 1.5px 1.5px 0 var(--ink-shadow)` }}
       role="group"
       aria-label={L(`${score} trên 100 điểm`, `${score} out of 100`)}
     >
@@ -121,7 +121,7 @@ function NoisyTip({ practice, onRetry }: { practice: SentencePractice; onRetry: 
         {L("Môi trường hơi ồn — hãy đưa mic lại gần hơn để chấm chuẩn nhất", "It's a little noisy here. Bring the mic closer for the most accurate score")}
         {practice.snrDb !== undefined && practice.snrDb > 0 && <span className="ml-1.5 font-mono text-[10.5px] text-[#6E6875]">SNR {practice.snrDb.toFixed(0)} dB</span>}
       </span>
-      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
+      <button type="button" onClick={onRetry} className="press rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]">
         🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
       </button>
     </div>
@@ -189,7 +189,7 @@ function ComboBadge({ n }: { n?: number }) {
     <span
       data-testid="combo-badge"
       title={L(`${n} câu liên tiếp đạt ≥ 80 điểm · thưởng +${n >= 3 ? 4 : 2} XP`, `${n} sentences in a row at ≥ 80 · bonus +${n >= 3 ? 4 : 2} XP`)}
-      className="inline-flex items-center gap-0.5 border-[1.5px] border-charcoal bg-[#FFD9A8] px-1.5 py-px font-pixel text-[11px] leading-tight text-charcoal shadow-[2px_2px_0_#37343A]"
+      className="inline-flex items-center gap-0.5 border-[1.5px] border-charcoal bg-[#FFD9A8] px-1.5 py-px font-pixel text-[11px] leading-tight text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]"
     >
       🔥 Combo ×{n}
     </span>
@@ -220,9 +220,9 @@ function XpFloat({ xp, id }: { xp: number; id: number }) {
 }
 
 const retryCls =
-  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3 text-[12.5px] font-bold text-on-accent shadow-[2px_2px_0_#37343A] hover:bg-accent-hover";
+  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-accent px-3 text-[12.5px] font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-accent-hover";
 const nextCls =
-  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[12.5px] font-bold text-charcoal shadow-[2px_2px_0_#37343A] hover:bg-lavender";
+  "press inline-flex h-8 items-center gap-1.5 rounded-md border-[1.5px] border-charcoal bg-paper px-3 text-[12.5px] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-lavender";
 
 export function SpeakingResultCard({
   practice,
@@ -255,7 +255,7 @@ export function SpeakingResultCard({
     return (
       <div className="mt-2 flex items-center gap-3 border-[1.5px] border-charcoal bg-tile-bad px-3 py-2.5 text-sm text-charcoal" role="alert">
         ⚠ {practice.error ?? L("Không chấm được bản ghi này.", "Couldn't score this recording.")}
-        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[2px_2px_0_#37343A]">
+        <button type="button" onClick={onRetry} className="press ml-auto rounded-md border-[1.5px] border-charcoal bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-[1.5px_1.5px_0_var(--ink-shadow)]">
           🎙 {L("Thử lại", "Try again")} <Kbd className="ml-1 border-cream text-cream">G</Kbd>
         </button>
       </div>
@@ -270,7 +270,7 @@ export function SpeakingResultCard({
 
   if (layout === "strip")
     return (
-      <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
+      <section className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
         <TitleBar title={L("KẾT QUẢ LUYỆN NÓI", "SPEAKING RESULT")} tone="blush" onClose={onDismiss} />
         <div className="space-y-1.5 px-3 py-2">
           <div className="flex items-start gap-3">
@@ -335,7 +335,7 @@ export function SpeakingResultCard({
 
   if (layout === "wide")
     return (
-      <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
+      <section className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)]" aria-label={L("Kết quả luyện nói", "Speaking result")}>
         <TitleBar title={L("KẾT QUẢ LUYỆN NÓI", "SPEAKING RESULT")} tone="blush" onClose={onDismiss} />
         <div className="space-y-2 px-3 py-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -355,7 +355,7 @@ export function SpeakingResultCard({
   return (
     <section
       onClick={(e) => e.stopPropagation()}
-      className="mt-2 border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]"
+      className="mt-2 border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)]"
       aria-label={L("Kết quả luyện nói", "Speaking result")}
     >
       <TitleBar title={L("KẾT QUẢ LUYỆN NÓI", "SPEAKING RESULT")} tone="blush" onClose={onDismiss} />

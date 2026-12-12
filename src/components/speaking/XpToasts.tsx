@@ -21,7 +21,7 @@ export function XpToasts() {
   return (
     <div className="pointer-events-none fixed right-4 top-14 z-50 flex flex-col items-end gap-2" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="animate-xp-pop flex items-center gap-2 border-[1.5px] border-charcoal bg-paper px-3 py-2 shadow-[3px_3px_0_#37343A]">
+        <div key={t.id} className="animate-xp-pop flex items-center gap-2 border-[1.5px] border-charcoal bg-paper px-3 py-2 shadow-[2px_2px_0_var(--ink-shadow)]">
           <PixelIcon name="heart" />
           <span className="stamp bg-lavender text-[12px]">[+{t.total} XP]</span>
           <span className="max-w-56 text-[11px] leading-snug text-charcoal/60">

@@ -129,7 +129,7 @@ export function ProfileBanner() {
     </button>
   );
   return (
-    <section className="border-[1.5px] border-charcoal bg-paper shadow-[3px_3px_0_#37343A]" aria-label={L("Hồ sơ học tập", "Learner profile")} data-testid="profile-banner">
+    <section className="border-[1.5px] border-charcoal bg-paper shadow-[2px_2px_0_var(--ink-shadow)]" aria-label={L("Hồ sơ học tập", "Learner profile")} data-testid="profile-banner">
       <div className="flex items-center justify-between border-b-[1.5px] border-charcoal bg-lavender px-2.5 py-1">
         <span className="font-pixel text-[11px] tracking-wide">{L("HỒ SƠ HỌC TẬP", "LEARNER PROFILE")}</span>
         <RetroPopup
@@ -163,7 +163,7 @@ export function ProfileBanner() {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-hairline px-3 py-1.5 text-[11.5px]">
         <span className="font-semibold text-charcoal/60">{L("Gợi ý cho bạn:", "Suggested for you:")}</span>
-        <Link href={tip.href} className="press inline-flex items-center rounded-md border-[1.5px] border-charcoal bg-blush px-2 py-0.5 font-semibold shadow-[2px_2px_0_#37343A] hover:bg-blush-soft" role="button" data-testid="suggestion-pill">
+        <Link href={tip.href} className="press inline-flex items-center rounded-md border-[1.5px] border-charcoal bg-blush px-2 py-0.5 font-semibold shadow-[1.5px_1.5px_0_var(--ink-shadow)] hover:bg-blush-soft" role="button" data-testid="suggestion-pill">
           {tip.label}
         </Link>
       </div>
@@ -291,7 +291,7 @@ export function BadgeShelf({ takes, bestScore }: { takes: number; bestScore: num
           <li
             key={b.id}
             title={`${b.name}: ${b.desc} · ${b.have}/${b.need}${b.unlocked ? L(" · Đã mở khóa", " · Unlocked") : ""}`}
-            className={cx("flex items-center gap-2 border-[1.5px] p-2", b.unlocked ? "border-charcoal bg-paper shadow-[2px_2px_0_#37343A]" : "border-dashed border-charcoal/40 bg-cream/40")}
+            className={cx("flex items-center gap-2 border-[1.5px] p-2", b.unlocked ? "border-charcoal bg-paper shadow-[1.5px_1.5px_0_var(--ink-shadow)]" : "border-dashed border-charcoal/40 bg-cream/40")}
             data-unlocked={b.unlocked || undefined}
           >
             <span className={cx("shrink-0", !b.unlocked && "opacity-70")}>
