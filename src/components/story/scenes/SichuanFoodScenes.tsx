@@ -943,7 +943,7 @@ export function SichuanPropArt({ scene, prop }: { scene: SichuanBackgroundId; pr
   const [x, y, w, h] = prop.r;
   const draw = BY_SCENE[scene]?.[prop.slot] ?? SHARED[prop.slot];
   return (
-    <g data-slot={prop.slot} pointerEvents="none">
+    <g data-slot={prop.slot}>
       {draw ? draw({ x, y, w, h }) : <rect x={x} y={y} width={w} height={h} rx={8} fill="#F2E3C2" stroke={INK} strokeWidth={3} />}
     </g>
   );

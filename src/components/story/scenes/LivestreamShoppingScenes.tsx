@@ -718,7 +718,7 @@ export function LivestreamPropArt({ scene, prop, look }: { scene: LivestreamBack
   const [x, y, w, h] = prop.r;
   const draw = BY_SCENE[scene][prop.slot];
   return (
-    <g data-slot={prop.slot} data-variant={prop.slot === "lamp" ? look.lamp : prop.slot === "fan" ? look.fan : undefined} pointerEvents="none">
+    <g data-slot={prop.slot} data-variant={prop.slot === "lamp" ? look.lamp : prop.slot === "fan" ? look.fan : undefined}>
       {draw ? draw({ x, y, w, h }, look) : <rect x={x} y={y} width={w} height={h} rx={8} fill="#F2E3C2" stroke={INK} strokeWidth={3} />}
     </g>
   );

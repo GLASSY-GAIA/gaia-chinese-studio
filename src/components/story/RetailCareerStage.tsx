@@ -131,7 +131,24 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
     pickProp(h, prop);
   };
   const ring = (id: string) => hover === id || pinned === id;
-  const npcBox = npcSpot ? [(npcSpot.bounds.x / 100) * STAGE_W, (npcSpot.bounds.y / 100) * STAGE_H, (npcSpot.bounds.w / 100) * STAGE_W, (npcSpot.bounds.h / 100) * STAGE_H] : null;
+  // The speaker answers where the figure is drawn (not a box around it), like every prop.
+  const npcHit = npcSpot
+    ? {
+        "data-prop-id": "npc",
+        "data-testid": "hotspot-npc",
+        "data-word": npcSpot.word,
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-label": `${npcSpot.word} · ${npcSpot.pinyin}`,
+        className: "story-npc-hit cursor-pointer outline-none",
+        onMouseEnter: () => setHover(npcSpot.id),
+        onMouseLeave: () => setHover((v: string | null) => (v === npcSpot.id ? null : v)),
+        onFocus: () => setHover(npcSpot.id),
+        onBlur: () => setHover((v: string | null) => (v === npcSpot.id ? null : v)),
+        onClick: () => pickProp(npcSpot),
+        onKeyDown: keys(npcSpot),
+      }
+    : { pointerEvents: "none" as const };
 
   return (
     <div
@@ -157,7 +174,6 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
         {scene.props.map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);
           if (!h) return null;
-          const [x, y, w, hh] = pr.r;
           return (
             <g
               key={pr.slot}
@@ -175,45 +191,20 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
               onClick={() => pickProp(h, pr)}
               onKeyDown={keys(h, pr)}
             >
-              <rect x={x} y={y} width={w} height={hh} fill="transparent" pointerEvents="all" />
-              <g pointerEvents="none" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
+              <g pointerEvents="visiblePainted" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
                 <RetailPropArt scene={bg} prop={pr} />
               </g>
             </g>
           );
         })}
         {/* The speaking NPC: in the room, or inside the call window for chats and video calls. */}
-        <g pointerEvents="none" clipPath={scene.remote ? `url(#rj-call-${bg})` : undefined}>
+        <g clipPath={scene.remote ? `url(#rj-call-${bg})` : undefined}>
           <g className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
-          <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
+          <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`} {...npcHit}>
             <RetailPerson id={npcId} mood={mood} />
           </g>
           </g>
         </g>
-        {npcSpot && npcBox && (
-          <g data-prop-id="npc">
-            <rect
-              x={npcBox[0]}
-              y={npcBox[1]}
-              width={npcBox[2]}
-              height={npcBox[3]}
-              fill="transparent"
-              pointerEvents="all"
-              role="button"
-              tabIndex={0}
-              aria-label={`${npcSpot.word} · ${npcSpot.pinyin}`}
-              data-testid="hotspot-npc"
-              data-word={npcSpot.word}
-              className="cursor-pointer outline-none"
-              onMouseEnter={() => setHover(npcSpot.id)}
-              onMouseLeave={() => setHover((v) => (v === npcSpot.id ? null : v))}
-              onFocus={() => setHover(npcSpot.id)}
-              onBlur={() => setHover((v) => (v === npcSpot.id ? null : v))}
-              onClick={() => pickProp(npcSpot)}
-              onKeyDown={keys(npcSpot)}
-            />
-          </g>
-        )}
         {/* Soft window light over everything (never interactive). */}
         <rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill="url(#rj-light)" pointerEvents="none" />
         <defs>

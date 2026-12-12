@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react";
 import { vividBox, vividHotspots, vividPropsFor } from "@/data/story/sceneHotspots";
 import type { SceneHotspot } from "@/types/story";
 import { VividPropArt } from "./art/VividPropPrimitives";
-import { GroundedProp, hudSafeRect } from "./SceneDepthLayout";
+import { GroundedProp } from "./SceneDepthLayout";
 
 /*
  * The vivid background props of a story scene (src/data/story/sceneHotspots.ts), drawn on the
@@ -11,8 +11,8 @@ import { GroundedProp, hudSafeRect } from "./SceneDepthLayout";
  * wall pieces hang without one. Hover / focus / pick bolds only the prop's silhouette (.story-sil →
  * .story-silhouette: ink contour glow, +0.8 stroke, scale 1.035), never a box.
  *
- * `interactive` (the SVG stages): each prop is its own <g role="button"> whose hit area is its drawing
- * box, clipped to the HUD-safe band. Without it (the Haidilao stage, whose hotspots are HTML boxes over
+ * `interactive` (the SVG stages): each prop is its own <g role="button"> hit-tested on its painted
+ * shapes (never a box), so a neighbour drawn in front always wins the click. Without it (the Haidilao stage, whose hotspots are HTML boxes over
  * the SVG) only the art is drawn, tagged with data-hotspot so a click on the drawing finds its word.
  */
 
@@ -27,7 +27,7 @@ export function VividPropLayer({ scene, lit, interactive = true, onHover, onPick
         const [x, y, w, hh] = vividBox(p);
         const s = p.s ?? 1;
         const art = (
-          <g pointerEvents="none" className={lit(h.id) ? "story-sil story-silhouette" : "story-sil"} data-vivid>
+          <g pointerEvents={interactive ? "visiblePainted" : "none"} className={lit(h.id) ? "story-sil story-silhouette" : "story-sil"} data-vivid>
             <g transform={`translate(${p.x} ${p.y}) scale(${s})`}>
               <VividPropArt art={p.art} tub={p.tub} />
             </g>
@@ -44,7 +44,6 @@ export function VividPropLayer({ scene, lit, interactive = true, onHover, onPick
               {body}
             </g>
           );
-        const [hx, hy, hw, hh2] = hudSafeRect([x, y, w, hh]);
         const keys = (e: KeyboardEvent) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
@@ -70,7 +69,6 @@ export function VividPropLayer({ scene, lit, interactive = true, onHover, onPick
             onClick={() => onPick?.(h)}
             onKeyDown={keys}
           >
-            <rect x={hx} y={hy} width={hw} height={hh2} fill="transparent" pointerEvents="all" />
             {body}
           </g>
         );

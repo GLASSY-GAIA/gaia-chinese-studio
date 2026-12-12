@@ -700,7 +700,7 @@ export function GuangdongPropArt({ scene, prop, eventId }: { scene: GuangdongBac
   const [x, y, w, h] = prop.r;
   const draw = BY_SCENE[scene][prop.slot];
   return (
-    <g data-slot={prop.slot} data-variant={scene === "hcmc_trading_office" && prop.slot === "sample" ? officeSampleAt(eventId) : undefined} pointerEvents="none">
+    <g data-slot={prop.slot} data-variant={scene === "hcmc_trading_office" && prop.slot === "sample" ? officeSampleAt(eventId) : undefined}>
       {draw ? draw({ x, y, w, h }, { eventId }) : <rect x={x} y={y} width={w} height={h} fill="#F2E3C2" stroke={INK} strokeWidth={3} />}
     </g>
   );

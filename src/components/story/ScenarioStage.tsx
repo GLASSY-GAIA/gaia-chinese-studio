@@ -2,7 +2,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { propIconSurface, surfaceAt } from "@/data/story/surfaces";
-import { drawnTagAt } from "./hitProbe";
+import { drawnObjectAt } from "./hitProbe";
+import { toPinyin } from "@/data/story/author";
 import { playSfx } from "@/lib/story/soundscapeEngine";
 import { vividHotspots } from "@/data/story/sceneHotspots";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
@@ -20,7 +21,7 @@ import { MarketBack, MarketFore, MarketFx, MarketLighting, MarketMid } from "./a
 import type { MeiyijiaZoneId } from "@/types/story";
 import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails";
 import { LuckinNpc, LuckinScene } from "./art/LuckinArt";
-import { isLuckinZoneId, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
+import { isLuckinZoneId, luckinZoneHotspots, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
 import { WORD_ICON } from "./art/wordIcons";
 import { VividPropLayer } from "./VividPropLayer";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
@@ -156,12 +157,34 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
   }, [pinned, surface]);
   const slots = HOTSPOT_SLOTS[backgroundId];
   // The scene's vivid background props (src/data/story/sceneHotspots.ts) answer like any other hotspot.
-  const spots = store || market || luckin ? hotspots : [...hotspots, ...vividHotspots(backgroundId)];
+  // Luckin: every drawn prop answers with its own word, not only the ones the current line asks about
+  // (a click on the scooter or the bags must not fall through to the shop window behind them).
+  const spots = store || market ? hotspots : luckin ? [...hotspots, ...luckinZoneHotspots(backgroundId).filter((z) => !hotspots.some((h) => h.word === z.word || h.id.endsWith(`-${z.id.split("-walk-")[1]}`)))] : [...hotspots, ...vividHotspots(backgroundId)];
   const art = slotArt(backgroundId, hotspots);
   const slotHot: Record<string, SceneHotspot> = Object.fromEntries(hotspots.filter((h) => !h.isNpc).map((h) => [slotOf(h), h]));
   const npc = HOTSPOT_SLOTS.npc;
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
+  /**
+   * What the learner is pointing at, by what is drawn there (not by which rectangle is on top): the NPC
+   * figure, a prop with its own word, or a bare surface. Rectangular hit boxes overlap (the scooter's box
+   * reaches over the bags, the NPC's over the shelf), so a box only stands for the drawing under the pointer.
+   */
+  const pointed = (cx: number, cy: number, fallback?: SceneHotspot): { spot: SceneHotspot } | { surface: SceneHotspot } => {
+    const tag = drawnObjectAt(box.current, cx, cy);
+    if (!tag && fallback) return { spot: fallback };
+    const npcSpot = spots.find((h) => h.isNpc) ?? fallback;
+    if (tag?.getAttribute("data-testid") === "npc-character" && npcSpot) return { spot: npcSpot };
+    const id = tag?.getAttribute("data-hotspot");
+    const word = tag?.getAttribute("data-word");
+    const own = (id ? spots.find((h) => h.id === id) : undefined) ?? (word ? spots.find((h) => !h.isNpc && h.word === word) : undefined);
+    if (own) return { spot: own };
+    const r = box.current?.getBoundingClientRect();
+    const at = r ? { x: ((cx - r.left) / r.width) * 100, y: ((cy - r.top) / r.height) * 100 } : { x: 50, y: 50 };
+    if (word && tag && (tag.hasAttribute("data-prop-id") || tag.hasAttribute("data-slot")))
+      return { spot: { id: `${backgroundId}:drawn:${word}`, word, pinyin: toPinyin(word), glossByLang: {}, hskLevel: 3, bounds: { x: at.x - 2.5, y: at.y - 3, w: 5, h: 6 } } };
+    return { surface: surfaceAt(backgroundId, at.x, at.y, tag?.getAttribute("data-surface") ?? null) };
+  };
   const active = spots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
   // Hover / focus / pick bolds the element's own silhouette (no rectangle): its slot art or the NPC.
   const hot = spots.find((h) => h.id === (hover ?? pinned ?? selectedId));
@@ -348,18 +371,18 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         data-testid="scene-surface"
         aria-hidden
         onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const tag = drawnTagAt(box.current, e.clientX, e.clientY);
-          // A prop the current line asks about answers with its own hotspot wherever its drawing is hit.
-          const own = spots.find((x) => x.id === tag?.getAttribute("data-hotspot"));
-          if (own) {
+          // the same reading of the drawing as the hotspots: a prop drawn here answers with its own word
+          const p = pointed(e.clientX, e.clientY);
+          setHover(null);
+          if ("spot" in p && spots.some((x) => x.id === p.spot.id)) {
+            const own = p.spot;
             setSurface(null);
             setPinned(own.id);
             playSfx(!own.isNpc && isFoodIcon(iconForHotspot(own)) ? "sizzle" : "clink");
             onPick(own);
             return;
           }
-          const h = surfaceAt(backgroundId, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, tag?.getAttribute("data-surface") ?? null);
+          const h = "spot" in p ? p.spot : p.surface;
           setPinned(null);
           setSurface(h);
           playSfx("clink");
@@ -377,15 +400,33 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           className="story-hotspot absolute cursor-pointer outline-none"
           data-hot={hot?.id === h.id || undefined}
           style={hitStyle(h.bounds)}
-          onMouseEnter={() => setHover(h.id)}
-          onMouseLeave={() => setHover((v) => (v === h.id ? null : v))}
+          onMouseMove={(e) => {
+            const p = pointed(e.clientX, e.clientY, h);
+            const id = "spot" in p ? p.spot.id : null;
+            setHover((v) => (v === id ? v : id));
+          }}
+          onMouseLeave={() => setHover(null)}
           onFocus={() => setHover(h.id)}
           onBlur={() => setHover((v) => (v === h.id ? null : v))}
-          onClick={() => {
-            setSurface(null);
-            setPinned(h.id);
-            playSfx(market || luckin ? "clink" : store ? (h.isNpc ? "clink" : "scan") : !h.isNpc && isFoodIcon(iconForHotspot(h)) ? "sizzle" : "clink");
-            onPick(h);
+          onClick={(e) => {
+            const p = pointed(e.clientX, e.clientY, h);
+            // the label shows what the click found, whatever the last hover said
+            if ("surface" in p) {
+              setHover(null);
+              setPinned(null);
+              setSurface(p.surface);
+              playSfx("clink");
+              onPick(p.surface);
+              return;
+            }
+            const hit = p.spot;
+            // a drawn prop the scene has no hotspot for still shows its word (as a bare spot does)
+            const listed = spots.some((x) => x.id === hit.id);
+            setSurface(listed ? null : hit);
+            setPinned(listed ? hit.id : null);
+            setHover(listed ? hit.id : null);
+            playSfx(market || luckin ? "clink" : store ? (hit.isNpc ? "clink" : "scan") : !hit.isNpc && isFoodIcon(iconForHotspot(hit)) ? "sizzle" : "clink");
+            onPick(hit);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
