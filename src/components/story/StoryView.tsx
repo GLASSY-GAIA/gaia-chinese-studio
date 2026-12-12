@@ -48,7 +48,7 @@ export function StoryView() {
     }
   }, [hydrate, loadSaved]);
   const [selected, setSelected] = useState<HskStage>(1);
-  const [playing, setPlaying] = useState<{ event: StoryEvent; n: number; turn: number } | null>(null);
+  const [playing, setPlaying] = useState<{ event: StoryEvent; n: number } | null>(null);
   // Open on the highest unlocked, unfinished band once progress is known.
   const picked = useRef<string | null>(null);
   useEffect(() => {
@@ -60,7 +60,7 @@ export function StoryView() {
   const play = useCallback((e: StoryEvent) => {
     const f = findStoryEvent(e.id);
     if (f) setSelected(f.level.level);
-    setPlaying((p) => ({ event: e, n: (p?.n ?? 0) + 1, turn: 0 }));
+    setPlaying((p) => ({ event: e, n: (p?.n ?? 0) + 1 }));
   }, []);
   const switchStory = (id: string) => {
     setStoryId(id);
@@ -74,17 +74,7 @@ export function StoryView() {
   return (
     <>
       <StoryHub story={story} onStory={switchStory} selected={selected} onSelect={setSelected} onPlay={play} />
-      {playing && (
-        <StoryPlayer
-          key={`${playing.event.id}:${playing.n}`}
-          levels={levels}
-          event={playing.event}
-          turn={playing.turn}
-          onTurnDone={() => setPlaying((p) => (p ? { ...p, n: p.n + 1, turn: p.turn + 1 } : p))}
-          onExit={() => setPlaying(null)}
-          onPlay={play}
-        />
-      )}
+      {playing && <StoryPlayer key={`${playing.event.id}:${playing.n}`} levels={levels} event={playing.event} onExit={() => setPlaying(null)} onPlay={play} />}
     </>
   );
 }

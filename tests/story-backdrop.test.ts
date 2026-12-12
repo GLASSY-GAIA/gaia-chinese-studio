@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { isMobilityScene } from "@/data/stories/metro/world";
 import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { backdropItems } from "@/components/story/art/Backdrop";
 import type { BackgroundId } from "@/types/story";
 
 // The set dressing must never sit on a clickable slot: a learner tapping a word should hit the prop.
-// 瑞幸 (lk_*) and 蜜雪冰城 (mx_*) scenes draw their own set dressing in their own stage, 零售求职 rooms (rj_*) are drawn whole by RetailCareerArt and 四川街头美食 scenes (sc_*) by SichuanFoodScenes, so they have no Backdrop entries.
-const BGS = Object.keys(HOTSPOT_SLOTS).filter((k) => k !== "npc" && !k.startsWith("lk_") && !k.startsWith("mx_") && !k.startsWith("rj_") && !k.startsWith("sc_")) as BackgroundId[];
+// 瑞幸 (lk_*) and 蜜雪冰城 (mx_*) scenes draw their own set dressing in their own stage, and 零售求职 rooms (rj_*) are drawn whole by RetailCareerArt, 北大租房 rooms (pku_*) by PkuRentalArt, so they have no Backdrop entries.
+// 城市出行记 scenes are drawn whole by MetroDidiArt and 四川街头美食 scenes (sc_*) by SichuanFoodScenes, so they have none either.
+const BGS = Object.keys(HOTSPOT_SLOTS).filter((k) => k !== "npc" && !k.startsWith("lk_") && !k.startsWith("mx_") && !k.startsWith("rj_") && !k.startsWith("pku_") && !k.startsWith("sc_") && !isMobilityScene(k)) as BackgroundId[];
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 

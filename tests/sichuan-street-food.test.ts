@@ -16,7 +16,7 @@ const levels = SC_STORY.levels();
 const events = levels.flatMap((l) => l.arcs.flatMap((a) => a.events));
 const ROLE_IDS = SICHUAN_ROLES.map((r) => r.id);
 /** The follow-up exchanges as a parallel campaign, so the shared validators check them too. */
-const followUps: StoryLevel[] = levels.map((l) => ({ ...l, arcs: l.arcs.map((a) => ({ ...a, events: a.events.map((e) => ({ ...e, id: `${e.id}-t2`, variants: e.turns![0] })) })) }));
+const followUps: StoryLevel[] = levels.map((l) => ({ ...l, arcs: l.arcs.map((a) => ({ ...a, events: a.events.map((e) => ({ ...e, id: `${e.id}-t2`, variants: e.followUps![0] })) })) }));
 
 describe("四川街头美食探索记 story", () => {
   it("is registered in the hub for HSK 4–9 with its own stage and icon", () => {
@@ -48,9 +48,9 @@ describe("四川街头美食探索记 story", () => {
     expect(validateStory(followUps)).toEqual([]);
     for (const e of events) {
       expect(e.variants, e.id).toHaveLength(3);
-      expect(e.turns, e.id).toHaveLength(1);
-      expect(e.turns![0], e.id).toHaveLength(3);
-      for (const v of [...e.variants, ...e.turns![0]]) {
+      expect(e.followUps, e.id).toHaveLength(1);
+      expect(e.followUps![0], e.id).toHaveLength(3);
+      for (const v of [...e.variants, ...e.followUps![0]]) {
         const cs = choicesFor(e, v, levels);
         expect(cs.some((c) => c.isCorrect), e.id).toBe(true);
         expect(cs.some((c) => !c.isCorrect), e.id).toBe(true);
@@ -65,7 +65,7 @@ describe("四川街头美食探索记 story", () => {
 
   it("keeps prop slots in the first exchange only, and only where a prop fills them", () => {
     for (const e of events) {
-      for (const v of e.turns![0]) for (const o of v.options) expect(o.chineseTemplate, e.id).not.toMatch(/\{/);
+      for (const v of e.followUps![0]) for (const o of v.options) expect(o.chineseTemplate, e.id).not.toMatch(/\{/);
       const slotted = e.variants.some((v) => v.options.some((o) => /\{(dish|total|items)\}/.test(o.chineseTemplate)));
       if (slotted) expect(e.interactiveProp, e.id).toBeTruthy();
       for (const v of e.variants) expect(v.npcLine.chinese, e.id).not.toMatch(/\{/);

@@ -11,7 +11,7 @@ import { H, SICHUAN_GLOSSARY } from "./world";
  *   turn 2  the NPC follows up on what was just said, the learner picks and speaks again
  *
  * The first turn expands through the shared expandLevel (pinyin, hotspots, clarification lines);
- * the second turn expands the same way from a shadow scene and is attached as `turns`.
+ * the second turn expands the same way from a shadow scene and is attached as `followUps`.
  */
 
 /** [NPC line, NPC reply on success, learner replies (first = optimal)]. */
@@ -66,7 +66,7 @@ function toEventSrc(s: SceneSrc, turn: 0 | 1): EventSrc {
   };
 }
 
-/** Expand one HSK band: first turns via expandLevel, second turns attached as `turns`. */
+/** Expand one HSK band: first turns via expandLevel, second turns attached as `followUps`. */
 export function expandScenes(level: HskStage, competency: Duo, arcs: ArcScenes[], prefix: string): StoryLevel {
   const main: ArcSrc[] = arcs.map((a) => ({ id: a.id, title: a.title, summary: a.summary, events: a.events.map((e) => toEventSrc(e, 0)) }));
   const shadow: ArcSrc[] = arcs.map((a) => ({ id: a.id, title: a.title, summary: a.summary, events: a.events.map((e) => toEventSrc(e, 1)) }));
@@ -75,7 +75,7 @@ export function expandScenes(level: HskStage, competency: Duo, arcs: ArcScenes[]
   out.arcs.forEach((arc, ai) =>
     arc.events.forEach((ev, ei) => {
       const src = arcs[ai].events[ei];
-      ev.turns = [second.arcs[ai].events[ei].variants];
+      ev.followUps = [second.arcs[ai].events[ei].variants];
       ev.keyWords = src.vocab;
       if (src.prop) ev.interactiveProp = { type: src.prop.type, promptLabelByLang: { en: src.prop.prompt[0], vi: src.prop.prompt[1] }, ...(src.prop.goal ? { culinary: src.prop.goal } : {}) };
     }),

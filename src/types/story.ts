@@ -17,7 +17,11 @@ export type NpcExpression =
   | "happy_delighted" // Big grin / waving hand on score >= 65
   | "explaining" // Pointing toward menu / pot / sauce bar
   | "surprised" // Wide eyes on unexpected mishap
-  | "confused"; // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
+  | "confused" // Tilted head, furrowed brows, sweat-drop + '?' pixel bubble (score < 65)
+  // 北京大学租房记: a landlord who is firm about upkeep, sorry about a mix-up, or doubtful of a claim.
+  | "strict"
+  | "apologetic"
+  | "skeptical";
 
 export type NpcId =
   | "greeter_xiaolin"
@@ -73,7 +77,59 @@ export type NpcId =
   | "sc_prof"
   | "sc_anna"
   | "sc_vendor"
-  | "sc_uncle";
+  | "sc_uncle"
+  // 北京大学租房记: nine roles in Haidian, one speaking per scene.
+  | "pku_wang"
+  | "pku_li"
+  | "pku_zhang"
+  | "pku_chen"
+  | "pku_anna"
+  | "pku_wuye"
+  | "pku_neighbor"
+  | "pku_legal"
+  | "pku_office"
+  // 城市出行记 (地铁与滴滴): four recurring characters and four situational roles.
+  | MobilityNpcId;
+
+/** 《城市出行记：地铁与滴滴出行》 cities, one per arc. */
+export type MobilityCity = "Shanghai" | "Beijing" | "Shenzhen" | "Hangzhou" | "Chengdu" | "Guangzhou";
+export type MobilityHskLevel = 3 | 4 | 5 | 6;
+
+/** 城市出行记 cast: 小李, 王师傅, 陈阿姨, 小张 recur across levels; the other four are situational. */
+export type MobilityNpcId =
+  | "colleague_xiaoli"
+  | "driver_wang"
+  | "auntie_chen"
+  | "friend_xiaozhang"
+  | "metro_staff"
+  | "airport_staff"
+  | "didi_support"
+  | "panel_speaker";
+
+/** The twelve 城市出行记 scenes (src/data/stories/metro/world.ts). */
+export type MobilityBackgroundId =
+  | "shanghai_metro_entrance"
+  | "metro_ticket_hall"
+  | "metro_platform_train"
+  | "shenzhen_office_exit"
+  | "chengdu_didi_pickup"
+  | "didi_car_interior"
+  | "beijing_transfer_hub"
+  | "rainy_hangzhou_street"
+  | "guangzhou_airport_terminal"
+  | "night_concert_station"
+  | "metro_lost_and_found"
+  | "tech_conference_stage";
+
+/** The five in-scene phone / kiosk widgets of 城市出行记. */
+export type MobilityPropType = "metro_ticket_machine" | "amap_route_planner" | "didi_ride_app" | "didi_fare_dispute" | "lost_found_form";
+
+/** A 城市出行记 prop as the campaign brief writes it (expanded into InteractivePropConfig). */
+export interface InteractiveMobilityProp {
+  type: MobilityPropType;
+  promptByLang: Record<string, string>;
+  contextData?: Record<string, unknown>;
+}
 
 /** Haidilao scenes. */
 export type HaidilaoBackgroundId = "entrance_facade" | "reception_desk" | "waiting_area" | "dining_booth" | "sauce_bar" | "noodle_stage" | "checkout_counter";
@@ -240,11 +296,24 @@ export type LuckinZoneId = "lk_outside" | "lk_inside" | "lk_pickup" | "lk_office
 /** The four 蜜雪冰城 environments (src/data/stories/mixue/catalog.ts): A outside, B inside, C ordering counter, D pickup. */
 export type MixueZoneId = "mx_outside" | "mx_inside" | "mx_counter" | "mx_pickup";
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | SichuanBackgroundId;
+/** The 北京大学租房记 scenes (src/data/stories/pku/world.ts): campus, guesthouse, flats, agency, property office, legal aid, forum. */
+export type PkuBackgroundId = "pku_campus" | "pku_guestroom" | "pku_weigongcun" | "pku_shared" | "pku_agency" | "pku_studio" | "pku_property" | "pku_legal" | "pku_forum";
+
+/** The Haidian neighbourhoods the 北京大学租房记 story compares. */
+export type PkuNeighborhood = "Peking University" | "Wudaokou" | "Zhongguancun" | "Weigongcun" | "Yuanmingyuan" | "Haidian Huangzhuang";
+
+/** The five 北京大学租房记 housing mini-widgets (src/components/story/PkuRentalProps.tsx). */
+export type RentalPropType =
+  | "beike_listing_browser" // filter listing cards, compare rent / area / distance, spot fake low-price ads
+  | "lease_contract_inspector" // tap and inspect clauses: 押一付三, 提前退租, 违约赔偿, 自然损耗, 住宿登记
+  | "move_in_photo_checklist" // photograph desk scratches, floor marks and meters on move-in day (evidence later)
+  | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
+  | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
+
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | CulinaryPropType;
-
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType;
 /** 四川街头美食探索记: the six culinary & documentary widgets (src/components/story/SichuanProps.tsx). */
 export type CulinaryPropType =
   | "flavor_spice_profiler" // Balance 麻 (花椒), 辣 (辣椒油), 蒜泥, 醋, 糖 & pick cooling remedies (冰粉/豆浆)
@@ -318,6 +387,10 @@ export interface InteractivePropConfig {
   mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
   /** 四川街头美食探索记 widgets: what the task asks for. */
   culinary?: CulinaryPropGoal;
+  /** 城市出行记 widgets: the scenario they open on (stations, fares, route options…). */
+  contextData?: Record<string, unknown>;
+  /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */
+  pku?: { mode: string };
 }
 
 export interface PlayerChoiceOption {
@@ -357,7 +430,15 @@ export interface DialogueVariant {
   options: PlayerChoiceOption[];
   npcFollowUpSuccess: StoryLine;
   npcFollowUpConfused: StoryLine;
+  /**
+   * Multi-turn events: further exchanges after this one, played in order within the same scene
+   * (the NPC speaks, the learner picks and speaks, the < 65 retry rule applies to each turn).
+   */
+  turns?: DialogueTurn[];
 }
+
+/** One further exchange of a multi-turn event (same shape as a variant's first exchange). */
+export type DialogueTurn = Omit<DialogueVariant, "turns">;
 
 export interface StoryEvent {
   id: string;
@@ -394,11 +475,10 @@ export interface StoryEvent {
   memoryOnDone?: MemoryPatch;
   variants: DialogueVariant[]; // Minimum 3 paraphrased variants per event for replay novelty
   /**
-   * Multi-turn scenes: each entry is one more exchange after the first, with its own paraphrase
-   * variants (index-aligned with `variants`, so a replay rotates every turn together). The learner
-   * chooses and speaks once per turn; the scene completes after the last turn.
+   * Multi-turn scenes: the exchanges after the first, in order. Each turn has its own paraphrase
+   * variants; a play uses the same variant index in every turn (wrapping when a turn has fewer).
    */
-  turns?: DialogueVariant[][];
+  followUps?: DialogueVariant[][];
 }
 
 export interface StoryArc {
