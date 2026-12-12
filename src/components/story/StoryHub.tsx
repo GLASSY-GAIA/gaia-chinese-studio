@@ -6,6 +6,7 @@ import { L } from "@/i18n/messages";
 import { STORIES, type StoryMeta } from "@/data/stories";
 import { isArcDone, isArcUnlocked, isEventDone, isLevelUnlocked, levelStats, nextEventIn, scaffoldingFor } from "@/lib/story/storyEngine";
 import { useStoryProgress } from "@/lib/story/progressStore";
+import { warmSceneOpening } from "@/lib/story/npcPrefetch";
 import { storyRewards } from "@/lib/story/rewards";
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import type { HskStage, StoryEvent, StoryLevel } from "@/types/story";
@@ -57,6 +58,10 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
   const pct = st.events ? Math.round((st.eventsDone / st.events) * 100) : 0;
   const next = nextEventIn(level, progress);
   const sc = scaffoldingFor(level.level);
+  // The scene behind Start/Continue speaks the instant it opens: its first line is fetched now.
+  useEffect(() => {
+    if (next && unlocked) warmSceneOpening(story, next, level.level, useStoryProgress.getState().progress);
+  }, [next, unlocked, story, level.level]);
   const [about, setAbout] = useState(false);
   // Which card is expanded: the active story by default; tapping it again folds it back to the summary.
   const [openId, setOpenId] = useState<string | null>(story.id);
@@ -286,6 +291,8 @@ export function StoryHub({ story, stories = STORIES, onStory, selected, onSelect
                                 type="button"
                                 disabled={!open}
                                 onClick={() => onPlay(ev)}
+                                onPointerEnter={() => open && warmSceneOpening(story, ev, level.level, progress)}
+                                onFocus={() => open && warmSceneOpening(story, ev, level.level, progress)}
                                 data-testid="event-button"
                                 data-event={ev.id}
                                 data-done={evDone || undefined}

@@ -141,7 +141,32 @@ let gen = 0;
 let sources: AudioBufferSourceNode[] = [];
 let timers: ReturnType<typeof setTimeout>[] = [];
 let outGain: GainNode | null = null;
-const decoded = new Map<string, AudioBuffer>();
+
+/*
+ * Zero-lag cache. Every clause lives here as a promise, so a line that is already being fetched
+ * (by a prefetch) is never fetched twice: speaking it just waits for the same request. Decoded
+ * buffers are big (~0.4 MB per 2 s clause), so only the newest DECODED_MAX stay decoded; older
+ * ones fall back to tts-client's in-memory/IndexedDB copy (a few ms to decode again).
+ */
+const DECODED_MAX = 80;
+const decoded = new Map<string, Promise<AudioBuffer>>();
+
+/** Prefetch queue: a few requests at a time so the line being spoken is never stuck behind them. */
+const PREFETCH_CONCURRENCY = 3;
+interface Job {
+  key: string;
+  start(): void;
+}
+const queue: Job[] = [];
+let running = 0;
+
+function pump() {
+  while (running < PREFETCH_CONCURRENCY && queue.length) {
+    const job = queue.shift()!;
+    running++;
+    job.start();
+  }
+}
 
 function output(): GainNode {
   const e = getAudioEngine();
@@ -184,37 +209,96 @@ function neuralVoice(sig: VoiceSignature, rate: number) {
   };
 }
 
-async function bufferFor(text: string, sig: VoiceSignature, rate: number): Promise<AudioBuffer> {
-  const voice = neuralVoice(sig, rate);
-  const key = `${voice.personality}|${voice.speed}|${voice.pitch}|${text}`;
-  const hit = decoded.get(key);
-  if (hit) return hit;
+const keyFor = (text: string, voice: ReturnType<typeof neuralVoice>) => `${voice.personality}|${voice.speed}|${voice.pitch}|${text}`;
+
+async function fetchAndDecode(text: string, voice: ReturnType<typeof neuralVoice>): Promise<AudioBuffer> {
   const audio = await getSentenceAudio({ text, voice });
-  const buf = await getAudioEngine().ctx.decodeAudioData(await audio.blob.arrayBuffer());
-  decoded.set(key, buf);
-  if (decoded.size > 120) decoded.delete(decoded.keys().next().value as string);
-  return buf;
+  return getAudioEngine().ctx.decodeAudioData(await audio.blob.arrayBuffer());
 }
 
+function remember(key: string, p: Promise<AudioBuffer>) {
+  decoded.delete(key);
+  decoded.set(key, p);
+  while (decoded.size > DECODED_MAX) decoded.delete(decoded.keys().next().value as string);
+  // A failed fetch is never cached: the next try asks again.
+  p.catch(() => decoded.get(key) === p && decoded.delete(key));
+}
+
+/**
+ * The decoded clause. `urgent` (the line about to be spoken) starts at once, jumping the prefetch
+ * queue; otherwise it waits its turn in the queue.
+ */
+function bufferFor(text: string, sig: VoiceSignature, rate: number, urgent = true): Promise<AudioBuffer> {
+  const voice = neuralVoice(sig, rate);
+  const key = keyFor(text, voice);
+  const hit = decoded.get(key);
+  if (hit) {
+    // Most recently used goes to the end of the Map (the eviction order).
+    decoded.delete(key);
+    decoded.set(key, hit);
+    if (urgent) {
+      // Still queued behind other prefetches: run it now.
+      const i = queue.findIndex((j) => j.key === key);
+      if (i >= 0) {
+        const [job] = queue.splice(i, 1);
+        running++;
+        job.start();
+      }
+    }
+    return hit;
+  }
+  let p: Promise<AudioBuffer>;
+  if (urgent) p = fetchAndDecode(text, voice);
+  else
+    p = new Promise<AudioBuffer>((resolve, reject) => {
+      queue.push({
+        key,
+        start: () =>
+          fetchAndDecode(text, voice)
+            .then(resolve, reject)
+            .finally(() => {
+              running--;
+              pump();
+            }),
+      });
+      pump();
+    });
+  remember(key, p);
+  return p;
+}
+
+/**
+ * Plays the clauses back to back. The first clause starts the moment it is ready; later ones are
+ * scheduled as they arrive (they were requested together), so a long line never waits for its
+ * slowest clause before making a sound.
+ */
 async function speakCloud(clauses: string[], sig: VoiceSignature, rate: number, my: number): Promise<void> {
   const e = getAudioEngine();
-  const buffers = await Promise.all(clauses.map((c) => bufferFor(c, sig, rate)));
+  const pending = clauses.map((c) => bufferFor(c, sig, rate, true));
+  // Swallow late rejections of clauses we never reach (a newer line interrupted this one).
+  pending.forEach((p) => p.catch(() => undefined));
+  const first = await pending[0];
   if (my !== gen) return;
   await e.resume();
+  if (my !== gen) return;
   const out = output();
-  let t = e.ctx.currentTime + 0.03;
-  const ends: Promise<void>[] = [];
-  buffers.forEach((buf, i) => {
+  let t = e.ctx.currentTime + 0.01;
+  let last: Promise<void> = Promise.resolve();
+  for (let i = 0; i < pending.length; i++) {
+    const buf = i === 0 ? first : await pending[i];
+    if (my !== gen) return;
+    // A clause that arrived late starts right away instead of in the past.
+    t = Math.max(t, e.ctx.currentTime + 0.01);
     const src = e.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(out);
     src.start(t);
     sources.push(src);
-    ends.push(new Promise((r) => (src.onended = () => r())));
-    t += buf.duration + (i < buffers.length - 1 ? CLAUSE_PAUSE_MS / 1000 : 0);
-  });
-  useNpcVoice.setState({ speaking: true, engine: "cloud" });
-  await Promise.all(ends);
+    last = new Promise((r) => (src.onended = () => r()));
+    if (i === 0) useNpcVoice.setState({ speaking: true, engine: "cloud" });
+    t += buf.duration + (i < pending.length - 1 ? CLAUSE_PAUSE_MS / 1000 : 0);
+  }
+  await last;
 }
 
 async function speakDevice(clauses: string[], sig: VoiceSignature, rate: number, my: number): Promise<void> {
@@ -263,11 +347,27 @@ export async function speakNpcLine(text: string, npc: NpcId, rate = 1): Promise<
   }
 }
 
-/** Warm the cache for lines the NPC may say next (follow-ups), so they start instantly. */
+/**
+ * Warm the cache for lines the NPC may say next, so they start instantly. Lines are fetched in
+ * the order given (put the likeliest first), a few at a time, and never delay a line being spoken.
+ */
 export function prefetchNpcLines(texts: string[], npc: NpcId, rate = 1) {
-  if (useSettings.getState().settings.ttsEngine === "device") return;
+  if (typeof window === "undefined" || useSettings.getState().settings.ttsEngine === "device") return;
   const sig = signatureFor(npc);
-  for (const t of texts) for (const c of splitClauses(t)) void bufferFor(c, sig, rate).catch(() => undefined);
+  const seen = new Set<string>();
+  for (const t of texts) {
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    for (const c of splitClauses(t)) void bufferFor(c, sig, rate, false).catch(() => undefined);
+  }
+}
+
+/**
+ * Warm one line at other speeds (the slow replay, or a speed menu about to change), so picking a
+ * new speed replays it at once. Queued after the scene's own lines.
+ */
+export function prefetchNpcSpeeds(text: string, npc: NpcId, rates: readonly number[]) {
+  for (const r of rates) prefetchNpcLines([text], npc, r);
 }
 
 /* ------------------------------------------------------------------ 美宜佳 clerk */

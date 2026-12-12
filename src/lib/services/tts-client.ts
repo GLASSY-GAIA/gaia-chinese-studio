@@ -18,7 +18,7 @@ export interface SentenceAudio {
 
 const inflight = new Map<string, Promise<SentenceAudio>>();
 /** In-memory LRU in front of IndexedDB: replaying or stepping back to a sentence costs no disk read. */
-const MEMORY_MAX = 60;
+const MEMORY_MAX = 240; // encoded clips are small (~15 KB each)
 const memory = new Map<string, SentenceAudio>();
 function remember(a: SentenceAudio): SentenceAudio {
   memory.delete(a.hash);
