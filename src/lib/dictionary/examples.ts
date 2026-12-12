@@ -21,10 +21,15 @@ export interface ExampleSentence {
   source: "tatoeba";
   /** Vietnamese is a machine translation (Tatoeba had only an English translation). */
   viFrom?: "mt";
+  /**
+   * The line in `vi` is still English: the sentence came from the bundled cmn–eng corpus (the
+   * pivot, used when the workspace's own corpus is thin) and its translation is on its way.
+   */
+  pivot?: "en";
 }
 
 export interface ExamplesManifest {
-  id: "tatoeba-zh-vi" | "tatoeba-zh-en";
+  id: string;
   version: string;
   builtAt: string;
   shardCount: number;
@@ -70,7 +75,7 @@ export function rankExamples(list: ExampleSentence[], term: string): ExampleSent
   const score = (e: ExampleSentence) => {
     const n = hanChars(e.zh).length;
     const inBand = n >= 6 && n <= 18 ? 0 : 1;
-    return inBand * 1000 + Math.abs(n - 10) * 10 + (e.viFrom ? 5 : 0);
+    return inBand * 1000 + Math.abs(n - 10) * 10 + (e.viFrom || e.pivot ? 5 : 0);
   };
   return dedupeExamples(list.filter((e) => e.zh.includes(term) && e.vi.trim())).sort((a, b) => score(a) - score(b) || a.zh.localeCompare(b.zh));
 }

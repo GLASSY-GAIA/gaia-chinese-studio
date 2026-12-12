@@ -255,7 +255,7 @@ function pump() {
  * Warm the word cache for the words in view (READ passage, current VIDEO subtitles): the first 20
  * new words, decoded into memory in idle time, two at a time. A newer call replaces the queue.
  */
-export function prefetchWords(words: string[]) {
+export function prefetchWords(words: string[], mode: "replace" | "first" = "replace") {
   if (typeof window === "undefined") return;
   const settings = useSettings.getState().settings;
   if (settings.ttsEngine === "device") return;
@@ -270,7 +270,8 @@ export function prefetchWords(words: string[]) {
     next.push(clean);
     if (next.length >= PREFETCH_MAX) break;
   }
-  queue = next;
+  // "first": jump the queue (dictionary examples just shown) without dropping the passage's words.
+  queue = mode === "first" ? [...next, ...queue.filter((q) => !seen.has(q))] : next;
   pump();
 }
 

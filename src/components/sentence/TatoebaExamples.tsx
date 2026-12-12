@@ -3,10 +3,10 @@ import { EDITION } from "@/config/appEdition";
 import { L } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { ExampleSentence } from "@/lib/dictionary/examples";
-import { bundledExamples, characterExamples, liveExamples, liveExamplesWithin } from "@/lib/dictionary/examples-client";
+import { liveExamples, localExamples, partExamples, translatePivot } from "@/lib/dictionary/examples-client";
 import { dedupeExamples, rankExamples } from "@/lib/dictionary/examples";
 import { annotateRaw } from "@/lib/nlp/ensure";
-import { speakWord } from "@/lib/services/speak-word";
+import { playWordInstant, prefetchWords } from "@/lib/audio/instantWordAudio";
 import { usePopover } from "@/lib/state/popover";
 import type { ContentSentence } from "@/lib/types/domain";
 import { cx } from "../ui/primitives";
@@ -68,7 +68,7 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
         </p>
         <button
           type="button"
-          onClick={() => void speakWord(e.zh)}
+          onClick={() => playWordInstant(e.zh)}
           aria-label={L("Nghe câu ví dụ", "Play example")}
           title={L("Nghe câu ví dụ", "Play example")}
           className="press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-charcoal bg-lavender text-[9px] shadow-[1px_1px_0_var(--ink-shadow)]"
@@ -84,6 +84,7 @@ function ExampleLine({ e, term }: { e: ExampleSentence; term: string }) {
         <a href={tatoebaUrl(e)} target="_blank" rel="noreferrer" className="border border-charcoal/40 bg-paper px-1 font-bold text-charcoal/70 hover:bg-sage" title={L("Câu từ Tatoeba · CC BY 2.0 FR", "Sentence from Tatoeba · CC BY 2.0 FR")}>
           [Tatoeba]
         </a>
+        {e.pivot && <span title={L("Tatoeba chỉ có bản tiếng Anh; bản dịch máy sẽ thay ngay khi có", "Tatoeba only has an English line; a machine translation replaces it when ready")}>EN</span>}
         {e.viFrom === "mt" && <span title={L("Tatoeba chỉ có bản tiếng Anh; bản tiếng Việt do máy dịch", "Tatoeba only had another language; this translation is machine-made")}>{L("dịch máy", "machine translated")}</span>}
       </p>
     </li>
@@ -97,31 +98,48 @@ export function TatoebaExamples({ term }: { term: string }) {
   const [state, setState] = useState<State>(fresh(""));
   const current = state.term === term ? state : fresh(term);
 
-  // Runs alongside the dictionary lookup (never awaited by it): bundled shard → live route (2.5 s) → per-character.
+  // Everything first shown is local (own corpus → cmn–eng pivot → per-character); translation of
+  // pivot lines and the live Tatoeba route only fill in behind it, never in front of the learner.
   useEffect(() => {
     let alive = true;
     const set = (s: Partial<State>) => alive && setState((p) => ({ ...(p.term === term ? p : fresh(term)), ...s }));
+    let list: ExampleSentence[] = [];
+    const show = (next: ExampleSentence[], extra: Partial<State> = {}) => {
+      list = next;
+      set({ list: next, ...extra });
+      // Pivot lines: English now, the workspace language as soon as it arrives.
+      if (next.some((e) => e.pivot))
+        void translatePivot(next).then((tr) => {
+          if (alive && list === next) set({ list: (list = tr) });
+        });
+    };
     void (async () => {
-      const local = await bundledExamples(term);
+      const local = await localExamples(term);
       if (!alive) return;
-      if (local.length >= FIRST) return set({ list: local, loading: false });
-      set({ list: local, loading: true });
-      const settle = (live: ExampleSentence[]) => set({ list: rankExamples(dedupeExamples([...local, ...live]), term), live: true, loading: false, chars: null });
-      const quick = await liveExamplesWithin(term);
+      if (local.length >= FIRST) return show(local, { loading: false });
+      if (local.length) show(local, { loading: false });
+      else {
+        const byPart = await partExamples(term);
+        if (!alive) return;
+        show(byPart.list, { loading: false, chars: byPart.parts.length ? byPart.parts : null });
+      }
+      // Background top-up from the live route; exact matches replace a per-character fallback.
+      const live = await liveExamples(term);
       if (!alive) return;
-      if (quick) settle(quick);
-      // Too slow: show what we have now; the late answer still fills in when it lands.
-      else void liveExamples(term).then((l) => alive && l.length && settle(l));
-      if ((quick?.length ?? 0) + local.length > 0) return;
-      const byChar = await characterExamples(term);
-      if (!alive) return;
-      if (byChar.length) set({ list: byChar, chars: [...new Set(byChar.flatMap((e) => [...term].filter((c) => e.zh.includes(c))))], live: true, loading: false });
-      else set({ loading: false, live: true });
+      const exact = local.length ? rankExamples(dedupeExamples([...local, ...live]), term) : rankExamples(live, term);
+      if (exact.length > local.length) show(exact, { live: true, chars: null });
+      else set({ live: true });
     })();
     return () => {
       alive = false;
     };
-  }, [term]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [term]);
+
+  // Warm the voice for the sentences on screen, so 🔊 starts from memory.
+  const visibleZh = current.list.slice(0, current.shown).map((e) => e.zh).join("\n");
+  useEffect(() => {
+    if (visibleZh) prefetchWords(visibleZh.split("\n"), "first");
+  }, [visibleZh]);
 
   const more = async () => {
     const shown = current.shown + STEP;
@@ -142,13 +160,13 @@ export function TatoebaExamples({ term }: { term: string }) {
       </p>
       {current.chars && (
         <p className="border-b border-hairline px-2 py-1 text-[10.5px] text-charcoal/60" data-testid="tatoeba-char-note">
-          {L(`Ví dụ chứa chữ ${current.chars.map((c) => `"${c}"`).join(" / ")}`, `Examples with ${current.chars.map((c) => `"${c}"`).join(" / ")}`)}
+          {L(`Ví dụ chứa ${current.chars.some((c) => [...c].length > 1) ? "từ" : "chữ"} ${current.chars.map((c) => `"${c}"`).join(" / ")}`, `Examples with ${current.chars.map((c) => `"${c}"`).join(" / ")}`)}
         </p>
       )}
       {visible.length > 0 && (
         <ul className="divide-y divide-hairline/60">
           {visible.map((e) => (
-            <ExampleLine key={e.id} e={e} term={term} />
+            <ExampleLine key={e.id} e={e} term={current.chars?.find((c) => e.zh.includes(c)) ?? term} />
           ))}
         </ul>
       )}
