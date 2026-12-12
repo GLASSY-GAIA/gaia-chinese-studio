@@ -29,7 +29,6 @@ import {
   scaffoldingFor,
   SLOT_FALLBACK,
   slotValues,
-  SLOW_RATE,
   storyReducer,
   wrongLineFor,
 } from "@/lib/story/storyEngine";
@@ -40,6 +39,7 @@ import { npcReplyFor, playCountFor, recordPlay, registerLabel, replayBadgeText, 
 import { storyLabel, storyTr, useStoryTrVersion } from "@/lib/story/storyText";
 import { clerkNpc, prefetchNpcLines, prefetchNpcSpeeds, speakNpcLine, speakProduct, stopNpc, useNpcVoice } from "@/lib/story/ttsEngine";
 import { npcLinesAhead, openingLine } from "@/lib/story/npcPrefetch";
+import { NPC_SPEEDS, speedLabel, useNpcSpeed, type NpcSpeed } from "@/lib/story/npcSpeed";
 import { DIMENSION_LABEL, facetsFor, feedbackFor } from "@/lib/story/feedbackEngine";
 import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, pct } from "@/data/stories/luckin/catalog";
 
@@ -256,7 +256,11 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const walk = store || market;
   const level = found.level.level;
   const sc = scaffoldingFor(level);
-  const npcRate = story.npcRate?.(level) ?? sc.npcRate;
+  const npcSpeed = useNpcSpeed((s) => s.speed);
+  const setNpcSpeed = useNpcSpeed((s) => s.setSpeed);
+  useEffect(() => useNpcSpeed.getState().hydrate(), []);
+  // The learner's speed (🔊 ▾) scales the story's own pace for this level.
+  const npcRate = (story.npcRate?.(level) ?? sc.npcRate) * npcSpeed;
   const npcId = useClerkId(event.npcId);
   useEffect(() => setActiveStory(story), [story]);
   const complete = useStoryProgress((s) => s.complete);
@@ -336,10 +340,10 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
 
   // The NPC speaks whenever its line changes; the intro hands over to the learner when it ends.
   const [replays, setReplays] = useState(0);
-  const sayNpc = useCallback((slow = false) => speakNpcLine(npcLine.chinese, npcId, slow ? SLOW_RATE : npcRate), [npcLine.chinese, npcId, npcRate]);
-  const replayNpc = (slow = false) => {
+  const sayNpc = useCallback((rate = npcRate) => speakNpcLine(npcLine.chinese, npcId, rate), [npcLine.chinese, npcId, npcRate]);
+  const replayNpc = (rate?: number) => {
     setReplays((n) => n + 1);
-    void sayNpc(slow);
+    void sayNpc(rate);
   };
   const held = zonesOpen && state.phase === "INTRO_NPC_SPEAKS";
   useEffect(() => {
@@ -368,8 +372,9 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       prefetchNpcLines([openingLine(after, playCountFor(story.id, after.id, p), memory)], clerkNpc(after.npcId), nextRate);
     }
   }, [turnList, turn, memory, event, levels, story, npcId, npcRate]);
-  // 🐢 replays the line on screen at once too.
-  useEffect(() => prefetchNpcSpeeds(npcLine.chinese, npcId, [SLOW_RATE]), [npcLine.chinese, npcId]);
+  // Pointing at the speed menu fetches the line on screen at every speed, ahead of the scene's other
+  // lines, so a new pick replays at the real speed (until then a pitch-kept stretch plays at once).
+  const warmSpeeds = () => prefetchNpcSpeeds(npcLine.chinese, npcId, NPC_SPEEDS.map((s) => (story.npcRate?.(level) ?? sc.npcRate) * s), "soon");
   useEffect(() => {
     startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape);
     if (retail && event.backgroundId === "rj_chat") setTimeout(() => playSfx("message"), 500);
@@ -1198,9 +1203,26 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     <button type="button" onClick={() => replayNpc()} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe lại (R)", "Replay (R)")} aria-label={L("Nghe lại", "Replay")} data-testid="npc-repeat">
                       🔊
                     </button>
-                    <button type="button" onClick={() => replayNpc(true)} className={cx(pill, "h-8 w-8 px-0")} title={L("Nghe chậm 0.75×", "Slow 0.75×")} aria-label={L("Nghe chậm 0.75×", "Slow 0.75×")} data-testid="npc-slow">
-                      🐢
-                    </button>
+                    <label className={cx(pill, "relative h-8 px-0")} title={L("Tốc độ nghe", "Playback speed")} onPointerEnter={warmSpeeds} onFocus={warmSpeeds}>
+                      <select
+                        value={npcSpeed}
+                        onChange={(e) => {
+                          const s = Number(e.target.value) as NpcSpeed;
+                          setNpcSpeed(s);
+                          replayNpc((story.npcRate?.(level) ?? sc.npcRate) * s);
+                        }}
+                        aria-label={L("Tốc độ nghe", "Playback speed")}
+                        data-testid="npc-speed"
+                        className="h-full w-[3.6rem] cursor-pointer appearance-none bg-transparent pl-2 pr-4 font-mono text-[12px] font-semibold outline-none"
+                      >
+                        {NPC_SPEEDS.map((s) => (
+                          <option key={s} value={s}>
+                            {speedLabel(s)}
+                          </option>
+                        ))}
+                      </select>
+                      <span aria-hidden className="pointer-events-none absolute right-1.5 text-[8px]">▼</span>
+                    </label>
                     {market && level >= 7 && event.cantonese && (
                       <button type="button" onClick={() => setCantoOpen((v) => !v)} aria-pressed={cantoOpen} className={cx(pill, "h-8 w-8 px-0", cantoOpen && "bg-blush")} title={L("Nghe thêm tiếng Quảng (tuỳ chọn)", "Optional Cantonese listening")} aria-label={L("Tiếng Quảng (tuỳ chọn)", "Optional Cantonese")} data-testid="npc-cantonese">
                         <span lang="zh-Hant" className="font-zh text-[14px] font-bold">粤</span>

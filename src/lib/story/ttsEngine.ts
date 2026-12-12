@@ -210,7 +210,7 @@ function neuralVoice(sig: VoiceSignature, rate: number) {
     ...settings.voice,
     personality: sig.persona,
     pitch: Math.max(-20, Math.min(20, sig.pitchOffset)),
-    speed: Math.max(0.5, Math.min(1.5, rate * (1 + sig.rateOffset))),
+    speed: Math.max(0.5, Math.min(2, rate * (1 + sig.rateOffset))),
     emotion: "neutral" as const,
     style: "conversational" as const,
   };
@@ -396,7 +396,7 @@ async function speakDevice(clauses: string[], sig: VoiceSignature, rate: number,
       const u = new SpeechSynthesisUtterance(clauses[i]);
       u.lang = voice?.lang ?? "zh-CN";
       if (voice) u.voice = voice;
-      u.rate = Math.max(0.5, Math.min(1.6, rate * (1 + sig.rateOffset)));
+      u.rate = Math.max(0.5, Math.min(2, rate * (1 + sig.rateOffset)));
       u.pitch = pitch;
       u.volume = a.voiceOn ? a.voiceVolume : 0;
       u.onend = () => resolve();
