@@ -9,6 +9,8 @@ import { moodFor } from "./art/NpcCharacter";
 import { drawnSurfaceAt } from "./hitProbe";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { vividHotspots } from "@/data/story/sceneHotspots";
+import { VividPropLayer } from "./VividPropLayer";
 import { GroundShadows, hudSafeRect } from "./SceneDepthLayout";
 import { GuangdongPerson, GuangdongPropArt, GuangdongRoom, guangdongSurfaceAt } from "./scenes/GuangdongFactoryScenes";
 
@@ -96,7 +98,7 @@ export function GuangdongFactoryStage({ event, backgroundId, npcId, expression, 
     return () => clearTimeout(t);
   }, [pinned, surface]);
 
-  const all = useMemo(() => guangdongHotspots(bg, event?.hotspots ?? hotspots, eventId), [bg, event, hotspots, eventId]);
+  const all = useMemo(() => [...guangdongHotspots(bg, event?.hotspots ?? hotspots, eventId), ...vividHotspots(bg)], [bg, event, hotspots, eventId]);
   const npcSpot = all.find((h) => h.isNpc);
   const mood = moodFor(expression, intro);
   const activeId = hover ?? pinned;
@@ -174,6 +176,7 @@ export function GuangdongFactoryStage({ event, backgroundId, npcId, expression, 
             </g>
           );
         })}
+        <VividPropLayer scene={bg} lit={ring} onHover={(id, on) => setHover((v) => (on ? id : v === id ? null : v))} onPick={(h) => pickProp(h)} />
         <g pointerEvents="none" className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
           <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
             <GuangdongPerson id={npcId} mood={mood} />

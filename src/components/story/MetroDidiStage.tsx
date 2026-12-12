@@ -9,6 +9,8 @@ import { Crowd, INK, MetroPropArt, MetroRoom } from "./art/MetroDidiArt";
 import { RetailPerson } from "./art/RetailCareerArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { vividHotspots } from "@/data/story/sceneHotspots";
+import { VividPropLayer } from "./VividPropLayer";
 import { GroundShadows } from "./SceneDepthLayout";
 import { drawnSurfaceAt } from "./hitProbe";
 import { surfaceWord } from "@/data/story/surfaces";
@@ -99,7 +101,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
     return () => clearTimeout(t);
   }, [pinned, surface]);
 
-  const all = useMemo(() => metroHotspots(bg, event?.hotspots ?? hotspots), [bg, event, hotspots]);
+  const all = useMemo(() => [...metroHotspots(bg, event?.hotspots ?? hotspots), ...vividHotspots(bg)], [bg, event, hotspots]);
   const npcSpot = all.find((h) => h.isNpc);
   const mood = moodFor(expression, intro);
   const phone = event ? isPhoneScene(event) : npcId === "didi_support";
@@ -205,6 +207,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
             </g>
           );
         })}
+        <VividPropLayer scene={bg} lit={(id) => Boolean(hot(id))} onHover={(id, on) => setHover((v) => (on ? id : v === id ? null : v))} onPick={(h) => pick(h)} />
         {/* The speaker: in the room, or on a phone call inside the call card. */}
         <g
           className="md-npc cursor-pointer"

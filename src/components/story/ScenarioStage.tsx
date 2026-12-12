@@ -4,6 +4,7 @@ import { HOTSPOT_SLOTS } from "@/data/story/scenes";
 import { propIconSurface, surfaceAt } from "@/data/story/surfaces";
 import { drawnTagAt } from "./hitProbe";
 import { playSfx } from "@/lib/story/soundscapeEngine";
+import { vividHotspots } from "@/data/story/sceneHotspots";
 import type { BackgroundId, NpcExpression, NpcId, SceneHotspot } from "@/types/story";
 import { BROTH, Lantern, PropArt, SCENE_WATERCOLOR, WatercolorDefs } from "./art/PropArt";
 import { moodFor, NpcCharacter } from "./art/NpcCharacter";
@@ -21,6 +22,7 @@ import { SceneDetails, SceneDressing, SceneForeground } from "./art/SceneDetails
 import { LuckinNpc, LuckinScene } from "./art/LuckinArt";
 import { isLuckinZoneId, SCENE_H, SCENE_W } from "@/data/stories/luckin/catalog";
 import { WORD_ICON } from "./art/wordIcons";
+import { VividPropLayer } from "./VividPropLayer";
 import { ScenePropTooltip, type Rect } from "./ScenePropTooltip";
 import { hudSafeBounds, propShadow } from "./SceneDepthLayout";
 import { SCENE_PHYSICS } from "@/data/story/scenePhysics";
@@ -153,14 +155,16 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
     return () => clearTimeout(t);
   }, [pinned, surface]);
   const slots = HOTSPOT_SLOTS[backgroundId];
+  // The scene's vivid background props (src/data/story/sceneHotspots.ts) answer like any other hotspot.
+  const spots = store || market || luckin ? hotspots : [...hotspots, ...vividHotspots(backgroundId)];
   const art = slotArt(backgroundId, hotspots);
   const slotHot: Record<string, SceneHotspot> = Object.fromEntries(hotspots.filter((h) => !h.isNpc).map((h) => [slotOf(h), h]));
   const npc = HOTSPOT_SLOTS.npc;
   const npcScale = 1.15;
   const mood = moodFor(expression, intro);
-  const active = hotspots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
+  const active = spots.find((h) => h.id === (hover ?? pinned)) ?? (hover ? undefined : surface ?? undefined);
   // Hover / focus / pick bolds the element's own silhouette (no rectangle): its slot art or the NPC.
-  const hot = hotspots.find((h) => h.id === (hover ?? pinned ?? selectedId));
+  const hot = spots.find((h) => h.id === (hover ?? pinned ?? selectedId));
   const hotSlot = hot && !hot.isNpc ? slotOf(hot) : null;
   const sil = (on: boolean) => (on ? "story-sil story-silhouette" : "story-sil");
   // Depth while the store walk pans: the back layer moves less than the scene and the foreground more.
@@ -318,6 +322,9 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
         ) : (
           <>
         <SceneDressing id={backgroundId} />
+        <svg x={0} y={0} width={VW} height={VH} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} data-scene-units="1200x675">
+          <VividPropLayer scene={backgroundId} interactive={false} lit={(id) => hot?.id === id} />
+        </svg>
         <g className={sil(Boolean(hot?.isNpc))}>
           <g transform={`translate(${(npc.x / 100) * VW - 10} ${VH - 640 * npcScale}) scale(${npcScale})`}>
             <NpcCharacter id={npcId} mood={mood} expression={expression} />
@@ -344,7 +351,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           const r = e.currentTarget.getBoundingClientRect();
           const tag = drawnTagAt(box.current, e.clientX, e.clientY);
           // A prop the current line asks about answers with its own hotspot wherever its drawing is hit.
-          const own = hotspots.find((x) => x.id === tag?.getAttribute("data-hotspot"));
+          const own = spots.find((x) => x.id === tag?.getAttribute("data-hotspot"));
           if (own) {
             setSurface(null);
             setPinned(own.id);
@@ -359,7 +366,7 @@ export function ScenarioStage({ backgroundId, npcId, expression, intro = false, 
           onPick(h);
         }}
       />
-      {hotspots.map((h) => (
+      {spots.map((h) => (
         <div
           key={h.id}
           role="button"

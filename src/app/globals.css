@@ -580,6 +580,9 @@ vercel-live-feedback,
   filter: drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 0.6px #2d2730) drop-shadow(0 0 1.5px #37343a) drop-shadow(0 0 2.5px #ff3737) brightness(1.06) saturate(1.22);
   transform: scale(1.035);
 }
+/* Vivid background props (VividPropPrimitives.tsx): hover adds 0.8 to the contour (2) and detail (1.25) ink. */
+.story-silhouette[data-vivid] [stroke-width="2"] { stroke-width: 2.8px; }
+.story-silhouette[data-vivid] [stroke-width="1.25"] { stroke-width: 2.05px; }
 @media (prefers-reduced-motion: reduce) {
   .story-steam, .story-flicker, .story-bounce, .story-noodle, .story-scanline, .story-wisp, .npc-breathe, .npc-blink, .npc-nod, .npc-wave, .npc-sparkle path, .npc-glow, .npc-talk, .npc-brow-talk { animation: none; }
   .story-sil { transition: none; }

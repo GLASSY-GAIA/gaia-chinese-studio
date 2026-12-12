@@ -7,6 +7,8 @@ import type { PkuBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { PkuPerson, PkuPropArt, PkuRoom, pkuSurfaceAt } from "./art/PkuRentalArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { vividHotspots } from "@/data/story/sceneHotspots";
+import { VividPropLayer } from "./VividPropLayer";
 import { drawnSurfaceAt } from "./hitProbe";
 import { surfaceWord } from "@/data/story/surfaces";
 import { GroundShadows } from "./SceneDepthLayout";
@@ -109,7 +111,7 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
     return () => clearTimeout(t);
   }, [pinned, surface]);
 
-  const all = useMemo(() => pkuHotspots(bg, event?.hotspots ?? hotspots), [bg, event, hotspots]);
+  const all = useMemo(() => [...pkuHotspots(bg, event?.hotspots ?? hotspots), ...vividHotspots(bg)], [bg, event, hotspots]);
   const npcSpot = all.find((h) => h.isNpc);
   const activeId = hover ?? pinned;
   const active = all.find((h) => h.id === activeId) ?? (hover ? undefined : surface ?? undefined);
@@ -182,6 +184,7 @@ export function PkuRentalStage({ event, backgroundId, npcId, expression, intro =
             </g>
           );
         })}
+        <VividPropLayer scene={bg} lit={lit} onHover={(id, on) => setHover((v) => (on ? id : v === id ? null : v))} onPick={(h) => pickProp(h)} />
         {/* The speaking character: hit-tested on the figure itself, lit as a silhouette. */}
         <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
           {npcSpot ? (
