@@ -7,6 +7,7 @@ import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { AppSheet } from "./AppSheet";
+import type { PropHelp } from "./propHelpTypes";
 
 /*
  * 北京大学租房记 housing widgets. Each one hands a PropSelection back to the dialogue:
@@ -497,6 +498,79 @@ export function NeighborhoodMatrix({ config, onConfirm }: { config: InteractiveP
       </div>
     </Card>
   );
+}
+
+/* ------------------------------------------------------------------ hints & answers */
+
+/** Step-by-step hints and the worked answer for each 北大租房 widget (see PropHelpBar). */
+export function pkuHelp(config: InteractivePropConfig): PropHelp {
+  const mode = config.pku?.mode;
+  switch (config.type) {
+    case "beike_listing_browser": {
+      const m = mode ?? "first";
+      if (m === "scam") {
+        const f = LISTINGS.find((l) => l.id === "fake_zgc")!;
+        return {
+          hints: [L("Giá rẻ bất thường so với khu xung quanh là dấu hiệu lừa đảo.", "A rent far below the area's normal price is a red flag."), L("Đòi đặt cọc trước khi xem nhà cũng là dấu hiệu. Đánh dấu tin đó.", "Asking for a deposit before a viewing is another. Flag that listing.")],
+          answer: { zh: f.title.zh, byLang: { en: f.title.en, vi: f.title.vi }, ids: ["flag:fake_zgc"] },
+        };
+      }
+      const pick = LISTINGS.find((l) => l.modes.includes(m) && (m === "first" ? okFirst(l) : m === "studio" ? l.kind === "单间" && l.line.includes("4号线") : true)) ?? LISTINGS[0];
+      return {
+        hints: [
+          m === "studio" ? L("Tìm phòng 单间 (phòng riêng) gần tuyến 4号线.", "Look for a 单间 (private room) on Line 4 (4号线).") : L("Tìm phòng dưới 4.000 tệ và đi bộ tới ga ≤ 10 phút.", "Look for a room under ¥4,000 within a 10-minute walk of the metro."),
+          L(`Ví dụ: ${pick.title.zh}. Chạm vào tin đó rồi xác nhận.`, `For example: ${pick.title.zh}. Tap it, then confirm.`),
+        ],
+        answer: { zh: pick.title.zh, byLang: { en: pick.title.en, vi: pick.title.vi }, ids: [pick.id], total: pick.rent },
+      };
+    }
+    case "lease_contract_inspector": {
+      const clauses = CLAUSES[mode === "terminate" ? "terminate" : "basic"];
+      const bad = clauses.find((c) => c.unfair) ?? clauses[0];
+      return {
+        hints: [L("Mở từng điều khoản để đọc giải thích.", "Open each clause to read what it means."), L("Tìm điều khoản chỉ có lợi cho chủ nhà (甲方), bất công với bạn (乙方).", "Find the clause that only favours the landlord (甲方) against you (乙方)."), L(`Đó là điều “${bad.title.zh}”.`, `It's the “${bad.title.zh}” clause.`)],
+        answer: { zh: bad.title.zh, byLang: { en: bad.title.en, vi: bad.title.vi }, ids: [`clause:${bad.id}`] },
+      };
+    }
+    case "move_in_photo_checklist": {
+      if (mode === "evidence") {
+        const owed = DAMAGE_CLAIMS.filter((c) => !c.photo).reduce((s, c) => s + c.cost, 0);
+        return {
+          hints: [L("Hư hỏng nào bạn đã chụp lúc dọn vào thì trả lời bằng ảnh.", "For damage you photographed on move-in day, answer with the photo."), L("Hư hỏng không có ảnh thì thương lượng (nói chuyện).", "For damage with no photo, talk it through."), L(`Bạn chỉ phải trả ${owed} tệ.`, `You only owe ¥${owed}.`)],
+          answer: { zh: `${owed}块`, byLang: { en: yuan(owed), vi: yuan(owed) }, ids: DAMAGE_CLAIMS.map((c) => `${c.photo ? "photo" : "talk"}:${c.id}`), total: owed },
+        };
+      }
+      const shots = PHOTO_SPOTS.slice(0, 4);
+      return {
+        hints: [L("Chạm vào các điểm trên sơ đồ phòng để chụp.", "Tap the spots on the room plan to photograph them."), L("Chụp ít nhất 4 thứ: vết xước, vết sàn, vết tường, đồng hồ điện nước.", "Take at least 4: scratches, floor marks, the wall stain, the meters.")],
+        answer: { zh: `${shots.length}张照片`, byLang: { en: `${shots.length} photos`, vi: `${shots.length} ảnh` }, ids: shots.map((s) => `photo:${s.id}`) },
+      };
+    }
+    case "utility_bill_calculator":
+      if (mode === "split")
+        return {
+          hints: [L("Chọn cách chia tiền nhà: theo diện tích phòng hoặc chia đều.", "Choose how to split the rent: by room size or equally."), L("Phòng to hơn trả nhiều hơn thì công bằng hơn: chọn 按面积.", "A bigger room paying more is fairer: pick 按面积 (by area).")],
+          answer: { zh: "按面积分摊", byLang: { en: "split by room size", vi: "chia theo diện tích" }, ids: ["split:area"] },
+        };
+      return {
+        hints: [L("Tự tính lại từng dòng: số lượng × đơn giá.", "Recompute each line yourself: quantity × unit price."), L("Chạm vào dòng có số tiền ghi trên hóa đơn không khớp.", "Tap the line whose billed amount doesn't match."), L("Đó là 供暖费 (phí sưởi).", "It's 供暖费 (the heating fee).")],
+        answer: { zh: "供暖费", byLang: { en: "the heating fee", vi: "phí sưởi" }, ids: ["line:heat"], total: BILL_CORRECT_TOTAL },
+      };
+    case "haidian_neighborhood_matrix": {
+      const full = mode === "full";
+      const rows = full ? AREAS : AREAS.filter((a) => a.area === "Wudaokou" || a.area === "Huilongguan");
+      const ranked = [...rows].sort((a, b) => monthlyCost(a, 1) - monthlyCost(b, 1));
+      const best = ranked[0];
+      return {
+        hints: full
+          ? [L("Bảng tính cả tiền nhà, đi lại, chi phí ẩn và thời gian.", "The table counts rent, fares, hidden costs and time."), L("Bấm nút xếp hạng để xem tổng chi phí, rồi gửi bảng.", "Tap the ranking button to see the total cost, then share it.")]
+          : [L("Đừng chỉ nhìn tiền nhà: cộng cả tiền đi lại và thời gian.", "Don't look at the rent alone: add fares and commuting time."), L(`Tổng chi phí thấp hơn là ${best.zh}.`, `The lower total cost is ${best.zh}.`)],
+        answer: { zh: best.zh, byLang: { en: best.area, vi: best.area }, ids: (full ? ranked : [best]).map((a) => `area:${a.area}`), total: monthlyCost(best, 1) },
+      };
+    }
+    default:
+      return { hints: [], answer: null };
+  }
 }
 
 /** The housing widget for a PKU event, or null for other prop types. */

@@ -8,6 +8,7 @@ import { speakWord } from "@/lib/services/speak-word";
 import type { InteractivePropConfig, PropSelection } from "@/types/story";
 import { cx } from "../ui/primitives";
 import { AppSheet } from "./AppSheet";
+import type { PropHelp } from "./propHelpTypes";
 
 /*
  * 城市出行记 widgets, drawn as retro stationery over the stage: sharp corners, 1.5px ink borders,
@@ -354,6 +355,65 @@ export function LostFoundForm({ config, onConfirm }: { config: InteractivePropCo
       )}
     </Sheet>
   );
+}
+
+/* ------------------------------------------------------------------ hints & answers */
+
+/** Step-by-step hints and the worked answer for each 城市出行 widget (see PropHelpBar). */
+export function mobilityHelp(config: InteractivePropConfig): PropHelp {
+  switch (config.type) {
+    case "metro_ticket_machine": {
+      const st = TICKET_STATIONS[0];
+      return {
+        hints: [L("Chạm ga bạn muốn đến trên bản đồ tuyến.", "Tap the station you're going to on the line map."), L("Chọn số vé, bấm trả tiền, rồi lấy vé và bấm Xong.", "Choose how many tickets, pay, then take the ticket and tap Done.")],
+        answer: sel(st, [st.zh], { total: st.fare }),
+      };
+    }
+    case "amap_route_planner": {
+      const set = ROUTE_SETS[String(config.contextData?.routes ?? "")] ?? Object.values(ROUTE_SETS)[0];
+      const best = [...set.options].sort((a, b) => a.minutes - b.minutes)[0];
+      return {
+        hints: [L("So thời gian (phút) và giá của từng lộ trình; xem cả ghi chú như kẹt xe.", "Compare the minutes and the cost of each route; read the notes such as traffic jams."), L(`Nhanh nhất là ${best.zh} (${best.minutes} phút). Chọn rồi bấm đi.`, `The fastest is ${best.zh} (${best.minutes} min). Pick it, then go.`)],
+        answer: sel(best, [best.id], { total: best.cost }),
+      };
+    }
+    case "didi_ride_app": {
+      const set = PICKUP_SETS[String(config.contextData?.pickups ?? "")] ?? Object.values(PICKUP_SETS)[0];
+      const pin = [...set.pins].sort((a, b) => a.wait - b.wait)[0];
+      const f = set.fares[0];
+      return {
+        hints: [L("Chọn điểm đón ít người và chờ ít phút nhất.", "Pick the pickup point with the shortest wait and smallest crowd."), L("Chọn loại xe, bấm đặt xe, rồi bấm Xong.", "Choose the ride type, book it, then tap Done.")],
+        answer: sel(pin, [pin.id, f.id], { total: f.price }),
+      };
+    }
+    case "didi_fare_dispute": {
+      const set = FARE_SETS[String(config.contextData?.fares ?? "")] ?? Object.values(FARE_SETS)[0];
+      const appeal = Boolean(config.contextData?.appeal);
+      const idx = set.lines.map((l, i) => (l.disputable ? i : -1)).filter((i) => i >= 0);
+      const lines = idx.map((i) => set.lines[i]);
+      const join = (k: "zh" | "en" | "vi") => lines.map((l) => said(l)[k]).join(k === "zh" ? "和" : k === "en" ? " and " : " và ");
+      return {
+        hints: [
+          L(`Cước dự kiến là ¥${set.estimate}. So từng khoản với chuyến đi thật.`, `The estimate was ¥${set.estimate}. Check each charge against the real trip.`),
+          L(`Đánh dấu khoản không nên có: ${lines.map((l) => l.zh).join("、")}.`, `Flag the charge that shouldn't be there: ${lines.map((l) => l.zh).join("、")}.`),
+          ...(appeal ? [L("Đính kèm ảnh chụp màn hình rồi gửi khiếu nại.", "Attach the screenshot, then submit the appeal.")] : []),
+        ],
+        answer: sel({ zh: join("zh"), en: join("en"), vi: join("vi") }, idx.map(String), { total: lines.reduce((s, l) => s + l.amount, 0) }),
+      };
+    }
+    case "lost_found_form": {
+      const it = LOST_FORM.items[0];
+      const co = LOST_FORM.colors[0];
+      const ln = LOST_FORM.lines.find((x) => x.id === config.contextData?.line) ?? LOST_FORM.lines[0];
+      const di = LOST_FORM.directions[0];
+      return {
+        hints: [L("Chọn món đồ bị mất và màu của nó.", "Pick the lost item and its colour."), L("Tuyến và hướng đã điền sẵn; kiểm tra rồi nộp phiếu.", "The line and direction are filled in; check them, then submit the form.")],
+        answer: sel({ zh: `${MEASURE[it.id].zh}${co.zh}的${it.zh}`, en: `${MEASURE[it.id].en} ${co.en} ${it.en}`, vi: `${MEASURE[it.id].vi} ${it.vi} ${co.vi}` }, [it.id, co.id, ln.id, di.id]),
+      };
+    }
+    default:
+      return { hints: [], answer: null };
+  }
 }
 
 /** The 城市出行记 widget for a prop type, or null for any other type. */

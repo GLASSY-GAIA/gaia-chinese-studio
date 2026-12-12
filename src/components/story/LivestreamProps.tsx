@@ -22,6 +22,7 @@ import type { InteractivePropConfig, LivestreamPropGoal, PropSelection } from "@
 import { cx } from "../ui/primitives";
 import { gloss } from "./Gloss";
 import { AppSheet } from "./AppSheet";
+import type { PropHelp } from "./propHelpTypes";
 
 /*
  * 中国直播间购物记: six in-scene e-commerce widgets. Each returns a PropSelection so what the learner
@@ -58,7 +59,7 @@ function Shell({ title, sub, testId, children, wide, icon }: { title: string; su
 
 function Confirm({ ok, hint, onClick, label }: { ok: boolean; hint: string; onClick(): void; label?: string }) {
   return (
-    <div className="flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 pt-2">
+    <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 flex items-center gap-2 border-t-[1.5px] border-dashed border-charcoal/40 bg-[#FFFAF6] px-3 pb-3 pt-2">
       <span className={cx("min-w-0 flex-1 text-[11.5px] leading-snug", ok ? "text-[#2F7F5A]" : "text-charcoal/65")} data-testid="prop-goal-hint">
         {ok ? "✓ " : "◆ "}
         {hint}
@@ -361,6 +362,28 @@ export function Double11ManjianCalculator({ config, onConfirm }: { config: Inter
         </>
       ) : (
         <>
+          <div className="sticky -top-3 z-10 -mx-3 -mt-3 space-y-1 border-b-[1.5px] border-charcoal/20 bg-[#FFFAF6] px-3 pb-1.5 pt-3" data-testid="d11-progress">
+            {COUPONS.map((c) => {
+              const reached = subtotal >= c.min;
+              const on = claimed.includes(c.id);
+              return (
+                <div key={c.id} className="flex items-center gap-2 text-[11px]" data-testid={`d11-meter-${c.id}`} data-reached={reached || undefined}>
+                  <Zh className="w-[92px] shrink-0 font-bold">{c.zh}</Zh>
+                  <span className="relative h-2.5 min-w-0 flex-1 overflow-hidden border border-charcoal/40 bg-white">
+                    <span className="absolute inset-y-0 left-0" style={{ width: `${Math.min(100, (subtotal / c.min) * 100)}%`, background: reached ? "#2F7F5A" : "#FF8383" }} />
+                  </span>
+                  <span className={cx("shrink-0 whitespace-nowrap text-right font-mono", reached ? "text-[#2F7F5A]" : "text-charcoal/65")}>
+                    ¥{subtotal}/{c.min} {reached ? (on ? "✓" : L("· chưa lấy mã", "· not claimed")) : L(`· thiếu ${c.min - subtotal}`, `· ${c.min - subtotal} short`)}
+                  </span>
+                </div>
+              );
+            })}
+            <div className="grid grid-cols-3 border-[1.5px] border-charcoal bg-[#FFF0EB] px-2 py-0.5 text-center font-mono text-[12px]" data-testid="d11-total">
+              <span {...gloss("总价", { en: "subtotal", vi: "tổng" })}>总价 ¥{subtotal}</span>
+              <span {...gloss("优惠", { en: "discount", vi: "giảm" })}>−¥{off}</span>
+              <span className="text-[15px] font-bold" {...gloss("实付", { en: "you pay", vi: "thực trả" })}>实付 ¥{total}</span>
+            </div>
+          </div>
           <ul className="space-y-1">
             {DOUBLE11_ITEMS.map((i) => {
               const on = cart.includes(i.id);
@@ -383,11 +406,6 @@ export function Double11ManjianCalculator({ config, onConfirm }: { config: Inter
                 </button>
               );
             })}
-          </div>
-          <div className="grid grid-cols-3 border-[1.5px] border-charcoal bg-[#FFF0EB] px-2 py-1 text-center font-mono text-[12px]" data-testid="d11-total">
-            <span {...gloss("总价", { en: "subtotal", vi: "tổng" })}>总价 ¥{subtotal}</span>
-            <span {...gloss("优惠", { en: "discount", vi: "giảm" })}>−¥{off}</span>
-            <span className="text-[15px] font-bold" {...gloss("实付", { en: "you pay", vi: "thực trả" })}>¥{total}</span>
           </div>
         </>
       )}
@@ -626,6 +644,106 @@ export function EvidenceDisputeBuilder({ config, onConfirm }: { config: Interact
       />
     </Shell>
   );
+}
+
+/* ------------------------------------------------------------------ hints & answers */
+
+/** Step-by-step hints and the worked answer for each e-commerce widget (see PropHelpBar). */
+export function livestreamHelp(config: InteractivePropConfig): PropHelp {
+  const goal = config.livestream;
+  switch (config.type) {
+    case "douyin_livestream_room": {
+      const p = LIVE_PRODUCTS.find((x) => x.id === goal?.product) ?? LIVE_PRODUCTS[0];
+      if (goal?.mode === "ask")
+        return {
+          hints: [L("Đọc các câu hỏi dưới 公屏 (màn hình bình luận).", "Read the questions under the 公屏 (comment screen)."), L("Chạm một câu hỏi để gửi, rồi bấm Xong.", "Tap a question to post it, then tap Done.")],
+          answer: sel(p.ask[0].zh, p.ask[0].en, p.ask[0].vi, [p.id, "ask:0"]),
+        };
+      const color = Math.max(0, p.colors.findIndex((c) => c.zh === goal?.color));
+      const size = Math.max(0, p.sizes?.findIndex((s) => s.zh === "大号") ?? 0);
+      const qty = goal?.qty ?? 1;
+      const c = p.colors[color];
+      return {
+        hints: [
+          goal?.color ? L(`Chọn màu ${c.zh} (${c.vi}).`, `Pick the colour ${c.zh} (${c.en}).`) : L("Chọn một màu bạn thích.", "Pick any colour you like."),
+          p.sizes ? L("Hai người dùng chung: chọn 大号 (cỡ lớn).", "Two people share it: pick 大号 (large).") : L(`Đặt số lượng là ${qty}.`, `Set the quantity to ${qty}.`),
+          L("Bấm 🛒 立即购买 (mua ngay), rồi bấm Xong.", "Tap 🛒 立即购买 (buy now), then tap Done."),
+        ],
+        answer: buySelection(p, color, size, qty),
+      };
+    }
+    case "courier_station_pickup": {
+      const want = goal?.parcels ?? ["cups"];
+      const damaged = goal?.mode === "damaged";
+      const first = PARCELS.find((x) => x.id === want[0]) ?? PARCELS[0];
+      const [shelf, row] = first.code.split("-");
+      return {
+        hints: [
+          L(`Mã 取件码 là kệ-tầng-số: ${first.code} nghĩa là kệ ${shelf}, tầng ${row}.`, `A pickup code is shelf-row-number: ${first.code} means shelf ${shelf}, row ${row}.`),
+          L("Chạm đúng ô kệ cho từng mã, rồi mở từng bưu kiện.", "Tap the matching shelf for each code, then open each parcel."),
+          damaged ? L("Chụp vết nứt và bao bì bị móp; không cần ảnh tự sướng.", "Photograph the crack and the crushed box; no selfie needed.") : L("Lấy đủ thì bấm Xong.", "Once you have them all, tap Done."),
+        ],
+        answer: damaged ? damageSelection() : pickupSelection(want),
+      };
+    }
+    case "double11_manjian_calculator": {
+      if (goal?.mode === "bundle") {
+        const parts = DOUBLE11_ITEMS.filter((i) => i.id === "pillow" || i.id === "sheet");
+        const sum = parts.reduce((n, i) => n + i.price, 0);
+        return {
+          hints: [
+            L("Bạn chỉ cần gối và ga giường, không cần chăn lông.", "You only need the pillow and the sheet, not the blanket."),
+            L(`Cộng giá mua lẻ: ${parts.map((i) => i.price).join(" + ")} = ${sum}, so với combo ¥${BUNDLE.price}.`, `Add the separate prices: ${parts.map((i) => i.price).join(" + ")} = ${sum}, against the ¥${BUNDLE.price} set.`),
+            L("Chọn 单买 (mua lẻ), rồi bấm Xong.", "Pick 单买 (buy separately), then tap Done."),
+          ],
+          answer: bundleSelection(),
+        };
+      }
+      const need = DOUBLE11_ITEMS.filter((i) => i.needed);
+      const { subtotal, total } = manjianTotal(NEEDED, COUPONS.map((c) => c.id));
+      return {
+        hints: [
+          L(`Chỉ giữ món có chữ “cần”: ${need.map((i) => i.zh).join("、")}. Bỏ 毛毯 và 加湿器.`, `Keep only the items marked "needed": ${need.map((i) => i.zh).join("、")}. Untick 毛毯 and 加湿器.`),
+          L(`Tổng ${need.map((i) => i.price).join(" + ")} = ¥${subtotal}, vừa vượt ngưỡng 300.`, `${need.map((i) => i.price).join(" + ")} = ¥${subtotal}, just over the 300 threshold.`),
+          L(`Bấm nhận cả hai mã: ${subtotal} − 50 − 20 = ¥${total}. Rồi bấm Xong.`, `Claim both coupons: ${subtotal} − 50 − 20 = ¥${total}. Then tap Done.`),
+        ],
+        answer: thresholdSelection(NEEDED, COUPONS.map((c) => c.id)),
+      };
+    }
+    case "platform_spec_comparator": {
+      const set = COMPARE_SETS.find((s) => s.id === goal?.set) ?? COMPARE_SETS[0];
+      const how: Record<CompareSet["goal"], string> = {
+        final_price: L("Bấm 算运费: giá thực trả = giá + phí ship.", "Tap 算运费: what you pay = price + shipping."),
+        reliable: L("So điểm cửa hàng, lượng bán và % đánh giá xấu, đừng chỉ nhìn giá.", "Compare shop rating, monthly sales and bad-review %, not just the price."),
+        history: L("So đường giá 6 tháng với vạch “原价” nét đứt.", "Compare the 6-month price line with the dashed 原价 line."),
+        warranty: L("Xem bảo hành và pin có thay được không.", "Check the warranty and whether the battery can be replaced."),
+        guide: L("Chỉ chọn tiêu chí đo hoặc kiểm tra được (số liệu), bỏ ý kiến chủ quan.", "Pick only criteria you can measure or check (data), not opinions."),
+      };
+      return { hints: [how[set.goal], storyLabel(set.why)], answer: compareSelection(set) };
+    }
+    case "presale_deposit_timeline": {
+      const missed = goal?.mode === "missed";
+      return {
+        hints: missed
+          ? [L("Hạn trả phần còn lại (尾款) đã qua.", "The balance (尾款) window has closed."), L("Chọn luật nói về việc không trả 尾款: 定金不退 (không hoàn cọc).", "Pick the rule about not paying the balance: 定金不退 (deposit not refunded).")]
+          : [L("Trên dòng thời gian, chạm bước 付尾款 (trả phần còn lại).", "On the timeline, tap the 付尾款 (pay the balance) step."), L("Rồi chọn luật quan trọng nhất: 定金不退 (không hoàn cọc).", "Then pick the rule that bites: 定金不退 (deposit not refunded).")],
+        answer: presaleSelection(missed),
+      };
+    }
+    case "evidence_dispute_builder": {
+      const platform = goal?.mode === "platform";
+      return {
+        hints: [
+          L("Bằng chứng là sự thật người khác kiểm tra được: ảnh chụp, ảnh, bản ghi.", "Evidence is facts someone else can check: screenshots, photos, records."),
+          platform ? L("Sàn cần bản ghi giao dịch, đoạn phát lại và lịch sử chat (nhãn “cho sàn”).", "The platform needs the transaction record, the stream replay and the chat history (tagged “platform”).") : L("Người bán cần ảnh trang chi tiết, ảnh mở hộp và nhãn dưới đáy.", "The seller needs the listing screenshot, the unboxing photos and the label underneath."),
+          L("Bỏ cảm xúc và lời đe dọa ra.", "Leave out feelings and threats."),
+        ],
+        answer: evidenceSelection(platform),
+      };
+    }
+    default:
+      return { hints: [], answer: null };
+  }
 }
 
 /** The widget for an e-commerce prop, or null for any other prop type. */
