@@ -23,6 +23,12 @@ export type FigureMood = "idle" | "welcoming" | "pleased" | "thoughtful" | "atte
 
 const INK = "#2B2438";
 const SHADOW = "#1C1424";
+/**
+ * Women whose look carries a bold winged liner (polished front-of-house and senior roles).
+ * Everyone else gets the soft default: a thin liner with only a tiny lift at the corner.
+ */
+const BOLD_LINER = new Set(["greeter_xiaolin", "rjob_lin", "rjob_liu", "airport_staff", "lk_manager"]);
+
 /** Peach eyelid shade (women). */
 const LID_SHADE = "#E89A74";
 
@@ -81,6 +87,8 @@ export interface FaceProps {
   iris?: string;
   /** Slight stubble shadow on the jaw. */
   stubble?: boolean;
+  /** Women only: "bold" winged liner or the "soft" default. Defaults by role (see BOLD_LINER). */
+  liner?: "soft" | "bold";
   /** Face set to draw. Defaults to the NPC registry's gender for `seed`. */
   gender?: NpcInfo["gender"];
   /** Drawn between the face and the front hair (glasses, earpiece…). */
@@ -145,15 +153,15 @@ function qpt(a: [number, number], c: [number, number], b: [number, number], t: n
  * Women: an almond eye with a winged liner, a few lashes toward the outer corner, a soft peach
  * lid shade, and a bright iris with pupil and catchlights.
  */
-function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean }) {
+function Eye({ x, mood, lash, iris, irisId, flip, bold }: { x: number; mood: FigureMood; lash: string; iris: string; irisId: string; flip: boolean; bold: boolean }) {
   const out = flip ? 1 : -1; // outer corner direction
   const ix = x - out * 16; // inner corner
   const ox = x + out * 16; // outer corner
   const lashes = (a: [number, number], c: [number, number], b: [number, number], down: boolean) =>
     [0.5, 0.64, 0.78].map((t, k) => {
       const [px, py] = qpt(a, c, b, t);
-      const len = 5 + k * 1.5;
-      return <path key={t} d={`M${px} ${py} q${out * 1} ${down ? len * 0.6 : -len * 0.7} ${out * len * 0.75} ${down ? len : -len}`} stroke={lash} strokeWidth={1.8} fill="none" strokeLinecap="round" />;
+      const len = bold ? 5 + k * 1.5 : 3 + k;
+      return <path key={t} d={`M${px} ${py} q${out * 1} ${down ? len * 0.6 : -len * 0.7} ${out * len * 0.75} ${down ? len : -len}`} stroke={lash} strokeOpacity={bold ? 1 : 0.8} strokeWidth={bold ? 1.8 : 1.3} fill="none" strokeLinecap="round" />;
     });
   if (mood === "pleased") {
     // closed, smiling: a downward lid arc with lashes, the lid shade above it
@@ -163,7 +171,7 @@ function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMoo
     return (
       <g>
         <path d={`M${ix} 196 Q${x} 178 ${ox} 194 Q${x} 205 ${ix} 196z`} fill={LID_SHADE} opacity={0.4} />
-        <path d={`M${ix} 196 Q${x} 207 ${ox} 195 l${out * 4} -2`} stroke={lash} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={`M${ix} 196 Q${x} 207 ${ox} 195 l${out * (bold ? 4 : 2)} -${bold ? 2 : 1}`} stroke={lash} strokeWidth={bold ? 4 : 3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         {lashes(a, c, b, true)}
       </g>
     );
@@ -199,8 +207,13 @@ function Eye({ x, mood, lash, iris, irisId, flip }: { x: number; mood: FigureMoo
       <circle cx={x + dx + 3.4} cy={193.5 + dy} r={2.8} fill="#FFFFFF" />
       <circle cx={x + dx - 3} cy={200.5 + dy} r={1.3} fill="#FFFFFF" opacity={0.75} />
       {/* liner along the lid, with a filled wing at the outer corner */}
-      <path d={lid} stroke={lash} strokeWidth={3.6} fill="none" strokeLinecap="round" />
-      <path d={`M${ox - out * 12} ${188 - (wide - 1) * 8} Q${ox} ${191} ${ox + out * 12} ${185} Q${ox + out * 3} ${196} ${ox - out * 4} ${197.5} z`} fill={lash} />
+      <path d={lid} stroke={lash} strokeWidth={bold ? 3.6 : 2.6} fill="none" strokeLinecap="round" />
+      {bold ? (
+        <path d={`M${ox - out * 12} ${188 - (wide - 1) * 8} Q${ox} ${191} ${ox + out * 12} ${185} Q${ox + out * 3} ${196} ${ox - out * 4} ${197.5} z`} fill={lash} />
+      ) : (
+        // soft: just a small tapered lift past the outer corner
+        <path d={`M${ox - out * 6} ${193 - (wide - 1) * 8} Q${ox} ${194} ${ox + out * 4} ${191.5} Q${ox} ${196.5} ${ox - out * 3} ${196.5} z`} fill={lash} opacity={0.9} />
+      )}
       {lashes(a, c, b, false)}
       {/* thin lower lid */}
       <path d={`M${x - 10} ${bot - 6.5} Q${x} ${bot - 2.5} ${x + 11} ${bot - 7.5}`} stroke={lash} strokeOpacity={0.3} strokeWidth={1.8} fill="none" strokeLinecap="round" />
@@ -296,13 +309,14 @@ function Mouth({ mood, speaking, lips, male }: { mood: FigureMood; speaking: boo
 }
 
 /** Neck, ears, shaded head, cheeks, nose, brows, eyes and mouth. Hair goes around it. */
-export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking, lines, iris = "#5A3826", stubble, children, hair, gender }: FaceProps) {
+export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking, lines, iris = "#5A3826", stubble, children, hair, gender, liner }: FaceProps) {
   const id = useSvgId("face");
   const male = faceGender(seed, gender) === "male";
   const blush = (mood === "pleased" ? 0.7 : mood === "welcoming" ? 0.5 : 0.36) * (male ? 0.4 : 1);
   // men: lip colour pulled toward the skin shadow so it reads as a mouth, not lipstick
   const mouth = male ? mix(mix(lips, shade, 0.45), "#6E4438", 0.2) : lips;
   const EyeShape = male ? MaleEye : Eye;
+  const bold = (liner ?? (BOLD_LINER.has(seed) ? "bold" : "soft")) === "bold";
   return (
     <g>
       <defs>
@@ -354,8 +368,8 @@ export function Face({ seed, skin, shade, brow, lash = INK, lips, mood, speaking
       )}
       <Brows mood={mood} color={brow} speaking={speaking} male={male} />
       <g className="npc-blink" style={blinkStyle(seed)}>
-        <EyeShape x={166} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip={false} />
-        <EyeShape x={234} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip />
+        <EyeShape x={166} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip={false} bold={bold} />
+        <EyeShape x={234} mood={mood} lash={lash} iris={iris} irisId={`${id}i`} flip bold={bold} />
       </g>
       {/* nose: side shadow, nostrils, tip highlight */}
       <path d="M205 206 q-11 20 -4 31" stroke={shade} strokeWidth={4} fill="none" strokeLinecap="round" />
