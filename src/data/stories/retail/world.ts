@@ -160,7 +160,7 @@ export const RETAIL_SCENES: RetailScene[] = [
     vi: "Lễ tân trụ sở",
     sound: "retail_hq",
     props: [
-      p("logo", "公司标志", "company logo", "logo công ty", 6, [186, 54, 330, 86]),
+      p("logo", "公司标志", "company logo", "logo công ty", 6, [186, 78, 330, 69]),
       p("desk", "前台", "front desk", "quầy lễ tân", 3, [150, 340, 420, 130]),
       p("badge", "访客牌", "visitor badge", "thẻ khách", 6, [196, 300, 70, 40]),
       p("register", "访客登记", "visitor registration", "đăng ký khách", 6, [300, 296, 120, 44]),
@@ -178,7 +178,7 @@ export const RETAIL_SCENES: RetailScene[] = [
     sound: "retail_hq",
     props: [
       p("glass", "玻璃墙", "glass wall", "vách kính", 6, [20, 60, 96, 410]),
-      p("board", "白板", "whiteboard", "bảng trắng", 5, [290, 70, 290, 160]),
+      p("board", "白板", "whiteboard", "bảng trắng", 5, [290, 78, 290, 152]),
       p("resume", "个人简历", "résumé, CV", "sơ yếu lý lịch", 4, [250, 324, 110, 76]),
       p("notebook", "笔记本", "notebook", "sổ ghi chép", 3, [400, 340, 100, 60]),
       p("water", "水杯", "glass of water", "cốc nước", 2, [536, 320, 54, 80]),
@@ -194,8 +194,8 @@ export const RETAIL_SCENES: RetailScene[] = [
     vi: "Phòng họp ban điều hành",
     sound: "retail_hq",
     props: [
-      p("dashboard", "门店业绩看板", "store performance board", "bảng hiệu suất cửa hàng", 7, [60, 64, 330, 180]),
-      p("map", "门店分布图", "store network map", "bản đồ mạng lưới cửa hàng", 7, [406, 64, 180, 180]),
+      p("dashboard", "门店业绩看板", "store performance board", "bảng hiệu suất cửa hàng", 7, [60, 78, 330, 166]),
+      p("map", "门店分布图", "store network map", "bản đồ mạng lưới cửa hàng", 7, [406, 78, 180, 166]),
       p("skyline", "落地窗", "floor-to-ceiling window", "cửa kính sát đất", 7, [600, 40, 180, 230]),
       p("table", "会议桌", "conference table", "bàn họp", 5, [80, 350, 520, 120]),
       p("folder", "文件夹", "folder", "bìa hồ sơ", 4, [150, 334, 96, 40]),
@@ -228,13 +228,13 @@ export const RETAIL_SCENES: RetailScene[] = [
     vi: "Quầy dịch vụ khách hàng",
     sound: "retail_store",
     props: [
-      p("policy", "退换货政策牌", "returns & exchange policy sign", "bảng chính sách đổi trả", 7, [70, 60, 250, 150]),
+      p("policy", "退换货政策牌", "returns & exchange policy sign", "bảng chính sách đổi trả", 7, [70, 78, 250, 132]),
       p("desk", "服务台", "service desk", "quầy dịch vụ", 6, [80, 350, 520, 120]),
       p("receipt", "购物小票", "till receipt", "hóa đơn mua hàng", 5, [150, 310, 76, 40]),
       p("product", "商品", "product, goods", "hàng hóa", 4, [270, 272, 120, 78]),
       p("member", "会员卡", "membership card", "thẻ thành viên", 5, [420, 318, 64, 32]),
       p("bell", "服务铃", "service bell", "chuông gọi phục vụ", 7, [520, 310, 52, 40]),
-      p("screen", "排队叫号屏", "queue display", "màn hình gọi số", 6, [350, 70, 230, 120]),
+      p("screen", "排队叫号屏", "queue display", "màn hình gọi số", 6, [350, 78, 230, 112]),
     ],
   },
   {
@@ -262,9 +262,9 @@ export const RETAIL_SCENES: RetailScene[] = [
     vi: "Văn phòng cửa hàng trưởng",
     sound: "retail_store",
     props: [
-      p("layout", "门店布局图", "store layout plan", "sơ đồ bố trí cửa hàng", 7, [50, 70, 240, 170]),
-      p("rota", "排班表", "shift rota", "bảng phân ca", 6, [306, 70, 200, 170]),
-      p("kpi", "门店业绩看板", "store performance board", "bảng hiệu suất cửa hàng", 7, [520, 70, 220, 120]),
+      p("layout", "门店布局图", "store layout plan", "sơ đồ bố trí cửa hàng", 7, [50, 78, 240, 162]),
+      p("rota", "排班表", "shift rota", "bảng phân ca", 6, [306, 78, 200, 162]),
+      p("kpi", "门店业绩看板", "store performance board", "bảng hiệu suất cửa hàng", 7, [520, 78, 220, 112]),
       p("cctv", "监控屏", "CCTV monitor", "màn hình camera", 7, [560, 210, 170, 90]),
       p("radio", "对讲机", "walkie-talkie", "bộ đàm", 7, [270, 322, 40, 58]),
       p("cabinet", "文件柜", "filing cabinet", "tủ hồ sơ", 6, [40, 280, 100, 210]),
@@ -281,11 +281,11 @@ export const RETAIL_SCENES: RetailScene[] = [
     props: [
       p("laptop", "销售报表电脑", "laptop with the sales report", "máy tính có báo cáo doanh số", 7, [90, 210, 230, 150]),
       p("packet", "案例材料", "case packet", "tài liệu tình huống", 7, [340, 290, 120, 70]),
-      p("planogram", "门店布局图", "store layout plan", "sơ đồ bố trí cửa hàng", 7, [440, 60, 200, 170]),
-      p("board", "白板", "whiteboard", "bảng trắng", 5, [70, 50, 350, 130]),
+      p("planogram", "门店布局图", "store layout plan", "sơ đồ bố trí cửa hàng", 7, [440, 78, 200, 152]),
+      p("board", "白板", "whiteboard", "bảng trắng", 5, [70, 78, 350, 104]),
       p("calc", "计算器", "calculator", "máy tính bỏ túi", 5, [490, 304, 50, 56]),
       p("notes", "便利贴", "sticky notes", "giấy nhớ", 7, [580, 300, 100, 60]),
-      p("clock", "计时器", "timer", "đồng hồ bấm giờ", 7, [670, 60, 90, 90]),
+      p("clock", "计时器", "timer", "đồng hồ bấm giờ", 7, [670, 78, 90, 72]),
     ],
   },
   {
@@ -296,8 +296,8 @@ export const RETAIL_SCENES: RetailScene[] = [
     vi: "Phòng thuyết trình",
     sound: "retail_hq",
     props: [
-      p("screen", "投影屏幕", "projection screen", "màn chiếu", 6, [80, 50, 440, 250]),
-      p("chart", "图表", "chart", "biểu đồ", 5, [540, 70, 200, 150]),
+      p("screen", "投影屏幕", "projection screen", "màn chiếu", 6, [80, 78, 440, 222]),
+      p("chart", "图表", "chart", "biểu đồ", 5, [540, 78, 200, 142]),
       p("pointer", "激光笔", "laser pointer", "bút laser", 8, [630, 306, 80, 24]),
       p("lectern", "讲台", "lectern", "bục giảng", 6, [600, 320, 150, 170]),
       p("score", "评分表", "scoring sheet", "phiếu chấm điểm", 6, [120, 340, 110, 70]),

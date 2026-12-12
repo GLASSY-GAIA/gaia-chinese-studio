@@ -156,8 +156,8 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     sound: "retail_store",
     props: [
       p("machine", "自动售票机", "ticket vending machine", "máy bán vé tự động", 5, [60, 190, 200, 290]),
-      p("map", "线路图", "route map", "bản đồ tuyến", 4, [290, 40, 300, 110]),
-      p("fares", "票价表", "fare table", "bảng giá vé", 4, [610, 40, 150, 130]),
+      p("map", "线路图", "route map", "bản đồ tuyến", 4, [290, 78, 300, 88]),
+      p("fares", "票价表", "fare table", "bảng giá vé", 4, [610, 78, 150, 104]),
       p("qr", "乘车码", "ride QR code", "mã QR đi tàu", 5, [290, 190, 110, 130]),
       p("gate", "闸机", "fare gate", "cửa soát vé", 5, [420, 320, 340, 160]),
       p("ticket", "单程票", "single-journey ticket", "vé một lượt", 4, [600, 288, 64, 32]),
@@ -171,8 +171,8 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     mood: "indoor",
     sound: "retail_store",
     props: [
-      p("screen", "站台屏幕", "platform display", "màn hình sân ga", 5, [70, 40, 260, 100]),
-      p("map", "线路图", "route map", "bản đồ tuyến", 4, [520, 40, 240, 110]),
+      p("screen", "站台屏幕", "platform display", "màn hình sân ga", 5, [70, 78, 260, 80]),
+      p("map", "线路图", "route map", "bản đồ tuyến", 4, [520, 78, 240, 88]),
       p("doors", "屏蔽门", "platform screen doors", "cửa chắn sân ga", 6, [60, 170, 440, 270]),
       p("seat", "座位", "seat", "chỗ ngồi", 3, [530, 330, 220, 110]),
       p("line", "安全线", "safety line", "vạch an toàn", 5, [60, 452, 690, 40]),
@@ -235,9 +235,9 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     mood: "indoor",
     sound: "retail_store",
     props: [
-      p("transfer", "换乘通道", "transfer passage", "lối chuyển tuyến", 5, [60, 50, 320, 100]),
+      p("transfer", "换乘通道", "transfer passage", "lối chuyển tuyến", 5, [60, 78, 320, 80]),
       p("escalator", "扶梯", "escalator", "thang cuốn", 5, [60, 180, 290, 280]),
-      p("exitsign", "出站", "exit the station", "ra khỏi ga", 4, [410, 50, 170, 100]),
+      p("exitsign", "出站", "exit the station", "ra khỏi ga", 4, [410, 78, 170, 80]),
       p("gate", "闸机", "fare gate", "cửa soát vé", 5, [380, 300, 270, 170]),
       p("map", "线路图", "route map", "bản đồ tuyến", 4, [600, 150, 160, 120]),
       p("phone", "手机", "mobile phone", "điện thoại", 2, [696, 286, 34, 56]),
@@ -267,9 +267,9 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     mood: "indoor",
     sound: "retail_store",
     props: [
-      p("board", "航班信息", "flight information", "thông tin chuyến bay", 5, [50, 40, 320, 120]),
+      p("board", "航班信息", "flight information", "thông tin chuyến bay", 5, [50, 78, 320, 96]),
       p("counter", "值机柜台", "check-in counter", "quầy làm thủ tục", 5, [50, 300, 340, 145]),
-      p("security", "安检", "security check", "kiểm tra an ninh", 5, [420, 50, 200, 100]),
+      p("security", "安检", "security check", "kiểm tra an ninh", 5, [420, 78, 200, 80]),
       p("suitcase", "行李箱", "suitcase", "va li", 4, [430, 270, 130, 200]),
       p("pass", "登机牌", "boarding pass", "thẻ lên máy bay", 5, [236, 254, 118, 46]),
       p("express", "机场快线", "airport express", "tuyến tàu sân bay", 6, [640, 170, 120, 272]),
@@ -284,7 +284,7 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     sound: "retail_store",
     props: [
       p("venue", "演唱会", "concert", "buổi hòa nhạc", 4, [40, 30, 340, 220]),
-      p("lasttrain", "末班车", "last train", "chuyến tàu cuối", 5, [440, 60, 200, 130]),
+      p("lasttrain", "末班车", "last train", "chuyến tàu cuối", 5, [440, 78, 200, 112]),
       p("barrier", "栏杆", "queue barrier", "lan can xếp hàng", 5, [50, 324, 400, 116]),
       p("xray", "安检", "security check", "kiểm tra an ninh", 5, [480, 280, 280, 160]),
       p("lightstick", "荧光棒", "glow stick", "que phát sáng", 6, [580, 258, 80, 22]),
@@ -299,7 +299,7 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     mood: "indoor",
     sound: "retail_hq",
     props: [
-      p("sign", "失物招领处", "lost-and-found office", "phòng giữ đồ thất lạc", 6, [60, 40, 360, 80]),
+      p("sign", "失物招领处", "lost-and-found office", "phòng giữ đồ thất lạc", 6, [60, 78, 360, 64]),
       p("desk", "服务台", "service counter", "quầy dịch vụ", 5, [60, 330, 470, 150]),
       p("phone", "手机", "mobile phone", "điện thoại", 2, [486, 222, 52, 78]),
       p("umbrella", "雨伞", "umbrella", "cái ô", 3, [570, 152, 76, 148]),
@@ -316,7 +316,7 @@ export const MOBILITY_SCENES: MobilityScene[] = [
     mood: "stage",
     sound: "retail_hq",
     props: [
-      p("screen", "大屏幕", "big screen", "màn hình lớn", 5, [60, 40, 500, 260]),
+      p("screen", "大屏幕", "big screen", "màn hình lớn", 5, [60, 78, 500, 222]),
       p("podium", "讲台", "lectern", "bục giảng", 6, [590, 250, 170, 220]),
       p("mic", "话筒", "microphone", "micro", 5, [616, 150, 60, 100]),
       p("audience", "观众", "audience", "khán giả", 5, [40, 400, 520, 90]),

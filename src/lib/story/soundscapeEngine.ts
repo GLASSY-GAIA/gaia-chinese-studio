@@ -2,12 +2,15 @@
 import { getAudioEngine } from "@/lib/audio/engine";
 import { useStoryAudio } from "./audioSettings";
 import { useNpcVoice } from "./ttsEngine";
+import { sceneSoundFiles, type SceneAccent, type SceneSound } from "./sceneAmbience";
 
 /*
  * Story soundscape: real recordings, played through the app's shared AudioContext.
  *
- *   bed bus ─┬─ ambience: looping room recordings (restaurant + simmering broth, or shop hum + street)
- *            └─ music:    a CC0 background track, looped
+ *   bed bus ─┬─ ambience: looping recordings for the scene on screen (sceneAmbience.ts: rain, traffic,
+ *            │            trains, wok…; else the story's own room: restaurant + broth, shop hum + street)
+ *            │            plus accents dropped in now and then (a train pulling in, a car horn)
+ *            └─ music:    a CC0 background track, looped (its own 🎵 switch)
  *            (ducked to 50% over 180 ms while an NPC speaks)
  *   sfx bus ─── one-shot recordings (clink, chime, right / try again, queue call, door, scanner, payment)
  *
@@ -175,6 +178,8 @@ class Soundscape {
   private loops: AudioBufferSourceNode[] = [];
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private profile: SoundProfile = "hotpot";
+  private sceneKey = "";
+  private timers: ReturnType<typeof setTimeout>[] = [];
   private unsubs: Array<() => void> = [];
   private generation = 0;
   running = false;
@@ -214,7 +219,7 @@ class Soundscape {
     const a = useStoryAudio.getState();
     const t = this.ctx.currentTime;
     this.ambience.gain.setTargetAtTime(a.ambienceOn ? a.ambienceVolume : 0, t, 0.08);
-    this.music.gain.setTargetAtTime(a.ambienceOn ? MUSIC_LEVEL * (0.4 + a.ambienceVolume) : 0, t, 0.08);
+    this.music.gain.setTargetAtTime(a.musicOn ? MUSIC_LEVEL * (0.4 + a.musicVolume) : 0, t, 0.08);
     this.sfx.gain.setTargetAtTime(a.sfxOn ? a.sfxVolume : 0, t, 0.05);
   }
 
@@ -240,12 +245,33 @@ class Soundscape {
     this.loops.push(src);
   }
 
+  /** Drop a scene accent in now and then, through the ambience bus (so it ducks and mutes with it). */
+  private accent(a: SceneAccent, gen: number, wait: number) {
+    const timer = setTimeout(async () => {
+      if (gen !== this.generation || !this.running) return;
+      const buf = await this.load(a.file);
+      if (!buf || gen !== this.generation || !this.running) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.value = a.gain * (0.75 + Math.random() * 0.25);
+      const pan = this.ctx.createStereoPanner();
+      pan.pan.value = Math.random() * 1.2 - 0.6;
+      src.connect(g).connect(pan).connect(this.ambience);
+      src.start();
+      if (!a.once) this.accent(a, gen, a.every[0] + Math.random() * (a.every[1] - a.every[0]));
+    }, wait * 1000);
+    this.timers.push(timer);
+  }
+
   /* ---------------------------------------------------------------- lifecycle */
 
-  async start(profile: SoundProfile = "hotpot") {
-    if (this.running && this.profile === profile) return;
+  async start(profile: SoundProfile = "hotpot", scene: SceneSound | null = null) {
+    const key = scene ? sceneSoundFiles(scene).join("|") : "";
+    if (this.running && this.profile === profile && this.sceneKey === key) return;
     if (this.running) this.stop();
     this.profile = profile;
+    this.sceneKey = key;
     this.running = true;
     const gen = ++this.generation;
     await getAudioEngine().resume();
@@ -253,7 +279,8 @@ class Soundscape {
     this.applySettings();
     this.duck(useNpcVoice.getState().speaking);
     const bed = STORY_BEDS[profile];
-    for (const a of bed.ambience) void this.loop(a.file, this.ambience, a.gain, gen);
+    for (const a of scene?.layers ?? bed.ambience) void this.loop(a.file, this.ambience, a.gain, gen);
+    for (const a of scene?.accents ?? []) this.accent(a, gen, a.first ?? a.every[0] + Math.random() * (a.every[1] - a.every[0]));
     void this.loop(bed.music, this.music, 1, gen);
     // Warm the one-shots so the first click sounds straight away.
     for (const f of new Set([...Object.values(STORY_SFX_FILES), ...Object.values(PROFILE_SFX[profile] ?? {})])) void this.load(f);
@@ -268,6 +295,8 @@ class Soundscape {
     this.generation++;
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
     this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15);
     const loops = this.loops;
     this.loops = [];
@@ -313,9 +342,26 @@ export function prefetchSoundscape(profile: SoundProfile = "hotpot") {
   else setTimeout(run, 1500);
 }
 
-/** Start the scene bed (ambience + music) for a story's profile. Call from a user gesture. */
-export function startSoundscape(profile: SoundProfile = "hotpot") {
-  void get()?.start(profile);
+/**
+ * Warm the HTTP cache with a scene's own recordings (e.g. the next scene's rain or trains) so its
+ * bed starts at once when the learner gets there.
+ */
+export function prefetchSceneSound(scene: SceneSound | null) {
+  if (typeof window === "undefined") return;
+  for (const f of sceneSoundFiles(scene)) {
+    if (prefetchedFiles.has(f)) continue;
+    prefetchedFiles.add(f);
+    void fetch(f, { priority: "low" } as RequestInit).catch(() => prefetchedFiles.delete(f));
+  }
+}
+const prefetchedFiles = new Set<string>();
+
+/**
+ * Start the scene bed (ambience + music) for a story's profile. `scene` (from sceneSoundFor) swaps
+ * the profile's room sound for the scene's own: rain, traffic, trains… Call from a user gesture.
+ */
+export function startSoundscape(profile: SoundProfile = "hotpot", scene: SceneSound | null = null) {
+  void get()?.start(profile, scene);
 }
 
 export function stopSoundscape() {

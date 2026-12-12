@@ -16,7 +16,8 @@ import { activeWorkspace } from "@/lib/workspace/workspace";
 import { choicesFor } from "@/lib/story/choiceValidator";
 import { setActiveStory, storySentence, storySource, toggleStorySnippet, useStoryProgress } from "@/lib/story/progressStore";
 import { captureStoryScene } from "@/lib/story/sceneShot";
-import { playSfx, startSoundscape, stopSoundscape } from "@/lib/story/soundscapeEngine";
+import { playSfx, prefetchSceneSound, startSoundscape, stopSoundscape } from "@/lib/story/soundscapeEngine";
+import { sceneSoundFor } from "@/lib/story/sceneAmbience";
 import {
   AUTO_ADVANCE_LINE,
   eventAfter,
@@ -395,13 +396,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       const p = useStoryProgress.getState().progress;
       const nextRate = story.npcRate?.(found.level.level) ?? scaffoldingFor(found.level.level).npcRate;
       prefetchNpcLines([openingLine(after, playCountFor(story.id, after.id, p), memory)], clerkNpc(after.npcId), nextRate);
+      prefetchSceneSound(sceneSoundFor(after)); // the next scene's rain / trains / wok, ready on arrival
     }
   }, [turnList, turn, memory, event, levels, story, npcId, npcRate]);
   // Pointing at the speed menu fetches the line on screen at every speed, ahead of the scene's other
   // lines, so a new pick replays at the real speed (until then a pitch-kept stretch plays at once).
   const warmSpeeds = () => prefetchNpcSpeeds(npcLine.chinese, npcId, NPC_SPEEDS.map((s) => (story.npcRate?.(level) ?? sc.npcRate) * s), "soon");
   useEffect(() => {
-    startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape);
+    startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape, sceneSoundFor(event));
     if (retail && event.backgroundId === "rj_chat") setTimeout(() => playSfx("message"), 500);
     if (retail && event.backgroundId === "rj_checkout") setTimeout(() => playSfx("scan"), 900);
     if (retail && event.backgroundId === "rj_presentation") setTimeout(() => playSfx("slide"), 700);
@@ -614,6 +616,15 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
       const target = Math.max(96, dockTop * 0.5);
       h = Math.max(h, (box.h - target) / (1 - FACE));
       top = Math.min(0, target - FACE * h);
+    }
+    // The table top (where the bowls, cups and documents sit) stays above the dialogue too where it can:
+    // the scene slides up until the props clear the dock, but never so far that the NPC's face goes
+    // under the HUD band.
+    const PROPS = 0.7; // the bottom of the table-top props, as a fraction of the stage height
+    if (box.dock) {
+      const lift = dockTop - 8 - PROPS * h;
+      const t = Math.max(box.h - h, 100 - FACE * h, lift);
+      if (t < top) top = t;
     }
     const w = (h * 16) / 9;
     const npcAt = (NPC_BOUNDS.x + NPC_BOUNDS.w / 2) / 100;
@@ -1120,7 +1131,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                     </button>
                   </>
                 )}
-                <AudioPopover clerkChoice={store} ambienceLabel={store ? L("Âm thanh cửa hàng", "Store ambience") : market ? L("Nhạc nền & âm thanh chợ", "Music & market sound") : luckin ? L("Nhạc nền & âm thanh quán cà phê", "Music & café sound") : mixue ? L("Nhạc nền & âm thanh tiệm kem", "Music & ice-cream shop sound") : undefined} />
+                <AudioPopover clerkChoice={store} />
               </span>
             </div>
 

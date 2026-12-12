@@ -177,7 +177,7 @@ export const SICHUAN_SCENES: SichuanScene[] = [
     light: "morning",
     props: [
       p("chilies", "干辣椒", "dried chilies", "ớt khô", 5, [230, 140, 120, 170]),
-      p("price", "价格牌", "price card", "bảng giá", 5, [390, 70, 190, 104]),
+      p("price", "价格牌", "price card", "bảng giá", 5, [390, 78, 190, 96]),
       p("pork", "猪肉", "pork", "thịt heo", 3, [604, 140, 156, 126]),
       p("scale", "老秤", "old steelyard scale", "cân đòn", 7, [50, 140, 150, 180]),
       p("pepper", "花椒", "Sichuan pepper", "hoa tiêu", 6, [216, 336, 136, 120]),
@@ -230,8 +230,8 @@ export const SICHUAN_SCENES: SichuanScene[] = [
     light: "day",
     props: [
       p("derrick", "盐井", "salt well derrick", "giếng muối", 7, [50, 130, 170, 340]),
-      p("map", "贸易路线图", "salt trade route map", "bản đồ tuyến buôn muối", 8, [250, 56, 280, 170]),
-      p("panel", "展板", "exhibition panel", "bảng trưng bày", 7, [560, 64, 200, 170]),
+      p("map", "贸易路线图", "salt trade route map", "bản đồ tuyến buôn muối", 8, [250, 78, 280, 148]),
+      p("panel", "展板", "exhibition panel", "bảng trưng bày", 7, [560, 78, 200, 156]),
       p("salt", "井盐", "well salt", "muối giếng", 8, [244, 378, 124, 92]),
       p("rabbit", "冷吃兔", "spicy cold rabbit", "thỏ cay ăn nguội", 8, [384, 366, 116, 104], "lěngchī tù"),
       p("noodles", "燃面", "Yibin burning noodles", "mì Nghi Tân", 8, [520, 374, 126, 96], "ránmiàn"),
@@ -248,7 +248,7 @@ export const SICHUAN_SCENES: SichuanScene[] = [
     props: [
       p("shelves", "书架", "bookshelves", "kệ sách", 5, [20, 36, 180, 454]),
       p("photo", "老照片", "old photograph", "ảnh cũ", 6, [290, 110, 150, 116]),
-      p("screen", "投影", "projection screen", "màn chiếu", 7, [464, 36, 300, 190]),
+      p("screen", "投影", "projection screen", "màn chiếu", 7, [464, 78, 300, 152]),
       p("lectern", "讲台", "lectern", "bục giảng", 6, [474, 280, 150, 210]),
       p("recipe", "手写食谱", "handwritten recipe", "công thức viết tay", 8, [364, 404, 104, 86]),
       p("laptop", "笔记本电脑", "laptop", "máy tính xách tay", 4, [212, 398, 140, 92]),
@@ -264,7 +264,7 @@ export const SICHUAN_SCENES: SichuanScene[] = [
     light: "night",
     props: [
       p("monitors", "监视器", "editing monitors", "màn hình dựng", 7, [70, 54, 350, 170]),
-      p("poster", "海报", "documentary poster", "áp phích phim", 5, [454, 40, 220, 190]),
+      p("poster", "海报", "documentary poster", "áp phích phim", 5, [454, 78, 220, 152]),
       p("timeline", "时间线", "edit timeline", "dòng thời gian dựng phim", 8, [70, 286, 460, 70]),
       p("camera", "摄像机", "video camera", "máy quay", 6, [560, 290, 190, 210]),
       p("consent", "知情同意书", "informed consent form", "giấy đồng ý có hiểu biết", 9, [100, 400, 160, 100]),
