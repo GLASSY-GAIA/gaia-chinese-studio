@@ -19,7 +19,7 @@ import { PkuRentalProp } from "./PkuRentalProps";
  */
 
 const btn =
-  "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[2px_2px_0_#37343A]";
+  "press inline-flex h-8 items-center justify-center gap-1 rounded-md border-[1.5px] border-charcoal px-2.5 text-[12px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)]";
 
 const ZH_NUM = ["零", "一", "两", "三", "四", "五", "六", "七", "八", "九", "十"];
 const zhNum = (n: number) => ZH_NUM[n] ?? String(n);
@@ -233,7 +233,7 @@ export function QueueKiosk({ config, onConfirm }: { config: InteractivePropConfi
   const zh = `${zhNum(size)}位`;
   return (
     <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[66%]" data-testid="prop-queue-kiosk">
-      <div className="w-[min(92%,300px)] border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[3px_3px_0_#37343A]">
+      <div className="w-[min(92%,300px)] border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]">
         <div className="flex items-center border-b-[1.5px] border-charcoal bg-[var(--brand-strong,#FF3737)] px-2 py-1 text-white">
           <span lang="zh-Hans" className="font-zh text-[13px] font-bold">取号机</span>
           <span className="ml-auto truncate text-[10.5px]">{storyLabel(config.promptLabelByLang)}</span>
@@ -320,7 +320,7 @@ export function BillScanner({ config, eventId, onConfirm }: { config: Interactiv
   const total = billTotal(lines);
   return (
     <div className="flex h-full w-full items-center justify-center bg-charcoal/40 sm:w-[66%]" data-testid="prop-bill-scanner">
-      <div className="w-[min(92%,320px)] border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[3px_3px_0_#37343A]">
+      <div className="w-[min(92%,320px)] border-[1.5px] border-charcoal bg-[#FFFDF9] shadow-[2px_2px_0_var(--color-ink-soft)]">
         <div className="flex items-center border-b-[1.5px] border-charcoal bg-[var(--brand-strong,#FF3737)] px-2 py-1 text-white">
           <span lang="zh-Hans" className="font-zh text-[13px] font-bold">扫码买单</span>
           <span className="ml-auto truncate text-[10.5px]">{storyLabel(config.promptLabelByLang)}</span>

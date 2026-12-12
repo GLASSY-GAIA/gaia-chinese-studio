@@ -1,4 +1,5 @@
 import type { PlayerChoiceOption, StoryEventState } from "@/types/story";
+import { PASS_SCORE } from "./storyEngine";
 
 /*
  * Four-dimension feedback after a scene: 听力 listening, 表达 expression, 词汇 vocabulary,
@@ -22,7 +23,7 @@ export function eventFeedback(state: Pick<StoryEventState, "wrongPicks" | "lastS
   const wrong = state.wrongPicks.length;
   const score = state.lastScore;
   const listening = clamp(3 - wrong);
-  const expression = state.needsPractice ? 1 : score == null ? 2 : clamp(score >= 85 ? 3 : score >= 65 ? 2 : 1);
+  const expression = state.needsPractice ? 1 : score == null ? 2 : clamp(score >= 85 ? 3 : score >= PASS_SCORE ? 2 : 1);
   // Longer, fuller replies (or ones carrying the picked dish/sauce) use more of the scene's words.
   const len = option ? option.chineseTemplate.replace(/\{\w+\}/g, "菜菜").replace(/[，。？！、\s]/g, "").length : 0;
   const vocabulary = clamp(len >= 10 ? 3 : len >= 5 ? 2 : 1);

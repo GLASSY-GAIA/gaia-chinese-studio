@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { NpcExpression, NpcId, PkuBackgroundId } from "@/types/story";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import { pkuSceneById, type PkuProp } from "@/data/stories/pku/world";
-import { BodyShade, Face, HairShine, headClass, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, Pose, RimGlow, Stitch, type FigureMood, type FigureProp } from "./Figure";
 
 /*
  * 北京大学租房记 art: nine Haidian scenes on one 1200 × 675 stage, every prop drawn inside its own
@@ -1243,9 +1243,11 @@ export function PkuPerson({ id, expression, intro = false }: { id: NpcId; expres
     <g data-testid="npc-character" data-npc={id} data-state={speaking ? "speaking" : expression} data-mood={m.mood} data-expression={expression}>
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        <HairBack l={l} />
+        <BackHair mood={m.mood} speaking={speaking}>
+          <HairBack l={l} />
+        </BackHair>
         <Outfit l={l} />
-        <g className={headClass(m.mood, speaking)}>
+        <Head mood={m.mood} speaking={speaking}>
           <Face seed={id} skin={l.skin} shade={l.shade} brow={l.style === "grey_short" ? "#5A5250" : l.hair} lips={l.lips} mood={m.mood} speaking={speaking} lines={l.lines} iris={l.iris} hair={<HairFront l={l} />}>
             {l.glasses && (
               <g stroke="#3A3234" strokeWidth={4} fill="rgba(255,255,255,0.12)">
@@ -1256,7 +1258,7 @@ export function PkuPerson({ id, expression, intro = false }: { id: NpcId; expres
             )}
             {expression === "strict" && <path d="M192 168 l-6 -10 M208 168 l6 -10" stroke="#5A3A30" strokeWidth={3} strokeLinecap="round" />}
           </Face>
-        </g>
+        </Head>
         <Pose mood={m.mood} sleeve={l.sleeve} skin={l.skin} shade={l.shade} outline={l.edge} prop={l.prop} />
       </g>
       <Accent kind={m.accent} />

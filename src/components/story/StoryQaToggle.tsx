@@ -25,7 +25,7 @@ export function StoryQaToggle() {
         data-testid="story-unlock-all"
         onClick={() => setUnlockAll(!on)}
         className={cx(
-          "press h-7 shrink-0 rounded-md border-[1.5px] border-charcoal px-2.5 text-[11px] font-bold shadow-[2px_2px_0_#37343A]",
+          "press h-7 shrink-0 rounded-md border-[1.5px] border-charcoal px-2.5 text-[11px] font-bold shadow-[1.5px_1.5px_0_var(--color-ink-soft)]",
           on ? "bg-accent text-on-accent" : "bg-paper hover:bg-blush-soft",
         )}
       >

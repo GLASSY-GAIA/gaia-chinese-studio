@@ -21,12 +21,13 @@ import { parseMemory } from "./scenarioMemory";
  *   INTRO_NPC_SPEAKS ─NPC_DONE─▶ PROP_INTERACTION ─PROP_CONFIRM─▶ PLAYER_CHOOSES_RESPONSE
  *                          └──────────(no prop)──────────────────▶        │ CHOOSE
  *                                                                  PLAYER_SPEAKS ─SPEAK_START─▶ EVALUATE_SPEECH
- *   EVALUATE_SPEECH ─SCORED ≥ 65─▶ EVENT_SUCCESS (happy_delighted, Next Event →)
- *                   ─SCORED < 65─▶ EVENT_RETRY (confused, speak again)          fails 1–2
- *                   ─SCORED < 65─▶ EVENT_AUTO_ADVANCED (polite smile, Needs Practice) fail 3
+ *   EVALUATE_SPEECH ─SCORED > 55─▶ EVENT_SUCCESS (happy_delighted, Next Event →)
+ *                   ─SCORED ≤ 55─▶ EVENT_RETRY (confused, speak again)          fails 1–2
+ *                   ─SCORED ≤ 55─▶ EVENT_AUTO_ADVANCED (polite smile, Needs Practice) fail 3
  */
 
-export const PASS_SCORE = 65;
+/** A take passes when it scores more than 55/100 (scores are whole numbers, so 56+). */
+export const PASS_SCORE = 56;
 export const MAX_FAILS = 3;
 export const STORY_PROGRESS_KEY = "gaia_zh_studio_story_progress";
 
@@ -97,6 +98,11 @@ export function storyReducer(state: StoryEventState, action: StoryAction): Story
     case "UNSCORED": {
       if (state.phase !== "EVALUATE_SPEECH") return state;
       return ({ ...state, phase: state.consecutiveFails > 0 ? "EVENT_RETRY" : "PLAYER_SPEAKS" });
+    }
+    case "SKIP_SPEAKING": {
+      // The fallback for learners who can't or don't want to use the mic: the reply was right, so the scene moves on.
+      if ((state.phase !== "PLAYER_SPEAKS" && state.phase !== "EVENT_RETRY") || !state.selectedOptionId) return state;
+      return ({ ...state, phase: "EVENT_SUCCESS", expression: "happy_delighted", npcSays: "success", skippedSpeaking: true, completed: true });
     }
     case "SCORED": {
       if (state.phase !== "EVALUATE_SPEECH") return state;

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { NPC_WORD } from "@/data/story/scenes";
 import { useNpcVoice } from "@/lib/story/ttsEngine";
 import type { NpcExpression, NpcId } from "@/types/story";
-import { BodyShade, Face, HairShine, headClass, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
+import { BodyShade, Face, HairShine, BackHair, Head, MoodAccent, Pose, RimGlow, Stitch, type FigureProp } from "./Figure";
 
 /*
  * Illustrated half-body restaurant NPCs (vector, 400×640 local box, waist at the bottom edge),
@@ -316,9 +316,11 @@ export function NpcCharacter({ id, mood, expression }: NpcCharacterProps) {
     <g data-testid="npc-character" data-npc={id} data-state={state} data-mood={mood} data-expression={expression} aria-label={`${NPC_WORD[id].name}`} pointerEvents="none">
       <RimGlow on={speaking} />
       <g className="npc-breathe">
-        <Hair look={look} back />
+        <BackHair mood={mood} speaking={speaking}>
+          <Hair look={look} back />
+        </BackHair>
         {look.outfit(mood)}
-        <g className={headClass(mood, speaking)}>
+        <Head mood={mood} speaking={speaking}>
           <Face
             seed={id}
             skin={look.skin}
@@ -366,7 +368,7 @@ export function NpcCharacter({ id, mood, expression }: NpcCharacterProps) {
               </g>
             )}
           </Face>
-        </g>
+        </Head>
         <Pose mood={mood} sleeve={look.sleeve} skin={look.skin} shade={look.skinShade} outline={look.sleeveEdge} prop={look.prop} />
       </g>
       <MoodAccent mood={mood} />
