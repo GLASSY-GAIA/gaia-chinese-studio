@@ -69,6 +69,15 @@ export type NpcId =
   | "mx_rider"
   | "mx_club_lead"
   | "mx_club_member"
+  // 四川街头美食探索记: eight roles (the learner plays 小林), one speaking per scene.
+  | "sc_wang"
+  | "sc_popo"
+  | "sc_zhou"
+  | "sc_jie"
+  | "sc_prof"
+  | "sc_anna"
+  | "sc_vendor"
+  | "sc_uncle"
   // 北京大学租房记: nine roles in Haidian, one speaking per scene.
   | "pku_wang"
   | "pku_li"
@@ -262,6 +271,22 @@ export type RetailBackgroundId =
   | "rj_presentation"
   | "rj_hr_room";
 
+/**
+ * The 四川街头美食探索记 scenes (src/data/stories/sichuan/world.ts): Chengdu neighbourhoods, Leshan,
+ * Zigong & Yibin, the university archive and the documentary edit suite.
+ */
+export type SichuanBackgroundId =
+  | "sc_noodle_shop"
+  | "sc_breakfast"
+  | "sc_teahouse"
+  | "sc_night_market"
+  | "sc_wet_market"
+  | "sc_kitchen"
+  | "sc_leshan"
+  | "sc_zigong"
+  | "sc_archive"
+  | "sc_edit_suite";
+
 /** A zone the learner can walk in the in-scene explore mode (美宜佳 store or 广州菜市场). */
 export type WalkZoneId = MeiyijiaZoneId | MarketZoneId;
 
@@ -285,10 +310,38 @@ export type RentalPropType =
   | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
   | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType;
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType;
+/** 四川街头美食探索记: the six culinary & documentary widgets (src/components/story/SichuanProps.tsx). */
+export type CulinaryPropType =
+  | "flavor_spice_profiler" // Balance 麻 (花椒), 辣 (辣椒油), 蒜泥, 醋, 糖 & pick cooling remedies (冰粉/豆浆)
+  | "wet_market_scale_cart" // Weigh ingredients by 斤 & 两, inspect 郫县豆瓣酱, calculate totals
+  | "skewer_pot_counter" // Pick 串串香 / 钵钵鸡 skewers (竹签) & tally the bill by stick count
+  | "stall_unit_economics" // Model a noodle bowl's price vs 原材料成本, 租金, 人工成本 & 利润率
+  | "dianping_review_auditor" // Separate real 口碑 from 网红流量 hype & unrealistic reviews
+  | "documentary_storyboard"; // Pick ethical clips, verify 知情同意 & frame the thesis
+
+/** What a 四川 widget asks for (all optional; each widget has sensible defaults). */
+export interface CulinaryPropGoal {
+  /** flavor_spice_profiler: target 辣 (0 不辣 … 3 特辣) and 麻 (0 不麻 … 3 多麻) levels. */
+  la?: number;
+  ma?: number;
+  /** flavor_spice_profiler: the dish in the bowl and whether a cooling remedy must be picked. */
+  dish?: string;
+  cool?: boolean;
+  /** wet_market_scale_cart: the cart to fill, as [item id, 两]. */
+  cart?: Array<[string, number]>;
+  /** skewer_pot_counter: "chuanchuan" (hot pot, by stick) or "bobo" (cold bowl, by stick). */
+  mode?: "chuanchuan" | "bobo";
+  /** skewer_pot_counter: sticks to pick before counting. */
+  sticks?: number;
+  /** stall_unit_economics: the lowest margin (percent) that keeps the stall alive. */
+  margin?: number;
+  /** dianping_review_auditor / documentary_storyboard: which data set to show. */
+  set?: string;
+}
 
 /** 蜜雪冰城 order simulator: how far the learner has to go before the dialogue continues. */
 export type MixueOrderStep = "product" | "cart" | "paid";
@@ -332,6 +385,8 @@ export interface InteractivePropConfig {
   luckin?: { step: LuckinOrderStep; coupons?: string[]; drink?: string; cups?: number };
   /** mixue_order: the step that completes the prop, the promotions on offer, the product opened first, items needed. */
   mixue?: { step: MixueOrderStep; promos?: string[]; product?: string; items?: number };
+  /** 四川街头美食探索记 widgets: what the task asks for. */
+  culinary?: CulinaryPropGoal;
   /** 城市出行记 widgets: the scenario they open on (stations, fares, route options…). */
   contextData?: Record<string, unknown>;
   /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */

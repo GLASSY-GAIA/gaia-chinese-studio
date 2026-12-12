@@ -43,12 +43,26 @@ const RETAIL: Record<string, ClarifySetting> = {
   rj_checkout: "shop",
   rj_presentation: "stage",
 };
+/** 四川街头美食探索记: noodle shop and teahouse are restaurants; stalls and streets are street; home kitchen, museum, archive and edit suite are quiet rooms. */
+const SICHUAN: Record<string, ClarifySetting> = {
+  sc_noodle_shop: "restaurant",
+  sc_breakfast: "street",
+  sc_teahouse: "restaurant",
+  sc_night_market: "market",
+  sc_wet_market: "market",
+  sc_kitchen: "office",
+  sc_leshan: "street",
+  sc_zigong: "office",
+  sc_archive: "office",
+  sc_edit_suite: "office",
+};
 
 /** The setting of a scene; `call` when the NPC is on the phone or a video call. */
 export function clarifySetting(bg: BackgroundId, call = false): ClarifySetting {
   if (call) return "call";
   if (HAIDILAO[bg]) return HAIDILAO[bg];
   if (MOBILITY[bg]) return MOBILITY[bg];
+  if (SICHUAN[bg]) return SICHUAN[bg];
   if (bg.startsWith("rj_")) return RETAIL[bg] ?? "office";
   if (bg.startsWith("gzm_")) return "market";
   if (bg === "lk_outside" || bg === "mx_outside" || bg === "myj_storefront") return "street";
@@ -123,7 +137,7 @@ const NEUTRAL: Record<"low" | "mid" | "high", Tri[]> = {
 const band = (level: HskStage) => (level <= 2 ? "low" : level <= 5 ? "mid" : "high");
 
 /** NPCs who talk to the learner as an equal (friends, classmates, colleagues) or as an elder to a younger person: 你, not 您. */
-const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen/;
+const PEERS = /friend|classmate|coworker|colleague|club_|xiaozhang|rjob_zhou|auntie_chen|sc_wang|sc_anna|sc_popo|sc_uncle/;
 export const isPeerNpc = (id: NpcId) => PEERS.test(id);
 
 /** 您 → 你 for peers (the English and Vietnamese already read naturally either way). */

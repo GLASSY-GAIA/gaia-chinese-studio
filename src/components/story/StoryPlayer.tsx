@@ -68,6 +68,7 @@ import { PkuRentalStage } from "./PkuRentalStage";
 import { RetailCareerStage } from "./RetailCareerStage";
 import { forNpc } from "@/lib/story/clarify";
 import { MetroDidiStage } from "./MetroDidiStage";
+import { SichuanFoodStage } from "./SichuanFoodStage";
 import { RetailCareerSimulator } from "./RetailCareerSimulator";
 import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
@@ -248,6 +249,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const metro = story.stage === "metro";
   /** 北京大学租房记: its own SVG stage (Haidian flats, agency, campus) and the housing widgets. */
   const pku = story.stage === "pku";
+  /** 四川街头美食探索记: its own SVG street-food stage and the six culinary widgets. */
+  const sichuan = story.stage === "sichuan";
   /** Stories with a walkable map in the dock (逛便利店 / 逛菜市场). */
   const walk = store || market;
   const level = found.level.level;
@@ -852,6 +855,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 <MetroDidiStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} rush={event.rush} />
               ) : pku ? (
                 <PkuRentalStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
+              ) : sichuan ? (
+                <SichuanFoodStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : retail ? (
                 <RetailCareerStage event={event} backgroundId={event.backgroundId} npcId={event.npcId} expression={state.expression} intro={state.phase === "INTRO_NPC_SPEAKS"} hotspots={event.hotspots} onPick={pick} view={stageBox.view} />
               ) : market ? (
