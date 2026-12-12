@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { L } from "@/i18n/messages";
 import { useStoryAudio } from "@/lib/story/audioSettings";
+import { useSoundscapeStatus } from "@/lib/story/soundscapeEngine";
+import { PROFILE_LABEL } from "@/lib/story/storySynth";
 import { storySource, toggleStorySnippet } from "@/lib/story/progressStore";
 import { captureStoryScene } from "@/lib/story/sceneShot";
 import { usePopover } from "@/lib/state/popover";
@@ -127,18 +129,28 @@ export function IconPill({ label, active, onClick, children, testId, activeClass
   );
 }
 
-function Row({ label, on, value, onToggle, onValue, testId }: { label: string; on: boolean; value: number; onToggle(): void; onValue(v: number): void; testId: string }) {
+function Switch({ label, on, onToggle, testId }: { label: string; on: boolean; onToggle(): void; testId?: string }) {
   return (
-    <div className="flex flex-col gap-1.5 py-2" data-testid={testId}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} data-testid={testId} className={cx(
+        "press relative h-6 w-11 shrink-0 rounded-none border-[1.5px] border-charcoal transition-colors after:absolute after:top-[2px] after:h-4 after:w-4 after:border-[1.5px] after:border-charcoal after:bg-paper after:transition-[left] after:content-['']",
+        on ? "bg-accent after:left-[21px]" : "bg-cream-deep after:left-[2px]",
+      )}
+    />
+  );
+}
+
+function Row({ label, zh, on, value, onToggle, onValue, testId, disabled }: { label: string; zh?: string; on: boolean; value: number; onToggle(): void; onValue(v: number): void; testId: string; disabled?: boolean }) {
+  const name = zh ? `${zh} · ${label}` : label;
+  return (
+    <div className={cx("flex flex-col gap-1 py-1.5", disabled && "opacity-45")} data-testid={testId}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] font-semibold text-charcoal">{label}</span>
-        <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className={cx(
-            "press relative h-6 w-11 shrink-0 rounded-none border-[1.5px] border-charcoal transition-colors after:absolute after:top-[2px] after:h-4 after:w-4 after:border-[1.5px] after:border-charcoal after:bg-paper after:transition-[left] after:content-['']",
-            on ? "bg-accent after:left-[21px]" : "bg-cream-deep after:left-[2px]",
-          )}
-        />
+        <span className="text-[13px] font-semibold text-charcoal">
+          {zh && <span className="mr-1 font-bold">{zh}</span>}
+          {zh ? <span className="font-medium text-charcoal/75">{label}</span> : label}
+        </span>
+        <Switch label={name} on={on} onToggle={onToggle} />
       </div>
-      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={label} className="w-full accent-[var(--accent-primary)] disabled:opacity-40" />
+      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={!on || disabled} onChange={(e) => onValue(Number(e.target.value) / 100)} aria-label={name} className="w-full accent-[var(--accent-primary)] disabled:opacity-40" />
     </div>
   );
 }
@@ -148,6 +160,8 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const a = useStoryAudio();
+  const profile = useSoundscapeStatus((s) => s.profile);
+  const ducking = useSoundscapeStatus((s) => s.ducking);
   useEffect(() => useStoryAudio.getState().hydrate(), []);
   useEffect(() => {
     if (!open) return;
@@ -166,7 +180,21 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
         <span aria-hidden>🎵</span>
       </IconPill>
       {open && (
-        <div className={cx(overlayCard, "absolute right-0 top-11 z-50 w-[min(300px,86vw)] px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
+        <div className={cx(overlayCard, "absolute right-0 top-11 z-50 max-h-[calc(100vh-120px)] w-[min(300px,86vw)] overflow-y-auto px-4 py-2")} role="dialog" aria-label={L("Âm thanh", "Audio")} data-testid="audio-popover">
+          <div className="flex items-center justify-between gap-3 border-b border-charcoal/15 pb-2 pt-1" data-testid="audio-scene-master">
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[13px] font-bold text-charcoal">{L("Âm thanh cảnh", "Scene audio")}</span>
+              {profile && (
+                <span className="mt-0.5 inline-flex w-fit items-center gap-1 border border-charcoal/30 bg-blush-soft px-1.5 py-px text-[11px] font-semibold text-charcoal" data-testid="audio-profile-badge" data-profile={profile}>
+                  ♪ {PROFILE_LABEL[profile].zh} · {L(PROFILE_LABEL[profile].vi, PROFILE_LABEL[profile].en)}
+                </span>
+              )}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-charcoal/70">{a.sceneAudioOn ? "ON" : "OFF"}</span>
+              <Switch label={L("Âm thanh cảnh", "Scene audio")} on={a.sceneAudioOn} onToggle={() => a.set({ sceneAudioOn: !a.sceneAudioOn })} testId="audio-scene-switch" />
+            </span>
+          </div>
           <Row label={L("Giọng nhân vật", "NPC voice")} on={a.voiceOn} value={a.voiceVolume} onToggle={() => a.set({ voiceOn: !a.voiceOn })} onValue={(v) => a.set({ voiceVolume: v })} testId="audio-voice" />
           {clerkChoice && (
             <div className="flex items-center justify-between gap-3 py-2" data-testid="audio-clerk">
@@ -180,11 +208,26 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
               </span>
             </div>
           )}
-          <Row label={ambienceLabel ?? L("Âm thanh cảnh (mưa, xe cộ…)", "Scene sound (rain, traffic…)")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
-          <Row label={L("Nhạc nền", "Background music")} on={a.musicOn} value={a.musicVolume} onToggle={() => a.set({ musicOn: !a.musicOn })} onValue={(v) => a.set({ musicVolume: v })} testId="audio-music" />
-          <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
+          <Row zh="音乐" label={L("Nhạc nền", "Music bed")} disabled={!a.sceneAudioOn} on={a.musicOn} value={a.musicVolume} onToggle={() => a.set({ musicOn: !a.musicOn })} onValue={(v) => a.set({ musicVolume: v })} testId="audio-music" />
+          <Row zh="环境" label={ambienceLabel ?? L("Phòng & phố (mưa, xe…)", "Room & street (rain, traffic…)")} disabled={!a.sceneAudioOn} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row zh="音效" label={L("Đồ vật & thao tác", "Props & actions")} disabled={!a.sceneAudioOn} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
+          <div className="flex flex-col gap-1 border-t border-charcoal/15 py-2" data-testid="audio-ducking">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px] font-semibold text-charcoal">
+                <span className="mr-1 font-bold">人声优先自动降音</span>
+                <span className="block text-[11px] font-medium text-charcoal/70">{L("Hạ nhạc & tiếng nền khi nhân vật nói hoặc bạn thu âm", "Lower music & ambience while the NPC speaks or you record")}</span>
+              </span>
+              <Switch label={L("Ưu tiên giọng nói", "Voice priority ducking")} on={a.duckingOn} onToggle={() => a.set({ duckingOn: !a.duckingOn })} testId="audio-ducking-switch" />
+            </div>
+            {a.duckingOn && ducking && (
+              <span className="inline-flex w-fit items-center gap-1.5 bg-blush-soft px-1.5 py-px text-[11px] font-semibold text-charcoal" data-testid="audio-ducking-live" role="status">
+                <span aria-hidden className="h-1.5 w-1.5 animate-pulse bg-accent" />
+                Ducking Active · 护航人声
+              </span>
+            )}
+          </div>
           <p className="border-t border-charcoal/15 py-2 text-[11px] leading-snug text-charcoal/70" data-testid="audio-credits">
-            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0).", "Real recordings from the Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0).")}{" "}
+            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0). Nhạc nền 6 chiến dịch và âm thanh đồ vật được tổng hợp trực tiếp.", "Real recordings from the Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0). The six campaigns' music beds and prop sounds are synthesized live.")}{" "}
             <a href="/audio/story/CREDITS.md" target="_blank" rel="noreferrer" className="underline">
               {L("Chi tiết", "Details")}
             </a>
