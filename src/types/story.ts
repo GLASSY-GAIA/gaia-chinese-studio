@@ -1,3 +1,4 @@
+import type { PropFoleyId } from "@/lib/story/propFoleyIds";
 /**
  * 《火锅大冒险：海底捞的一天》 Hot Pot Adventure: A Day at Haidilao.
  *
@@ -474,6 +475,8 @@ export interface SceneHotspot {
   hskLevel: HskStage;
   bounds: { x: number; y: number; w: number; h: number }; // Percentage coordinates on stage
   isNpc?: boolean;
+  /** The tactile sound a click plays (src/lib/story/propFoleyIds.ts), for props that have one. */
+  foleyId?: PropFoleyId;
 }
 
 export interface InteractivePropConfig {

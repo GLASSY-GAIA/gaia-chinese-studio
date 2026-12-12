@@ -2,13 +2,15 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toPinyin } from "@/data/story/author";
 import { MOBILITY_SLOTS, PHONE_CALLS, STAGE_H, STAGE_W, mobilitySceneById, type MobilityProp } from "@/data/stories/metro/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { MobilityBackgroundId, SceneHotspot, StoryEvent } from "@/types/story";
 import { moodFor } from "./art/NpcCharacter";
 import { Crowd, INK, MetroPropArt, MetroRoom } from "./art/MetroDidiArt";
 import { RetailPerson } from "./art/RetailCareerArt";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
+import { vividHotspots } from "@/data/story/sceneHotspots";
+import { VividPropLayer } from "./VividPropLayer";
 import { GroundShadows } from "./SceneDepthLayout";
 import { drawnSurfaceAt } from "./hitProbe";
 import { surfaceWord } from "@/data/story/surfaces";
@@ -99,7 +101,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
     return () => clearTimeout(t);
   }, [pinned, surface]);
 
-  const all = useMemo(() => metroHotspots(bg, event?.hotspots ?? hotspots), [bg, event, hotspots]);
+  const all = useMemo(() => [...metroHotspots(bg, event?.hotspots ?? hotspots), ...vividHotspots(bg)], [bg, event, hotspots]);
   const npcSpot = all.find((h) => h.isNpc);
   const mood = moodFor(expression, intro);
   const phone = event ? isPhoneScene(event) : npcId === "didi_support";
@@ -125,7 +127,9 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
   const pick = (h: SceneHotspot, prop?: MobilityProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const keys = (h: SceneHotspot, prop?: MobilityProp) => (e: KeyboardEvent) => {
@@ -205,6 +209,7 @@ export function MetroDidiStage({ event, backgroundId, npcId, expression, intro =
             </g>
           );
         })}
+        <VividPropLayer scene={bg} lit={(id) => Boolean(hot(id))} onHover={(id, on) => setHover((v) => (on ? id : v === id ? null : v))} onPick={(h) => pick(h)} />
         {/* The speaker: in the room, or on a phone call inside the call card. */}
         <g
           className="md-npc cursor-pointer"

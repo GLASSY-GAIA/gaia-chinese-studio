@@ -1,5 +1,5 @@
-import type { Glossary } from "@/data/story/author";
-import type { DialogueTurn, DialogueVariant, HskStage, LuckinZoneId, NpcId, StoryEvent } from "@/types/story";
+import { toPinyin, type Glossary } from "@/data/story/author";
+import type { DialogueTurn, DialogueVariant, HskStage, LuckinZoneId, NpcId, SceneHotspot, StoryEvent } from "@/types/story";
 
 /*
  * 瑞幸咖啡 (Luckin Coffee) world: the four environments, where every prop sits on the stage, the drink
@@ -458,4 +458,12 @@ export function orderCodesIn(event: StoryEvent): string[] {
   }
   event.followUps?.forEach((turn) => turn.forEach(add));
   return [...new Set(lines.join(" ").match(/(?<![A-Za-z0-9])[A-Z]\d{3}(?!\d)/g) ?? [])];
+}
+
+/** Every drawn prop of a zone as a hotspot, so each answers with its own word (walk mode and dialogue scenes). */
+export function luckinZoneHotspots(zone: LuckinZoneId): SceneHotspot[] {
+  return LUCKIN_PROPS[zone].map((p) => {
+    const g = LUCKIN_GLOSSARY[p.word];
+    return { id: `${zone}-walk-${p.slot}`, word: p.word, pinyin: g?.[3] ?? toPinyin(p.word), glossByLang: { en: g?.[0] ?? "", vi: g?.[1] ?? "" }, hskLevel: g?.[2] ?? 3, bounds: pct(p.rect) };
+  });
 }

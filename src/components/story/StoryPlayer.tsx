@@ -44,14 +44,13 @@ import { clerkNpc, prefetchNpcLines, prefetchNpcSpeeds, speakNpcLine, speakProdu
 import { npcLinesAhead, openingLine } from "@/lib/story/npcPrefetch";
 import { NPC_SPEEDS, speedLabel, useNpcSpeed, type NpcSpeed } from "@/lib/story/npcSpeed";
 import { DIMENSION_LABEL, facetsFor, feedbackFor } from "@/lib/story/feedbackEngine";
-import { DRINKS, LUCKIN_PROPS, LUCKIN_ZONES, LUCKIN_GLOSSARY, isLuckinZoneId, orderCodesIn, pct } from "@/data/stories/luckin/catalog";
+import { DRINKS, LUCKIN_ZONES, isLuckinZoneId, luckinZoneHotspots, orderCodesIn } from "@/data/stories/luckin/catalog";
 
 const DRINK_CATEGORY: Record<string, CoffeeProfile["favoriteCategory"]> = Object.fromEntries(DRINKS.map((d) => [d.id, d.category]));
 import { LuckinOrderSimulator } from "./LuckinOrderSimulator";
 import { MixueOrderSimulator } from "./MixueOrderSimulator";
 import { MixueStage, SnowKingCard } from "./MixueStage";
 import { MIXUE_ZONES } from "@/data/stories/mixue/catalog";
-import { toPinyin } from "@/data/story/author";
 import { itemById } from "@/data/stories/meiyijiaStory";
 import { productById, seasonOf, type MarketProduct, type Season } from "@/data/stories/guangzhou/zones";
 import { jinLabel, weightAccuracy } from "@/lib/story/jin";
@@ -86,6 +85,7 @@ import { JinScaleVisualizer } from "./JinScaleVisualizer";
 import { MarketExploreOverlay } from "./MarketExploreOverlay";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
 import { BackToDialogue, zoneChipClass } from "./ExplorePanel";
+import { holdHoverAfterClick } from "./stillPointer";
 import { gloss, GlossLayer } from "./Gloss";
 
 /*
@@ -103,13 +103,6 @@ const NO_ZONES: string[] = [];
 const TOGGLE_ON = "bg-[var(--brand-soft)] font-bold text-charcoal shadow-[1.5px_1.5px_0_var(--ink-shadow)]";
 
 /** 瑞幸: every prop of an environment as a hotspot (the 🗺️ branch walk). */
-function luckinZoneHotspots(zone: LuckinZoneId): SceneHotspot[] {
-  return LUCKIN_PROPS[zone].map((p) => {
-    const g = LUCKIN_GLOSSARY[p.word];
-    return { id: `${zone}-walk-${p.slot}`, word: p.word, pinyin: g?.[3] ?? toPinyin(p.word), glossByLang: { en: g?.[0] ?? "", vi: g?.[1] ?? "" }, hskLevel: g?.[2] ?? 3, bounds: pct(p.rect) };
-  });
-}
-
 function findDrinkCategory(id: string): CoffeeProfile["favoriteCategory"] {
   const cat = DRINK_CATEGORY[id];
   return cat ?? null;
@@ -292,6 +285,8 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const npcSpeed = useNpcSpeed((s) => s.speed);
   const setNpcSpeed = useNpcSpeed((s) => s.setSpeed);
   useEffect(() => useNpcSpeed.getState().hydrate(), []);
+  // the dictionary panel narrowing the stage must not move the scene label off the prop just clicked
+  useEffect(() => holdHoverAfterClick(), []);
   // The learner's speed (🔊 ▾) scales the story's own pace for this level.
   const npcRate = (story.npcRate?.(level) ?? sc.npcRate) * npcSpeed;
   const npcId = useClerkId(event.npcId);

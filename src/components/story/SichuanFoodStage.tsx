@@ -3,13 +3,15 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { toPinyin } from "@/data/story/author";
 import { surfaceWord } from "@/data/story/surfaces";
 import { SICHUAN_SLOTS, SICHUAN_SURFACES, sceneById, STAGE_H, STAGE_W, type SichuanProp } from "@/data/stories/sichuan/world";
-import { playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
+import { playPropFoley, playSfx, type StorySfx } from "@/lib/story/soundscapeEngine";
 import type { SceneHotspot, SichuanBackgroundId, StoryEvent } from "@/types/story";
 import { moodFor } from "./art/NpcCharacter";
 import { drawnSurfaceAt } from "./hitProbe";
 import type { ScenarioStageProps } from "./ScenarioStage";
 import { ScenePropTooltip } from "./ScenePropTooltip";
-import { GroundShadows, hudSafeRect } from "./SceneDepthLayout";
+import { vividHotspots } from "@/data/story/sceneHotspots";
+import { VividPropLayer } from "./VividPropLayer";
+import { GroundShadows } from "./SceneDepthLayout";
 import { SichuanPerson, SichuanPropArt, SichuanRoom, sichuanSurfaceAt } from "./scenes/SichuanFoodScenes";
 
 /*
@@ -88,7 +90,7 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
     return () => clearTimeout(t);
   }, [pinned, surface]);
 
-  const all = useMemo(() => sichuanHotspots(bg, event?.hotspots ?? hotspots), [bg, event, hotspots]);
+  const all = useMemo(() => [...sichuanHotspots(bg, event?.hotspots ?? hotspots), ...vividHotspots(bg)], [bg, event, hotspots]);
   const npcSpot = all.find((h) => h.isNpc);
   const mood = moodFor(expression, intro);
   const activeId = hover ?? pinned;
@@ -97,7 +99,9 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
   const pickProp = (h: SceneHotspot, prop?: SichuanProp) => {
     setSurface(null);
     setPinned(h.id);
-    playSfx(sfxFor(prop));
+    // a prop with its own foley plays that; the rest keep the stage's click sound (never both)
+    if (h.foleyId) playPropFoley(h.foleyId);
+    else playSfx(sfxFor(prop));
     onPick(h);
   };
   const pickSurface = (e: MouseEvent<SVGRectElement>) => {
@@ -120,7 +124,24 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
     pickProp(h, prop);
   };
   const ring = (id: string) => hover === id || pinned === id;
-  const npcBox = npcSpot ? [(npcSpot.bounds.x / 100) * STAGE_W, (npcSpot.bounds.y / 100) * STAGE_H, (npcSpot.bounds.w / 100) * STAGE_W, (npcSpot.bounds.h / 100) * STAGE_H] : null;
+  // The speaker answers where the figure is drawn (not a box around it), like every prop.
+  const npcHit = npcSpot
+    ? {
+        "data-prop-id": "npc",
+        "data-testid": "hotspot-npc",
+        "data-word": npcSpot.word,
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-label": `${npcSpot.word} · ${npcSpot.pinyin}`,
+        className: "story-npc-hit cursor-pointer outline-none",
+        onMouseEnter: () => setHover(npcSpot.id),
+        onMouseLeave: () => setHover((v: string | null) => (v === npcSpot.id ? null : v)),
+        onFocus: () => setHover(npcSpot.id),
+        onBlur: () => setHover((v: string | null) => (v === npcSpot.id ? null : v)),
+        onClick: () => pickProp(npcSpot),
+        onKeyDown: keys(npcSpot),
+      }
+    : { pointerEvents: "none" as const };
 
   return (
     <div
@@ -140,7 +161,6 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
         {[...scene.props].sort((a, b) => Number(FURNITURE.has(b.slot)) - Number(FURNITURE.has(a.slot))).map((pr) => {
           const h = all.find((x) => !x.isNpc && x.word === pr.word && Math.abs(x.bounds.x - (pr.r[0] / STAGE_W) * 100) < 0.01);
           if (!h) return null;
-          const [x, y, w, hh] = hudSafeRect(pr.r);
           return (
             <g
               key={pr.slot}
@@ -158,42 +178,18 @@ export function SichuanFoodStage({ event, backgroundId, npcId, expression, intro
               onClick={() => pickProp(h, pr)}
               onKeyDown={keys(h, pr)}
             >
-              <rect x={x} y={y} width={w} height={hh} fill="transparent" pointerEvents="all" />
-              <g pointerEvents="none" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
+              <g pointerEvents="visiblePainted" className={ring(h.id) ? "story-sil story-silhouette" : "story-sil"}>
                 <SichuanPropArt scene={bg} prop={pr} />
               </g>
             </g>
           );
         })}
-        <g pointerEvents="none" className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
-          <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`}>
+        <VividPropLayer scene={bg} lit={ring} onHover={(id, on) => setHover((v) => (on ? id : v === id ? null : v))} onPick={(h) => pickProp(h)} />
+        <g className={npcSpot && ring(npcSpot.id) ? "story-sil story-silhouette" : "story-sil"}>
+          <g transform={`translate(${NPC_X} ${NPC_Y}) scale(${NPC_SCALE})`} {...npcHit}>
             <SichuanPerson id={npcId} mood={mood} />
           </g>
         </g>
-        {npcSpot && npcBox && (
-          <g data-prop-id="npc">
-            <rect
-              x={npcBox[0]}
-              y={npcBox[1]}
-              width={npcBox[2]}
-              height={npcBox[3]}
-              fill="transparent"
-              pointerEvents="all"
-              role="button"
-              tabIndex={0}
-              aria-label={`${npcSpot.word} · ${npcSpot.pinyin}`}
-              data-testid="hotspot-npc"
-              data-word={npcSpot.word}
-              className="cursor-pointer outline-none"
-              onMouseEnter={() => setHover(npcSpot.id)}
-              onMouseLeave={() => setHover((v) => (v === npcSpot.id ? null : v))}
-              onFocus={() => setHover(npcSpot.id)}
-              onBlur={() => setHover((v) => (v === npcSpot.id ? null : v))}
-              onClick={() => pickProp(npcSpot)}
-              onKeyDown={keys(npcSpot)}
-            />
-          </g>
-        )}
       </svg>
       {active && size.w > 0 && <ScenePropTooltip key={`${active.id}:${active.bounds.x}:${active.bounds.y}`} hotspot={active} stageW={size.w} stageH={size.h} view={view} />}
     </div>
