@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { MobilityProp } from "@/data/stories/metro/world";
+import { CAR_PLATES, METRO_DECOR, type MobilityProp } from "@/data/stories/metro/world";
 import type { MobilityBackgroundId } from "@/types/story";
 
 /*
@@ -166,6 +166,36 @@ export function Rider({ x, y, s = 1, rain = false }: { x: number; y: number; s?:
   );
 }
 
+/** The rider drawn into its decor box (METRO_DECOR) so the art and the scale check agree. */
+function RiderAt({ r, rain }: { r: readonly [number, number, number, number]; rain?: boolean }) {
+  return <Rider x={r[0]} y={r[1]} s={r[2] / 220} rain={rain} />;
+}
+
+/** A small outdoor café table (top at y, legs to y + h). */
+function CafeTable({ r }: { r: readonly [number, number, number, number] }) {
+  const [x, y, w, h] = r;
+  return (
+    <g>
+      <Contact cx={x + w / 2} y={y + h} rx={w * 0.45} />
+      <path d={`M${x + w / 2} ${y + 8} V${y + h - 6} M${x + w / 2 - 26} ${y + h} H${x + w / 2 + 26}`} stroke="#6E7480" strokeWidth={6} />
+      <rect x={x} y={y} width={w} height={10} rx={4} fill="#E8D7BE" {...ink} />
+    </g>
+  );
+}
+
+/** A street bench: seat top at y. */
+function Bench({ r }: { r: readonly [number, number, number, number] }) {
+  const [x, y, w, h] = r;
+  return (
+    <g>
+      <Contact cx={x + w / 2} y={y + h} rx={w * 0.5} />
+      {[x + 12, x + w - 18].map((lx) => <rect key={lx} x={lx} y={y + 8} width={6} height={h - 8} fill="#6E7480" {...ink} />)}
+      <rect x={x} y={y - 26} width={w} height={10} rx={3} fill="#B98A5E" {...ink} />
+      <rect x={x} y={y} width={w} height={10} rx={3} fill="#C99A6A" {...ink} />
+    </g>
+  );
+}
+
 /** Platform: curved tunnel, a train alongside, tactile strip, a far tiled wall where the NPC stands. */
 function PlatformRoom() {
   return (
@@ -237,7 +267,7 @@ function EntranceRoom() {
       <rect x={0} y={410} width={1200} height={265} fill="#B9B2A8" />
       <rect x={0} y={410} width={1200} height={30} fill="#D9D2C6" {...ink} />
       {[80, 360, 640, 920].map((x) => <path key={x} d={`M${x} 540 h120`} stroke={CANVAS} strokeWidth={10} />)}
-      <Rider x={690} y={440} s={0.55} />
+      <RiderAt r={METRO_DECOR.shanghai_metro_entrance!.rider} />
     </g>
   );
 }
@@ -328,7 +358,8 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={390} width={1200} height={285} fill="#D6D0C6" />
           {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 130} 390 L${i * 160 - 120} 675`} stroke="#C7C0B4" strokeWidth={2} />)}
           <path d="M0 390 H1200" {...ink} />
-          <Rider x={400} y={380} s={0.5} />
+          <RiderAt r={METRO_DECOR.shenzhen_office_exit!.rider} />
+          <CafeTable r={METRO_DECOR.shenzhen_office_exit!.table} />
           <g fill="#6FA86B" {...ink}>
             <circle cx={1150} cy={360} r={34} />
             <circle cx={1110} cy={372} r={24} />
@@ -344,7 +375,17 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={420} width={1200} height={255} fill="#8D8A92" />
           <rect x={0} y={410} width={1200} height={16} fill="#D9D2C6" {...ink} />
           {[120, 420, 720, 1020].map((x) => <path key={x} d={`M${x} 560 h140`} stroke="#F2E6A6" strokeWidth={8} />)}
-          <Rider x={600} y={250} s={0.5} />
+          {(() => {
+            const [fx, fy, fw, fh] = METRO_DECOR.chengdu_didi_pickup!.facade;
+            return (
+              <g>
+                <rect x={fx} y={fy} width={fw} height={fh} fill="#EADBC8" {...ink} />
+                <rect x={fx} y={fy} width={fw} height={14} fill={MID} {...ink} />
+              </g>
+            );
+          })()}
+          <Bench r={METRO_DECOR.chengdu_didi_pickup!.bench} />
+          <RiderAt r={METRO_DECOR.chengdu_didi_pickup!.rider} />
         </g>
       );
     case "didi_car_interior":
@@ -372,6 +413,18 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={150} width={1200} height={10} fill="#3B7BBF" />
           <TileFloor y={460} color="#E4DDD2" />
           <Crowd y={500} n={18} from={20} to={1180} tone="#9A95A2" />
+          {(() => {
+            const [kx, ky, kw, kh] = METRO_DECOR.beijing_transfer_hub!.kiosk;
+            return (
+              <g>
+                <Contact cx={kx + kw / 2} y={ky + kh} rx={kw * 0.6} />
+                <rect x={kx + 10} y={ky + 8} width={kw - 20} height={kh - 8} fill="#DCE3EA" {...ink} />
+                <rect x={kx} y={ky} width={kw} height={12} rx={3} fill="#3B7BBF" {...ink} />
+                <Label x={kx + kw / 2} y={ky + 44} size={14} fill="#3B7BBF">充电</Label>
+                <rect x={kx + 24} y={ky + 62} width={kw - 48} height={8} rx={3} fill="#8A8F99" />
+              </g>
+            );
+          })()}
         </g>
       );
     case "rainy_hangzhou_street":
@@ -382,7 +435,7 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={300} width={1200} height={375} fill="#5E6670" />
           <rect x={0} y={300} width={1200} height={20} fill="#8B949E" {...ink} />
           {[100, 350, 600, 850, 1100].map((x) => <path key={x} d={`M${x} 360 v300`} stroke="#FFF3C4" strokeOpacity={0.18} strokeWidth={18} />)}
-          <Rider x={200} y={300} s={0.5} rain />
+          <RiderAt r={METRO_DECOR.rainy_hangzhou_street!.rider} rain />
           <Rain dense={1.4} />
         </g>
       );
@@ -395,6 +448,9 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <rect x={0} y={90} width={1200} height={350} fill={GLASS} opacity={0.55} />
           <path d="M820 300 l120 -20 l40 -30 l10 6 l-24 30 l90 -6 l14 -16 h10 l-6 24 l-130 20 l-80 14z" fill={CANVAS} {...ink} />
           <TileFloor y={440} color="#E6E9EC" line="#D3D8DD" />
+          <path d="M90 170 V186 M350 170 V186" {...ink} strokeWidth={3} />
+          <rect x={60} y={186} width={320} height={40} fill="#2F5D8C" {...ink} />
+          <Label x={220} y={206} size={22} fill={CANVAS}>值机 A01–A08</Label>
         </g>
       );
     case "night_concert_station":
@@ -405,6 +461,17 @@ export function MetroRoom({ id }: { id: MobilityBackgroundId }) {
           <path d="M0 310 Q300 230 600 300 V420 H0z" fill="#3A3458" />
           <Skyline y={360} color="#2F2B47" seed={6} />
           <rect x={0} y={420} width={1200} height={255} fill="#4B4560" />
+          {(() => {
+            const [sx, sy, sw, sh] = METRO_DECOR.night_concert_station!.station;
+            return (
+              <g>
+                <rect x={sx} y={sy} width={sw} height={sh} fill="#5B5478" {...ink} />
+                <rect x={sx} y={sy} width={sw} height={26} fill="#3B7BBF" {...ink} />
+                <Label x={sx + sw / 2} y={sy + 13} size={16} fill={CANVAS}>地铁站 · 体育中心站</Label>
+                {[0.12, 0.88].map((t) => <rect key={t} x={sx + sw * t - 16} y={sy + 26} width={32} height={sh - 26} fill="#4E4868" {...ink} />)}
+              </g>
+            );
+          })()}
           <Crowd y={520} n={22} from={0} to={1200} tone="#2A2640" />
         </g>
       );
@@ -468,7 +535,6 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
         );
       return (
         <g>
-          <path d={`M${x + 20} ${y + h} V${y + h + 0}`} {...ink} />
           <rect x={x} y={y} width={w} height={h} fill={STRONG} {...ink} />
           <circle cx={x + 52} cy={cy} r={32} fill={CANVAS} {...ink} />
           <Label x={x + 52} y={cy} size={34} fill={STRONG}>M</Label>
@@ -488,10 +554,11 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "arrow":
       return (
         <g>
-          <path d={`M${x + 20} ${y + h} V${y + 30}`} stroke="#6E7480" strokeWidth={8} />
-          <rect x={x} y={y} width={w} height={h * 0.6} fill="#2F5D8C" {...ink} />
-          <path d={`M${x + 20} ${y + h * 0.3} h70 l-16 -16 M${x + 90} ${y + h * 0.3} l-16 16`} stroke={CANVAS} strokeWidth={6} fill="none" />
-          <Label x={x + w - 40} y={y + h * 0.3} size={20} fill={CANVAS}>2号线</Label>
+          <Contact cx={x + 24} y={y + h} rx={18} />
+          <path d={`M${x + 24} ${y + h} V${y + 40}`} stroke="#6E7480" strokeWidth={8} />
+          <rect x={x} y={y} width={w} height={72} fill="#2F5D8C" {...ink} />
+          <path d={`M${x + 14} ${y + 24} h44 l-12 -12 M${x + 58} ${y + 24} l-12 12`} stroke={CANVAS} strokeWidth={5} fill="none" />
+          <Label x={cx} y={y + 52} size={20} fill={CANVAS}>2号线</Label>
         </g>
       );
     case "crossing":
@@ -546,10 +613,11 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "qr":
       return (
         <g>
-          <rect x={x + 10} y={y} width={w - 20} height={h} rx={14} fill="#2E3038" {...ink} />
-          <rect x={x + 18} y={y + 14} width={w - 36} height={h - 40} fill={CANVAS} />
-          {[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => ((r * 5 + c) * 7) % 3 !== 0 && <rect key={`${r}${c}`} x={x + 24 + c * 13} y={y + 22 + r * 13} width={11} height={11} fill={INK} />))}
-          <rect x={cx - 14} y={y + h - 18} width={28} height={6} rx={3} fill={CANVAS} />
+          <rect x={x} y={y} width={w} height={h} rx={4} fill={TINT} {...ink} />
+          <Label x={cx} y={y + 14} size={14} fill={STRONG}>扫码乘车</Label>
+          <rect x={x + 22} y={y + 28} width={w - 44} height={h - 36} rx={9} fill="#2E3038" {...ink} />
+          <rect x={x + 28} y={y + 38} width={w - 56} height={h - 60} fill={CANVAS} />
+          {[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => ((r * 4 + c) * 7) % 3 !== 0 && <rect key={`${r}${c}`} x={x + 32 + c * 12} y={y + 44 + r * 12} width={10} height={10} fill={INK} />))}
         </g>
       );
     case "gate":
@@ -559,20 +627,21 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
             const gx = x + i * (w / 3);
             return (
               <g key={i}>
-                <rect x={gx + 8} y={y + 40} width={w / 3 - 40} height={h - 40} fill="#C9CDD2" {...ink} />
-                <rect x={gx + 14} y={y + 50} width={w / 3 - 52} height={18} fill="#4E9A45" {...ink} />
-                <path d={`M${gx + w / 3 - 32} ${y + 90} q26 0 30 -14`} stroke={STRONG} strokeWidth={8} fill="none" />
+                <rect x={gx + 8} y={y + 20} width={w / 3 - 40} height={h - 20} fill="#C9CDD2" {...ink} />
+                <rect x={gx + 14} y={y + 30} width={w / 3 - 52} height={18} fill="#4E9A45" {...ink} />
+                <path d={`M${gx + w / 3 - 32} ${y + 70} q26 0 30 -14`} stroke={STRONG} strokeWidth={8} fill="none" />
               </g>
             );
           })}
-          <rect x={x} y={y + 20} width={w} height={20} fill="#8A8F99" {...ink} />
+          <rect x={x} y={y} width={w} height={20} fill="#8A8F99" {...ink} />
+          <Contact cx={cx} y={y + h} rx={w * 0.5} />
         </g>
       );
     case "ticket":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} rx={4} fill={SOFT} {...ink} transform={`rotate(-8 ${cx} ${cy})`} />
-          <Label x={cx} y={cy} size={14}>单程票</Label>
+          <rect x={x} y={y} width={w} height={h} rx={4} fill={SOFT} {...ink} transform={`rotate(-4 ${cx} ${cy})`} />
+          <Label x={cx} y={cy} size={13}>单程票</Label>
         </g>
       );
     case "screen":
@@ -625,9 +694,11 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "exit":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} fill="#4E9A45" {...ink} />
-          <Label x={cx} y={cy - 12} size={30} fill={CANVAS}>出口 C</Label>
-          <path d={`M${cx - 30} ${cy + 26} h50 l-12 -10 M${cx + 20} ${cy + 26} l-12 10`} stroke={CANVAS} strokeWidth={5} fill="none" />
+          {[x + 30, x + w - 30].map((px) => <path key={px} d={`M${px} ${y + 110} V${y + h}`} stroke="#6E7480" strokeWidth={8} />)}
+          <Contact cx={cx} y={y + h} rx={w * 0.45} />
+          <rect x={x} y={y} width={w} height={110} fill="#4E9A45" {...ink} />
+          <Label x={cx} y={y + 43} size={30} fill={CANVAS}>出口 C</Label>
+          <path d={`M${cx - 30} ${y + 81} h50 l-12 -10 M${cx + 20} ${y + 81} l-12 10`} stroke={CANVAS} strokeWidth={5} fill="none" />
         </g>
       );
     case "bus":
@@ -644,17 +715,17 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "coffee":
       return (
         <g>
-          <path d={`M${x + 20} ${y + 30} H${x + w - 20} L${x + w - 30} ${y + h} H${x + 30}z`} fill={CANVAS} {...ink} />
-          <rect x={x + 14} y={y + 16} width={w - 28} height={16} rx={4} fill="#7A5A44" {...ink} />
-          <rect x={x + 26} y={cy} width={w - 52} height={26} fill={SOFT} />
+          <path d={`M${x + w * 0.12} ${y + h * 0.22} H${x + w * 0.88} L${x + w * 0.76} ${y + h} H${x + w * 0.24}z`} fill={CANVAS} {...ink} />
+          <rect x={x} y={y + h * 0.06} width={w} height={h * 0.18} rx={3} fill="#7A5A44" {...ink} />
+          <rect x={x + w * 0.2} y={y + h * 0.5} width={w * 0.6} height={h * 0.24} fill={SOFT} />
         </g>
       );
     case "watch":
       return (
         <g>
-          <rect x={cx - 14} y={y} width={28} height={h} rx={8} fill="#7A5A44" {...ink} />
-          <circle cx={cx} cy={cy} r={Math.min(w, h) / 2 - 8} fill={CANVAS} {...ink} strokeWidth={3} />
-          <path d={`M${cx} ${cy} V${cy - 14} M${cx} ${cy} l10 4`} {...ink} strokeWidth={2.5} />
+          <rect x={x} y={y + h * 0.55} width={w} height={h * 0.4} rx={h * 0.2} fill="#7A5A44" {...ink} />
+          <ellipse cx={cx} cy={y + h * 0.5} rx={h * 0.55} ry={h * 0.48} fill={CANVAS} {...ink} strokeWidth={2.5} />
+          <path d={`M${cx} ${y + h * 0.5} V${y + h * 0.22} M${cx} ${y + h * 0.5} l${h * 0.25} ${h * 0.08}`} {...ink} strokeWidth={2} />
         </g>
       );
     case "mall":
@@ -669,8 +740,13 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "pin":
       return (
         <g>
-          <path d={`M${cx} ${y + h} C${x} ${y + h * 0.5} ${x + 4} ${y} ${cx} ${y} C${x + w - 4} ${y} ${x + w} ${y + h * 0.5} ${cx} ${y + h}z`} fill={STRONG} {...ink} />
-          <circle cx={cx} cy={y + h * 0.36} r={w * 0.2} fill={CANVAS} {...ink} />
+          <Contact cx={cx} y={y + h} rx={w * 0.4} />
+          <path d={`M${cx} ${y + w * 1.2} V${y + h}`} stroke="#6E7480" strokeWidth={7} />
+          <rect x={cx - w * 0.3} y={y + h - 8} width={w * 0.6} height={8} rx={3} fill="#6E7480" {...ink} />
+          <path d={`M${cx} ${y + w * 1.25} C${x} ${y + w * 0.65} ${x + 4} ${y} ${cx} ${y} C${x + w - 4} ${y} ${x + w} ${y + w * 0.65} ${cx} ${y + w * 1.25}z`} fill={STRONG} {...ink} />
+          <circle cx={cx} cy={y + w * 0.45} r={w * 0.2} fill={CANVAS} {...ink} />
+          <rect x={x - 4} y={y + w * 1.45} width={w + 8} height={28} rx={4} fill={CANVAS} {...ink} />
+          <Label x={cx} y={y + w * 1.45 + 14} size={15}>上车点</Label>
         </g>
       );
     case "plate":
@@ -681,28 +757,36 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
           <circle cx={x + 80} cy={y + h - 12} r={26} fill="#2E3038" {...ink} />
           <circle cx={x + w - 80} cy={y + h - 12} r={26} fill="#2E3038" {...ink} />
           <rect x={cx - 70} y={y + h - 64} width={140} height={34} fill="#2F5D8C" {...ink} />
-          <Label x={cx} y={y + h - 47} size={20} fill={CANVAS}>{scene === "rainy_hangzhou_street" ? "浙A·8K526" : "川A·3D728"}</Label>
+          <Label x={cx} y={y + h - 47} size={20} fill={CANVAS}>{CAR_PLATES[scene] ?? CAR_PLATES.chengdu_didi_pickup}</Label>
         </g>
       );
     case "panda":
       return (
         <g>
-          <ellipse cx={cx} cy={y + h * 0.68} rx={w * 0.42} ry={h * 0.32} fill={CANVAS} {...ink} />
-          <circle cx={cx} cy={y + h * 0.3} r={w * 0.3} fill={CANVAS} {...ink} />
-          <circle cx={cx - w * 0.24} cy={y + h * 0.1} r={w * 0.1} fill={INK} />
-          <circle cx={cx + w * 0.24} cy={y + h * 0.1} r={w * 0.1} fill={INK} />
-          <ellipse cx={cx - w * 0.11} cy={y + h * 0.3} rx={w * 0.08} ry={w * 0.1} fill={INK} />
-          <ellipse cx={cx + w * 0.11} cy={y + h * 0.3} rx={w * 0.08} ry={w * 0.1} fill={INK} />
-          <circle cx={cx} cy={y + h * 0.38} r={5} fill={INK} />
-          <ellipse cx={cx - w * 0.34} cy={y + h * 0.66} rx={w * 0.1} ry={h * 0.14} fill={INK} />
-          <ellipse cx={cx + w * 0.34} cy={y + h * 0.66} rx={w * 0.1} ry={h * 0.14} fill={INK} />
+          <Contact cx={cx} y={y + h} rx={w * 0.55} />
+          <rect x={x + w * 0.04} y={y + h * 0.7} width={w * 0.92} height={h * 0.3} rx={4} fill="#C9C2B6" {...ink} />
+          <rect x={x} y={y + h * 0.66} width={w} height={h * 0.07} rx={3} fill="#DDD6CA" {...ink} />
+          <Label x={cx} y={y + h * 0.86} size={14} fill={INK} weight={500}>熊猫</Label>
+          {/* the panda sits on the plinth: the drawing keeps the proportions of a ~1 m sculpture */}
+          <ellipse cx={cx} cy={y + h * 0.5} rx={w * 0.4} ry={h * 0.17} fill={CANVAS} {...ink} />
+          <circle cx={cx} cy={y + h * 0.24} r={w * 0.28} fill={CANVAS} {...ink} />
+          <circle cx={cx - w * 0.22} cy={y + h * 0.1} r={w * 0.09} fill={INK} />
+          <circle cx={cx + w * 0.22} cy={y + h * 0.1} r={w * 0.09} fill={INK} />
+          <ellipse cx={cx - w * 0.1} cy={y + h * 0.24} rx={w * 0.07} ry={w * 0.09} fill={INK} />
+          <ellipse cx={cx + w * 0.1} cy={y + h * 0.24} rx={w * 0.07} ry={w * 0.09} fill={INK} />
+          <circle cx={cx} cy={y + h * 0.3} r={3.5} fill={INK} />
+          <ellipse cx={cx - w * 0.32} cy={y + h * 0.5} rx={w * 0.1} ry={h * 0.08} fill={INK} />
+          <ellipse cx={cx + w * 0.32} cy={y + h * 0.5} rx={w * 0.1} ry={h * 0.08} fill={INK} />
+          <ellipse cx={cx - w * 0.18} cy={y + h * 0.63} rx={w * 0.14} ry={h * 0.04} fill={INK} />
+          <ellipse cx={cx + w * 0.18} cy={y + h * 0.63} rx={w * 0.14} ry={h * 0.04} fill={INK} />
         </g>
       );
     case "phone":
       return (
         <g>
-          <rect x={x + w * 0.15} y={y} width={w * 0.7} height={h} rx={12} fill="#2E3038" {...ink} />
-          <rect x={x + w * 0.15 + 6} y={y + 10} width={w * 0.7 - 12} height={h - 26} rx={4} fill={TINT} />
+          {h < 70 && <Contact cx={cx} y={y + h} rx={w * 0.55} />}
+          <rect x={x + w * 0.15} y={y} width={w * 0.7} height={h} rx={Math.min(12, w * 0.15)} fill="#2E3038" {...ink} />
+          <rect x={x + w * 0.15 + Math.min(6, w * 0.08)} y={y + h * 0.1} width={w * 0.7 - 2 * Math.min(6, w * 0.08)} height={h * 0.75} rx={3} fill={TINT} />
           <circle cx={cx} cy={y + h * 0.4} r={Math.min(w, h) * 0.14} fill={STRONG} />
           <path d={`M${x + w * 0.3} ${y + h * 0.65} h${w * 0.4}`} stroke={MID} strokeWidth={5} />
         </g>
@@ -710,18 +794,22 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "door":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} fill={GLASS} fillOpacity={0.7} {...ink} />
-          <path d={`M${cx} ${y} V${y + h}`} {...ink} />
-          <rect x={x - 6} y={y - 6} width={w + 12} height={14} fill={MID} {...ink} />
+          <rect x={x} y={y + 14} width={w} height={h - 14} fill={GLASS} fillOpacity={0.85} {...ink} />
+          <path d={`M${cx} ${y + 14} V${y + h}`} {...ink} />
+          <path d={`M${cx - 8} ${y + h * 0.55} v24 M${cx + 8} ${y + h * 0.55} v24`} {...ink} strokeWidth={4} />
+          <rect x={x - 6} y={y} width={w + 12} height={16} fill={MID} {...ink} />
+          <Label x={cx} y={y + 8} size={12} fill={CANVAS}>入口</Label>
         </g>
       );
     case "nav":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} rx={10} fill="#1F2430" {...ink} />
-          <rect x={x + 8} y={y + 8} width={w - 16} height={h - 16} rx={4} fill="#E8EDE4" />
-          <path d={`M${x + 20} ${y + h - 20} Q${cx} ${cy} ${x + w - 30} ${y + 24}`} stroke="#3B7BBF" strokeWidth={7} fill="none" />
-          <path d={`M${cx - 8} ${cy + 6} l8 -18 l8 18 l-8 -5z`} fill={STRONG} {...ink} />
+          <path d={`M${cx} ${y + 110} V${y + h - 8}`} stroke="#2E3038" strokeWidth={10} />
+          <ellipse cx={cx} cy={y + h - 6} rx={26} ry={7} fill="#2E3038" {...ink} />
+          <rect x={x} y={y} width={w} height={114} rx={10} fill="#1F2430" {...ink} />
+          <rect x={x + 8} y={y + 8} width={w - 16} height={98} rx={4} fill="#E8EDE4" />
+          <path d={`M${x + 20} ${y + 92} Q${cx} ${y + 57} ${x + w - 30} ${y + 24}`} stroke="#3B7BBF" strokeWidth={7} fill="none" />
+          <path d={`M${cx - 8} ${y + 63} l8 -18 l8 18 l-8 -5z`} fill={STRONG} {...ink} />
         </g>
       );
     case "window":
@@ -748,6 +836,17 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
         </g>
       );
     case "umbrella":
+      if (h > w * 1.8)
+        return (
+          <g>
+            <Contact cx={cx} y={y + h} rx={w * 0.55} />
+            <path d={`M${cx} ${y + 10} q0 -10 10 -10 q8 0 8 8`} {...ink} strokeWidth={4} fill="none" />
+            <path d={`M${cx - 9} ${y + 22} L${cx} ${y + h - 30} L${cx + 9} ${y + 22}z`} fill={MID} {...ink} />
+            <path d={`M${cx} ${y + 10} V${y + 22}`} {...ink} strokeWidth={4} />
+            <rect x={x + 4} y={y + h - 48} width={w - 8} height={48} rx={6} fill="#6E7480" {...ink} />
+            <path d={`M${x + 4} ${y + h - 36} H${x + w - 4}`} stroke="#8A8F99" strokeWidth={4} />
+          </g>
+        );
       if (w > h * 2)
         return (
           <g>
@@ -764,9 +863,9 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "receipt":
       return (
         <g>
-          <path d={`M${x} ${y} H${x + w} V${y + h} l-12 -8 l-12 8 l-12 -8 l-12 8 l-12 -8 l-12 8 l-12 -8 l-12 8 l-12 -8 l-12 8 l-12 -8 l-12 8 H${x}z`} fill={CANVAS} {...ink} />
-          <Label x={cx} y={y + 20} size={15}>行程单</Label>
-          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 14} ${y + 46 + i * 18} H${x + w - 40}`} stroke="#B9B2A8" strokeWidth={5} />)}
+          <path d={`M${x} ${y} H${x + w} V${y + h} ${Array.from({ length: Math.floor(w / 12) }, () => `l-${w / Math.floor(w / 12) / 2} -5 l-${w / Math.floor(w / 12) / 2} 5`).join(" ")}z`} fill={CANVAS} {...ink} transform={`rotate(-5 ${cx} ${cy})`} />
+          <Label x={cx} y={y + 14} size={14}>行程单</Label>
+          {[0, 1].map((i) => <path key={i} d={`M${x + 12} ${y + 30 + i * 11} H${x + w - 20}`} stroke="#B9B2A8" strokeWidth={4} transform={`rotate(-5 ${cx} ${cy})`} />)}
         </g>
       );
     case "transfer":
@@ -830,11 +929,12 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "counter":
       return (
         <g>
-          <rect x={x} y={y + 40} width={w} height={h - 40} fill="#DCE3EA" {...ink} />
-          <rect x={x} y={y} width={w} height={44} fill="#2F5D8C" {...ink} />
-          <Label x={cx} y={y + 22} size={22} fill={CANVAS}>值机 A01–A08</Label>
-          <rect x={x + 30} y={y + 60} width={70} height={46} fill="#1F2430" {...ink} />
-          <rect x={x + w - 120} y={y + 70} width={90} height={30} fill={STEEL} {...ink} />
+          <Contact cx={cx} y={y + h} rx={w * 0.5} />
+          <rect x={x} y={y + 12} width={w} height={h - 12} fill="#DCE3EA" {...ink} />
+          <rect x={x - 6} y={y} width={w + 12} height={14} rx={3} fill="#F4F6F8" {...ink} />
+          <rect x={x + 30} y={y + 34} width={70} height={46} fill="#1F2430" {...ink} />
+          <rect x={x + w - 120} y={y + 44} width={90} height={30} fill={STEEL} {...ink} />
+          <rect x={x} y={y + h - 26} width={w} height={14} fill="#2F5D8C" />
         </g>
       );
     case "security":
@@ -857,20 +957,25 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "pass":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} fill={CANVAS} {...ink} />
-          <rect x={x} y={y} width={w} height={22} fill="#2F5D8C" />
-          <Label x={x + 10} y={y + 11} size={13} fill={CANVAS} anchor="start">登机牌</Label>
-          <Label x={x + 10} y={y + 46} size={18} anchor="start">CAN → PEK</Label>
-          <path d={`M${x + w - 34} ${y + 30} V${y + h - 8}`} stroke={INK} strokeWidth={2} strokeDasharray="4 4" />
+          <g transform={`rotate(-3 ${cx} ${cy})`}>
+            <rect x={x} y={y} width={w} height={h} fill={CANVAS} {...ink} />
+            <rect x={x} y={y} width={w} height={16} fill="#2F5D8C" />
+            <Label x={x + 8} y={y + 8} size={11} fill={CANVAS} anchor="start">登机牌</Label>
+            <Label x={x + 8} y={y + 31} size={15} anchor="start">CAN → PEK</Label>
+            <path d={`M${x + w - 22} ${y + 20} V${y + h - 4}`} stroke={INK} strokeWidth={1.5} strokeDasharray="3 3" />
+          </g>
         </g>
       );
     case "express":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} fill="#7A4FA0" {...ink} />
+          <Contact cx={cx} y={y + h} rx={w * 0.45} />
+          <rect x={cx - 10} y={y + 118} width={20} height={h - 126} fill="#6E7480" {...ink} />
+          <rect x={cx - 36} y={y + h - 10} width={72} height={10} rx={3} fill="#6E7480" {...ink} />
+          <rect x={x} y={y} width={w} height={120} fill="#7A4FA0" {...ink} />
           <rect x={x + 14} y={y + 14} width={w - 28} height={46} rx={10} fill={CANVAS} {...ink} />
           <path d={`M${x + 26} ${y + 46} h${w - 52}`} stroke="#7A4FA0" strokeWidth={6} />
-          <Label x={cx} y={y + h - 26} size={18} fill={CANVAS}>机场快线</Label>
+          <Label x={cx} y={y + 94} size={18} fill={CANVAS}>机场快线</Label>
         </g>
       );
     case "venue":
@@ -893,27 +998,29 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "barrier":
       return (
         <g>
-          {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x + i * (w / 4.2)} y={y + 20} width={12} height={h - 20} fill={STEEL} {...ink} />)}
-          <path d={`M${x} ${y + 30} H${x + w}`} stroke={STRONG} strokeWidth={10} />
-          <path d={`M${x} ${y + 70} H${x + w}`} stroke={STRONG} strokeWidth={10} />
+          {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x + i * (w / 4.2)} y={y} width={12} height={h} fill={STEEL} {...ink} />)}
+          <path d={`M${x} ${y + 24} H${x + w}`} stroke={STRONG} strokeWidth={10} />
+          <path d={`M${x} ${y + 64} H${x + w}`} stroke={STRONG} strokeWidth={10} />
         </g>
       );
     case "xray":
       return (
         <g>
-          <rect x={x} y={y + 40} width={w} height={h - 80} fill="#DCE3EA" {...ink} />
-          <path d={`M${x + 60} ${y + 40} V${y + h - 40} M${x + w - 60} ${y + 40} V${y + h - 40}`} {...ink} />
-          <rect x={x + 60} y={y + 40} width={w - 120} height={60} fill="#2E3038" {...ink} />
-          <rect x={x} y={y + h - 40} width={w} height={20} fill="#2E3038" {...ink} />
-          <Label x={cx} y={y + 20} size={22} fill={CANVAS}>安检</Label>
+          <Contact cx={cx} y={y + h} rx={w * 0.5} />
+          {[x + 20, x + w - 30].map((lx) => <rect key={lx} x={lx} y={y + h - 30} width={10} height={30} fill="#2E3038" {...ink} />)}
+          <rect x={x} y={y} width={w} height={h - 30} fill="#DCE3EA" {...ink} />
+          <path d={`M${x + 60} ${y} V${y + h - 30} M${x + w - 60} ${y} V${y + h - 30}`} {...ink} />
+          <rect x={x + 60} y={y + 14} width={w - 120} height={54} fill="#2E3038" {...ink} />
+          <Label x={cx} y={y + 41} size={22} fill={CANVAS}>安检</Label>
+          <rect x={x} y={y + h - 52} width={w} height={20} fill="#2E3038" {...ink} />
         </g>
       );
     case "lightstick":
       return (
         <g>
-          <rect x={cx - 10} y={y + h * 0.55} width={20} height={h * 0.45} rx={6} fill="#2E3038" {...ink} />
-          <rect x={cx - 14} y={y} width={28} height={h * 0.58} rx={14} fill="#B2F2E0" {...ink} />
-          <rect x={cx - 34} y={y - 4} width={68} height={h * 0.62} rx={34} fill="#B2F2E0" opacity={0.3} />
+          <rect x={x - 6} y={y - 4} width={w * 0.62 + 12} height={h + 4} rx={h / 2 + 2} fill="#B2F2E0" opacity={0.35} />
+          <rect x={x} y={y + 2} width={w * 0.62} height={h - 4} rx={(h - 4) / 2} fill="#B2F2E0" {...ink} />
+          <rect x={x + w * 0.6} y={y + 5} width={w * 0.4} height={h - 10} rx={5} fill="#2E3038" {...ink} />
         </g>
       );
     case "desk":
@@ -927,9 +1034,11 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "form":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} fill={CANVAS} {...ink} transform={`rotate(-4 ${cx} ${cy})`} />
-          <Label x={cx} y={y + 18} size={16}>登记表</Label>
-          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 16} ${y + 44 + i * 20} H${x + w - 16}`} stroke="#B9B2A8" strokeWidth={2} />)}
+          <g transform={`rotate(-3 ${cx} ${cy})`}>
+            <rect x={x} y={y} width={w} height={h} fill={CANVAS} {...ink} />
+            <Label x={cx} y={y + 14} size={15}>登记表</Label>
+            {[0, 1].map((i) => <path key={i} d={`M${x + 14} ${y + 32 + i * 14} H${x + w - 14}`} stroke="#B9B2A8" strokeWidth={2} />)}
+          </g>
         </g>
       );
     case "bag":
@@ -943,9 +1052,9 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "id":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} rx={8} fill="#DCEBF5" {...ink} />
-          <rect x={x + w - 56} y={y + 16} width={42} height={52} fill={CANVAS} {...ink} />
-          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 14} ${y + 28 + i * 20} H${x + w - 72}`} stroke="#8FB8DE" strokeWidth={5} />)}
+          <rect x={x} y={y} width={w} height={h} rx={5} fill="#DCEBF5" {...ink} />
+          <rect x={x + w * 0.66} y={y + h * 0.18} width={w * 0.24} height={h * 0.64} fill={CANVAS} {...ink} />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${x + 8} ${y + h * (0.28 + i * 0.22)} H${x + w * 0.58}`} stroke="#8FB8DE" strokeWidth={3} />)}
         </g>
       );
     case "podium":
@@ -977,9 +1086,9 @@ export function MetroPropArt({ scene, prop }: { scene: MobilityBackgroundId; pro
     case "badge":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} rx={6} fill={CANVAS} {...ink} />
-          <rect x={x} y={y} width={w} height={18} rx={6} fill={STRONG} />
-          <Label x={cx} y={y + 42} size={18}>嘉宾</Label>
+          <rect x={x} y={y} width={w} height={h} rx={4} fill={CANVAS} {...ink} />
+          <rect x={x} y={y} width={w} height={9} rx={4} fill={STRONG} />
+          <Label x={cx} y={y + 19} size={13}>嘉宾</Label>
         </g>
       );
     case "chart":

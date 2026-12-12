@@ -154,9 +154,9 @@ const DETAILS: Partial<Record<BackgroundId, () => ReactNode>> = {
         <rect x={1298} y={430} width={18} height={14} fill="#D7282F" />
       </g>
       {/* board-game shelf */}
-      <rect x={1000} y={300} width={220} height={12} fill="#6A3E28" />
+      <rect x={900} y={300} width={320} height={12} fill="#6A3E28" />
       {["#D7282F", "#F2C14E", "#4E8A3A", "#3A7FC4", "#E2553A"].map((c, i) => (
-        <rect key={c} x={1010 + i * 42} y={262} width={34} height={38} fill={c} />
+        <rect key={c} x={1040 + i * 36} y={262} width={34} height={38} fill={c} />
       ))}
       <g className="story-bob">
         <Silhouette x={1080} y={540} s={0.8} tone="#6A4A3E" />

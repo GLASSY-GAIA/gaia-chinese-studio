@@ -146,7 +146,7 @@ export function RetailCareerStage({ event, backgroundId, npcId, expression, intr
       <svg ref={svg} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" data-testid="retail-svg">
         <defs>
           <clipPath id={`rj-call-${bg}`}>
-            <rect x={780} y={60} width={380} height={452} rx={12} />
+            <rect x={780} y={50} width={380} height={392} rx={12} />
           </clipPath>
         </defs>
         {/* Backing layer: bare room spots (wall, floor, window…) still teach a word on click. */}

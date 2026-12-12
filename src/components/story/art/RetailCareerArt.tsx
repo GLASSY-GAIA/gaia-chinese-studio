@@ -43,8 +43,8 @@ const STORE = { wall: "#F5F2EA", wallLow: "#E9E3D4", floor: "#DCD6C8" };
 const HOME = { wall: "#EFE3D3", wallLow: "#E3D2BD", floor: "#B48B63" };
 
 export const ROOMS: Record<RetailBackgroundId, RoomSpec> = {
-  rj_portal: { ...HOME, ceilingY: 0, floorY: 560, screens: [[90, 60, 520, 330]], tables: [[0, 400, 800, 160]] },
-  rj_chat: { ...HOME, ceilingY: 0, floorY: 560, screens: [[60, 50, 1110, 470]], tables: [[0, 520, 1200, 40]] },
+  rj_portal: { ...HOME, ceilingY: 0, floorY: 560, screens: [[90, 60, 520, 330]], tables: [[0, 440, 800, 120]] },
+  rj_chat: { ...HOME, ceilingY: 0, floorY: 560, screens: [[60, 40, 1110, 410]], tables: [[0, 470, 1200, 90]] },
   rj_home: { ...HOME, ceilingY: 0, floorY: 560, windows: [[700, 50, 260, 230]], tables: [[0, 470, 800, 90]] },
   rj_reception: { ...HQ, ceilingY: 36, floorY: 470, windows: [[790, 40, 380, 360]] },
   rj_interview: { ...HQ, ceilingY: 36, floorY: 470, windows: [[790, 50, 380, 330]], tables: [[120, 400, 560, 70]] },
@@ -54,7 +54,7 @@ export const ROOMS: Record<RetailBackgroundId, RoomSpec> = {
   rj_checkout: { ...STORE, ceilingY: 24, floorY: 470 },
   rj_manager_office: { ...STORE, wall: "#ECE9E1", ceilingY: 30, floorY: 480 },
   rj_case_room: { ...HQ, ceilingY: 30, floorY: 470, tables: [[60, 360, 660, 70]] },
-  rj_presentation: { ...HQ, wall: "#D9DEE5", ceilingY: 30, floorY: 470 },
+  rj_presentation: { ...HQ, wall: "#D9DEE5", ceilingY: 30, floorY: 470, tables: [[100, 410, 290, 60]] },
   rj_hr_room: { ...HQ, wall: "#E9E6E1", ceilingY: 30, floorY: 470, windows: [[790, 50, 380, 330]], tables: [[60, 370, 700, 70]] },
 };
 
@@ -150,6 +150,9 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
           <rect x={150} y={67} width={300} height={12} rx={6} fill="#FFFFFF" />
           <path d="M330 400 l-30 40 h120 l-30 -40z" fill="#2F3440" />
           </g>
+          {/* the desk the monitor (and the phone, brochure and coffee) stand on */}
+          <g data-surface="table"><rect x={0} y={440} width={800} height={20} fill="#8E6A48" />
+          <rect x={0} y={460} width={800} height={100} fill="#7A5A3C" /></g>
         </>
       );
       break;
@@ -157,16 +160,20 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       extra = (
         <>
           <g data-surface="screen">
-          <rect x={50} y={40} width={1130} height={490} rx={16} fill="#2F3440" />
-          <rect x={60} y={50} width={1110} height={470} rx={8} fill="#F3F5F8" />
-          <rect x={60} y={50} width={1110} height={30} rx={8} fill="#E1E6EC" />
-          <rect x={72} y={86} width={520} height={300} rx={8} fill="#FFFFFF" />
+          <rect x={50} y={30} width={1130} height={430} rx={16} fill="#2F3440" />
+          <rect x={60} y={40} width={1110} height={410} rx={8} fill="#F3F5F8" />
+          <rect x={60} y={40} width={1110} height={30} rx={8} fill="#E1E6EC" />
+          <rect x={72} y={84} width={520} height={300} rx={8} fill="#FFFFFF" />
           {/* the video-call tile (the NPC is drawn inside it) */}
-          <rect x={780} y={60} width={380} height={452} rx={12} fill="#DCC9B3" />
-          <rect x={780} y={60} width={380} height={140} rx={12} fill="#E8D9C6" />
-          <rect x={1010} y={92} width={110} height={80} rx={4} fill="#BFA68A" />
-          <circle cx={1145} cy={490} r={12} fill="#E5484D" />
+          <rect x={780} y={50} width={380} height={392} rx={12} fill="#DCC9B3" />
+          <rect x={780} y={50} width={380} height={140} rx={12} fill="#E8D9C6" />
+          <rect x={1010} y={82} width={110} height={80} rx={4} fill="#BFA68A" />
+          <circle cx={1145} cy={420} r={12} fill="#E5484D" />
           </g>
+          {/* the monitor's feet on the desk; phone and headphones lie on the desk in front */}
+          {[300, 900].map((fx) => <rect key={fx} x={fx} y={460} width={60} height={10} rx={3} fill="#2F3440" />)}
+          <g data-surface="table"><rect x={0} y={470} width={1200} height={18} fill="#8E6A48" />
+          <rect x={0} y={488} width={1200} height={72} fill="#7A5A3C" /></g>
         </>
       );
       break;
@@ -185,7 +192,7 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
         <>
           <Skyline b={[790, 40, 380, 360]} />
           <rect x={150} y={150} width={420} height={6} fill={BRAND} opacity={0.5} />
-          <rect x={580} y={100} width={190} height={330} fill="#C9D0D6" data-surface="pillar" />
+          <rect x={580} y={100} width={190} height={370} fill="#C9D0D6" data-surface="pillar" />
         </>
       );
       break;
@@ -238,7 +245,15 @@ export function RetailRoom({ id }: { id: RetailBackgroundId }) {
       );
       break;
     case "rj_presentation":
-      extra = <rect x={0} y={r.ceilingY} width={RW} height={8} fill="#3B4A5A" opacity={0.4} />;
+      extra = (
+        <>
+          <rect x={0} y={r.ceilingY} width={RW} height={8} fill="#3B4A5A" opacity={0.4} />
+          {/* the judges' table: the scoring sheet and the timer lie on it */}
+          <g data-surface="table"><rect x={100} y={410} width={290} height={16} fill="#B89B7E" />
+          <rect x={118} y={426} width={14} height={44} fill="#8E765F" />
+          <rect x={358} y={426} width={14} height={44} fill="#8E765F" /></g>
+        </>
+      );
       break;
     case "rj_hr_room":
       extra = (
@@ -565,7 +580,7 @@ export function RetailPropArt({ scene, prop }: { scene: RetailBackgroundId; prop
         <g>
           <rect x={x} y={y} width={w} height={h} fill="#D9E8F0" opacity={0.85} />
           <rect x={x} y={y + h * 0.45} width={w} height={26} fill="#FFFFFF" opacity={0.7} />
-          <path d={`M${x + 30} ${y + 20} l60 -10 M${x + 40} ${y + 60} l90 -18`} stroke="#FFFFFF" strokeWidth={5} opacity={0.8} />
+          <path d={`M${x + w * 0.15} ${y + 20} l${w * 0.4} -8 M${x + w * 0.2} ${y + 60} l${w * 0.55} -14`} stroke="#FFFFFF" strokeWidth={5} opacity={0.8} />
           <rect x={x} y={y} width={w} height={h} fill="none" stroke="#9AA7B3" strokeWidth={4} />
         </g>
       );
@@ -757,7 +772,7 @@ export function RetailPropArt({ scene, prop }: { scene: RetailBackgroundId; prop
           <rect x={x + 10} y={y + 26} width={w - 20} height={h - 26} fill="#8E867A" />
           <T x={cx} y={y + 19} s={14}>库存区 · 员工通道</T>
           {[[0, 0], [1, 0], [0, 1], [0.5, 2]].map(([a, b], i) => (
-            <rect key={i} x={x + 22 + a * 64} y={y + h - 46 - b * 40} width={60} height={38} fill="#C69C6D" stroke="#8A6A44" strokeWidth={2} />
+            <rect key={i} x={x + 14 + a * (w - 88)} y={y + h - 46 - b * 40} width={60} height={38} fill="#C69C6D" stroke="#8A6A44" strokeWidth={2} />
           ))}
         </g>
       );
@@ -824,7 +839,7 @@ export function RetailPropArt({ scene, prop }: { scene: RetailBackgroundId; prop
       return (
         <g>
           <rect x={x} y={y} width={w} height={22} rx={4} fill="#3B4250" />
-          <rect x={x + 10} y={y + 22} width={w - 20} height={h - 22} fill="#E9E3D4" />
+          <rect x={x + 10} y={y + 22} width={w - 20} height={h - 22} fill="#D8CFBC" stroke="#BDB5A3" strokeWidth={2} />
           <rect x={x + 10} y={y + 22} width={w - 20} height={12} fill={BRAND} />
         </g>
       );
@@ -963,7 +978,7 @@ export function RetailPropArt({ scene, prop }: { scene: RetailBackgroundId; prop
       return (
         <g>
           <rect x={x + 8} y={y + 10} width={w - 16} height={h - 14} rx={8} fill="#2F3440" />
-          <T x={cx} y={cy + 10} s={22} c="#F2C14E">09:59</T>
+          <T x={cx} y={cy + 8} s={Math.min(22, (w - 16) / 3)} c="#F2C14E">09:59</T>
         </g>
       );
     case "seats":

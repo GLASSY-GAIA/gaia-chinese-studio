@@ -1,5 +1,5 @@
 import type { Glossary } from "@/data/story/author";
-import type { HskStage, LuckinZoneId, NpcId } from "@/types/story";
+import type { DialogueTurn, DialogueVariant, HskStage, LuckinZoneId, NpcId, StoryEvent } from "@/types/story";
 
 /*
  * 瑞幸咖啡 (Luckin Coffee) world: the four environments, where every prop sits on the stage, the drink
@@ -88,9 +88,9 @@ const p = (slot: string, x: number, y: number, w: number, h: number, art: PropAr
 export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
   lk_outside: [
     p("sign", 70, 52, 430, 74, "sign", "瑞幸咖啡"),
-    p("door", 210, 150, 170, 290, "door", "门店"),
+    p("door", 210, 150, 170, 316, "door", "门店"),
     p("poster", 40, 280, 130, 200, "poster", "新品"),
-    p("qr", 400, 300, 80, 120, "qr", "扫码点单"),
+    p("qr", 404, 330, 72, 100, "qr", "扫码点单"),
     p("bags", 510, 318, 120, 112, "bags", "外卖袋"),
     p("scooter", 600, 360, 190, 140, "scooter", "电动车"),
   ],
@@ -117,7 +117,7 @@ export const LUCKIN_PROPS: Record<LuckinZoneId, LuckinProp[]> = {
   ],
   lk_office: [
     p("whiteboard", 40, 50, 330, 180, "whiteboard", "白板"),
-    p("clock", 400, 60, 104, 104, "clock", "时钟"),
+    p("clock", 400, 50, 124, 124, "clock", "时钟"),
     p("cup1", 90, 316, 76, 104, "cup", "拿铁"),
     p("laptop", 250, 300, 190, 120, "laptop", "笔记本电脑"),
     p("phone", 470, 352, 64, 72, "phone", "手机"),
@@ -446,4 +446,16 @@ export function LK(zone: LuckinZoneId, ...specs: string[]): string[] {
     if (!LUCKIN_GLOSSARY[w]) throw new Error(`luckin glossary is missing "${w}"`);
     return `${slot}:${w}`;
   });
+}
+
+/** Pickup numbers (A057, B018…) an event's dialogue mentions, so the pickup screen can show them. */
+export function orderCodesIn(event: StoryEvent): string[] {
+  const lines: string[] = [];
+  const add = (v: DialogueVariant | DialogueTurn) => lines.push(v.npcLine.chinese, v.npcFollowUpSuccess.chinese, ...v.options.map((o) => o.chineseTemplate));
+  for (const v of event.variants) {
+    add(v);
+    v.turns?.forEach(add);
+  }
+  event.followUps?.forEach((turn) => turn.forEach(add));
+  return [...new Set(lines.join(" ").match(/(?<![A-Za-z0-9])[A-Z]\d{3}(?!\d)/g) ?? [])];
 }
