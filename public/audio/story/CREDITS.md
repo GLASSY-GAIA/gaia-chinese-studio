@@ -35,3 +35,8 @@ Changes: loudness-normalised, re-encoded, and trimmed or mixed as described in t
 
 Kenney's sounds are CC0 (public domain); credit is optional and given here anyway.
 John Bartmann and Komiku released these tracks under CC0; credit is optional and given here anyway.
+
+## Scene ambience
+
+The per-scene sound (rain, traffic, metro, wok, crowds…) is credited in
+[`/audio/scenes/CREDITS.md`](../scenes/CREDITS.md).
