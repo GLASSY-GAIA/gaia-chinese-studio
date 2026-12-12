@@ -2,22 +2,30 @@
 import { getAudioEngine } from "@/lib/audio/engine";
 import { useStoryAudio } from "./audioSettings";
 import { useNpcVoice } from "./ttsEngine";
+import { create } from "zustand";
+import { useRecorder } from "@/lib/state/recorder";
+import type { PropFoleyId } from "./propFoleyIds";
+import { AMBIENCE_EVENTS, barPlan, playFoley, playNote, startDrone, stepSeconds, type AmbienceEvent, type StoryAudioSceneProfile } from "./storySynth";
+import { DUCKING, shouldDuck, VoiceDuckingController } from "./voiceDucking";
 import { sceneSoundFiles, type SceneAccent, type SceneSound } from "./sceneAmbience";
 
 /*
- * Story soundscape: real recordings, played through the app's shared AudioContext.
+ * Story soundscape: four layers on the app's shared AudioContext.
  *
- *   bed bus ─┬─ ambience: looping recordings for the scene on screen (sceneAmbience.ts: rain, traffic,
- *            │            trains, wok…; else the story's own room: restaurant + broth, shop hum + street)
- *            │            plus accents dropped in now and then (a train pulling in, a car horn)
- *            └─ music:    a CC0 background track, looped (its own 🎵 switch)
- *            (ducked to 50% over 180 ms while an NPC speaks)
- *   sfx bus ─── one-shot recordings (clink, chime, right / try again, queue call, door, scanner, payment)
+ *   1. music     the campaign's synthesized bed (storySynth.ts: pentatonic 古筝 for 四川 and 海底捞,
+ *                lo-fi electric piano for 北大 and 直播, marimba pulse for 地铁 and 广东工厂), or a CC0
+ *                recording for the other stories; low-passed at 1.8 kHz
+ *   2. ambience  looping recordings for the scene on screen (sceneAmbience.ts: rain, traffic, trains,
+ *                wok…) with accents dropped in now and then, plus the campaign's sparse synth events
+ *                (a broth bubble, a leaf rustle, a rail pulse)
+ *      music and ambience both pass a 2.2 kHz speech-band notch (−10 dB), so Mandarin initials sit clear
+ *   3. foley     one-shot recordings (clink, chime, right / try again, door, scanner…) and synthesized
+ *                prop sounds (playPropFoley)
+ *   4. ducking   VoiceDuckingController: while an NPC speaks or 🎙 records, music → 15%, ambience → 10%
+ *                (110 ms), notch → −14 dB; back over 320 ms
  *
- * Every file lives in /public/audio/story (or /public/audio/market for 广州菜市场) and comes from an openly licensed source:
- * see the CREDITS.md beside them (scripts/build-story-audio.sh rebuilds the story set).
- * Nothing here is synthesized. Playback starts on the learner's first click into a scene and
- * follows the 🎵 settings live.
+ * Recordings live in /public/audio/* with a CREDITS.md beside them. Playback starts on the learner's
+ * first click into a scene and follows the 🎵 settings live.
  */
 
 export const STORY_AUDIO_BASE = "/audio/story/";
@@ -162,20 +170,109 @@ const PROFILE_SFX: Partial<Record<SoundProfile, Partial<Record<StorySfx, string>
   mixue_shop: { pickup_call: MIXUE_AUDIO.pickup_bell },
 };
 
-const MUSIC_LEVEL = 0.32;
-const DUCK = 0.5;
-const DUCK_TIME = 0.18;
+/** Music bus at the learner's default 🎵 level (0.7); scales with the slider. */
+const MUSIC_BASE = 0.28;
+const DEFAULT_MUSIC_VOLUME = 0.7;
+/** Crossfade between campaign beds. */
+const BED_FADE = 0.4;
+/** Synth bed scheduler: wake every 100 ms, schedule notes up to 350 ms ahead. */
+const TICK_MS = 100;
+const LOOKAHEAD = 0.35;
 /** Skip a few ms at each end of a loop so MP3 encoder padding never clicks at the seam. */
 const LOOP_EDGE = 0.03;
 
+/** Live state for the ♪ popover: the campaign bed that is playing and whether ducking is active. */
+export const useSoundscapeStatus = create<{ profile: StoryAudioSceneProfile | null; ducking: boolean }>(() => ({ profile: null, ducking: false }));
+
+/** A synthesized campaign bed: music scheduler + sparse ambience events + drone, behind one fade gain. */
+class SynthBed {
+  private music: GainNode;
+  private amb: GainNode;
+  private interval: ReturnType<typeof setInterval> | null = null;
+  private timers: ReturnType<typeof setTimeout>[] = [];
+  private stopDrone: () => void = () => undefined;
+  private bar = 0;
+  private nextBar = 0;
+
+  constructor(private ctx: AudioContext, musicDest: AudioNode, ambDest: AudioNode, readonly profile: StoryAudioSceneProfile) {
+    const t = ctx.currentTime;
+    this.music = ctx.createGain();
+    this.amb = ctx.createGain();
+    for (const [g, dest] of [[this.music, musicDest], [this.amb, ambDest]] as const) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(1, t + BED_FADE);
+      g.connect(dest);
+    }
+    this.nextBar = t + 0.08;
+    this.schedule();
+    this.interval = setInterval(() => this.schedule(), TICK_MS);
+    for (const ev of AMBIENCE_EVENTS[profile]) this.event(ev, ev.every[0] * 0.5 + Math.random() * ev.every[0]);
+    this.stopDrone = startDrone(ctx, this.amb, profile);
+  }
+
+  private schedule() {
+    const step = stepSeconds(this.profile);
+    // After a long background-tab stall, skip ahead instead of firing a burst of late notes.
+    if (this.nextBar < this.ctx.currentTime - 0.1) this.nextBar = this.ctx.currentTime + 0.05;
+    while (this.nextBar < this.ctx.currentTime + LOOKAHEAD) {
+      for (const n of barPlan(this.profile, this.bar)) playNote(this.ctx, this.music, this.nextBar + n.step * step, n, n.len * step);
+      this.bar++;
+      this.nextBar += 8 * step;
+    }
+  }
+
+  private event(ev: AmbienceEvent, wait: number) {
+    this.timers.push(
+      setTimeout(() => {
+        if (this.interval == null) return;
+        ev.play(this.ctx, this.amb, this.ctx.currentTime + 0.02);
+        this.event(ev, ev.every[0] + Math.random() * (ev.every[1] - ev.every[0]));
+      }, wait * 1000),
+    );
+  }
+
+  stop() {
+    if (this.interval) clearInterval(this.interval);
+    this.interval = null;
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    const t = this.ctx.currentTime;
+    for (const g of [this.music, this.amb]) {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + BED_FADE);
+    }
+    this.stopDrone();
+    const { music, amb } = this;
+    setTimeout(() => [music, amb].forEach((g) => g.disconnect()), (BED_FADE + 2) * 1000);
+  }
+}
+
+/*
+ * Graph (4 layers into one gentle bus compressor):
+ *
+ *   music (recorded loop or synth bed) ─ user level ─ duck ─┐
+ *                                                           ├─ 2.2 kHz speech notch ─┐
+ *   ambience (recordings + synth events) ─ user level ─ duck┘                        ├─ out ─ compressor ─ scene switch ─ engine master
+ *   foley (recorded one-shots + synth prop sounds) ─ user level ──────────────────────┘
+ *
+ * The duck stages belong to VoiceDuckingController (NPC voice + 🎙 recording).
+ */
 class Soundscape {
   private ctx: AudioContext;
-  private bed: GainNode;
-  private ambience: GainNode;
   private music: GainNode;
+  private musicDuck: GainNode;
+  private ambience: GainNode;
+  private ambienceDuck: GainNode;
+  private notch: BiquadFilterNode;
   private sfx: GainNode;
   private out: GainNode;
+  private sceneSwitch: GainNode;
+  private ducking: VoiceDuckingController;
+  /** Recorded loops of the current scene, behind their own fades so the synth bed can run on. */
+  private sceneGains: GainNode[] = [];
   private loops: AudioBufferSourceNode[] = [];
+  private bed: SynthBed | null = null;
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private profile: SoundProfile = "hotpot";
   private sceneKey = "";
@@ -186,18 +283,51 @@ class Soundscape {
 
   constructor() {
     const e = getAudioEngine();
-    this.ctx = e.ctx;
-    this.out = this.ctx.createGain();
+    const ctx = (this.ctx = e.ctx);
+    this.sceneSwitch = ctx.createGain();
+    this.sceneSwitch.connect(e.master);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20;
+    comp.knee.value = 12;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.2;
+    comp.connect(this.sceneSwitch);
+    this.out = ctx.createGain();
     this.out.gain.value = 0;
-    this.out.connect(e.master);
-    this.bed = this.ctx.createGain();
-    this.bed.connect(this.out);
-    this.ambience = this.ctx.createGain();
-    this.ambience.connect(this.bed);
-    this.music = this.ctx.createGain();
-    this.music.connect(this.bed);
-    this.sfx = this.ctx.createGain();
+    this.out.connect(comp);
+    this.notch = ctx.createBiquadFilter();
+    this.notch.type = "peaking";
+    this.notch.frequency.value = DUCKING.notchHz;
+    this.notch.Q.value = DUCKING.notchQ;
+    this.notch.gain.value = DUCKING.notchIdleDb;
+    this.notch.connect(this.out);
+    this.musicDuck = ctx.createGain();
+    this.musicDuck.connect(this.notch);
+    // Keep the synth bed's harmonics warm, under the consonants.
+    const warm = ctx.createBiquadFilter();
+    warm.type = "lowpass";
+    warm.frequency.value = 1800;
+    warm.Q.value = 0.5;
+    warm.connect(this.musicDuck);
+    this.music = ctx.createGain();
+    this.music.connect(warm);
+    this.ambienceDuck = ctx.createGain();
+    this.ambienceDuck.connect(this.notch);
+    this.ambience = ctx.createGain();
+    this.ambience.connect(this.ambienceDuck);
+    this.sfx = ctx.createGain();
     this.sfx.connect(this.out);
+    this.ducking = new VoiceDuckingController(ctx, { music: this.musicDuck.gain, ambience: this.ambienceDuck.gain, notch: this.notch.gain }, (d) => useSoundscapeStatus.setState({ ducking: d }));
+    // Ducking listens all the time, so one-shots before the bed starts follow it too.
+    const sync = () => this.ducking.set(this.wantsDuck());
+    useNpcVoice.subscribe((s, p) => s.speaking !== p.speaking && sync());
+    useRecorder.subscribe((s, p) => s.recording !== p.recording && sync());
+    useStoryAudio.subscribe((s, p) => s.duckingOn !== p.duckingOn && sync());
+  }
+
+  private wantsDuck() {
+    return shouldDuck({ enabled: useStoryAudio.getState().duckingOn, npcSpeaking: useNpcVoice.getState().speaking, micRecording: useRecorder.getState().recording });
   }
 
   private load(file: string): Promise<AudioBuffer | null> {
@@ -218,13 +348,10 @@ class Soundscape {
   private applySettings() {
     const a = useStoryAudio.getState();
     const t = this.ctx.currentTime;
+    this.sceneSwitch.gain.setTargetAtTime(a.sceneAudioOn ? 1 : 0, t, 0.08);
     this.ambience.gain.setTargetAtTime(a.ambienceOn ? a.ambienceVolume : 0, t, 0.08);
-    this.music.gain.setTargetAtTime(a.musicOn ? MUSIC_LEVEL * (0.4 + a.musicVolume) : 0, t, 0.08);
+    this.music.gain.setTargetAtTime(a.musicOn ? (MUSIC_BASE * a.musicVolume) / DEFAULT_MUSIC_VOLUME : 0, t, 0.08);
     this.sfx.gain.setTargetAtTime(a.sfxOn ? a.sfxVolume : 0, t, 0.05);
-  }
-
-  private duck(on: boolean) {
-    this.bed.gain.setTargetAtTime(on ? DUCK : 1, this.ctx.currentTime, DUCK_TIME / 3);
   }
 
   private async loop(file: string, dest: AudioNode, level: number, gen: number) {
@@ -246,7 +373,7 @@ class Soundscape {
   }
 
   /** Drop a scene accent in now and then, through the ambience bus (so it ducks and mutes with it). */
-  private accent(a: SceneAccent, gen: number, wait: number) {
+  private accent(a: SceneAccent, dest: AudioNode, gen: number, wait: number) {
     const timer = setTimeout(async () => {
       if (gen !== this.generation || !this.running) return;
       const buf = await this.load(a.file);
@@ -257,61 +384,104 @@ class Soundscape {
       g.gain.value = a.gain * (0.75 + Math.random() * 0.25);
       const pan = this.ctx.createStereoPanner();
       pan.pan.value = Math.random() * 1.2 - 0.6;
-      src.connect(g).connect(pan).connect(this.ambience);
+      src.connect(g).connect(pan).connect(dest);
       src.start();
-      if (!a.once) this.accent(a, gen, a.every[0] + Math.random() * (a.every[1] - a.every[0]));
+      if (!a.once) this.accent(a, dest, gen, a.every[0] + Math.random() * (a.every[1] - a.every[0]));
     }, wait * 1000);
     this.timers.push(timer);
   }
 
+  /** Swap the synth bed for another campaign's (400 ms crossfade), or keep it when it's the same. */
+  private setBed(campaign: StoryAudioSceneProfile | null) {
+    if (this.bed?.profile === campaign) return;
+    this.bed?.stop();
+    this.bed = campaign ? new SynthBed(this.ctx, this.music, this.ambience, campaign) : null;
+    useSoundscapeStatus.setState({ profile: campaign });
+  }
+
+  /** Fade out the scene's recorded loops and accents (the synth bed carries on). */
+  private stopScene() {
+    this.generation++;
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    const gains = this.sceneGains;
+    this.sceneGains = [];
+    const loops = this.loops;
+    this.loops = [];
+    gains.forEach((g) => g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15));
+    setTimeout(() => {
+      loops.forEach((l) => {
+        try {
+          l.stop();
+        } catch {
+          /* stopped */
+        }
+      });
+      gains.forEach((g) => g.disconnect());
+    }, 900);
+  }
+
   /* ---------------------------------------------------------------- lifecycle */
 
-  async start(profile: SoundProfile = "hotpot", scene: SceneSound | null = null) {
+  async start(profile: SoundProfile = "hotpot", scene: SceneSound | null = null, campaign: StoryAudioSceneProfile | null = null) {
     const key = scene ? sceneSoundFiles(scene).join("|") : "";
-    if (this.running && this.profile === profile && this.sceneKey === key) return;
-    if (this.running) this.stop();
+    if (this.running && this.profile === profile && this.sceneKey === key && this.bed?.profile === (campaign ?? undefined)) return;
+    if (this.running) this.stopScene();
     this.profile = profile;
     this.sceneKey = key;
+    const wasRunning = this.running;
     this.running = true;
     const gen = ++this.generation;
     await getAudioEngine().resume();
     if (gen !== this.generation) return;
     this.applySettings();
-    this.duck(useNpcVoice.getState().speaking);
+    if (!wasRunning) {
+      this.ducking.snap(this.wantsDuck());
+      this.unsubs.push(useStoryAudio.subscribe(() => this.applySettings()));
+    }
+    this.setBed(campaign);
+    const fadeIn = (dest: AudioNode) => {
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      g.gain.setTargetAtTime(1, this.ctx.currentTime, 0.3);
+      g.connect(dest);
+      this.sceneGains.push(g);
+      return g;
+    };
+    const layer = fadeIn(this.ambience);
     const bed = STORY_BEDS[profile];
-    for (const a of scene?.layers ?? bed.ambience) void this.loop(a.file, this.ambience, a.gain, gen);
-    for (const a of scene?.accents ?? []) this.accent(a, gen, a.first ?? a.every[0] + Math.random() * (a.every[1] - a.every[0]));
-    void this.loop(bed.music, this.music, 1, gen);
+    for (const a of scene?.layers ?? bed.ambience) void this.loop(a.file, layer, a.gain, gen);
+    for (const a of scene?.accents ?? []) this.accent(a, layer, gen, a.first ?? a.every[0] + Math.random() * (a.every[1] - a.every[0]));
+    // The six campaigns with a synth bed don't need the recorded music track.
+    if (!campaign) void this.loop(bed.music, fadeIn(this.music), 1, gen);
     // Warm the one-shots so the first click sounds straight away.
     for (const f of new Set([...Object.values(STORY_SFX_FILES), ...Object.values(PROFILE_SFX[profile] ?? {})])) void this.load(f);
     this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
-    this.unsubs.push(useStoryAudio.subscribe(() => this.applySettings()));
-    this.unsubs.push(useNpcVoice.subscribe((s, p) => s.speaking !== p.speaking && this.duck(s.speaking)));
   }
 
   stop() {
     if (!this.running) return;
     this.running = false;
-    this.generation++;
+    this.stopScene();
+    this.setBed(null);
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
-    this.timers.forEach(clearTimeout);
-    this.timers = [];
     this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15);
-    const loops = this.loops;
-    this.loops = [];
-    setTimeout(() => loops.forEach((l) => { try { l.stop(); } catch { /* stopped */ } }), 900);
   }
 
   /* ---------------------------------------------------------------- sfx */
 
-  play(kind: StorySfx) {
+  private wake() {
     if (this.ctx.state !== "running") void getAudioEngine().resume();
     if (!this.running) {
       // Sounds can fire before the bed starts (e.g. a click on the hub): let them through.
       this.applySettings();
       this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.02);
     }
+  }
+
+  play(kind: StorySfx) {
+    this.wake();
     const asked = this.ctx.currentTime;
     void this.load(PROFILE_SFX[this.profile]?.[kind] ?? STORY_SFX_FILES[kind]).then((buf) => {
       // Drop a sound that arrives too late to still match the click that caused it.
@@ -321,6 +491,12 @@ class Soundscape {
       src.connect(this.sfx);
       src.start();
     });
+  }
+
+  /** A synthesized tactile prop sound: no file, so it sounds the moment it's asked for. */
+  foley(id: PropFoleyId) {
+    this.wake();
+    playFoley(this.ctx, this.sfx, id, this.ctx.currentTime + 0.005);
   }
 }
 
@@ -360,8 +536,8 @@ const prefetchedFiles = new Set<string>();
  * Start the scene bed (ambience + music) for a story's profile. `scene` (from sceneSoundFor) swaps
  * the profile's room sound for the scene's own: rain, traffic, trains… Call from a user gesture.
  */
-export function startSoundscape(profile: SoundProfile = "hotpot", scene: SceneSound | null = null) {
-  void get()?.start(profile, scene);
+export function startSoundscape(profile: SoundProfile = "hotpot", scene: SceneSound | null = null, campaign: StoryAudioSceneProfile | null = null) {
+  void get()?.start(profile, scene, campaign);
 }
 
 export function stopSoundscape() {
@@ -372,6 +548,19 @@ export function stopSoundscape() {
 export function playSfx(kind: StorySfx) {
   try {
     get()?.play(kind);
+  } catch {
+    /* audio unavailable */
+  }
+}
+
+/**
+ * A scene prop's tactile sound (bowl clink, contract rustle, card beep…), synthesized on the foley
+ * bus. Call it on the click, before the word is pronounced: it is under 180 ms and needs no
+ * download, so it lands ahead of the word without delaying it.
+ */
+export function playPropFoley(id: PropFoleyId) {
+  try {
+    get()?.foley(id);
   } catch {
     /* audio unavailable */
   }
