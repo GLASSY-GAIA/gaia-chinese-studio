@@ -141,6 +141,8 @@ let gen = 0;
 let sources: AudioBufferSourceNode[] = [];
 let timers: ReturnType<typeof setTimeout>[] = [];
 let outGain: GainNode | null = null;
+/** Clips playing through <audio> (the instant other-speed fallback), so a new line can stop them. */
+let clips: { el: HTMLAudioElement; done(): void }[] = [];
 
 /*
  * Zero-lag cache. Every clause lives here as a promise, so a line that is already being fetched
@@ -191,6 +193,11 @@ export function stopNpc() {
       /* already stopped */
     }
   sources = [];
+  for (const c of clips) {
+    c.el.pause();
+    c.done();
+  }
+  clips = [];
   timers.forEach(clearTimeout);
   timers = [];
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -210,10 +217,40 @@ function neuralVoice(sig: VoiceSignature, rate: number) {
 }
 
 const keyFor = (text: string, voice: ReturnType<typeof neuralVoice>) => `${voice.personality}|${voice.speed}|${voice.pitch}|${text}`;
+/** The same clause and voice at any speed. */
+const baseKeyFor = (text: string, voice: ReturnType<typeof neuralVoice>) => `${voice.personality}|${voice.pitch}|${text}`;
+
+/** Clauses that are fully fetched (exact key). */
+const ready = new Set<string>();
+/**
+ * The newest fetched copy of a clause at any speed (encoded, ~15 KB). When the learner changes the
+ * speed, the new speed has not been synthesized yet: this copy plays at once, time-stretched with
+ * the pitch kept, while the real render at the new speed is fetched for the next time.
+ */
+const anySpeed = new Map<string, { speed: number; blob: Blob }>();
+const ANY_SPEED_MAX = 300;
 
 async function fetchAndDecode(text: string, voice: ReturnType<typeof neuralVoice>): Promise<AudioBuffer> {
   const audio = await getSentenceAudio({ text, voice });
-  return getAudioEngine().ctx.decodeAudioData(await audio.blob.arrayBuffer());
+  const buf = await getAudioEngine().ctx.decodeAudioData(await audio.blob.arrayBuffer());
+  const base = baseKeyFor(text, voice);
+  anySpeed.delete(base);
+  anySpeed.set(base, { speed: voice.speed, blob: audio.blob });
+  while (anySpeed.size > ANY_SPEED_MAX) anySpeed.delete(anySpeed.keys().next().value as string);
+  ready.add(keyFor(text, voice));
+  return buf;
+}
+
+/**
+ * How to play a line right now: "exact" when every clause is fetched at this speed (or nothing
+ * else is on hand), else "stretch" from copies at another speed (instant, pitch kept).
+ */
+export function planPlayback(clauses: string[], voice: { personality: string; pitch: number; speed: number }, isReady: (key: string) => boolean = (k) => ready.has(k)) {
+  const v = voice as ReturnType<typeof neuralVoice>;
+  if (clauses.every((c) => isReady(keyFor(c, v)))) return { mode: "exact" as const };
+  const alts = clauses.map((c) => anySpeed.get(baseKeyFor(c, v)));
+  if (alts.every(Boolean)) return { mode: "stretch" as const, clips: alts.map((a) => ({ blob: a!.blob, rate: v.speed / a!.speed })) };
+  return { mode: "exact" as const };
 }
 
 function remember(key: string, p: Promise<AudioBuffer>) {
@@ -222,6 +259,8 @@ function remember(key: string, p: Promise<AudioBuffer>) {
   while (decoded.size > DECODED_MAX) decoded.delete(decoded.keys().next().value as string);
   // A failed fetch is never cached: the next try asks again.
   p.catch(() => decoded.get(key) === p && decoded.delete(key));
+  // Evicted decoded buffers are no longer instant.
+  for (const k of ready) if (!decoded.has(k)) ready.delete(k);
 }
 
 /**
@@ -269,6 +308,39 @@ function bufferFor(text: string, sig: VoiceSignature, rate: number, priority: Pr
   return p;
 }
 
+/** Plays fetched clips at another speed through <audio> (pitch kept), into the same voice chain. */
+async function speakStretched(items: { blob: Blob; rate: number }[], my: number): Promise<void> {
+  const e = getAudioEngine();
+  await e.resume();
+  if (my !== gen) return;
+  const out = output();
+  for (let i = 0; i < items.length; i++) {
+    if (my !== gen) return;
+    const url = URL.createObjectURL(items[i].blob);
+    const el = new Audio(url);
+    el.preservesPitch = true;
+    el.playbackRate = Math.max(0.25, Math.min(4, items[i].rate));
+    const node = e.ctx.createMediaElementSource(el);
+    node.connect(out);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const clip = { el, done: () => resolve() };
+        clips.push(clip);
+        el.onended = () => resolve();
+        el.onerror = () => reject(new Error("clip failed"));
+        el.play().then(() => {
+          if (i === 0 && my === gen) useNpcVoice.setState({ speaking: true, engine: "cloud" });
+        }, reject);
+      });
+    } finally {
+      clips = clips.filter((c) => c.el !== el);
+      node.disconnect();
+      URL.revokeObjectURL(url);
+    }
+    if (i < items.length - 1 && my === gen) await new Promise((r) => timers.push(setTimeout(r, CLAUSE_PAUSE_MS)));
+  }
+}
+
 /**
  * Plays the clauses back to back. The first clause starts the moment it is ready; later ones are
  * scheduled as they arrive (they were requested together), so a long line never waits for its
@@ -276,9 +348,17 @@ function bufferFor(text: string, sig: VoiceSignature, rate: number, priority: Pr
  */
 async function speakCloud(clauses: string[], sig: VoiceSignature, rate: number, my: number): Promise<void> {
   const e = getAudioEngine();
+  const plan = planPlayback(clauses, neuralVoice(sig, rate));
   const pending = clauses.map((c) => bufferFor(c, sig, rate, "now"));
   // Swallow late rejections of clauses we never reach (a newer line interrupted this one).
   pending.forEach((p) => p.catch(() => undefined));
+  if (plan.mode === "stretch")
+    try {
+      return await speakStretched(plan.clips, my);
+    } catch {
+      if (my !== gen) return;
+      // <audio> refused (autoplay, codec): wait for the real render instead.
+    }
   const first = await pending[0];
   if (my !== gen) return;
   await e.resume();

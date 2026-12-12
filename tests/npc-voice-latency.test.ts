@@ -158,3 +158,18 @@ describe("NPC voice speed warm-up", () => {
     expect(calls[3]).toBe("请慢用。");
   });
 });
+
+describe("NPC voice: a new speed plays at once", () => {
+  it("time-stretches the copy at the old speed until the new speed is fetched", async () => {
+    const { planPlayback, speakNpcLine, signatureFor } = await import("@/lib/story/ttsEngine");
+    await speakNpcLine("请往这边走。", "greeter_xiaolin", 1);
+    const sig = signatureFor("greeter_xiaolin");
+    const voice = { personality: sig.persona, pitch: sig.pitchOffset, speed: 1 * (1 + sig.rateOffset) };
+    expect(planPlayback(["请往这边走。"], voice).mode).toBe("exact");
+    const faster = planPlayback(["请往这边走。"], { ...voice, speed: voice.speed * 1.5 });
+    expect(faster.mode).toBe("stretch");
+    expect(faster.mode === "stretch" && faster.clips[0].rate).toBeCloseTo(1.5);
+    // Never heard at any speed: nothing to stretch, wait for the real render.
+    expect(planPlayback(["没听过的句子。"], voice).mode).toBe("exact");
+  });
+});
