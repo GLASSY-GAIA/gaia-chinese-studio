@@ -51,7 +51,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true,
         t.isHan && !lookup ? (
           <span key={i} className="px-[1px]">
             {pinyin ? (
-              <ruby>
+              <ruby className="[ruby-align:center]">
                 {word(t)}
                 <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
               </ruby>
@@ -70,7 +70,7 @@ export function RubyLine({ sentence, pinyin, size = "md", testId, lookup = true,
             }}
           >
             {pinyin ? (
-              <ruby>
+              <ruby className="[ruby-align:center]">
                 {word(t)}
                 <rt className="text-[10.5px] font-normal tracking-normal text-ruby">{t.pinyin.join("")}</rt>
               </ruby>
