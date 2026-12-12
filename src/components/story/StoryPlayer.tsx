@@ -1354,7 +1354,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
           ) : (
           <>
           {inProp && scaleProp && (
-            <div className={cx(softCard, "mx-auto w-full max-w-3xl px-3 py-2")} data-testid="scale-prop">
+            <div className={cx(softCard, "w-full px-3 py-2")} data-testid="scale-prop">
               <JinScaleVisualizer product={productById(scaleProp.scaleItem ?? "") ?? null} initial={scaleProp.startLiang ?? 10} target={scaleProp.targetLiang} onConfirm={confirmScale} />
             </div>
           )}
