@@ -48,7 +48,7 @@ export const SC_HSK7: ArcScenes[] = [
               ["这就是研究饮食史的乐趣：常识不一定可靠。", "That's the fun of food history: common sense isn't always reliable.", "Đó là cái thú của nghiên cứu lịch sử ẩm thực: lẽ thường chưa chắc đáng tin."],
               [
                 ["有点颠覆我的印象，原来一种调味可以这么快改变一个地方的饮食。", "It overturns my impression: one seasoning changed a region's food so quickly.", "Hơi đảo lộn ấn tượng của em, hóa ra một gia vị có thể nhanh chóng thay đổi ẩm thực một vùng."],
-                ["很意外，那越南的辣椒是不是也是后来传入的？", "Surprising. Did chili reach Vietnam later too?", "Bất ngờ thật, vậy ớt ở Việt Nam có phải cũng du nhập sau không?"],
+                ["很意外，那我们国家的辣椒是不是也是后来传入的？", "Surprising. Did chili reach my country later too?", "Bất ngờ thật, vậy ớt ở nước em có phải cũng du nhập sau không?"],
                 ["这说明“传统”也是在变化中形成的。", "It shows 'tradition' is itself formed through change.", "Điều đó cho thấy 'truyền thống' cũng hình thành trong biến đổi."],
               ],
             ],
@@ -130,11 +130,11 @@ export const SC_HSK7: ArcScenes[] = [
               ],
             ],
             [
-              ["你能想到越南有类似的古代饮食记载吗？", "Can you think of similar old food records in Vietnam?", "Em nghĩ ra ghi chép ẩm thực cổ tương tự ở Việt Nam không?"],
+              ["你能想到你们国家有类似的古代饮食记载吗？", "Can you think of similar old food records in your country?", "Em nghĩ ra ghi chép ẩm thực cổ tương tự ở nước em không?"],
               ["比较研究很有价值，你可以写成小论文。", "Comparative work is valuable; you could write a short paper.", "So sánh rất có giá trị, em có thể viết thành tiểu luận."],
               [
-                ["一时想不起来，不过我知道一些古书写过鱼露。", "Nothing comes to mind right now, but I know some old books mention fish sauce.", "Nhất thời chưa nhớ ra, nhưng em biết vài sách cổ có nhắc nước mắm."],
-                ["我回去问问我的越南老师，应该有。", "I'll ask my Vietnamese teacher; there must be some.", "Em về hỏi thầy người Việt, chắc là có."],
+                ["一时想不起来，不过我知道一些古书写过酱料的做法。", "Nothing comes to mind right now, but I know some old books describe how sauces were made.", "Nhất thời chưa nhớ ra, nhưng em biết vài sách cổ có ghi cách làm nước chấm."],
+                ["我回去问问我老家的老师，应该有。", "I'll ask my teacher back home; there must be some.", "Em về hỏi thầy ở quê, chắc là có."],
               ],
             ],
             [
@@ -191,9 +191,9 @@ export const SC_HSK7: ArcScenes[] = [
           [
             [
               ["今天的成都也有很多新移民，包括你。你也算在“填四川”吗？", "Chengdu has many new migrants today, you included. Are you 'filling Sichuan' too?", "Thành Đô hôm nay cũng có nhiều người mới đến, kể cả em. Em cũng tính là 'lấp Tứ Xuyên' chứ?"],
-              ["哈哈，说不定以后会有越南风味的川菜。", "Ha, maybe there'll be Vietnamese-flavoured Sichuan dishes one day.", "Haha, biết đâu sau này có món Tứ Xuyên vị Việt."],
+              ["哈哈，说不定以后会有你家乡风味的川菜。", "Ha, maybe there'll be Sichuan dishes with a taste of your home one day.", "Haha, biết đâu sau này có món Tứ Xuyên mang vị quê em."],
               [
-                ["算吧，我带来了鱼露，也学会了吃花椒。", "I suppose: I brought fish sauce and learned to eat Sichuan pepper.", "Cũng tính chứ, em mang nước mắm đến, cũng học ăn hoa tiêu."],
+                ["算吧，我带来了家乡的调料，也学会了吃花椒。", "I suppose: I brought seasonings from home and learned to eat Sichuan pepper.", "Cũng tính chứ, em mang gia vị quê nhà đến, cũng học ăn hoa tiêu."],
                 ["我只是很小的一部分，但我也在改变自己的口味。", "I'm a tiny part, but my palate is changing too.", "Em chỉ là phần rất nhỏ, nhưng khẩu vị em cũng đang thay đổi."],
               ],
             ],
@@ -302,7 +302,7 @@ export const SC_HSK7: ArcScenes[] = [
         rush: true,
         note: ["Acknowledge someone's hardship before asking a personal question: 不容易 + a gentle 想问一下.", "Ghi nhận vất vả của người khác trước khi hỏi chuyện riêng: 不容易 + 想问一下 nhẹ nhàng."],
         wrong: ["外地人在这儿摆摊，抢了本地人的生意吧？", "Outsiders running stalls here steal locals' business, right?", "Người nơi khác bày sạp ở đây là giành mối của dân bản xứ nhỉ?"],
-        sichuan: ["我是陕西人，在成都摆了十年摊了，现在说话都带到四川口音了。你一个越南妹儿，也是来打拼的嘛？", "I'm from Shaanxi and have run a stall in Chengdu for ten years; I even talk with a Sichuan accent now. You've come from Vietnam to make your way too?", "Chị người Thiểm Tây, bày sạp ở Thành Đô mười năm rồi, giờ nói cũng mang giọng Tứ Xuyên. Em từ Việt Nam sang cũng là để lập nghiệp hả?"],
+        sichuan: ["我是陕西人，在成都摆了十年摊了，现在说话都带到四川口音了。你一个外国娃儿，也是来打拼的嘛？", "I'm from Shaanxi and have run a stall in Chengdu for ten years; I even talk with a Sichuan accent now. You've come from abroad to make your way too?", "Chị người Thiểm Tây, bày sạp ở Thành Đô mười năm rồi, giờ nói cũng mang giọng Tứ Xuyên. Em từ nước ngoài sang cũng là để lập nghiệp hả?"],
         t: [
           [
             [
@@ -402,11 +402,11 @@ export const SC_HSK7: ArcScenes[] = [
           ],
           [
             [
-              ["越南的法棍面包也是这样变来的吧？", "Vietnamese bánh mì changed like this too, right?", "Bánh mì Việt Nam cũng biến đổi như vậy nhỉ?"],
+              ["很多国家的小吃也是这样变来的吧？", "Lots of countries' snacks changed like this too, right?", "Đồ ăn vặt ở nhiều nước cũng biến đổi như vậy nhỉ?"],
               ["你看，全世界的小吃都在搬家。", "See, snacks all over the world are moving house.", "Thấy chưa, đồ ăn vặt khắp thế giới đều đang chuyển nhà."],
               [
-                ["对，从法国来的，加了越南的香菜和酱就成了新东西。", "Yes, it came from France; with Vietnamese herbs and sauces it became new.", "Đúng, từ Pháp sang, thêm rau thơm và nước sốt Việt thì thành món mới."],
-                ["是的，现在大家反而觉得越南的版本才正宗。", "Yes, and now people think the Vietnamese version is the real one.", "Vâng, giờ người ta lại thấy bản Việt mới là chính gốc."],
+                ["对，从外国传来的东西，加了本地的香料和酱就成了新东西。", "Yes: something from abroad gets local herbs and sauces and becomes new.", "Đúng, món từ nước ngoài truyền sang, thêm gia vị và nước sốt bản địa thì thành món mới."],
+                ["是的，有时候大家反而觉得后来的版本才正宗。", "Yes, and sometimes people think the later version is the real one.", "Vâng, có khi người ta lại thấy bản sau mới là chính gốc."],
               ],
             ],
             [
@@ -470,7 +470,7 @@ export const SC_HSK7: ArcScenes[] = [
           ],
           [
             [
-              ["河内的老城区也在变吧？", "Hanoi's Old Quarter is changing too, isn't it?", "Phố cổ Hà Nội cũng đang thay đổi nhỉ?"],
+              ["你老家的老城区也在变吧？", "The old town in your hometown is changing too, isn't it?", "Phố cũ ở quê cậu cũng đang thay đổi nhỉ?"],
               ["看来哪个城市都有同样的烦恼。", "Every city seems to have the same worries.", "Xem ra thành phố nào cũng có nỗi lo giống nhau."],
               [
                 ["也在变，很多老店变成了给游客的咖啡馆。", "Yes, many old shops became cafés for tourists.", "Cũng đang đổi, nhiều quán cũ thành quán cà phê cho khách du lịch."],
@@ -542,7 +542,7 @@ export const SC_HSK7: ArcScenes[] = [
               ["这个回答很打动人。", "A moving answer.", "Câu trả lời rất cảm động."],
               [
                 ["因为这里也是我的生活，我在这些小店里找到了第二个家。", "Because this is my life too; I found a second home in these little shops.", "Vì đây cũng là cuộc sống của tôi, tôi tìm thấy ngôi nhà thứ hai trong những quán nhỏ này."],
-                ["因为每个城市都面对同样的问题，河内也一样。", "Every city faces the same question, Hanoi included.", "Vì thành phố nào cũng đối mặt cùng vấn đề, Hà Nội cũng vậy."],
+                ["因为每个城市都面对同样的问题，我的家乡也一样。", "Every city faces the same question, my hometown included.", "Vì thành phố nào cũng đối mặt cùng vấn đề, quê tôi cũng vậy."],
               ],
             ],
             [

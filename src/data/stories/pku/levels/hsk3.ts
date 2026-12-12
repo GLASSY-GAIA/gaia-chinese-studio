@@ -266,7 +266,7 @@ export const PKU_HSK3: ArcSrc[] = [
           {
             npc: ["你来啦！行李多吗？我帮你拿。", "You're here! Lots of luggage? I'll help.", "Bạn đến rồi! Hành lý nhiều không? Mình xách giúp."],
             ok: ["好习惯！我们写个值日表吧。", "Good habit! Let's make a cleaning rota.", "Thói quen tốt! Mình viết bảng trực nhật nhé."],
-            say: [["谢谢！我叫小林，越南人。", "Thanks! I'm Xiao Lin, from Vietnam.", "Cảm ơn! Mình là 小林, người Việt Nam.", "warm"], ["我想问问，厨房平时谁用？", "Who usually uses the kitchen?", "Mình muốn hỏi, bình thường ai dùng bếp?", "polite"], ["卫生间和客厅大家轮流打扫，怎么样？", "How about everyone takes turns with the bathroom and living room?", "Nhà vệ sinh và phòng khách mọi người thay phiên dọn, được không?", "detailed"]],
+            say: [["谢谢！我叫小林，是留学生。", "Thanks! I'm Xiao Lin, an international student.", "Cảm ơn! Mình là 小林, du học sinh.", "warm"], ["我想问问，厨房平时谁用？", "Who usually uses the kitchen?", "Mình muốn hỏi, bình thường ai dùng bếp?", "polite"], ["卫生间和客厅大家轮流打扫，怎么样？", "How about everyone takes turns with the bathroom and living room?", "Nhà vệ sinh và phòng khách mọi người thay phiên dọn, được không?", "detailed"]],
           },
         ],
         more: [

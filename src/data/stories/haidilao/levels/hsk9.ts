@@ -140,7 +140,7 @@ export const HSK9: ArcSrc[] = [
         npc: "server_xiaochen",
         hot: ["pot:锅", "plate_r:蔬菜", "tablet:介绍"],
         opts: [
-          ["我们越南也有火锅，不过汤底偏酸，常放很多新鲜香草。", "We have hotpot in Vietnam too, but the broth is sourer, with lots of fresh herbs.", "Việt Nam chúng tôi cũng có lẩu, nhưng nước dùng thiên chua, hay cho nhiều rau thơm.", true],
+          ["我们那儿也有火锅，不过汤底偏酸，常放很多新鲜香草。", "We have hotpot back home too, but the broth is sourer, with lots of fresh herbs.", "Bên chúng tôi cũng có lẩu, nhưng nước dùng thiên chua, hay cho nhiều rau thơm.", true],
           ["每个地方的火锅都反映了当地人的饮食习惯。", "Every place's hotpot reflects local eating habits.", "Lẩu mỗi nơi đều phản ánh thói quen ăn uống của người địa phương.", true],
           ["还是我们那儿的好吃。", "Ours back home is better.", "Lẩu bên chúng tôi vẫn ngon hơn."],
         ],

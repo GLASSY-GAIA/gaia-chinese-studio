@@ -189,11 +189,11 @@ export const SC_HSK9: ArcScenes[] = [
           ],
           [
             [
-              ["越南的鱼露、河粉，有没有类似的争议？", "Are there similar disputes over Vietnamese fish sauce or phở?", "Nước mắm, phở của Việt Nam có tranh cãi tương tự không?"],
+              ["你们国家的传统食物，有没有类似的争议？", "Are there similar disputes over traditional foods in your country?", "Món ăn truyền thống ở nước em có tranh cãi tương tự không?"],
               ["比较的视角会让你的论文更有深度。", "A comparative angle will deepen your thesis.", "Góc nhìn so sánh sẽ giúp luận văn em sâu hơn."],
               [
-                ["有，有的地方为鱼露申请了地理标志来保护。", "Yes; some places registered geographical indications for fish sauce.", "Có, có nơi đăng ký chỉ dẫn địa lý cho nước mắm để bảo vệ."],
-                ["有，大家常争论哪里的河粉才是正宗的。", "Yes; people argue over whose phở is authentic.", "Có, người ta hay tranh cãi phở ở đâu mới chính gốc."],
+                ["有，有的地方为传统调料申请了地理标志来保护。", "Yes; some places registered geographical indications for traditional condiments.", "Có, có nơi đăng ký chỉ dẫn địa lý cho gia vị truyền thống để bảo vệ."],
+                ["有，大家常争论哪里的做法才是正宗的。", "Yes; people argue over whose version is authentic.", "Có, người ta hay tranh cãi cách làm ở đâu mới chính gốc."],
               ],
             ],
             [
@@ -331,10 +331,10 @@ export const SC_HSK9: ArcScenes[] = [
           ],
           [
             [
-              ["河内有没有类似的川菜馆？", "Any similar Sichuan restaurants in Hanoi?", "Hà Nội có quán Tứ Xuyên tương tự không?"],
+              ["你老家有没有类似的川菜馆？", "Any similar Sichuan restaurants in your hometown?", "Quê cậu có quán Tứ Xuyên tương tự không?"],
               ["那你的田野点又多了一个。", "Then you've got another field site.", "Vậy là cậu có thêm một điểm điền dã."],
               [
-                ["有几家，辣度都调低了，还加了越南香菜。", "A few; heat toned down, with Vietnamese herbs added.", "Có vài quán, độ cay giảm đi, còn thêm rau thơm Việt."],
+                ["有几家，辣度都调低了，还加了本地的香菜。", "A few; heat toned down, with local herbs added.", "Có vài quán, độ cay giảm đi, còn thêm rau thơm địa phương."],
                 ["有，而且越来越多年轻人去吃麻辣烫。", "Yes, and more young people go for 麻辣烫.", "Có, và ngày càng nhiều bạn trẻ đi ăn lẩu cay."],
               ],
             ],
@@ -513,10 +513,10 @@ export const SC_HSK9: ArcScenes[] = [
               ],
             ],
             [
-              ["你是越南人，在中国研究川菜。你觉得你自己算不算一种“美食外交”？", "You're Vietnamese researching Sichuan food in China. Are you yourself a kind of 'food diplomacy'?", "Em là người Việt nghiên cứu món Tứ Xuyên ở Trung Quốc. Em thấy bản thân em có tính là một kiểu 'ngoại giao ẩm thực' không?"],
+              ["你是外国人，在中国研究川菜。你觉得你自己算不算一种“美食外交”？", "You're a foreigner researching Sichuan food in China. Are you yourself a kind of 'food diplomacy'?", "Em là người nước ngoài nghiên cứu món Tứ Xuyên ở Trung Quốc. Em thấy bản thân em có tính là một kiểu 'ngoại giao ẩm thực' không?"],
               ["这个说法比任何官方宣传都有温度。", "That's warmer than any official promotion.", "Cách nói này ấm áp hơn bất kỳ tuyên truyền chính thức nào."],
               [
-                ["算是民间的吧：我把川菜讲给越南朋友听，也把鱼露带给成都的朋友。", "A grassroots kind: I explain Sichuan food to Vietnamese friends and bring fish sauce to Chengdu friends.", "Coi như kiểu dân gian: em kể món Tứ Xuyên cho bạn Việt nghe, cũng mang nước mắm đến cho bạn Thành Đô."],
+                ["算是民间的吧：我把川菜讲给家乡的朋友听，也把家乡的味道带给成都的朋友。", "A grassroots kind: I explain Sichuan food to friends back home and bring the flavours of home to Chengdu friends.", "Coi như kiểu dân gian: em kể món Tứ Xuyên cho bạn ở quê nghe, cũng mang hương vị quê nhà đến cho bạn Thành Đô."],
                 ["我更愿意说是交流，不是外交，因为它是双向的。", "I'd rather call it exchange, not diplomacy, since it's two-way.", "Em muốn gọi là giao lưu hơn là ngoại giao, vì nó là hai chiều."],
                 ["也许是，人和人之间的了解比任何宣传都有效。", "Perhaps; people understanding each other beats any campaign.", "Có lẽ vậy, sự thấu hiểu giữa người với người hiệu quả hơn bất kỳ tuyên truyền nào."],
               ],
@@ -533,11 +533,11 @@ export const SC_HSK9: ArcScenes[] = [
           ],
           [
             [
-              ["你觉得越南菜在中国有没有被刻板印象化？", "Has Vietnamese food been stereotyped in China?", "Em thấy món Việt ở Trung Quốc có bị khuôn mẫu hóa không?"],
+              ["你觉得你们国家的菜在中国有没有被刻板印象化？", "Has your country's food been stereotyped in China?", "Em thấy món ăn nước em ở Trung Quốc có bị khuôn mẫu hóa không?"],
               ["看来刻板印象是双向的。", "Stereotypes run both ways, it seems.", "Xem ra khuôn mẫu là hai chiều."],
               [
-                ["有，大家只知道河粉和春卷，其实越南菜南北差别很大。", "Yes: people know only phở and spring rolls, but north and south differ a lot.", "Có, mọi người chỉ biết phở và nem, thật ra món Việt Bắc Nam khác nhau rất nhiều."],
-                ["有一点，很多人以为越南菜都是酸的、凉的。", "A bit; many think Vietnamese food is all sour and cold.", "Có chút, nhiều người tưởng món Việt toàn chua và lạnh."],
+                ["有，大家只知道两三道名菜，其实我们的菜各地差别很大。", "Yes: people know only two or three famous dishes, but our food differs a lot from region to region.", "Có, mọi người chỉ biết vài ba món nổi tiếng, thật ra món ăn bên em mỗi vùng khác nhau rất nhiều."],
+                ["有一点，很多人以为我们的菜都是一个味道。", "A bit; many think all our food tastes the same.", "Có chút, nhiều người tưởng món bên em đều một vị."],
               ],
             ],
             [
@@ -882,7 +882,7 @@ export const SC_HSK9: ArcScenes[] = [
           ],
           [
             [
-              ["听说你要回越南了？还回来不？", "I hear you're going back to Vietnam. Coming back?", "Nghe nói cháu sắp về Việt Nam? Còn quay lại không?"],
+              ["听说你要回国了？还回来不？", "I hear you're going back home. Coming back?", "Nghe nói cháu sắp về nước? Còn quay lại không?"],
               ["说好了哈，门一直给你开到。", "It's a promise; the door stays open for you.", "Hứa rồi nhé, cửa luôn mở cho cháu."],
               [
                 ["一定回来，这碗面是我在成都的家。", "Definitely; this bowl is my home in Chengdu.", "Nhất định quay lại, bát mì này là nhà của cháu ở Thành Đô."],

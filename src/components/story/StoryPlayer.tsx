@@ -83,7 +83,7 @@ import { MarketExploreOverlay } from "./MarketExploreOverlay";
 import { AudioPopover, HeartButton, IconPill, overlayCard, pill, pillBase, pillIdle, pillWarm, primaryPill, RubyLine, softCard } from "./storyUi";
 import { BackToDialogue, zoneChipClass } from "./ExplorePanel";
 import { holdHoverAfterClick } from "./stillPointer";
-import { gloss, GlossLayer, readShowTranslation, writeShowTranslation } from "./Gloss";
+import { gloss, GlossLayer } from "./Gloss";
 
 /*
  * One scene, full screen (100dvh, never scrolls). The illustrated scene and NPC fill the top part
@@ -310,14 +310,14 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   const practiceAny = useRef(false);
   const choices = useMemo(() => choicesFor(event, variant, levels), [event, variant, levels]);
   const [state, dispatch] = useReducer(storyReducer, undefined, () => initialEventState(event.id, variantIndex, Boolean(event.interactiveProp), event.introExpression));
-  const [pinyin, setPinyin] = useState(story.pinyinFor?.(level) ?? sc.pinyin);
-  // 译 is on by default (dialogue, replies, zone headers) unless the learner turned it off; remembered.
-  const [showTr, setShowTrState] = useState(readShowTranslation);
-  const [npcTr, setNpcTr] = useState(showTr);
+  // 拼 and 译 are on when every scene opens, in every story and at every HSK level; the HUD toggles hide
+  // them for the scene.
+  const [pinyin, setPinyin] = useState(true);
+  const [showTr, setShowTrState] = useState(true);
+  const [npcTr, setNpcTr] = useState(true);
   const setShowTr = (on: boolean) => {
     setShowTrState(on);
     setNpcTr(on);
-    writeShowTranslation(on);
   };
   const [dict, setDict] = useState(false);
   const [details, setDetails] = useState(false);

@@ -64,7 +64,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["到了！这家店开了快五十年了。你吃辣怎么样？", "Here we are! This shop has been open almost fifty years. How are you with spice?", "Đến rồi! Quán này mở gần năm mươi năm rồi. Cậu ăn cay thế nào?"],
               ["那就从微辣开始，慢慢来。", "Then start with mild and take it slow.", "Vậy bắt đầu từ ít cay, từ từ thôi."],
               [
-                ["一般般，越南菜也辣，但是不麻。", "So-so. Vietnamese food is spicy too, but not numbing.", "Bình thường, món Việt cũng cay nhưng không tê."],
+                ["一般般，我老家的菜也辣，但是不麻。", "So-so. Food back home is spicy too, but not numbing.", "Bình thường, món quê tớ cũng cay nhưng không tê."],
                 ["我怕太辣，先少一点吧。", "I'm afraid it's too hot; a little less first.", "Tớ sợ cay quá, trước tiên ít thôi."],
               ],
             ],
@@ -199,7 +199,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["要是只能选一个，麻还是辣？", "If you could only pick one, 麻 or 辣?", "Nếu chỉ chọn một, tê hay cay?"],
               ["哈哈，以后带你吃更麻的！", "Ha, I'll take you for something even more numbing!", "Ha ha, sau này dẫn cậu ăn món tê hơn!"],
               [
-                ["选辣吧，越南人习惯吃辣。", "辣. Vietnamese people are used to chili.", "Chọn cay đi, người Việt quen ăn cay."],
+                ["选辣吧，我从小就习惯吃辣。", "辣. I've been used to chili since I was little.", "Chọn cay đi, tớ quen ăn cay từ nhỏ."],
                 ["我选麻，这个感觉很新鲜。", "麻. That sensation is so new.", "Tớ chọn tê, cảm giác này mới lạ."],
               ],
             ],
@@ -248,17 +248,17 @@ export const SC_HSK4: ArcScenes[] = [
               ["好眼光，这是我们家的老味道。", "Good choice, that's our family's old flavour.", "Biết chọn đấy, đây là vị cũ của nhà tôi."],
               [
                 ["老小吃一定要尝，来一份吧。", "An old snack is a must. One plate, please.", "Món lâu đời nhất định phải nếm, cho một phần."],
-                ["好，我想比较一下成都和越南的饺子。", "OK, I want to compare Chengdu and Vietnamese dumplings.", "Được, tôi muốn so sánh sủi cảo Thành Đô và Việt Nam."],
+                ["好，我想比较一下成都和我老家的饺子。", "OK, I want to compare Chengdu dumplings with the ones back home.", "Được, tôi muốn so sánh sủi cảo Thành Đô với sủi cảo quê tôi."],
                 ["来一小份就行，我有点饱了。", "Just a small portion; I'm a bit full.", "Cho phần nhỏ thôi, tôi hơi no rồi."],
               ],
             ],
           ],
           [
             [
-              ["怎么样？你们越南有没有类似的？", "How is it? Do you have anything like it in Vietnam?", "Thế nào? Việt Nam có món giống vậy không?"],
+              ["怎么样？你们国家有没有类似的？", "How is it? Do you have anything like it in your country?", "Thế nào? Nước bạn có món giống vậy không?"],
               ["有意思！都是皮薄，但是酱汁不一样。", "Interesting! Both thin wrappers, different sauces.", "Thú vị! Đều vỏ mỏng, nhưng sốt khác nhau."],
               [
-                ["有点像越南的bánh cuốn，但是这个甜味和蒜味更重。", "A bit like Vietnamese bánh cuốn, but sweeter and more garlicky.", "Hơi giống bánh cuốn Việt Nam, nhưng vị ngọt và tỏi đậm hơn."],
+                ["有点像我们那儿的一种小吃，但是这个甜味和蒜味更重。", "A bit like a snack we have back home, but sweeter and more garlicky.", "Hơi giống một món ăn vặt bên chúng tôi, nhưng vị ngọt và tỏi đậm hơn."],
                 ["我们也有饺子，可是没有这么甜的酱汁。", "We have dumplings too, but no sauce this sweet.", "Chúng tôi cũng có sủi cảo, nhưng không có sốt ngọt thế này."],
               ],
             ],
@@ -275,7 +275,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["对，红油加点糖，香得很。", "Right, a little sugar in the red oil makes it so fragrant.", "Đúng, dầu đỏ thêm chút đường, thơm lắm."],
               [
                 ["有点甜，我没想到川菜也有甜的。", "A bit sweet; I didn't expect Sichuan food to be sweet too.", "Hơi ngọt, tôi không ngờ món Tứ Xuyên cũng có vị ngọt."],
-                ["甜里面有辣，跟越南菜很不一样。", "Heat inside the sweetness; very unlike Vietnamese food.", "Trong ngọt có cay, rất khác món Việt."],
+                ["甜里面有辣，跟我老家的菜很不一样。", "Heat inside the sweetness; very unlike the food back home.", "Trong ngọt có cay, rất khác món quê tôi."],
               ],
             ],
           ],
@@ -401,7 +401,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["甜的好，配包子刚好。", "Sweet's good; it goes with buns.", "Ngọt được, ăn với bánh bao vừa đẹp."],
               [
                 ["甜的吧，咸豆浆我还不习惯。", "Sweet, please; I'm not used to savoury soy milk yet.", "Ngọt ạ, sữa đậu mặn cháu chưa quen."],
-                ["我想试试咸的，越南没有。", "I'd like to try savoury; we don't have it in Vietnam.", "Cháu muốn thử loại mặn, Việt Nam không có."],
+                ["我想试试咸的，我们那儿没有。", "I'd like to try savoury; we don't have it back home.", "Cháu muốn thử loại mặn, bên cháu không có."],
               ],
             ],
             [
@@ -416,7 +416,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["你平时早餐吃什么？", "What do you normally have for breakfast?", "Bình thường cháu ăn sáng gì?"],
               ["在成都就换换口味嘛。", "In Chengdu, switch it up!", "Ở Thành Đô thì đổi khẩu vị đi."],
               [
-                ["在越南常吃米粉，在这儿想试试包子。", "In Vietnam I usually have rice noodles; here I want buns.", "Ở Việt Nam hay ăn phở/bún, ở đây muốn thử bánh bao."],
+                ["在老家常吃面包，在这儿想试试包子。", "Back home I usually have bread; here I want buns.", "Ở quê hay ăn bánh mì, ở đây muốn thử bánh bao."],
                 ["我以前常常不吃早餐，现在想改。", "I used to skip breakfast; I want to change that.", "Trước đây cháu hay bỏ bữa sáng, giờ muốn sửa."],
               ],
             ],
@@ -469,7 +469,7 @@ export const SC_HSK4: ArcScenes[] = [
               ["哈哈，明天再来！", "Ha, come again tomorrow!", "Ha ha, mai lại đến nhé!"],
               [
                 ["很嫩，咸味刚好，我喜欢！", "So silky, just salty enough. I love it!", "Mềm lắm, mặn vừa, em thích!"],
-                ["越南的豆花是甜的，这个很新鲜。", "Vietnamese douhua is sweet; this is new to me.", "Tào phớ Việt Nam ngọt, món này mới lạ."],
+                ["我吃过的豆花都是甜的，这个很新鲜。", "All the douhua I've had was sweet; this is new to me.", "Tào phớ em từng ăn đều ngọt, món này mới lạ."],
               ],
             ],
             [
@@ -504,19 +504,19 @@ export const SC_HSK4: ArcScenes[] = [
           [
             [
               ["坐嘛坐嘛，拼个桌，没关系。你是哪儿人哦？", "Sit, sit, share the table, no problem. Where are you from?", "Ngồi đi ngồi đi, ngồi chung bàn không sao. Cháu người ở đâu?"],
-              ["越南啊！我知道，越南米粉好吃。", "Vietnam! I know, Vietnamese rice noodles are good.", "Việt Nam à! Chú biết, phở Việt Nam ngon."],
+              ["外国朋友啊！欢迎来成都，多吃点好的。", "A friend from abroad! Welcome to Chengdu; eat well.", "Bạn nước ngoài à! Chào mừng đến Thành Đô, ăn nhiều món ngon vào."],
               [
-                ["谢谢大爷！我是越南人，现在在成都上班。", "Thank you, Uncle! I'm Vietnamese; I work in Chengdu now.", "Cảm ơn chú! Cháu là người Việt, giờ làm việc ở Thành Đô."],
-                ["打扰了！我从越南来，刚来成都不久。", "Sorry to bother you! I'm from Vietnam, new to Chengdu.", "Làm phiền chú! Cháu từ Việt Nam đến, mới tới Thành Đô."],
-                ["我是越南人，大爷您是本地人吧？", "I'm Vietnamese. You're local, Uncle?", "Cháu là người Việt, chú là người địa phương ạ?"],
+                ["谢谢大爷！我是外国人，现在在成都上班。", "Thank you, Uncle! I'm from abroad; I work in Chengdu now.", "Cảm ơn chú! Cháu là người nước ngoài, giờ làm việc ở Thành Đô."],
+                ["打扰了！我从国外来，刚来成都不久。", "Sorry to bother you! I'm from abroad, new to Chengdu.", "Làm phiền chú! Cháu từ nước ngoài đến, mới tới Thành Đô."],
+                ["我不是中国人，大爷您是本地人吧？", "I'm not Chinese. You're local, Uncle?", "Cháu không phải người Trung Quốc, chú là người địa phương ạ?"],
               ],
             ],
             [
               ["这儿有空位，坐过来嘛。看你不像本地人？", "There's a free seat here, come sit. You don't look local?", "Ở đây còn chỗ, ngồi đây đi. Trông cháu không giống người ở đây?"],
-              ["越南的啊，欢迎欢迎！", "From Vietnam, welcome!", "Người Việt à, hoan nghênh hoan nghênh!"],
+              ["外国来的啊，欢迎欢迎！", "From abroad, welcome!", "Từ nước ngoài đến à, hoan nghênh hoan nghênh!"],
               [
-                ["谢谢！我是越南来的，在附近上班。", "Thanks! I'm from Vietnam, working nearby.", "Cảm ơn ạ! Cháu từ Việt Nam đến, làm gần đây."],
-                ["对，我是越南人，可以拼个桌吗？", "Right, I'm Vietnamese. May I share the table?", "Vâng, cháu là người Việt, cho cháu ngồi chung được không?"],
+                ["谢谢！我是从国外来的，在附近上班。", "Thanks! I'm from abroad, working nearby.", "Cảm ơn ạ! Cháu từ nước ngoài đến, làm gần đây."],
+                ["对，我不是本地人，可以拼个桌吗？", "Right, I'm not local. May I share the table?", "Vâng, cháu không phải người ở đây, cho cháu ngồi chung được không?"],
                 ["不是，我是外国人，住在成都。", "No, I'm a foreigner living in Chengdu.", "Không ạ, cháu là người nước ngoài sống ở Thành Đô."],
               ],
             ],
@@ -525,18 +525,18 @@ export const SC_HSK4: ArcScenes[] = [
               ["一个人在外面不容易，多吃点！", "Being away alone isn't easy. Eat up!", "Một mình xa nhà không dễ, ăn nhiều vào!"],
               [
                 ["对，我一个人在成都工作，谢谢大爷。", "Yes, I work in Chengdu on my own. Thank you, Uncle.", "Vâng, cháu làm ở Thành Đô một mình, cảm ơn chú."],
-                ["是的，我是越南人，来这儿上班。", "Yes, I'm Vietnamese and work here.", "Vâng, cháu là người Việt, đến đây làm việc."],
+                ["是的，我从国外来，在这儿上班。", "Yes, I'm from abroad and work here.", "Vâng, cháu từ nước ngoài đến, làm việc ở đây."],
                 ["谢谢您让我拼桌，我叫小林。", "Thanks for letting me share; I'm Xiao Lin.", "Cảm ơn chú cho ngồi chung, cháu tên Tiểu Lâm."],
               ],
             ],
           ],
           [
             [
-              ["你们越南人早上吃啥子？跟成都一样不？", "What do Vietnamese eat in the morning? Same as Chengdu?", "Người Việt sáng ăn gì? Giống Thành Đô không?"],
+              ["你们那边早上吃啥子？跟成都一样不？", "What do people eat in the morning where you're from? Same as Chengdu?", "Bên cháu sáng ăn gì? Giống Thành Đô không?"],
               ["哦，都爱吃面！又方便又便宜。", "Oh, everyone loves noodles! Easy and cheap.", "Ồ, đều thích ăn mì! Vừa tiện vừa rẻ."],
               [
-                ["我们也爱吃粉，也是在路边吃，很方便。", "We love noodles too, also at the roadside; very convenient.", "Bọn cháu cũng thích ăn bún phở, cũng ăn ở vỉa hè, rất tiện."],
-                ["差不多，越南人也喜欢在小摊吃早餐。", "Pretty similar; Vietnamese love stall breakfasts too.", "Gần giống ạ, người Việt cũng thích ăn sáng ở sạp."],
+                ["我们也爱吃面，也是在路边吃，很方便。", "We love noodles too, also at the roadside; very convenient.", "Bọn cháu cũng thích ăn mì, cũng ăn ở vỉa hè, rất tiện."],
+                ["差不多，我们那儿的人也喜欢在小摊吃早餐。", "Pretty similar; people back home love stall breakfasts too.", "Gần giống ạ, người bên cháu cũng thích ăn sáng ở sạp."],
               ],
             ],
             [
@@ -565,7 +565,7 @@ export const SC_HSK4: ArcScenes[] = [
         npc: WANG,
         hot: ["gaiwan", "chair", "mahjong", "kettle"],
         vocab: ["茶馆", "悠闲", "生活节奏", "聊天", "休闲", "习惯"],
-        note: ["Contrasting with 不像… (不像河内那么忙) sounds natural and fluent.", "So sánh bằng 不像… (不像河内那么忙) nghe tự nhiên và trôi chảy."],
+        note: ["Contrasting with 不像… (不像我老家那么忙) sounds natural and fluent.", "So sánh bằng 不像… (不像我老家那么忙) nghe tự nhiên và trôi chảy."],
         wrong: ["喝茶太浪费时间了，我们快点走吧。", "Tea is a waste of time; let's hurry up and go.", "Uống trà phí thời gian quá, mình đi nhanh lên."],
         t: [
           [
@@ -573,9 +573,9 @@ export const SC_HSK4: ArcScenes[] = [
               ["来，坐竹椅，泡碗盖碗茶。成都人一坐就是一下午，你觉得咋样？", "Here, sit in a bamboo chair and have lidded-bowl tea. Chengdu people sit all afternoon. What do you think?", "Nào, ngồi ghế tre, pha chén trà nắp. Người Thành Đô ngồi là cả buổi chiều. Cậu thấy sao?"],
               ["这就是成都，安逸！", "That's Chengdu: so relaxed!", "Đây chính là Thành Đô, thư thái!"],
               [
-                ["很悠闲，生活节奏比河内慢多了。", "Very leisurely; the pace of life is much slower than Hanoi.", "Rất thong thả, nhịp sống chậm hơn Hà Nội nhiều."],
+                ["很悠闲，生活节奏比我老家慢多了。", "Very leisurely; the pace of life is much slower than back home.", "Rất thong thả, nhịp sống chậm hơn quê tớ nhiều."],
                 ["我很喜欢，大家喝茶聊天，一点也不着急。", "I love it: everyone drinks tea and chats, no rush at all.", "Tớ rất thích, mọi người uống trà tán gẫu, chẳng vội gì."],
-                ["这样休闲的下午，我在越南很少有。", "I rarely get an afternoon this relaxed in Vietnam.", "Buổi chiều nhàn nhã thế này ở Việt Nam tớ ít có."],
+                ["这样休闲的下午，在我们国家我很少有。", "I rarely get an afternoon this relaxed back in my country.", "Buổi chiều nhàn nhã thế này ở nước tớ ít có."],
               ],
             ],
             [
@@ -593,7 +593,7 @@ export const SC_HSK4: ArcScenes[] = [
               [
                 ["我们喝咖啡聊天，但是没有这么悠闲。", "We chat over coffee, but not this leisurely.", "Bọn tớ uống cà phê tán gẫu, nhưng không thong thả thế này."],
                 ["周末也很忙，常常加班。", "Weekends are busy too; I often work overtime.", "Cuối tuần cũng bận, hay tăng ca."],
-                ["越南人爱坐在路边喝咖啡，有点像这儿。", "Vietnamese love roadside coffee; a bit like here.", "Người Việt thích ngồi vỉa hè uống cà phê, hơi giống đây."],
+                ["我们那儿的人爱坐在路边喝咖啡，有点像这儿。", "People back home love roadside coffee; a bit like here.", "Người bên tớ thích ngồi vỉa hè uống cà phê, hơi giống đây."],
               ],
             ],
           ],
@@ -659,7 +659,7 @@ export const SC_HSK4: ArcScenes[] = [
               [
                 ["真的！我想每个都尝尝。", "Totally! I want to taste them all.", "Thật đó! Tớ muốn nếm hết."],
                 ["好多烤串，我们先去那边看看。", "So many skewers; let's check over there first.", "Nhiều xiên nướng quá, mình qua bên kia xem trước."],
-                ["比越南的夜市还热闹。", "Livelier than Vietnamese night markets.", "Còn náo nhiệt hơn chợ đêm Việt Nam."],
+                ["比我老家的夜市还热闹。", "Livelier than the night markets back home.", "Còn náo nhiệt hơn chợ đêm quê tớ."],
               ],
             ],
             [
@@ -849,7 +849,7 @@ export const SC_HSK4: ArcScenes[] = [
         t: [
           [
             [
-              ["哟，是你呀，吃豆花的越南朋友！我早上卖豆花，晚上在这儿卖狼牙土豆。还是微辣、多放葱？", "Oh, it's you, my Vietnamese douhua friend! I sell douhua mornings and wolf-tooth potatoes here at night. Mild with extra spring onion again?", "Ơ, là em à, người bạn Việt ăn tào phớ! Sáng chị bán tào phớ, tối bán khoai tây răng sói ở đây. Vẫn ít cay, nhiều hành hả?"],
+              ["哟，是你呀，吃豆花的外国朋友！我早上卖豆花，晚上在这儿卖狼牙土豆。还是微辣、多放葱？", "Oh, it's you, my douhua friend from abroad! I sell douhua mornings and wolf-tooth potatoes here at night. Mild with extra spring onion again?", "Ơ, là em à, người bạn nước ngoài ăn tào phớ! Sáng chị bán tào phớ, tối bán khoai tây răng sói ở đây. Vẫn ít cay, nhiều hành hả?"],
               ["好嘞，老顾客多给你一点！", "Right, a little extra for a regular!", "Được rồi, khách quen cho thêm chút!"],
               [
                 ["刘姐，你还记得！对，跟早上一样，再来一份。", "Liu Jie, you remember! Yes, like this morning; one portion.", "Chị Lưu, chị còn nhớ! Vâng, giống buổi sáng, cho một phần."],

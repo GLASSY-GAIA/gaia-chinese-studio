@@ -10,7 +10,7 @@ import type { StoryCard, StoryMeta, StoryRewards } from "./types";
 /**
  * 《北京大学租房记》 Renting an Apartment Near Peking University (HSK 3 → 6).
  *
- * 小林, a Vietnamese student at 北大, goes from a first room in 魏公村 / 五道口 to a lease dispute
+ * 小林, an international student at 北大, goes from a first room in 魏公村 / 五道口 to a lease dispute
  * and a peer-verified housing network for new international students. 4 stages, 9 arcs, 36 events;
  * every event plays two spoken exchanges (a prop task first where it has one) with three paraphrase
  * sets each, so 108 opening variants and 108 follow-up variants. Five housing widgets live in
@@ -97,8 +97,8 @@ export const PKU_STORY: StoryMeta = {
     vi: "Từ căn phòng đầu tiên ở Hải Điến đến tranh chấp hợp đồng và cẩm nang cho tân sinh viên: tiếng Trung thuê nhà thật, HSK 3 đến 6.",
   },
   aboutByLang: {
-    en: "小林, a Vietnamese student at 北大, rents in 五道口, 魏公村 and 中关村: 4 stages, 9 arcs, 36 scenes, two spoken exchanges each and three new phrasings on every replay. Five housing tools open inside scenes: a listing browser (spot the fake ad), a lease inspector, move-in photos that come back as evidence, a utility-bill checker and a neighbourhood cost matrix. Platform names (贝壳找房, 链家, 自如, 58同城) appear in dialogue only; every listing, rent, fee and contract is illustrative teaching data, not legal advice. The characters are original. Foreign residents really do register with the local police within 24 hours of moving in (临时住宿登记).",
-    vi: "小林, sinh viên Việt Nam ở Bắc Đại, thuê nhà ở Ngũ Đạo Khẩu, Ngụy Công Thôn và Trung Quan Thôn: 4 chặng, 9 phần, 36 cảnh, mỗi cảnh hai lượt nói và ba cách diễn đạt mới mỗi lần chơi lại. Năm công cụ nhà ở mở ngay trong cảnh: duyệt tin cho thuê (tìm tin giả), đọc hợp đồng, ảnh lúc vào ở trở thành bằng chứng, kiểm tra hóa đơn điện nước và bảng so sánh chi phí khu vực. Tên nền tảng (贝壳找房, 链家, 自如, 58同城) chỉ xuất hiện trong hội thoại; mọi tin cho thuê, giá, phí và hợp đồng là dữ liệu minh họa để học, không phải tư vấn pháp lý. Nhân vật là hư cấu. Người nước ngoài thực sự phải đăng ký tạm trú với công an trong 24 giờ sau khi vào ở (临时住宿登记).",
+    en: "小林, an international student at 北大, rents in 五道口, 魏公村 and 中关村: 4 stages, 9 arcs, 36 scenes, two spoken exchanges each and three new phrasings on every replay. Five housing tools open inside scenes: a listing browser (spot the fake ad), a lease inspector, move-in photos that come back as evidence, a utility-bill checker and a neighbourhood cost matrix. Platform names (贝壳找房, 链家, 自如, 58同城) appear in dialogue only; every listing, rent, fee and contract is illustrative teaching data, not legal advice. The characters are original. Foreign residents really do register with the local police within 24 hours of moving in (临时住宿登记).",
+    vi: "小林, du học sinh ở Bắc Đại, thuê nhà ở Ngũ Đạo Khẩu, Ngụy Công Thôn và Trung Quan Thôn: 4 chặng, 9 phần, 36 cảnh, mỗi cảnh hai lượt nói và ba cách diễn đạt mới mỗi lần chơi lại. Năm công cụ nhà ở mở ngay trong cảnh: duyệt tin cho thuê (tìm tin giả), đọc hợp đồng, ảnh lúc vào ở trở thành bằng chứng, kiểm tra hóa đơn điện nước và bảng so sánh chi phí khu vực. Tên nền tảng (贝壳找房, 链家, 自如, 58同城) chỉ xuất hiện trong hội thoại; mọi tin cho thuê, giá, phí và hợp đồng là dữ liệu minh họa để học, không phải tư vấn pháp lý. Nhân vật là hư cấu. Người nước ngoài thực sự phải đăng ký tạm trú với công an trong 24 giờ sau khi vào ở (临时住宿登记).",
   },
   icon: "home",
   source: "Story · PKU rental",

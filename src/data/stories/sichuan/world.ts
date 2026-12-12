@@ -4,7 +4,7 @@ import type { HskStage, NpcId, SichuanBackgroundId } from "@/types/story";
 /*
  * 《四川街头美食探索记》 · the world in one file.
  *
- * The learner plays 小林, a young Vietnamese resident of Chengdu. Eight people speak to them over
+ * The learner plays 小林, a young international resident of Chengdu. Eight people speak to them over
  * six HSK bands; ten scenes (Chengdu neighbourhoods, Leshan, Zigong & Yibin, the university archive,
  * the edit suite) each draw their clickable things inside their own rectangle on a 1200 × 675 stage.
  * Shops, stalls and every price here are illustrative teaching data, never a real business's.
