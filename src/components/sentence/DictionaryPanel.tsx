@@ -26,7 +26,7 @@ import { PixelHeartIcon } from "../ui/SaveHeart";
 import { TatoebaExamples } from "./TatoebaExamples";
 import { StrokeOrder } from "./StrokeOrder";
 import { prefetchStrokes } from "@/lib/dictionary/strokes";
-import { preloadExamples } from "@/lib/dictionary/examples-client";
+import { preloadExamples, warmExamples } from "@/lib/dictionary/examples-client";
 import { cx, Tag } from "../ui/primitives";
 
 /**
@@ -302,6 +302,7 @@ export function DictionaryPanel({ className }: { className?: string }) {
     const key = targetKey;
     // Dictionary, stroke data and Tatoeba (TatoebaExamples) all start at once; nothing waits on another.
     prefetchStrokes(target.token.text);
+    warmExamples(target.token.text);
     void getDictionaryLookup()
       .lookupAt(target.sentence.rawText, target.token.start, target.token.end)
       .then((r) => alive && setResult({ key, r }))
