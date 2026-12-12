@@ -142,7 +142,7 @@ function Row({ label, on, value, onToggle, onValue, testId }: { label: string; o
   );
 }
 
-/** 🎵 Audio: NPC voice, background music & restaurant sound, sound effects. */
+/** 🎵 Audio: NPC voice, scene sound (rain, traffic, the restaurant…), background music, sound effects. */
 export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoice?: boolean; ambienceLabel?: string } = {}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -179,10 +179,11 @@ export function AudioPopover({ clerkChoice = false, ambienceLabel }: { clerkChoi
               </span>
             </div>
           )}
-          <Row label={ambienceLabel ?? L("Nhạc nền & âm thanh nhà hàng", "Music & restaurant sound")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={ambienceLabel ?? L("Âm thanh cảnh (mưa, xe cộ…)", "Scene sound (rain, traffic…)")} on={a.ambienceOn} value={a.ambienceVolume} onToggle={() => a.set({ ambienceOn: !a.ambienceOn })} onValue={(v) => a.set({ ambienceVolume: v })} testId="audio-ambience" />
+          <Row label={L("Nhạc nền", "Background music")} on={a.musicOn} value={a.musicVolume} onToggle={() => a.set({ musicOn: !a.musicOn })} onValue={(v) => a.set({ musicVolume: v })} testId="audio-music" />
           <Row label={L("Hiệu ứng âm thanh", "Sound effects")} on={a.sfxOn} value={a.sfxVolume} onToggle={() => a.set({ sfxOn: !a.sfxOn })} onValue={(v) => a.set({ sfxVolume: v })} testId="audio-sfx" />
           <p className="border-t border-charcoal/15 py-2 text-[11px] leading-snug text-charcoal/70" data-testid="audio-credits">
-            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0).", "Real recordings from the Oculus Audio Pack (CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0).")}{" "}
+            {L("Âm thanh thật từ Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) và Kenney (CC0); nhạc của John Bartmann và Komiku (CC0).", "Real recordings from the Oculus Audio Pack (CC BY 4.0), Freesound (CC0 / CC BY 4.0) and Kenney (CC0); music by John Bartmann and Komiku (CC0).")}{" "}
             <a href="/audio/story/CREDITS.md" target="_blank" rel="noreferrer" className="underline">
               {L("Chi tiết", "Details")}
             </a>
