@@ -29,9 +29,13 @@ export function moodFor(expression: NpcExpression, intro: boolean): NpcMood {
     case "happy_delighted":
       return "pleased";
     case "confused":
+    case "concerned":
       return "thoughtful";
     case "explaining":
     case "surprised":
+    case "technical":
+    case "negotiating":
+    case "analytical":
       return "attentive";
     default:
       return intro ? "welcoming" : "idle";

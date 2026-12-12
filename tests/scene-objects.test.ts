@@ -68,7 +68,7 @@ describe("every story scene has the same 3-plane depth", () => {
  */
 const ARCHITECTURE = new Set(["sign", "skyline", "window"]);
 /** The stories drawn on the 1200 × 675 stage, whose boards are placed in stage units. */
-const STAGE_1200 = new Set(STORIES.filter((s) => ["metro", "pku", "retail", "sichuan", "luckin", "mixue", "livestream"].includes(s.stage ?? "")).flatMap((s) => s.levels().flatMap((l) => l.arcs.flatMap((a) => a.events.map((e) => e.backgroundId as string)))));
+const STAGE_1200 = new Set(STORIES.filter((s) => ["metro", "pku", "retail", "sichuan", "luckin", "mixue", "livestream", "guangdong"].includes(s.stage ?? "")).flatMap((s) => s.levels().flatMap((l) => l.arcs.flatMap((a) => a.events.map((e) => e.backgroundId as string)))));
 
 describe("wall boards hang below the HUD band", () => {
   for (const [bg, slots] of Object.entries(HOTSPOT_SLOTS) as Array<[string, Record<string, { x: number; y: number; w: number; h: number }>]>) {

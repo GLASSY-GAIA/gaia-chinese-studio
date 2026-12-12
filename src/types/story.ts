@@ -21,7 +21,12 @@ export type NpcExpression =
   // 北京大学租房记: a landlord who is firm about upkeep, sorry about a mix-up, or doubtful of a claim.
   | "strict"
   | "apologetic"
-  | "skeptical";
+  | "skeptical"
+  // 广东工厂参观记: an engineer explaining a mechanism, a boss bargaining, a worried quality call, a manager reading data.
+  | "technical"
+  | "negotiating"
+  | "concerned"
+  | "analytical";
 
 export type NpcId =
   | "greeter_xiaolin"
@@ -91,7 +96,59 @@ export type NpcId =
   // 城市出行记 (地铁与滴滴): four recurring characters and four situational roles.
   | MobilityNpcId
   // 中国直播间购物记: six speaking roles (the learner plays 小林), one speaking per scene.
-  | LivestreamNpcId;
+  | LivestreamNpcId
+  // 广东工厂参观记: nine speaking roles (the learner plays 小林), one speaking per scene.
+  | GuangdongNpcId;
+
+/** 《广东工厂参观记》 cast: 陈经理, 阿明, 王总, 李工, 张主管, 刘小姐, 赵经理, 黄师傅 and 林总 (src/data/stories/guangdong/world.ts). */
+export type GuangdongNpcId = "gd_chen" | "gd_aming" | "gd_wang" | "gd_li" | "gd_zhang" | "gd_liu" | "gd_zhao" | "gd_huang" | "gd_lin";
+
+/**
+ * 《广东工厂参观记》 settings: 小林's trading office in Ho Chi Minh City, the Guangzhou airport and
+ * high-speed rail concourse, the Dongguan business hotel (HSK 3 check-in), 王总's Dongguan factory (showroom, assembly workshop, QC lab, warehouse
+ * and loading bay, conference room), 林总's Foshan factory, a Shenzhen R&D hub and the Canton Fair.
+ */
+export type GuangdongSettingId =
+  | "hcmc_trading_office"
+  | "guangzhou_airport_hsr"
+  | "dongguan_business_hotel"
+  | "dongguan_factory_showroom"
+  | "dongguan_assembly_workshop"
+  | "dongguan_qc_testing_lab"
+  | "dongguan_warehouse_loading"
+  | "dongguan_conference_room"
+  | "foshan_alternative_factory"
+  | "shenzhen_rd_electronics_hub"
+  | "guangzhou_canton_fair";
+export type GuangdongBackgroundId = GuangdongSettingId;
+
+/** 广东工厂参观记: the six manufacturing & trade widgets (src/components/story/GuangdongProps.tsx). */
+export type ManufacturingPropType =
+  | "fan_component_inspector" // exploded-view fan (电机, 风扇叶片, 外壳, 底座, 控制面板, 电源线) & 抽检 / 全检 defect check
+  | "quotation_moq_negotiator" // 报价单 & 起订量: unit price, 试订单 vs 批量折扣, packaging & 定金 / 尾款
+  | "production_gantt_tracker" // 生产排期: re-sequence lines during a component shortage, approve tested substitutes
+  | "qc_root_cause_matrix" // 根本原因 & batch traceability: quarantine suspect motor lots, verify 整改措施
+  | "supplier_scorecard_auditor" // weighted scorecard: 王总 (Dongguan) vs 林总 (Foshan) on cost, 良品率, 产能 & risk
+  | "incoterm_export_doc_checker"; // EXW / FOB / CIF, 商业发票, 装箱单, 提单, 原产地证书 & 海关编码 for Vietnam
+
+/** What a 广东工厂 widget asks for (all optional; each widget has defaults). */
+export interface GuangdongPropGoal {
+  /** fan_component_inspector: "parts" (name the parts), "cord" (check the cord), "buttons" (find the loose ones), "qc" (抽检 vs 全检). */
+  mode?: "parts" | "noise" | "cord" | "buttons" | "qc" | "trial" | "quote" | "terms" | "volume" | "plan" | "shortage" | "substitute" | "trace" | "quarantine" | "compare" | "report" | "docs" | "split";
+}
+
+/** The Vietnamese company's sourcing project with 王总's factory (gaia_zh_studio_guangdong_sourcing_state). */
+export interface SourcingProjectState {
+  /** The product line being sourced. */
+  productLine: string[];
+  /** Milestone ids reached so far (see SOURCING_MILESTONES). */
+  milestones: string[];
+  /** Approved suppliers ("dongguan", then "foshan" as backup). */
+  suppliers: string[];
+  /** The event after which this state was saved. */
+  lastEventId: string | null;
+  updatedAt: number;
+}
 
 /** 《中国直播间购物记》 cast: 小王, 阿杰, 婷婷, 主播小美, 客服小陈 and 王阿姨 (src/data/stories/livestream/world.ts). */
 export type LivestreamNpcId = "ls_wang" | "ls_jie" | "ls_tingting" | "ls_host" | "ls_cs" | "ls_ayi";
@@ -363,10 +420,10 @@ export type RentalPropType =
   | "utility_bill_calculator" // audit 水电费, 供暖费, 物业费 and roommate 费用分摊
   | "haidian_neighborhood_matrix"; // compare Wudaokou, Zhongguancun, Weigongcun… on rent, commute and hidden costs
 
-export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId | LivestreamBackgroundId;
+export type BackgroundId = HaidilaoBackgroundId | MeiyijiaZoneId | MarketZoneId | LuckinZoneId | MixueZoneId | RetailBackgroundId | PkuBackgroundId | MobilityBackgroundId | SichuanBackgroundId | LivestreamBackgroundId | GuangdongBackgroundId;
 
 /** store_explore: the 美宜佳 pre-dialogue discovery phase (walk the zones, find the mission item). */
-export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType | ECommercePropType;
+export type PropType = "ordering_tablet" | "sauce_bar" | "queue_kiosk" | "bill_scanner" | "store_explore" | "jin_scale" | "luckin_order" | "mixue_order" | RentalPropType | MobilityPropType | CulinaryPropType | ECommercePropType | ManufacturingPropType;
 /** 四川街头美食探索记: the six culinary & documentary widgets (src/components/story/SichuanProps.tsx). */
 export type CulinaryPropType =
   | "flavor_spice_profiler" // Balance 麻 (花椒), 辣 (辣椒油), 蒜泥, 醋, 糖 & pick cooling remedies (冰粉/豆浆)
@@ -442,6 +499,8 @@ export interface InteractivePropConfig {
   culinary?: CulinaryPropGoal;
   /** 中国直播间购物记 widgets: what the task asks for. */
   livestream?: LivestreamPropGoal;
+  /** 广东工厂参观记 widgets: what the task asks for. */
+  guangdong?: GuangdongPropGoal;
   /** 城市出行记 widgets: the scenario they open on (stations, fares, route options…). */
   contextData?: Record<string, unknown>;
   /** 北京大学租房记 widgets: which task the widget sets (e.g. listing "first" / "studio" / "scam"). */

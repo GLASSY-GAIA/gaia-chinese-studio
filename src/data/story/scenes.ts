@@ -7,6 +7,7 @@ import { MIXUE_SLOTS, MIXUE_ZONES } from "@/data/stories/mixue/catalog";
 import { MOBILITY_SCENES, MOBILITY_SLOTS } from "@/data/stories/metro/world";
 import { PKU_SCENES, PKU_SLOTS } from "@/data/stories/pku/world";
 import { LIVESTREAM_SCENES, LIVESTREAM_SLOTS } from "@/data/stories/livestream/world";
+import { GUANGDONG_SCENES, GUANGDONG_SLOTS } from "@/data/stories/guangdong/world";
 import type { VoicePersonality } from "@/lib/types/domain";
 import type { BackgroundId, HskStage, NpcId } from "@/types/story";
 
@@ -91,6 +92,7 @@ export const HOTSPOT_SLOTS: Record<BackgroundId, Record<string, Bounds>> & { npc
   ...MOBILITY_SLOTS,
   ...PKU_SLOTS,
   ...LIVESTREAM_SLOTS,
+  ...GUANGDONG_SLOTS,
 };
 
 export interface NpcInfo {
@@ -191,6 +193,16 @@ export const NPC_WORD: Record<NpcId, NpcInfo> = {
   ls_tingting: { name: "婷婷", word: "朋友", en: "friend", vi: "bạn", hsk: 1, voice: "xiaomeng", gender: "female", pitchOffset: 5, rateOffset: 0.05 },
   ls_host: { name: "主播小美", word: "主播", en: "livestream host", vi: "người dẫn livestream", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: 6, rateOffset: 0.08 },
   ls_cs: { name: "客服小陈", word: "客服", en: "customer service agent", vi: "nhân viên chăm sóc khách hàng", hsk: 5, voice: "xiaoxiao", gender: "female", pitchOffset: -3, rateOffset: 0 },
+  // 广东工厂参观记: nine voices from the Ho Chi Minh City office to the Dongguan and Foshan factories.
+  gd_chen: { name: "陈经理", word: "经理", en: "manager", vi: "trưởng phòng", hsk: 3, voice: "yunyang", gender: "male", pitchOffset: -3, rateOffset: 0 },
+  gd_aming: { name: "阿明", word: "同事", en: "colleague", vi: "đồng nghiệp", hsk: 5, voice: "yunxi", gender: "male", pitchOffset: 3, rateOffset: 0.05 },
+  gd_wang: { name: "王总", word: "老板", en: "boss (factory owner)", vi: "ông chủ (chủ nhà máy)", hsk: 5, voice: "yunjian", gender: "male", pitchOffset: -6, rateOffset: -0.03 },
+  gd_li: { name: "李工", word: "工程师", en: "engineer", vi: "kỹ sư", hsk: 5, voice: "yunxi", gender: "male", pitchOffset: -2, rateOffset: 0.02 },
+  gd_zhang: { name: "张主管", word: "主管", en: "supervisor", vi: "quản đốc", hsk: 5, voice: "xiaorui", gender: "female", pitchOffset: 0, rateOffset: 0.06 },
+  gd_liu: { name: "刘小姐", word: "销售代表", en: "sales representative", vi: "đại diện bán hàng", hsk: 6, voice: "xiaoxiao", gender: "female", pitchOffset: 3, rateOffset: 0.04 },
+  gd_zhao: { name: "赵经理", word: "质量经理", en: "quality manager", vi: "trưởng phòng chất lượng", hsk: 6, voice: "xiaoyi", gender: "female", pitchOffset: -2, rateOffset: -0.02 },
+  gd_huang: { name: "黄师傅", word: "师傅", en: "master technician", vi: "thầy (kỹ thuật viên)", hsk: 4, voice: "yunyang", gender: "male", pitchOffset: -9, rateOffset: -0.06 },
+  gd_lin: { name: "林总", word: "总经理", en: "general manager", vi: "tổng giám đốc", hsk: 5, voice: "xiaomeng", gender: "female", pitchOffset: -5, rateOffset: 0.01 },
   ls_ayi: { name: "王阿姨", word: "阿姨", en: "auntie (neighbour)", vi: "cô (hàng xóm)", hsk: 3, voice: "xiaorui", gender: "female", pitchOffset: -4, rateOffset: -0.05 },
 };
 
@@ -211,4 +223,5 @@ export const BACKGROUND_LABEL: Record<BackgroundId, { zh: string; en: string; vi
   ...(Object.fromEntries(LUCKIN_ZONES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LUCKIN_ZONES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(PKU_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof PKU_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
   ...(Object.fromEntries(LIVESTREAM_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof LIVESTREAM_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
+  ...(Object.fromEntries(GUANGDONG_SCENES.map((z) => [z.id, { zh: z.zh, en: z.en, vi: z.vi }])) as Record<(typeof GUANGDONG_SCENES)[number]["id"], { zh: string; en: string; vi: string }>),
 };

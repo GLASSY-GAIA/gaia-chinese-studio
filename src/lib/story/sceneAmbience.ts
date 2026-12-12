@@ -141,6 +141,19 @@ export const SCENE_SOUNDS: Partial<Record<BackgroundId, SceneSound>> = {
   university_campus_cafe: { layers: [{ file: A.cafe, gain: 0.55 }, { file: A.birds, gain: 0.08 }] },
   neighbor_hallway: { layers: [{ file: A.room, gain: 0.45 }, { file: A.quietStreet, gain: 0.25 }] },
 
+  /* ---------- 广东工厂参观记: the office, the airport, the hotel lobby, then machines, labs, the dock, the fair */
+  hcmc_trading_office: { layers: [{ file: A.office, gain: 0.45 }, { file: A.street, gain: 0.12 }], accents: [horns(0.1)] },
+  guangzhou_airport_hsr: { layers: [{ file: A.airport, gain: 0.55 }, { file: A.crowd, gain: 0.2 }] },
+  dongguan_business_hotel: { layers: [{ file: A.room, gain: 0.45 }, { file: A.hvac, gain: 0.2 }, { file: A.quietStreet, gain: 0.12 }] },
+  dongguan_factory_showroom: { layers: [{ file: A.office, gain: 0.35 }, { file: A.boiler, gain: 0.1 }] },
+  dongguan_assembly_workshop: { layers: [{ file: A.boiler, gain: 0.55 }, { file: A.hvac, gain: 0.25 }, { file: A.crowd, gain: 0.08 }] },
+  dongguan_qc_testing_lab: { layers: [{ file: A.computer, gain: 0.35 }, { file: A.boiler, gain: 0.18 }, { file: A.hvac, gain: 0.2 }] },
+  dongguan_warehouse_loading: { layers: [{ file: A.boiler, gain: 0.35 }, { file: A.street, gain: 0.25 }], accents: [horns(0.18)] },
+  dongguan_conference_room: { layers: [{ file: A.office, gain: 0.4 }, { file: A.hvac, gain: 0.2 }] },
+  foshan_alternative_factory: { layers: [{ file: A.boiler, gain: 0.6 }, { file: A.hvac, gain: 0.2 }] },
+  shenzhen_rd_electronics_hub: { layers: [{ file: A.computer, gain: 0.45 }, { file: A.office, gain: 0.2 }] },
+  guangzhou_canton_fair: { layers: [{ file: A.crowd, gain: 0.5 }, { file: A.hvac, gain: 0.2 }] },
+
   /* ---------- 四川街头美食探索记 */
   sc_noodle_shop: { layers: [{ file: A.restaurant, gain: 0.5 }, { file: A.wok, gain: 0.25 }, { file: A.broth, gain: 0.12 }] },
   sc_breakfast: { layers: [{ file: A.street, gain: 0.45 }, { file: A.wok, gain: 0.2 }, { file: A.crowd, gain: 0.15 }], accents: [horns(0.15)] },

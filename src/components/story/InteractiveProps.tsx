@@ -12,6 +12,7 @@ import { KawaiiDish, KawaiiSauce, KawaiiTabIcon } from "./art/KawaiiFood";
 import { AppSheet } from "./AppSheet";
 import { SichuanProp } from "./SichuanProps";
 import { LivestreamProp } from "./LivestreamProps";
+import { GuangdongProp } from "./GuangdongProps";
 import { MobilityProp } from "./MobilityProps";
 import { PkuRentalProp } from "./PkuRentalProps";
 
@@ -514,6 +515,14 @@ export function InteractiveProp({ config, eventId, onConfirm }: { config: Intera
     case "evidence_dispute_builder":
       // 中国直播间购物记: the six e-commerce widgets.
       return <LivestreamProp config={config} onConfirm={onConfirm} />;
+    case "fan_component_inspector":
+    case "quotation_moq_negotiator":
+    case "production_gantt_tracker":
+    case "qc_root_cause_matrix":
+    case "supplier_scorecard_auditor":
+    case "incoterm_export_doc_checker":
+      // 广东工厂参观记: the six manufacturing and trade widgets.
+      return <GuangdongProp config={config} onConfirm={onConfirm} />;
     default:
       return <MobilityProp config={config} onConfirm={onConfirm} />;
   }
