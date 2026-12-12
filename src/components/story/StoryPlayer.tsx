@@ -193,28 +193,24 @@ function ChoiceCard({
         {wrong ? "✗" : String.fromCharCode(65 + index)}
       </span>
       <div className="min-w-0 flex-1">
-        {/* The Chinese line gets the card's full width; the tip, register and save sit on the translation line. */}
+        {/* The Chinese line and its translation each get the card's full width; the tip, register and save sit on their own row below. */}
         <RubyLine sentence={sentence} pinyin={pinyin} size="sm" testId="option-chinese" lookup={selected || Boolean(disabled)} marks={selected ? marks : null} />
-        <div className="flex items-end gap-1.5">
-          <div className="min-w-0 flex-1">
-            {showTr && tr && <p className="whitespace-normal break-words font-vi text-[13px] leading-relaxed text-charcoal/70" data-testid="option-translation">{tr}</p>}
-          </div>
-          {((showNote && note) || selected) && (
-            <span className="flex shrink-0 items-center gap-1" data-testid="option-actions">
-              {showNote && note && (
-                <button type="button" className={cx(pill, "h-7 px-2 text-[12px]", noteOpen && "bg-blush")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }} data-testid="option-note-toggle">
-                  💡
-                </button>
-              )}
-              {selected && reg && (
-                <span className={cx("whitespace-nowrap border-[1.5px] border-charcoal px-1.5 py-0.5 text-[11px] font-bold leading-none", reg.tone)} title={L("Sắc thái của cách nói này", "How this wording sounds")} data-testid="option-register" data-register={o.register}>
-                  {L(reg.vi, reg.en)}
-                </span>
-              )}
-              {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
-            </span>
-          )}
-        </div>
+        {showTr && tr && <p className="mt-0.5 whitespace-normal break-words font-vi text-[13px] leading-snug text-charcoal/70" data-testid="option-translation">{tr}</p>}
+        {((showNote && note) || selected) && (
+          <span className="mt-1.5 flex flex-wrap items-center justify-end gap-1.5" data-testid="option-actions">
+            {showNote && note && (
+              <button type="button" className={cx(pill, "h-7 px-2 text-[12px]", noteOpen && "bg-blush")} aria-label={L("Mẹo dùng câu", "Usage tip")} aria-expanded={noteOpen} onClick={(e) => { e.stopPropagation(); setNoteOpen((v) => !v); }} data-testid="option-note-toggle">
+                💡
+              </button>
+            )}
+            {selected && reg && (
+              <span className={cx("whitespace-nowrap border-[1.5px] border-charcoal px-1.5 py-0.5 text-[11px] font-bold leading-none", reg.tone)} title={L("Sắc thái của cách nói này", "How this wording sounds")} data-testid="option-register" data-register={o.register}>
+                {L(reg.vi, reg.en)}
+              </span>
+            )}
+            {selected && <HeartButton sentence={sentence} level={level} testId="save-option" compact />}
+          </span>
+        )}
       </div>
       {/* The usage tip opens as a small popover above the card, so it never stretches the row of replies. */}
       {showNote && note && noteOpen && (
@@ -1239,8 +1235,9 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
                 </span>
                 {/* The Chinese line takes the full width; replay, speed and save sit on the translation line below it. */}
                 <RubyLine sentence={npc.sentence} pinyin={pinyin} size="lg" testId="npc-chinese" />
-                <div className="mt-0.5 flex items-start gap-2">
-                  <div className="min-w-0 flex-1 pt-1">
+                <div className="mt-0.5 flex flex-wrap items-start gap-x-2 gap-y-1">
+                  {/* Narrow bubbles: replay, speed and save drop below the translation instead of squeezing it. */}
+                  <div className="min-w-0 flex-1 basis-64 pt-1">
                     {translationsShown && npc.translation && (npcTr ? (
                       <p className="whitespace-normal break-words font-vi text-[13.5px] leading-relaxed text-charcoal/75" data-testid="npc-translation">{npc.translation}</p>
                     ) : (
