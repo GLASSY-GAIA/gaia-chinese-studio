@@ -94,6 +94,12 @@ export interface PhysicsIssue {
 
 /** How far (y %) a bottom edge may sit from the line it rests on. */
 export const REST_TOLERANCE = 1.6;
+/**
+ * A deep top seen in perspective (a dining table, the floor) is a plane, not a line: a thing stands
+ * on it only if its foot lies inside that plane. A foot on (or above) the back edge reads as
+ * standing on the wall behind, so it must sit at least this far (y %) in front of the back line.
+ */
+export const DEEP_INSET = 2;
 /** Illustrated scenes exaggerate small things so they stay clickable: this much, and no more. */
 const EXAGGERATION: Record<Kind, readonly [number, number] | null> = {
   item: [0.3, 3.2],
@@ -146,6 +152,9 @@ export function checkScene(scene: string, slots: Record<string, Box>, phys: Scen
     switch (support) {
       case "floor":
         if (b < phys.floor - REST_TOLERANCE) issue(id, "floating", `bottom at y ${b.toFixed(1)}% is above the floor line ${phys.floor}% (floats ${(phys.floor - b).toFixed(1)}%)`);
+        // Furniture may stand against the wall's foot; a loose item put down on the floor stands on the floor plane.
+        else if (PORTABLE(kind, cm) && b < phys.floor + DEEP_INSET)
+          issue(id, "floating", `foot at y ${b.toFixed(1)}% is on the floor's back line ${phys.floor}%: a ${cm} cm item must stand ${DEEP_INSET}% in front of it, or it reads as on the wall`);
         if (b > 100.5) issue(id, "floating", `bottom at y ${b.toFixed(1)}% is below the stage`);
         break;
       case "wall": {
@@ -180,6 +189,9 @@ export function checkScene(scene: string, slots: Record<string, Box>, phys: Scen
         }
         const [y, x0, x1, front = y] = s;
         const cx = box.x + box.w / 2;
+        const deep = front - y >= 2 * DEEP_INSET;
+        if (deep && b >= y - REST_TOLERANCE && b < y + DEEP_INSET)
+          issue(id, "floating", `foot at y ${b.toFixed(1)}% sits on the back edge of the ${support} (${y.toFixed(1)}%): it must stand ${DEEP_INSET}% inside the top, or it reads as on the wall`);
         if (b < y - REST_TOLERANCE || b > front + REST_TOLERANCE)
           issue(id, b < y ? "floating" : "wrong-surface", `bottom at y ${b.toFixed(1)}% but ${support} top is at ${front === y ? `${y}%` : `${y}–${front}%`} (${b < y ? "floats" : "sinks"} ${(b < y ? y - b : b - front).toFixed(1)}%)`);
         if (cx < x0 || cx > x1) issue(id, "floating", `centre x ${cx.toFixed(1)}% is off the ${support} (${x0}–${x1}%)`);

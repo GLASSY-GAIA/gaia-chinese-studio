@@ -207,6 +207,23 @@ const W = {
   boardGame: ["桌游", "board games", "trò chơi cờ bàn", 7],
   exitSign: ["出口", "exit sign", "biển lối ra", 2],
   bowl: ["碗", "bowl", "cái bát", 2],
+  // The props the Haidilao scenes draw on their own (not a hotspot of the current line): each answers with its own name
+  fattyBeef: ["肥牛", "fatty beef rolls", "thịt bò mỡ cuộn", 7],
+  porkBelly: ["五花肉", "pork belly", "thịt ba chỉ", 7],
+  napaCabbage: ["白菜", "napa cabbage", "cải thảo", 4],
+  sourPlum: ["酸梅汤", "sour plum drink", "nước mơ chua", 7],
+  lemonWater: ["柠檬水", "lemon water", "nước chanh", 5],
+  watermelon: ["西瓜", "watermelon", "dưa hấu", 2],
+  yuanyangPot: ["鸳鸯锅", "split twin-flavour hot pot", "nồi lẩu hai ngăn", 7],
+  tomatoPot: ["番茄锅", "tomato broth pot", "nồi lẩu cà chua", 7],
+  hotpot: ["火锅", "hot pot", "lẩu", 4],
+  orderTablet: ["平板", "tablet", "máy tính bảng", 6],
+  receipt: ["小票", "receipt", "hóa đơn", 6],
+  qrCode: ["二维码", "QR code", "mã QR", 5],
+  gift: ["礼物", "gift", "quà tặng", 3],
+  bankCard: ["银行卡", "bank card", "thẻ ngân hàng", 4],
+  nails: ["美甲", "manicure", "làm móng", 7],
+  noodles: ["面条", "noodles", "mì sợi", 2],
 } as const satisfies Record<string, Word>;
 
 export type SurfaceKey = keyof typeof W;
@@ -434,6 +451,45 @@ export function surfaceAt(bg: BackgroundId, xPct: number, yPct: number, drawn?: 
     bounds: { x: Math.max(0, xPct - 1.5), y: Math.max(0, yPct - 2), w: 3, h: 4 },
   };
 }
+
+/**
+ * The word a scene prop drawn by the stage itself answers to (its slot art icon → surface key), so a
+ * click on the pork plate says 五花肉, not 桌子 from the table under it.
+ */
+export const PROP_ICON_SURFACE: Record<string, SurfaceKey> = {
+  lantern: "lantern",
+  beef_slices: "fattyBeef",
+  pork_slices: "porkBelly",
+  cabbage: "napaCabbage",
+  tofu: "tofu",
+  enoki: "enoki",
+  greens: "greens",
+  sour_plum: "sourPlum",
+  lemon_water: "lemonWater",
+  watermelon: "watermelon",
+  fruit: "fruit",
+  snack: "snack",
+  nail: "nails",
+  pot_twin: "yuanyangPot",
+  pot_tomato: "tomatoPot",
+  tablet: "orderTablet",
+  receipt: "receipt",
+  qr: "qrCode",
+  gift: "gift",
+  card: "bankCard",
+  chopsticks: "chopsticks",
+  noodle_long: "noodles",
+  sauce_sesame: "dip",
+  sauce_garlic: "dip",
+  sauce_chili: "dip",
+  sauce_scallion: "dip",
+  sauce_cilantro: "dip",
+  sauce_oil: "dip",
+  sauce_beef: "dip",
+};
+/** The surface key for a drawn prop icon (pots and sauces by family), or undefined. */
+export const propIconSurface = (icon: string): SurfaceKey | undefined =>
+  PROP_ICON_SURFACE[icon] ?? (icon.startsWith("pot_") ? "hotpot" : icon.startsWith("sauce_") ? "dip" : undefined);
 
 /** Every surface word (for tests and translation coverage). */
 export const SURFACE_WORDS = Object.values(W).map((w) => w[0]);

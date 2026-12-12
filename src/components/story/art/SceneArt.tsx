@@ -129,8 +129,10 @@ export function Plant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 export function SignBoard({ x, y, w, h, text, sub }: { x: number; y: number; w: number; h: number; text: string; sub?: string }) {
   return (
     <g data-surface="shopSign">
-      <rect x={x} y={y} width={w} height={h} fill="#B71F26" />
+      <rect x={x} y={y} width={w} height={h} fill="#B71F26" stroke="#5A1A1A" strokeWidth={4} />
       <rect x={x + 8} y={y + 8} width={w - 16} height={h - 16} fill="#D7282F" stroke="#E8B04B" strokeWidth={4} />
+      <rect x={x + 12} y={y + 12} width={w - 24} height={Math.max(4, h * 0.12)} fill="#FFFFFF" opacity={0.12} />
+      {[[x + 4, y + 4], [x + w - 4, y + 4], [x + 4, y + h - 4], [x + w - 4, y + h - 4]].map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={4} fill="#E8B04B" stroke="#5A1A1A" strokeWidth={1.5} />)}
       <text x={x + w / 2} y={y + h / 2 + (sub ? 2 : 14)} textAnchor="middle" fontSize={h * (sub ? 0.36 : 0.42)} fontWeight={800} fill="#FFE7B0" fontFamily="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" letterSpacing={6}>
         {text}
       </text>
@@ -246,8 +248,11 @@ function Booth() {
       {/* place settings */}
       {[220, 840].map((x) => (
         <g key={x} data-surface="plates">
-          <ellipse cx={x} cy={598} rx={56} ry={10} fill="#F3EEE8" />
-          <path d={`M${x + 70} 560 l50 -10 M${x + 70} 570 l50 -6`} stroke="#B9824F" strokeWidth={5} strokeLinecap="round" />
+          {/* chopsticks on a little rest beside each place (the dishes stand on their own trays) */}
+          <rect x={x + 78} y={576} width={18} height={8} rx={3} fill="#F2B04E" stroke="#7A3E3E" strokeWidth={2.4} />
+          <path d={`M${x + 64} 586 l70 -16 M${x + 66} 596 l72 -14`} stroke="#7A3E3E" strokeWidth={8} strokeLinecap="round" />
+          <path d={`M${x + 64} 586 l70 -16 M${x + 66} 596 l72 -14`} stroke="#C98A4B" strokeWidth={4} strokeLinecap="round" />
+          <path d={`M${x + 112} 575 l22 -5 M${x + 116} 586 l22 -4`} stroke="#E8312F" strokeWidth={4} strokeLinecap="round" />
         </g>
       ))}
       {/* the induction cooker set into the table top, right under the pot (pot slot 352–704 × 360–558) */}
