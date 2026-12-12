@@ -18,6 +18,7 @@ import { setActiveStory, storySentence, storySource, toggleStorySnippet, useStor
 import { captureStoryScene } from "@/lib/story/sceneShot";
 import { playSfx, prefetchSceneSound, startSoundscape, stopSoundscape } from "@/lib/story/soundscapeEngine";
 import { sceneSoundFor } from "@/lib/story/sceneAmbience";
+import { campaignProfileFor } from "@/lib/story/storySynth";
 import {
   AUTO_ADVANCE_LINE,
   eventAfter,
@@ -406,7 +407,7 @@ export function StoryPlayer({ levels, event, onExit, onPlay }: { levels: StoryLe
   // lines, so a new pick replays at the real speed (until then a pitch-kept stretch plays at once).
   const warmSpeeds = () => prefetchNpcSpeeds(npcLine.chinese, npcId, NPC_SPEEDS.map((s) => (story.npcRate?.(level) ?? sc.npcRate) * s), "soon");
   useEffect(() => {
-    startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape, sceneSoundFor(event));
+    startSoundscape(story.soundscapeFor?.(event) ?? story.soundscape, sceneSoundFor(event), campaignProfileFor(story.id));
     if (retail && event.backgroundId === "rj_chat") setTimeout(() => playSfx("message"), 500);
     if (retail && event.backgroundId === "rj_checkout") setTimeout(() => playSfx("scan"), 900);
     if (retail && event.backgroundId === "rj_presentation") setTimeout(() => playSfx("slide"), 700);
